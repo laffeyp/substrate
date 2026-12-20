@@ -105,6 +105,7 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 - [ ] **C9.** A card that changes a run record by design says which and why.
 - [ ] **C10.** The template's self-review checklist is ticked.
 - [ ] **C11.** Every check passes only on exit 0, never on a count of findings.
+- [ ] **C11a.** A check that something is not there is run once on today's code, where the thing still stands, and fails there. On this machine `git grep -E` does not know `\b`, `\s` or `\w`, and plain `grep` has no `-P`; both then find nothing, and the check passes whatever the code holds. `git grep -nP` works.
 - [ ] **C12.** No card removes or skips a test, except a test that names a path the card itself moves; the card says which and why.
 - [ ] **C13.** Where an earlier-numbered card changes the same file, the card quotes the file as that card leaves it and names it as a prerequisite.
 

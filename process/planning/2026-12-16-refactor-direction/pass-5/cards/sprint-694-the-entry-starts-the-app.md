@@ -417,7 +417,7 @@ perl -pi -e 's{src/main/application\.ts}{src/main/index.ts}g unless /^\| 20\d\d-
 - `test ! -e src/main/application.ts`
 - `sh -c 'test "$(tail -n 1 src/main/index.ts)" = "startApplication();"'`
 - `sh -c '! grep -nE "NOTE|^let |STORE_ENV" src/main/index.ts'`
-- `sh -c '! git grep -nE "main/application\b|application\.(js|ts)" -- src harness scripts web tests WORKING_AGREEMENT.md README.md RUNBOOK-2026-12-18-project-r13.md .dependency-cruiser.cjs eslint.config.mjs eslint-suppressions.json ":(exclude)harness/fixtures" ":(exclude)web/vocabulary" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'`
+- `sh -c '! git grep -nP "main/application\b|application\.(js|ts)" -- src harness scripts web tests WORKING_AGREEMENT.md README.md RUNBOOK-2026-12-18-project-r13.md .dependency-cruiser.cjs eslint.config.mjs eslint-suppressions.json ":(exclude)harness/fixtures" ":(exclude)web/vocabulary" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'`
 - A module of `src/main/` that runs a statement when it loads still fails ESLint. The command puts the file back, and exits 0 only when ESLint exits 1:
 
 ```

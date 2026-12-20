@@ -27,6 +27,7 @@ Sixteen files of the session's tests held two subjects. Each test of the second 
 - `../standards/python-form.md`, rules 8, 10 and 21
 - `../sdd-kit-3/AGENTS.md`
 - `../substrate/process/planning/2026-12-16-refactor-direction/pass-5/DECK-app-tests-layout.md`, "Files that hold two subjects"
+- `tests/support/record_frames.py`, `frame_fields`
 - the files of the table under "Edits"
 
 ## signal contract
@@ -75,7 +76,7 @@ uv run --project . python -m pytest tests --collect-only -q -p no:cacheprovider 
 test -s "${TMPDIR:-/tmp}/tests-before-1015.txt"
 ```
 
-A function that moves is taken whole, with its decorators, from the first file and written into the second. It takes with it the imports it uses, and no helper is written twice: a helper both files need is in `tests/support/`, as steps 2 to 5 say.
+A function that moves is taken whole, with its decorators, from the first file and written into the second. It takes with it the imports it uses, and no helper is written twice: a helper both files need is in `tests/support/`, as steps 2 to 6 say.
 
 1. **The moves.**
 
@@ -184,7 +185,19 @@ Both files of the windows import what they use from it.
 
 Both files import the two names from it, and `pytestmark` stands in both.
 
-6. **`test_background_task_tools.py`**. `test_session_tools_own_tasks_by_session_id_and_quit_stops_them` checks two things. Its first part stays:
+6. **`test_delegate_context_slice.py`** and **`test_prefixed_context_slice.py`**. The function `_envelope` goes. `frame_fields` of `tests/support/record_frames.py`, which card 965 wrote, gives the same mapping and takes the payload's fields by name:
+
+```
+perl -pi -e 's/\b_envelope\((\w+), ("\w+"), \{\}\)/frame_fields($1, $2)/g; s/\b_envelope\((\w+), ("\w+"), \{"text": ([^,}]+), "turn_index": i\}\)/frame_fields($1, $2, text=$3, turn_index=i)/g; s/\b_envelope\((\w+), ("\w+"), \{"text": ([^,}]+)\}\)/frame_fields($1, $2, text=$3)/g' tests/topologies/session/session_records/test_delegate_context_slice.py tests/topologies/session/child_session_delegation/test_prefixed_context_slice.py
+```
+
+With the imports of each, new:
+
+```python
+from support.record_frames import frame_fields
+```
+
+7. **`test_background_task_tools.py`**. `test_session_tools_own_tasks_by_session_id_and_quit_stops_them` checks two things. Its first part stays:
 
 ```python
 def test_session_tools_own_tasks_by_session_id(
@@ -230,13 +243,13 @@ def test_a_quit_stops_the_background_tasks(
     assert task.poll() == "stopped" and task.stopped_because == "the app quit"
 ```
 
-7. The limits. `LIMITED_FOLDERS` of `tests/conftest.py` names `backend/applications`, `command_line` and `topologies`, so the tests that go there have their 30 seconds. `test_no_attribution_ships.py` stands in none of them and gets, below its imports:
+8. The limits. `LIMITED_FOLDERS` of `tests/conftest.py` names `backend/applications`, `command_line` and `topologies`, so the tests that go there have their 30 seconds. `test_no_attribution_ships.py` stands in none of them and gets, below its imports:
 
 ```python
 pytestmark = pytest.mark.timeout(30)
 ```
 
-8. The imports nothing reads any more, and the format:
+9. The imports nothing reads any more, and the format:
 
 ```
 git add -A tests
@@ -245,7 +258,7 @@ git diff HEAD --name-only -z --diff-filter=AMR -- tests | xargs -0 uv run --proj
 git add -A tests
 ```
 
-9. What names a moved test by its file: `git grep -nE 'test_(harness_driver_profiles|app_cli_folder|runs_in_their_windows|wizard_templates|background_task_tools)\.py' -- WORKING_AGREEMENT.md scripts harness`. A row that names one for a test that has moved names the new file. Rows that open with a date are history and stay.
+10. What names a moved test by its file: `git grep -nE 'test_(harness_driver_profiles|app_cli_folder|runs_in_their_windows|wizard_templates|background_task_tools)\.py' -- WORKING_AGREEMENT.md scripts harness`. A row that names one for a test that has moved names the new file. Rows that open with a date are history and stay.
 
 ### Content assertions
 
@@ -263,6 +276,7 @@ test "$changed" = "< test_session_tools_own_tasks_by_session_id_and_quit_stops_t
 
 - No two test files have one name: `test -z "$(git ls-files 'tests/*.py' | xargs -n1 basename | grep -v '^conftest.py$' | sort | uniq -d)"`
 - `uv run --project . ruff check --isolated --select F811,F821,F401 tests` returns 0
+- Both files of the context slice write their events with `frame_fields`: `sh -c '! git grep -n "_envelope" -- tests/topologies/session/session_records/test_delegate_context_slice.py tests/topologies/session/child_session_delegation/test_prefixed_context_slice.py'`
 - No session test starts an application by itself any more: `sh -c '! git grep -n "backend.applications" -- tests/topologies/session/build_and_review_runs'`
 
 ### Command exit codes
@@ -283,6 +297,7 @@ None; the card changes no behavior of the app. The last command runs every test 
 ## rules
 
 - 10: a test stands in the folder of the module whose behavior it checks.
+- 12: `frame_fields` exists, so neither file of the context slice keeps `_envelope`.
 - 21: a test checks one behavior, so the one that checked two is two.
 
 ## done criteria

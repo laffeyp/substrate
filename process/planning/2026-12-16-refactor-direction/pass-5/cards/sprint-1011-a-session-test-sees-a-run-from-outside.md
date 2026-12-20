@@ -11,11 +11,12 @@ pass_kind: architecture
 
 ## scope
 
-Five tests of the session, and the cleanup of a sixth file, no longer read or replace a private member of the app or of substrate. Each sees the same behavior from outside: what a program was given, where it ran, what a run table answers. One test of the syllable table keeps its private read, because nothing outside shows what it checks, and its line says so.
+Five tests of the session, and the cleanup of a sixth file, no longer read or replace a private member of the app or of substrate. Each sees the same behavior from outside: what a program was given, where it ran, what a run table answers.
 
 ## prerequisites
 
 - 425, 504, 604, 607 (change the code these tests call, and the tests)
+- 859 (gives `_cmu` its public name, `known_syllables`, so the test of the syllable table reads nothing private)
 - 941–957 (the places of the files)
 - 961, 965, 966, 971 (change the imports, the fixtures and the types of the files)
 - 986–1005 (run before this card)
@@ -26,7 +27,6 @@ Five tests of the session, and the cleanup of a sixth file, no longer read or re
 - `../sdd-kit-3/AGENTS.md`
 - `tests/topologies/session/model_drivers/conftest.py`, `test_harness_driver_profiles.py`, `test_harness_driver_streams.py`
 - `tests/topologies/session/build_and_review_runs/test_app_cli_folder.py`, `test_run_table_ownership.py`, `test_runs_in_their_windows.py`
-- `tests/topologies/session/language_analysis/text_measurement/test_language_measures.py`
 - `tests/topologies/session/prompt_assembly/guidance_bundles/test_shipped_bundles.py`
 - `topologies/session/build_and_review_runs/run_table.py`, `start` and `stop_every_run`
 - `backend/applications/one_shot_runs.py`, `_admit`
@@ -56,7 +56,7 @@ Five tests of the session, and the cleanup of a sixth file, no longer read or re
 
 ### Files modified
 
-- the eight test files under `context_files`
+- the seven files of `tests/` under `context_files`
 
 ### Edits
 
@@ -344,19 +344,7 @@ def test_an_application_run_that_gets_its_loop_after_the_stop_began_is_stopped(
 
 The function `until` goes: nothing else calls it. `time` goes with it if ruff finds it unused.
 
-7. **`test_language_measures.py`**, in `test_syllable_table_equals_cmudict`. Old:
-
-```python
-    table = m._cmu()
-```
-
-New:
-
-```python
-    table = m._cmu()  # noqa: SLF001 — syllables() hides a word the table lacks by a guess
-```
-
-8. **`test_shipped_bundles.py`**, in `test_first_shipped_bundle_wins`. Old:
+7. **`test_shipped_bundles.py`**, in `test_first_shipped_bundle_wins`. Old:
 
 ```python
     monkeypatch.setattr(bundles, "_default_bundles_root", lambda: tmp_path / "user")
@@ -368,11 +356,11 @@ New:
     monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path / "home"))
 ```
 
-9. `git diff --name-only -z -- tests | xargs -0 uv run --project . ruff format`
+8. `git diff --name-only -z -- tests | xargs -0 uv run --project . ruff format`
 
 ### Content assertions
 
-- No private member is read in the session's tests but the one that says why:
+- No private member is read in the session's tests:
 
 ```
 uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select SLF001,F401,F811,F821 tests/topologies/session
@@ -394,7 +382,7 @@ bash -c 'uv run --project . python -m pytest tests/topologies/session --collect-
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `uv run --project . python scripts/checks/check_private_imports.py` returns 0
-- `uv run --project . python -m pytest tests/topologies/session/model_drivers/test_harness_driver_profiles.py tests/topologies/session/model_drivers/test_harness_driver_streams.py tests/topologies/session/build_and_review_runs/test_app_cli_folder.py tests/topologies/session/build_and_review_runs/test_run_table_ownership.py tests/topologies/session/build_and_review_runs/test_runs_in_their_windows.py tests/topologies/session/language_analysis/text_measurement/test_language_measures.py tests/topologies/session/prompt_assembly/guidance_bundles/test_shipped_bundles.py -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/topologies/session/model_drivers/test_harness_driver_profiles.py tests/topologies/session/model_drivers/test_harness_driver_streams.py tests/topologies/session/build_and_review_runs/test_app_cli_folder.py tests/topologies/session/build_and_review_runs/test_run_table_ownership.py tests/topologies/session/build_and_review_runs/test_runs_in_their_windows.py tests/topologies/session/prompt_assembly/guidance_bundles/test_shipped_bundles.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
@@ -407,7 +395,7 @@ None; the card changes no behavior of the app. Each rewritten test runs the prog
 
 ## done criteria
 
-Ruff finds no private member read in the session's tests, but for one line that gives its reason.
+Ruff finds no private member read in the session's tests.
 
 ## notes
 

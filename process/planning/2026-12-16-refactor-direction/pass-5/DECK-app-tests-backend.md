@@ -106,8 +106,8 @@ The prerequisites are shortened here. Each card lists its own.
 ## What differs
 
 - **987.** The wait asks for a whole record at each poll. The old one could return on events read before a fault.
-- **988.** The body of the CI session no longer takes turn 0 when its input names none. Nothing starts it so.
-- **989.** The held topology's Trigger takes its name from its event, and its second Producer is given `None`. A script with too few replies raises `RuntimeError` in place of `IndexError`. The driver of `test_language_shift_route.py` reports counted tokens, where it reported none.
+- **988.** The body of the CI session no longer takes turn 0 when its input names none. Nothing starts it so. Its Trigger's `when` is a Predicate, where it was a bare function. Neither committed record shows that: `RunStarted` holds a Trigger's id, events, policy and Producer, and the Trigger has a name of its own.
+- **989.** The held topology's Trigger takes its name from its event and has no `when`, so it takes the default, the Predicate `always`, in place of a bare function. No committed record holds this topology. Its second Producer is given `None`. A script with too few replies raises `RuntimeError` in place of `IndexError`. The driver of `test_language_shift_route.py` reports counted tokens under the model `Scripted`, where it reported none under `scripted`.
 - **991.** The test of the limit catches two errors where it caught all. Every wait for a report ends after ten seconds; two ended after five.
 - **993.** Two tests ran on a topology with no tools and four steps to a turn. They run on the app's own. A queued turn's test catches `StoppingError` where it caught all.
 - **994.** Two tests of the named fault, and the one of the three folders, became one test with three cases. This is the one place where test names go. What each asked is in the card's table.
@@ -130,7 +130,7 @@ The prerequisites are shortened here. Each card lists its own.
 ## Cross-package
 
 - **`app-tests-repeated`, card 961: its program breaks a test.** It moves every import inside a function to the top of its file. `test_installed_substrate_boundary.py` starts itself with `.venv/bin/python -I -S -B`, where nothing installed can be imported until the file has extended its path. `.venv/bin/python -I -S -B -c "from msgspec import Struct"` ends with `ModuleNotFoundError`. Card 418 states the reason for the inner imports. With 1003 built first, the program finds none there. The build order puts it so.
-- **`app-tests-topology`.** 1017 uses the two modules of 989. 1018 takes `S110`, `BLE001`, `N806`, `ANN401` and `SLF001` out of the line for `tests/**`; after these cards no file of this group needs any of them. 999 and 998 add `test_driver_catalog.py` and `test_session_worktree.py` to that writer's folders.
+- **`app-tests-topology`.** 1017 uses the two modules of 989. The shared driver names its model `Scripted`, because the stream 1017 leaves as it is holds that name. 1012 takes the copy of `Capture` out of `tests/command_line/test_handoff_verb.py`. 1018 takes `S110`, `BLE001`, `N806`, `ANN401` and `SLF001` out of the line for `tests/**`; after these cards no file of this group needs any of them. 999 and 998 add `test_driver_catalog.py` and `test_session_worktree.py` to that writer's folders.
 - **`app-tests-topology`, the order of 1006.** It changes files that 1012, 1013 and 1014 change, so it runs after 1017. 1011, 1012, 1013 and 1015 ask for 986 to 1005, and 1018 for 986 to 1006. 1006 asserts that the five folders of this group break none of the codes 1018 turns on.
 - **`app-tests-topology`, card 1015.** Two lines of its new test of the quit used forms that cards 613 and 618 end. They were reported, and the card is corrected.
 - **`app-tests-topology`, the files of 1015.** No card here makes a path or a file name that 1015 makes. Of the files 1015 changes, 990 changes `test_bundle_wizard.py`, and runs before it. 1015 adds a test at that file's end and quotes nothing of it.
@@ -176,6 +176,15 @@ The writer's context was summarized after card 992. Cards 993 to 1006 and the ch
 
 986, 990, 996, 999, 1000 and 1001 name 618 for the app that is made in one step and for the tests it changes. That is still in 618, so they stay.
 
+### Corrected after the review
+
+By the writer of `DECK-app-tests-topology.md`, who read both cards and this deck whole:
+
+| Card | What was wrong | Rule or item |
+| --- | --- | --- |
+| 988, 989 | a bare function as a Trigger's `when`, a deprecated form | the plan's gate: no deprecated form in substrate-ui |
+| 989 | the shared driver would have changed the model's name in a pinned stream | C9 |
+
 ## Probes
 
 Typed by hand in the scratch folder, with today's module names, and run on `c8944615`. None is a card applied to a tree. `git status` of substrate-ui was clean after each.
@@ -185,6 +194,7 @@ Typed by hand in the scratch folder, with today's module names, and run on `c894
 | the cut lines, the name of a save's temporary file, the watch's counts, the held start, the stop with a held lock, the dispatch with a real host, a fault's place | 11 passed | 993, 994, 995 |
 | the owners, the reports of a run, the stop with a driver of its own | 17 passed | 991, 992, 993 |
 | the held topology, the scripted replies, the CI session's Trigger | 3 passed | 988, 989 |
+| after the review: the pinned stream with the driver's `_model`, the CI session's Trigger with a Predicate | 2 passed | 988, 989 |
 | a scan at the start of an app | 1 passed | 992 |
 | the watch read over its route, the dispatch of every case, one file without a scratch index | 5 passed | 994, 995 |
 | the watch above descriptor 1100, the refused accepts | 3 passed | 997 |

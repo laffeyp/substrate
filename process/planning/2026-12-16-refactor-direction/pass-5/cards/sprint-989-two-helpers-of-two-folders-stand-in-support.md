@@ -42,7 +42,7 @@ A topology held by a gate is written in a test of the routes and again in a test
 ### Invariants
 
 - The held topology gives the events `HeldFirst` and `HeldSecond`, and the second waits for the gate at most 30 seconds.
-- The driver is named `scripted` and gives its replies in their order.
+- The driver is named `scripted`, names its model `Scripted`, and gives its replies in their order.
 - The three tests keep their names and their assertions.
 
 ## artifact contract
@@ -103,7 +103,6 @@ def held_topology(gate: threading.Event) -> Topology:
             Trigger(
                 on=HeldFirst,
                 start=second,
-                when=lambda context: True,
                 input=lambda context: None,
                 policy=PerEvent(),
             ),
@@ -132,6 +131,7 @@ class ScriptedReplies:
     respond = plain_respond_to
 
     def __init__(self, replies: Iterable[str]) -> None:
+        self._model = "Scripted"
         self._replies = iter(replies)
 
     def _reply(self, _prompt: str) -> str:
@@ -207,6 +207,7 @@ git add tests/support
 
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,FBT001,F401,F811,F821 tests/support tests/backend/runs/test_server_topology_run.py tests/backend/sessions/test_language_shift_route.py tests/command_line` returns 0
 - `sh -c '! git grep -nE "class (Held|Scripted)|def _held_topology" -- tests/backend tests/command_line'`
+- The held topology gives no bare function as a `when`: `sh -c '! grep -n "when=" tests/support/held_topology.py'`
 
 ### Command exit codes
 
@@ -224,7 +225,7 @@ None; the card changes no behavior.
 ## rules
 
 - 7: `tests/support/` is for helpers that several folders share, and each module is named for what it holds.
-- 12: the copies of each helper would change for the same reason.
+- 12: the copies of each helper would change for the same reason. The Trigger's own default is the Predicate that always says yes, so none is written.
 
 ## done criteria
 
@@ -234,9 +235,13 @@ None; the card changes no behavior.
 
 The Trigger had the name `after-first`, by an enum of one member. No assertion read it, and `Trigger` makes a name from its event.
 
+The copies gave the Trigger `when=lambda context: True`, a bare function, which is a deprecated form. `Trigger.when` is by default `always`, a Predicate with that same answer, and `substrate` does not export the name. No committed record holds this topology: it runs in tests alone.
+
 The second Producer was given an empty mapping it never read. It is given `None`, as the first is.
 
-The driver of `test_language_shift_route.py` reported no tokens under the model `scripted`. `plain_respond_to` counts the words and names the class. The test reads the measure of the replies' words, and no usage.
+The driver of `test_language_shift_route.py` reported no tokens under the model `scripted`. `plain_respond_to` counts the words and names the model `Scripted`. The test reads the measure of the replies' words, and no usage.
+
+`plain_respond_to` takes the model's name from `_model`, or from the class when there is none. The other copies are classes named `Scripted`, and the pinned stream `language_producer.frames.json` holds that name twice. The shared driver gives it as its `_model`, so card 1017 leaves the stream as it is.
 
 A script with too few replies raised `IndexError`. It raises `StopIteration`, which a coroutine turns into `RuntimeError`. No test asks for a reply too many.
 

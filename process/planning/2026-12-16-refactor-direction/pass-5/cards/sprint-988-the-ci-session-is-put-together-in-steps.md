@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-`ci_session_topology` had 71 lines: it checked its script, built a session, and added a Producer and a Trigger. Each of the first and the last has a function of its own. The stepper's body says what it takes and gives.
+`ci_session_topology` had 71 lines: it checked its script, built a session, and added a Producer and a Trigger. Each of the first and the last has a function of its own. The stepper's body says what it takes and gives, and the Trigger's `when` is a Predicate, where it was a bare function, a deprecated form.
 
 ## prerequisites
 
@@ -25,7 +25,8 @@ pass_kind: architecture
 - `../sdd-kit-3/AGENTS.md`
 - `tests/fixtures/session_ci_topology.py`
 - `scripts/generate/gen_ci_records.py`
-- `../substrate/src/substrate/topology/topology.py`, where a body's qualified name goes on the record
+- `../substrate/src/substrate/topology/topology.py`, where a body's qualified name and the description of a Trigger go on the record
+- `../substrate/src/substrate/predicate/predicate.py`, `Predicate`
 
 ## signal contract
 
@@ -59,6 +60,8 @@ pass_kind: architecture
 ```python
 from collections.abc import Callable, Mapping
 ```
+
+Its line that imports from `substrate` takes `Predicate` too.
 
 Everything below `_CI_TURNS_DEFAULT`, from `def _ci_stepper_factory` to the end of the file. New:
 
@@ -100,7 +103,7 @@ def _next_turn(
     return Trigger(
         on=Returned,
         start=stepper,
-        when=lambda context: context.event.turn_index + 1 < turn_count,
+        when=Predicate(lambda context: context.event.turn_index + 1 < turn_count),
         input=lambda context: {"turn_index": context.event.turn_index + 1},
         name=SessionTriggerId.DRIVER_STEPPER_ON_RETURNED,
         policy=PerEvent(),
@@ -176,6 +179,7 @@ assert long == [], long
 ```
 
 - `grep -q '_stepper.__qualname__ = "_ci_stepper_factory.<locals>.<lambda>"' tests/fixtures/session_ci_topology.py`
+- The Trigger asks a Predicate: `grep -q "when=Predicate(" tests/fixtures/session_ci_topology.py`
 - The committed records do not change: `test -z "$(git status --porcelain -- tests/fixtures/records tests/fixtures/characterization)"`
 
 ### Command exit codes
@@ -201,6 +205,8 @@ Each function of the module does one step, and the two CI records are as they we
 ## notes
 
 The body asked whether its input had a `get`, and took turn 0 when it had not. Nothing starts it without a `turn_index`.
+
+**What the committed records show of the Trigger.** `RunStarted` describes a Trigger by its id, the events it answers, its firing policy and the Producer it starts. It holds nothing of `when`. A Trigger with no `name` takes a word of its id from the name of its rule, but this one is named `driver-stepper-on-returned`, so its id is the same with a bare function and with a Predicate. The Predicate answers as the function did, so the same turns follow. Neither record changes.
 
 `max_turns=200` and `script=None` are the defaults of `SessionConfig`, so the call names neither.
 

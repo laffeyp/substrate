@@ -503,7 +503,7 @@ uv run --project . python -m pytest tests/test_handler_dispatch.py -q -p no:cach
 
 ### Content assertions
 
-- `sh -c '! grep -nP "\b(h|sid|q|m)\b(?=[:,).])" backend/handler.py'`
+- `sh -c '! git grep -nP "\b(h|sid|q|m)\b(?=[:,).])" -- backend/handler.py'`
 - `sh -c 'test "$(grep -cE "= _answer_for\(_[A-Z]+_ROUTES, self\._route\)" backend/handler.py)" -eq 5'`
 
 ### Command exit codes

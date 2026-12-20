@@ -417,10 +417,13 @@ git add -A tests
 
 ### Content assertions
 
-- Each is written once:
+- No file holds the copy that was taken from it:
 
 ```
-sh -c '! git grep -nE "^def (_wait|_shape|_cleanup|scratch_ws)\(" -- tests/topologies/session'
+sh -c '! grep -nE "^def _wait\(" tests/topologies/session/build_and_review_runs/test_callers_hold.py tests/topologies/session/build_and_review_runs/test_review.py tests/topologies/session/build_and_review_runs/test_run_table_ownership.py'
+sh -c '! grep -nE "^def _shape\(" tests/topologies/session/test_harness_reasoning_frames.py tests/topologies/session/model_drivers/test_respond_streaming_frames.py'
+sh -c '! grep -nE "^def _cleanup\(|^_TABLES\b" tests/topologies/session/test_background_notice.py tests/topologies/session/session_management/test_task_table_owner.py'
+sh -c '! grep -nE "^def scratch_ws\(" tests/topologies/session/child_session_delegation/test_delegate_reaches_an_ended_or_vanished_session.py tests/topologies/session/child_session_delegation/test_delegate_via_standing_session.py tests/topologies/session/session_management/session_catalog/test_boot_scan_restart.py tests/topologies/session/session_management/session_catalog/test_name_collision.py'
 sh -c '! grep -nE "^def (_open|_envelope|_env|_message|_reply|_ev|_event|_started|_lifecycle|_bundle)\(" tests/topologies/session/build_and_review_runs/test_run_table_ownership.py tests/topologies/session/session_management/test_task_table_owner.py tests/topologies/session/language_analysis/test_final_reply_rule.py tests/topologies/session/language_analysis/test_language_lines_record_order.py tests/topologies/session/views/test_turn_state_advance.py tests/topologies/session/views/test_turn_state_view.py tests/topologies/session/prompt_assembly/test_changes_reach_next_prompt.py tests/topologies/session/prompt_assembly/test_reminder_line_and_session_changed.py'
 ```
 
@@ -461,6 +464,8 @@ A change to how the session's tests wait for a run, open a session or write an e
 `scratch_ws` of `support/serving.py` gives another folder, under `HOME`, for the tests of the server. The two stay apart, because the folders differ.
 
 The fixture `_cleanup` of `test_run_table_ownership.py` stays: it stops runs and no other file has it.
+
+`_shape` of `test_session_topology_order.py` stays: it gives the parts of a topology, and has only its name in common with the other two.
 
 `_bundle` of `test_system_channel.py` writes a style and no reminder line, and stays.
 

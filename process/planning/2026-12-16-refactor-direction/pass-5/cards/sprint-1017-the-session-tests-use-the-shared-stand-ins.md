@@ -41,7 +41,7 @@ pass_kind: architecture
 ### Invariants
 
 - Each driver gives the replies it gave, in the same order.
-- The pinned stream `language_producer.frames.json` does not change: the driver keeps the name `scripted`.
+- The pinned stream `language_producer.frames.json` does not change. Its two replies name the model `Scripted`, after the class that goes, and `ScriptedReplies` gives that name as its model.
 - pytest collects the same tests, by name.
 
 ## artifact contract
@@ -146,7 +146,7 @@ git diff --name-only -z -- tests | xargs -0 uv run --project . ruff format
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "^class (Scripted|HeldFirst|HeldSecond|HeldVocabulary)\b|\bScripted\(" -- tests/topologies/session'`
+- `sh -c '! git grep -nE "^class (Scripted|HeldFirst|HeldSecond|HeldVocabulary)[(:]|(^|[^A-Za-z_])Scripted\(" -- tests/topologies/session'`
 - `uv run --project . ruff check --isolated --select F811,F821,F401 tests/topologies/session` returns 0
 - The pinned stream does not change: `git diff --exit-code -- tests/fixtures/characterization`
 
@@ -172,6 +172,8 @@ None; the card changes no behavior. `test_language_frame_stream_is_pinned` compa
 No test of the session holds a driver that answers from a list, or a topology held by a gate.
 
 ## notes
+
+`plain_respond_to` writes the driver's `_model` into `usage.model` of each `ModelReply`, or the name of its class when it has none. The copies had none, so the pinned stream holds `Scripted`. Card 989 gives the shared driver that name as its `_model`. A probe ran `test_language_frame_stream_is_pinned` with such a driver, and it passed on the committed stream.
 
 Both long sessions have 26 turns: 22 short replies, from a list of three in turn, and four long ones.
 

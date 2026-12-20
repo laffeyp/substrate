@@ -179,7 +179,7 @@ git add scripts/archive/utils.py
 
 ### Content assertions
 
-- `sh -c '! git grep -n "\b_cmu\b" -- "*.py" ":(exclude)_deprecated" ":(exclude)process"'`
+- `sh -c '! git grep -nP "\b_cmu\b" -- "*.py" ":(exclude)_deprecated" ":(exclude)process"'`
 - The script reads the replies and gets past its imports, with a textstat written here that gives each text the score of the app less one:
 
 ```

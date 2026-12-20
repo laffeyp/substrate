@@ -11,11 +11,12 @@ pass_kind: architecture
 
 ## scope
 
-Each stand-in that two test files of the session write again stands once: the driver that keeps its prompts, the driver that streams a script as Ollama does, the driver whose long replies fill a window, and the stand-in for the runs of an application.
+Each stand-in that two test files of the session write again stands once: the driver that keeps its prompts, which a test of the command line writes again too, the driver that streams a script as Ollama does, the driver whose long replies fill a window, and the stand-in for the runs of an application.
 
 ## prerequisites
 
 - 408, 453, 604, 607 (the names the tests import, and the signature of `start`)
+- 511, 578 (change `test_dellm.py` and `test_handoff_verb.py`)
 - 941–957 (the places of the files)
 - 961, 962, 965, 966, 969, 971 (change the files)
 - 986–1005 (may change `tests/support/session_turns.py`)
@@ -25,7 +26,8 @@ Each stand-in that two test files of the session write again stands once: the dr
 - `../standards/python-form.md`, rules 7, 12, 15 and 21
 - `../sdd-kit-3/AGENTS.md`
 - `tests/support/session_turns.py`
-- `tests/topologies/session/prompt_assembly/test_prompt_built_once.py`, `test_reminder_line_and_session_changed.py`, `test_guidance_mid_session.py`, `test_length_tone_controls.py`, `test_history_by_reference.py`, `test_prompt_window.py`
+- `tests/topologies/session/prompt_assembly/test_prompt_built_once.py`, `test_reminder_line_and_session_changed.py`, `test_guidance_mid_session.py`, `test_length_tone_controls.py`, `test_history_by_reference.py`, `test_prompt_window.py`, `model_skills/test_dellm.py`
+- `tests/command_line/test_handoff_verb.py`
 - `tests/topologies/session/test_native_streaming_frames.py`, `tests/topologies/session/model_drivers/test_respond_streaming_frames.py`
 - `tests/topologies/session/session_tools/test_run_topology.py`, `test_sandboxed_tool_spawn_real_model.py`
 - `topologies/session/session_tools/run_topology.py`, `ApplicationStarter`
@@ -57,14 +59,14 @@ Each stand-in that two test files of the session write again stands once: the dr
 ### Files modified
 
 - `tests/support/session_turns.py`
-- the ten test files under `context_files`
+- the twelve test files under `context_files`
 
 ### Edits
 
 Run from the root of the repository. The names of the tests, before anything changes:
 
 ```
-uv run --project . python -m pytest tests/topologies/session --collect-only -q -p no:cacheprovider | sed -n 's/^tests[^:]*\.py:://p' | sort > "${TMPDIR:-/tmp}/tests-before-1012.txt"
+uv run --project . python -m pytest tests/topologies/session tests/command_line/test_handoff_verb.py --collect-only -q -p no:cacheprovider | sed -n 's/^tests[^:]*\.py:://p' | sort > "${TMPDIR:-/tmp}/tests-before-1012.txt"
 test -s "${TMPDIR:-/tmp}/tests-before-1012.txt"
 ```
 
@@ -100,7 +102,7 @@ from collections.abc import Sequence
 from support.session_turns import Capture
 ```
 
-3. **`test_guidance_mid_session.py`** and **`test_length_tone_controls.py`**. The class `Capture` goes from each. With the imports of each, the same new line.
+3. **`test_guidance_mid_session.py`**, **`test_length_tone_controls.py`**, **`model_skills/test_dellm.py`** and **`tests/command_line/test_handoff_verb.py`**. The class `Capture` goes from each. With the imports of each, the same new line, joined to the line of `support.session_turns` where the file has one. `Capture()` in their tests stays as it is.
 
 4. **`tests/topologies/session/prompt_assembly/long_session.py`**, new:
 
@@ -261,7 +263,9 @@ from support.scripted_ollama import ScriptedOllama
 
 ```python
 class _CountsBlockingCalls(ScriptedOllama):
-    blocking_calls = 0
+    def __init__(self, name: str, scripts: Sequence[Script]) -> None:
+        super().__init__(name, scripts)
+        self.blocking_calls = 0
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
         self.blocking_calls += 1
@@ -292,7 +296,13 @@ New:
     assert len(driver.calls) == 1
 ```
 
-With its imports, the same new line as in step 8.
+With its imports, new, each line it has already left out:
+
+```python
+from collections.abc import Sequence
+
+from support.scripted_ollama import Script, ScriptedOllama
+```
 
 10. **`tests/topologies/session/session_tools/stub_runs.py`**, new:
 
@@ -459,14 +469,14 @@ git add -A tests
 - Each stand-in is written once:
 
 ```
-sh -c '! git grep -nE "^class (_ScriptedOllama|_StubRuns|_Started|_Echo)\b" -- tests/topologies/session'
-test "$(git grep -lE '^class Capture\b' -- 'tests/*.py')" = "tests/support/session_turns.py"
+sh -c '! git grep -nE "^class (_ScriptedOllama|_StubRuns|_Started|_Echo)[(:]" -- tests/topologies/session'
+test "$(git grep -lE '^class Capture[(:]' -- 'tests/*.py')" = "tests/support/session_turns.py"
 ```
 
 - The same tests are collected, by name:
 
 ```
-bash -c 'uv run --project . python -m pytest tests/topologies/session --collect-only -q -p no:cacheprovider | sed -n "s/^tests[^:]*\.py:://p" | sort | diff "${TMPDIR:-/tmp}/tests-before-1012.txt" -'
+bash -c 'uv run --project . python -m pytest tests/topologies/session tests/command_line/test_handoff_verb.py --collect-only -q -p no:cacheprovider | sed -n "s/^tests[^:]*\.py:://p" | sort | diff "${TMPDIR:-/tmp}/tests-before-1012.txt" -'
 ```
 
 - `uv run --project . ruff check --isolated --select F811,F821,F401 tests` returns 0
@@ -479,7 +489,7 @@ bash -c 'uv run --project . python -m pytest tests/topologies/session --collect-
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
-- `uv run --project . python -m pytest tests/topologies/session/prompt_assembly tests/topologies/session/test_native_streaming_frames.py tests/topologies/session/model_drivers/test_respond_streaming_frames.py tests/topologies/session/session_tools/test_run_topology.py -k "not real_model" -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/topologies/session/prompt_assembly tests/topologies/session/test_native_streaming_frames.py tests/topologies/session/model_drivers/test_respond_streaming_frames.py tests/topologies/session/session_tools/test_run_topology.py tests/command_line/test_handoff_verb.py -k "not real_model" -q -p no:cacheprovider` returns 0
 - `uv run --project . python -m pytest tests/topologies/session/session_tools/test_sandboxed_tool_spawn_real_model.py --collect-only -q -p no:cacheprovider` returns 0
 
 ## observation contract
@@ -490,7 +500,7 @@ None; the card changes no behavior of the app. The tests with a live model are c
 
 - 7: `tests/support/` is for helpers several folders share. A helper of one folder stands beside its tests, as `session_records.py` does beside those of the command line.
 - 12: the copies change for the same reason, when the driver's or the starter's interface changes.
-- 15: a stand-in is complete once it is made; its answer is given and not set afterwards.
+- 15: a stand-in is complete once it is made; its answer is given and not set afterwards, and its count is set in an `__init__` that stands in the class.
 
 ## done criteria
 
@@ -501,6 +511,8 @@ A change to how a driver or a starter is called is made in one stand-in.
 **One difference.** In `test_guidance_mid_session.py` and `test_length_tone_controls.py` the copy of `Capture` had a `respond` that was no coroutine, so every turn of those tests ended with the reason `model_error`. With the shared driver the turns are answered. A probe ran the turns of both files with both drivers: the events before each reply are the same and in the same order, and only the `ModelReply` is new. No test of the two files reads a reply or a reason.
 
 The copies in `test_prompt_built_once.py` and `test_reminder_line_and_session_changed.py` answered "done" when their replies ran out, and the shared one "ok". Every test there gives a reply for each call.
+
+The copy in `test_dellm.py` answered "rewritten", and no assertion reads the answer. The copy in `test_handoff_verb.py` answered "ok" and kept no prompts. A probe ran the tests of both files that start a turn with the shared driver, and they passed.
 
 The copy of `_ScriptedOllama` in `test_respond_streaming_frames.py` could be told that it sees images. No test told it so, and the shared one answers no.
 
