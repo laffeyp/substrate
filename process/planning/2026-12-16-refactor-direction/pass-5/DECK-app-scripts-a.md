@@ -1,6 +1,6 @@
-# Deck: app-scripts, writer a, cards 851–864
+# Deck: app-scripts, writer a, cards 851–865
 
-The group is the part of `app-scripts` that goes to `scripts/release/`, `scripts/development/` and `scripts/archive/`, with `gen_demo_records.py` and the moves of every script. `writer-app-scripts-b` has the bodies of `scripts/checks/` and `scripts/generate/`, cards 876–890 and 900, and `demo_topologies.py` with them. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it. Cards 865–875 are unused, and no row is left unwritten.
+The group is the part of `app-scripts` that goes to `scripts/release/`, `scripts/development/` and `scripts/archive/`, with the two demo files and the moves of every script. `writer-app-scripts-b` has the bodies of `scripts/checks/` and of the rest of `scripts/generate/`, cards 876–887, 889–895 and 900. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it. Cards 866–875 are unused, and no row is left unwritten.
 
 851 runs first of the whole group, then 852. All are committed in substrate-ui but 853, which is committed in substrate.
 
@@ -20,15 +20,16 @@ Run from the root of substrate-ui at `c8944615`.
 
 ```
 gen_demo_records.py                 9 ANN401, 1 N806     857
+demo_topologies.py                  5 ANN401             865
 read_trace.py                       1 ANN401             855
 assay_length_drift.py, _report.py   1 D400 each          858
 language_crosscheck_textstat.py     1 SLF001             859
 language_window_minimums.py         1 FBT001             861
 ```
 
-The other findings are in `gen_kinds.py`, `gen_parked_session_record.py` and `demo_topologies.py`, which are writer b's.
+The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, which are writer b's.
 
-**S2. Deprecated forms.** `git grep -nE 'external=|Runtime\(|resume_event=|baseline=' -- scripts '*.py'`, read for these files: `assay_length_drift.py:88,90` (858); `gen_demo_records.py:150,178,200` (857); `gen_demo_records.py:71`, `baseline=`, which stays; `demo_topologies.py:80` (888, writer b).
+**S2. Deprecated forms.** `git grep -nE 'external=|Runtime\(|resume_event=|baseline=' -- scripts '*.py'`, read for these files: `assay_length_drift.py:88,90` (858); `gen_demo_records.py:150,178,200` (857); `gen_demo_records.py:71`, `baseline=`, which stays; `demo_topologies.py:80` (865).
 
 **S3. History.** `git grep -nEi 'sprint|review #|lens audit|§|NOTE' -- scripts gen_demo_records.py`: `gen_demo_records.py` (857), the two assay files (858), the three language studies (859–861), `add_spdx_headers.py` (862), `release.sh`, `fetch-python-runtime.sh` (864), `sync-kernel.sh` (854).
 
@@ -62,8 +63,9 @@ The other findings are in `gen_kinds.py`, `gen_parked_session_record.py` and `de
 | 862 | the-license-check-passes-over-the-environment | finish | `add_spdx_headers.py`, `check_layer_plan_rows.py` | 851 |
 | 863 | the-shape-check-says-what-it-takes | finish | `check_shape.py` | 602, 821, 851 |
 | 864 | four-shell-scripts-say-what-they-do-once | docstring | `release.sh`, `fetch-python-runtime.sh`, `install-local-substrate.sh`, `relaunch.sh` | 401, 402, 404, 691, 692, 821, 851 |
+| 865 | the-demos-approval-comes-from-an-input-producer | finish | `demo_topologies.py` | 413, 419, 852, 857 |
 
-`scripts/checks/baselines/names.json` is changed by 851, 852, 855, 856, 857, 858, 860 and 861, each at the lines of its own files; `complexity_baseline.json` by 851, 852, 855 and 857; `tests/conftest.py` by 851 and 854. All of them come before 876, which folds the entries.
+`scripts/checks/baselines/names.json` is changed by 851, 852, 855, 856, 857, 858, 860, 861 and 865, each at the lines of its own files; `complexity_baseline.json` by 851, 852, 855 and 857; `tests/conftest.py` by 851 and 854. All of them come before 876, which folds the entries.
 
 ## Coverage
 
@@ -78,7 +80,7 @@ The other findings are in `gen_kinds.py`, `gen_parked_session_record.py` and `de
 | `language_crosscheck_textstat.py`, `language_drift_table.py`, `language_window_minimums.py` | 859, 860, 861 |
 | `add_spdx_headers.py`, `check_layer_plan_rows.py` | 862 |
 | `check_shape.py` | 863 |
-| `demo_topologies.py` | moved by 852; its body is 888, writer b |
+| `demo_topologies.py` | 865 |
 
 The Python inside `install-local-substrate.sh` and `fetch-python-runtime.sh` stays where it is. Cards 401 and 402 have just rewritten it, the tests cut the import gate out of the shell text, and neither file is near 500 lines.
 
@@ -88,7 +90,7 @@ The Python inside `install-local-substrate.sh` and `fetch-python-runtime.sh` sta
 - **The package** holds `demo_topologies.py` at `scripts/generate/`, where it was at the root.
 - **The demo files** come under two import contracts that did not read the root.
 - **`KERNEL_SOURCE`**, as an update writes it, keeps the six fields the script writes and no other.
-- **`demo_delegate`** holds two answers that name its children, where it held two errors. `RunStarted` of three demo records names the new functions.
+- **`demo_delegate`** holds two answers that name its children, where it held two errors. `RunStarted` of `demo_diff_a` and `demo_diff_b` names the new functions, and that of `demo_resumable` lists the input Producer in place of an event from outside.
 - **The three `run_*` scripts** make the folder of a record after they print their first lines.
 - **`language_window_minimums.py`** prints its sections once all are measured.
 - **`add_spdx_headers.py`** passes over `.venv`.
@@ -107,7 +109,7 @@ Nothing else: options, defaults, text, files written, exit codes and environment
 
 ## Cross-package
 
-- **`writer-app-scripts-b`**: 888 rewrites `demo_topologies.py`, so 857 leaves it alone. 857 keeps `parents[2]` in `gen_demo_records.py`, which an assertion of 888 replaces. 888 compares the records before and after itself with one `gen_demo_records.py`, so the repair in 857 does not disturb it. Their 900 turns the codes on, after every card here.
+- **`writer-app-scripts-b`**: both demo files are carded here, and their card 888 is withdrawn. Their deck gives `demo_topologies.py` to 857; the card is 865. Their 876 folds the baseline entries, and their 900 turns the codes on, after every card here. No file here needs a lasting ignore in `ruff.toml`.
 - **`app-tests-daemon`**: `tests/test_api_record_projection.py:67` passes `baseline=`, and `tests/test_server.py:156` asks for the `baseline` of `demo_solo_chat`.
 - **`harness`**: `harness/shakeout/fixtures/write_session_shapes.py:134` calls `Runtime.run`.
 - **Pass 6** takes `Topology.baseline` away. It has to give the test of the route a record made some other way, and change `solo_chat_topology`.
@@ -119,8 +121,7 @@ Nothing else: options, defaults, text, files written, exit codes and environment
 
 ## To report
 
-1. `scripts/release/sync_kernel/` stands one folder deeper than `check_complexity.py` reads, as the deck of writer b says too. The check did not read that Python inside the shell script either.
-2. 86 files have no license lines at `c8944615`. No check asks for them, and no card writes them.
+86 files have no license lines at `c8944615`. No check asks for them, and no card writes them.
 
 ## How it was read, and the probes
 
@@ -133,6 +134,7 @@ Probes, in the scratch folder `app-scripts-a/`:
 - A script read the cards and changed none. It wrote each whole Python file of 854 to 861 to the scratch folder for ruff, the format and the check of names. Those of 854 and 855 went through mypy too.
 - The new files of 855, 857, 860, 861 and of the report of 858 were run there, with the names of today's substrate put in. Their output was compared with that of today's scripts: the listings, the tables and the report are the same, and the records differ only as said above.
 - The assay ran three turns with a made-up model. The session has no input Producer at `c8944615`, so the probe resumed in the old way: the step through `SESSION_INPUT` has not been run.
+- The new file of 865 passed ruff, the format check and the assertion that pauses and resumes the demo. Its tool loop was left out, because the module it imports comes with card 413.
 - The new test of 856 ran there and passed. `--help` worked for two of its scripts; the third imports a package that card 411 makes.
 - `python -I -B` on a folder of typed modules finds its neighbors and leaves no bytecode.
 - The perl of 851 on typed lines, and that of 864 as a filter that only lists what it would take out.

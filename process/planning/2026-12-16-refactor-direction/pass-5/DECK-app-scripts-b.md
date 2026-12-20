@@ -1,6 +1,6 @@
 # Deck: app-scripts, writer b, cards 876–887, 889–895 and 900
 
-The group is the part of `app-scripts` that goes to `scripts/checks/` and `scripts/generate/`, but for `gen_demo_records.py`: 22 files, all in substrate-ui. `writer-app-scripts-a` has the rest and the moves, cards 851 to 875, and its card 857 also has `demo_topologies.py`, one of the 22, because the two demo files change together. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it, 851 and 852 the last of them. Numbers 888 and 896–899 are unused, and no row is left unwritten.
+The group is the part of `app-scripts` that goes to `scripts/checks/` and `scripts/generate/`, but for `gen_demo_records.py`: 22 files, all in substrate-ui. `writer-app-scripts-a` has the rest and the moves, cards 851 to 875, and its card 865 also has `demo_topologies.py`, one of the 22, because the two demo files change together. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it, 851 and 852 the last of them. Numbers 888 and 896–899 are unused, and no row is left unwritten.
 
 All cards are committed in substrate-ui. They run after 852, in the order of their numbers. 900 runs last of the whole group: after 895 and after every card of `writer-app-scripts-a` that changes Python.
 
@@ -22,7 +22,7 @@ Run from the root of substrate-ui at `c8944615`.
 ```
 gen_kinds.py                     16 PLC0415            885
 gen_parked_session_record.py      2 ANN401             887
-demo_topologies.py                5 ANN401             857, writer a
+demo_topologies.py                5 ANN401             865, writer a
 ```
 
 The other 15 are `writer-app-scripts-a`'s.
@@ -35,7 +35,7 @@ The other 15 are `writer-app-scripts-a`'s.
 
 **S5. History.** `git grep -nEi 'sprint|audit|review 20|addendum'` over the 22 files: `check_complexity.py`, `check_dead_code.py`, `check_vocabulary_parity.ts`, `gen_kinds.py`, `gen_signals.py`, `gen_parked_session_record.py`, `build_syllables_cmudict.py`, `make_icon.py`, `render_design_frames.ts`, `mutate_changed.sh`.
 
-**S6. Deprecated forms.** `git grep -nE 'external=|Runtime\(|resume_event='` over the same files: `demo_topologies.py:80` (857, writer a), `gen_ci_records.py:37` and `gen_parked_session_record.py:117,124` (446, 887).
+**S6. Deprecated forms.** `git grep -nE 'external=|Runtime\(|resume_event='` over the same files: `demo_topologies.py:80` (865, writer a), `gen_ci_records.py:37` and `gen_parked_session_record.py:117,124` (446, 887).
 
 ### Found by reading
 
@@ -90,7 +90,7 @@ Changed by two cards, in the order of the numbers: `check_private_imports.py` (8
 | `smallest_test_set.ts` | no change: read against rules 8 and 11 to 21; its description says what it does, and each choice of tests has its function. 851 gives it the new folders |
 | `gen_kinds.py`, `gen_signals.py` | 885, 886 |
 | `gen_ci_records.py`, `gen_parked_session_record.py` | 887 |
-| `demo_topologies.py` | 857, of `writer-app-scripts-a` |
+| `demo_topologies.py` | 865, of `writer-app-scripts-a` |
 | `make_icon.py`, `build_syllables_cmudict.py` | 889 |
 
 No test goes. Two of `test_check_complexity.py` are written again, because they expected a pass where folders were missing (892); every assertion they made about ruff's command stands. Nine lines of `test_check_baseline_gates.py` (891) and the fixture of `test_check_dead_code.py` (893) give the checks the files they now ask for.

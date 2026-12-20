@@ -41,7 +41,7 @@ pass_kind: functional
 - The eleven records keep their names, their events and their outcome, but for the two tool results of `demo_delegate`, which were errors and are now answers.
 - `main(runs)`, which `tests/conftest.py` awaits, stays, and so do the command, its one argument and every line it prints.
 - `RunStarted.baseline` of `demo_solo_chat` stays: `tests/test_server.py` reads it there, as the Structure page does for a record made before this pass.
-- `demo_topologies.py` does not change here. Card 888 rewrites it.
+- `demo_topologies.py` does not change here. Card 865 rewrites it.
 
 ## artifact contract
 
