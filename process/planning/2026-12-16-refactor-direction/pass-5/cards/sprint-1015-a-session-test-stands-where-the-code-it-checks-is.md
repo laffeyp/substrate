@@ -217,7 +217,6 @@ from substrate_tools.shell_tool import Bash, bash
 def test_a_quit_stops_the_background_tasks(
     app: server.App, tmp_path: Path, request: pytest.FixtureRequest
 ) -> None:
-    app.install_registry(base=tmp_path / "sessions")
     tasks = app.background_work.tasks
     owner = "s_00000000000000aa"
     request.addfinalizer(lambda: tasks.stop_owner(owner, "test teardown"))
@@ -226,7 +225,7 @@ def test_a_quit_stops_the_background_tasks(
 
     outcome = app.program_stop.end_all_runs(per_session_timeout=5.0)
 
-    assert outcome["background_stopped"] >= 1
+    assert outcome.background_stopped >= 1
     assert task.poll() == "stopped" and task.stopped_because == "the app quit"
 ```
 
