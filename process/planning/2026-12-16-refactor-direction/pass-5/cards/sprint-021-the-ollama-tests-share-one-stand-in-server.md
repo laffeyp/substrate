@@ -122,7 +122,7 @@ perl -pi -e 's/\b_serve\(/serve(/g' tests/substrate_language_models/ollama/test_
 
 ### Content assertions
 
-- `sh -c '! grep -n "_serve" tests/substrate_language_models/ollama/test_ollama_connection.py'`
+- `sh -c '! grep -nE "(^|[^[:alnum:]_])_serve([^[:alnum:]_]|$)" tests/substrate_language_models/ollama/test_ollama_connection.py'`
 
 ### Command exit codes
 
@@ -146,6 +146,8 @@ One stand-in server serves every test of the folder.
 ## notes
 
 It stands beside the tests that use it, as `tests/record/frames.py` does; only helpers that several folders share are in `tests/support/`. `Callable` is still used in `test_ollama_connection.py`, by the test of a client error.
+
+Build correction, 2026-12-20 (E5): the absence assertion matches the `_serve` identifier, not the `_servers` substring in the preserved test name `test_show_model_posts_to_the_servers_show_route`.
 
 ## self-review checklist
 
