@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-import substrate.record.read_model as read_model
 from substrate.record.record_reader import read_record
 from substrate.record.projections.graph import run_graph
 from substrate.record.projections.provenance import decisions_between, view_at
 from substrate.record.replay import assert_replayable, replay
 from substrate.view.standard import KindCount
 from substrate.record.read_model import Record
+from tests.record.opened_segments import keep_opened_segments
 from tests.record.record_topologies import TOPOLOGIES, committed_record
 
 RECORDS = [committed_record(name) for name in TOPOLOGIES]
@@ -53,18 +53,12 @@ def test_replay_verdict_is_the_same_through_assert_replayable(path: Path) -> Non
 
 
 def test_a_held_record_is_read_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    path = RECORDS[0]
-    reads: list[object] = []
-    real = read_model._read_record_raw
+    opened = keep_opened_segments(monkeypatch)
 
-    def counting(root, **kw):  # type: ignore[no-untyped-def]
-        reads.append(root)
-        return real(root, **kw)
-
-    monkeypatch.setattr(read_model, "_read_record_raw", counting)
-    rec = Record.open(path)
+    rec = Record.open(RECORDS[0])
     run_graph(rec)
     replay(rec, "2")
     view_at(rec, 3, KindCount("substrate.TriggerFired"))
     decisions_between(rec, 0, 9)
-    assert len(reads) == 1
+
+    assert len(opened) == 1
