@@ -14,6 +14,7 @@ pass_kind: functional
 ## prerequisites
 
 - 1088 (the program)
+- 1090 (the defaults that went back)
 - 1081, and every earlier card of substrate that changes an example topology, a command or an option
 
 ## context_files
@@ -57,6 +58,7 @@ pass_kind: functional
 #
 # Each `line` stands word for word in the plan of the refactor,
 # process/planning/2026-12-16-refactor-direction/PLAN-2026-12-16-refactor-direction-r4.md.
+# The line of a ruling on defaults, or on a new parameter, gives the reason itself.
 
 [[ruling]]
 line = "Removed; the Bus and the run read the Topology's parts directly"
@@ -183,6 +185,35 @@ line = "every function and class a card writes or rewrites meets rules 11 to 21,
 "parameter recursive_decomposition.RecursiveDecomposition.max_depth" = ["parameter recursive_decomposition.RecursiveDecomposition.depth", "parameter recursive_decomposition.RecursiveDecomposition.depth_budget"]
 "parameter recursive_decomposition.RecursiveDecomposition.root_task" = ["parameter recursive_decomposition.RecursiveDecomposition.task"]
 "parameter recursive_decomposition.RecursiveDecomposition.runaway" = ["parameter recursive_decomposition.RecursiveDecomposition.depth", "parameter recursive_decomposition.RecursiveDecomposition.depth_budget"]
+
+[[ruling]]
+line = "The same value, written another way: no instruments, and the first prompt of the suite."
+[ruling.defaults]
+"parameter natural_conversation.NaturalConversation.instruments" = "()"
+"option research/scripts/agency_assay.py --task" = "AGENCY_SUITE[0].prompt"
+
+[[ruling]]
+line = "It was required, and may be left out."
+[ruling.defaults]
+"parameter conversation.Instrument.deterministic" = "False"
+
+[[ruling]]
+line = "Every reviewer the caller gives; the five names run when the five are given."
+[ruling.defaults]
+"parameter fanout_review.FanoutReview.roles" = "None"
+
+[[ruling]]
+line = "The texts are `code` now; `chunks` is another parameter with the old name, the number of parts."
+[ruling.defaults]
+"parameter pair_coding.PairCoding.chunks" = "3"
+
+[[ruling]]
+line = "The function knew its own stand-ins; the caller hands the Responders in now, and says what they are."
+[ruling.new]
+"parameter debate.Debate.deterministic" = "False"
+"parameter intel_asymmetry.IntelAsymmetry.deterministic" = "False"
+"parameter natural_conversation.NaturalConversation.deterministic" = "False"
+"parameter prisoners_dilemma.PrisonersDilemma.deterministic" = "False"
 ```
 
 2. The comparison. Its output goes into `CLOSE.md` of the pass, as the plan's gate asks:
@@ -193,7 +224,7 @@ uv run --locked --extra dev --python 3.12 python scripts/compare_offers.py pass1
 
 ### Content assertions
 
-- Each line is in the plan, word for word:
+- Each line is in the plan, word for word, but for the reasons of the defaults and the new parameters:
 
 ```
 uv run --locked --extra dev --python 3.12 python -c '
@@ -201,7 +232,8 @@ import tomllib
 from pathlib import Path
 plan = Path("process/planning/2026-12-16-refactor-direction/PLAN-2026-12-16-refactor-direction-r4.md").read_text()
 for ruling in tomllib.loads(Path("scripts/offer_changes.toml").read_text())["ruling"]:
-    assert ruling["line"] in plan, ruling["line"]
+    is_of_a_default = ruling.keys() <= {"line", "defaults", "new"}
+    assert is_of_a_default or ruling["line"] in plan, ruling["line"]
 '
 ```
 
@@ -234,7 +266,9 @@ Of what `pass1-before-build` offered, nothing is gone without a successor but `R
 
 The `main` of the plan's gate is the published one, `origin/main` (`3e5e040c`), an ancestor of `pass1-before-build`. The local branch `main` (`47c5d0ed`) is not named, because it holds the first run of pass 1, which was not used.
 
-**This card is not ready to build.** Thirteen defaults differ, and whoever supervises the pass rules on each first. Their places are in `DECK-closing-a.md`, "The defaults that differ". A default that may stay gets a ruling in this list, in a table `[ruling.defaults]`; one that may not is put back by a card before this one. Until then the comparison returns 1.
+Card 1090 puts back the defaults that pass 4 changed without a reason. Those that stand have their ruling here, with the reason for its line. `DECK-closing-a.md`, "The defaults that differ", gives the place of each.
+
+The Responders, `writing` and the fields of `ReviewSubject` are required where the old functions had a default. They stand under the plan's sentence about the choice of a model and its general rule, and the command of the fan-out review keeps `HEAD~1`.
 
 If the comparison prints a line that begins with `LOST`, something that an earlier card should have kept is gone, or an earlier card chose another name than its text says. A line that begins with `CHANGED` is a default on which nobody has ruled. The builder stops there and reports the line (E4); no ruling is written to make the command pass.
 

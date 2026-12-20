@@ -69,14 +69,15 @@ default, which is compared as it is written.
 
 CHANGES is a TOML file of rulings. Each has a `line`, the words that name the change; a table
 `moved` from an old dotted name to the new one, which holds for every name under it; a table `now`
-from an offer to the offers that took its place, an empty list where nothing did; and a table
-`defaults` from an offer of AFTER to the default it has there.
+from an offer to the offers that took its place, an empty list where nothing did; a table `defaults`
+from an offer of AFTER to the default it has there; and a table `new` like it, for an offer that has
+no like in BEFORE.
 
 It prints each change under the line that names it, with both defaults where an option or a
 parameter has a successor. A line that begins with LOST is an offer that is gone and that no line
 names, or whose successor AFTER does not offer. One that begins with CHANGED is a default that
-differs and that no line names, with the place of both. It exits 1 for either, and when BEFORE
-offers nothing.
+differs and that no line names, with the place of both, or a new offer that is not as its line says.
+It exits 1 for either, and when BEFORE offers nothing.
 """
 
 from __future__ import annotations
@@ -318,8 +319,8 @@ def _strings_given(call: ast.Call) -> list[str]:
 
 
 def _default_given(call: ast.Call) -> str:
-    written = (ast.unparse(given.value) for given in call.keywords if given.arg == "default")
-    return next(written, NO_DEFAULT)
+    written = {given.arg: ast.unparse(given.value) for given in call.keywords}
+    return written.get("default", "False" if written.get("is_flag") == "True" else NO_DEFAULT)
 
 
 READERS: tuple[Callable[[Sources], Iterator[Declaration]], ...] = (
@@ -345,16 +346,19 @@ class Changes:
         moved: Mapping[str, tuple[str, str]],
         replaced: Mapping[Offer, Change],
         defaults: Mapping[tuple[Offer, str], str],
+        new: Mapping[tuple[Offer, str], str],
     ) -> None:
         self._moved = moved
         self._replaced = replaced
         self._defaults = defaults
+        self.new = new
 
     @classmethod
     def from_toml(cls, text: str) -> Changes:
         moved: dict[str, tuple[str, str]] = {}
         replaced: dict[Offer, Change] = {}
         defaults: dict[tuple[Offer, str], str] = {}
+        new_offers: dict[tuple[Offer, str], str] = {}
         for ruling in tomllib.loads(text)["ruling"]:
             line = ruling["line"]
             for old, new in ruling.get("moved", {}).items():
@@ -364,7 +368,9 @@ class Changes:
                 replaced[Offer.from_text(gone)] = Change(line, offers)
             for changed, default in ruling.get("defaults", {}).items():
                 defaults[Offer.from_text(changed), default] = line
-        return cls(moved, replaced, defaults)
+            for added, default in ruling.get("new", {}).items():
+                new_offers[Offer.from_text(added), default] = line
+        return cls(moved, replaced, defaults, new_offers)
 
     def moved_offer(self, gone: Offer) -> Change | None:
         for old, (new, line) in self._moved.items():
@@ -394,6 +400,8 @@ class Comparison:
         self._refused: list[str] = []
         for offer in sorted(before):
             self._compare(before[offer])
+        for (offer, default), line in changes.new.items():
+            self._check_new(offer, default, line)
 
     def _compare(self, old: Declaration) -> None:
         if old.offer in self._after:
@@ -423,6 +431,13 @@ class Comparison:
             self._refused.append(f"CHANGED {told}")
         else:
             self._named[line].append(told)
+
+    def _check_new(self, offer: Offer, default: str, line: str) -> None:
+        declared = self._after.get(offer)
+        if declared is not None and declared.default == default:
+            self._named[line].append(f"{declared}: new")
+        else:
+            self._refused.append(f"CHANGED {offer}: ruled {default}, found {declared}")
 
     @property
     def is_all_kept(self) -> bool:
@@ -638,9 +653,9 @@ def test_a_parameter_that_the_new_class_does_not_take_is_lost(compare):
         ),
         (
             COMMANDS,
-            "is_flag=True",
-            "is_flag=True, default=True",
-            "option run-topology --tail: no default at {0}:1, True",
+            '"is_strict"',
+            '"is_strict", default="yes"',
+            "option run-topology --strict: no default at {0}:7, 'yes'",
         ),
         (
             OLD_DEBATE,
@@ -664,6 +679,15 @@ def test_a_default_that_differs_is_told_with_both_places(compare, path, old, new
     assert changed.startswith(f"CHANGED {told.format(path)} at {path}:")
 
 
+@pytest.mark.parametrize(("default", "expected"), [("False", 0), ("True", 1)])
+def test_a_flag_without_a_default_is_false(compare, default, expected):
+    stated = BEFORE[COMMANDS].replace("is_flag=True", f"is_flag=True, default={default}")
+
+    code, _ = compare(BEFORE, BEFORE | {COMMANDS: stated})
+
+    assert code == expected
+
+
 def test_a_default_is_compared_when_its_topology_has_moved(compare):
     code, lines = compare(BEFORE, _moved_to(DEBATE_CLASS.replace("tides", "cars")), RENAMED)
 
@@ -684,6 +708,36 @@ def test_a_line_names_a_default_by_its_new_value(compare, ruled, expected):
     )
 
     assert code == expected
+
+
+@pytest.mark.parametrize(
+    ("after", "expected", "told"),
+    [
+        ("pace=1", 0, "    parameter debate.debate_topology.pace (1): new"),
+        (
+            "pace=2",
+            1,
+            "CHANGED parameter debate.debate_topology.pace: "
+            "ruled 1, found parameter debate.debate_topology.pace (2)",
+        ),
+        (
+            "tempo=1",
+            1,
+            "CHANGED parameter debate.debate_topology.pace: ruled 1, found None",
+        ),
+    ],
+)
+def test_a_new_parameter_is_as_its_line_says(compare, after, expected, told):
+    ruling = (
+        '[[ruling]]\nline = "A pace is new"\n[ruling.new]\n'
+        '"parameter debate.debate_topology.pace" = "1"\n'
+    )
+    with_one_more = BEFORE[OLD_DEBATE].replace("*, ", f"*, {after}, ")
+
+    code, lines = compare(BEFORE, BEFORE | {OLD_DEBATE: with_one_more}, ruling)
+
+    assert code == expected
+    assert told in lines
 
 
 def test_a_commit_that_offers_nothing_is_refused(compare):
@@ -744,7 +798,9 @@ A command declared with `@main.command()` and one declared with `@click.command(
 
 A default is compared as it is written. One that was `3` and is now the name of a constant that holds 3 is told as changed, and a reader looks the constant up.
 
-A ruling for a default gives the new value too, so it does not cover a later change of the same default.
+A flag of click that states no default is `False`, as click 8.4.1 gives it, and the program reads it so.
+
+A ruling for a default gives the new value too, so it does not cover a later change of the same default. The table `new` is for a parameter that did not exist and whose default needs its reason beside it. An offer that is new and stands in no ruling is not told.
 
 `writer-closing-b` may add the readers of the app's routes and of the tools of a session to `READERS`, with a kind for each. A reader gives a `Declaration`: the offer, its place, and its default where it has one.
 
