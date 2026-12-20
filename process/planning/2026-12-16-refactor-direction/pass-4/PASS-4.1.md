@@ -23,6 +23,12 @@ Pass 4 removed features of the examples, and their tests with them, so no test f
 
 What pass 4 added stays. The three commands of the old walkthrough exited with 64 on a wrong argument; their successors exit with 2, as every example does.
 
+## One version of each example
+
+Pass 4 had left old versions of `best_of_n_verified`, `fanout_review` and `research_sweep` in `src/substrate/examples/`, because the app imported them. They are deleted on `pass5` (`3bdf112c` in substrate, `d2914853` in substrate-ui). The wheel installs `examples/`, and the app uses those. The manifests, bundles and wizard templates that stood beside the old versions are in the app. The app's tests of the old versions went with them; the tests of the new ones are in `tests/examples/`.
+
+The app's suite then gave 2,267 passed and 23 failed. All 23 were in the tests of the packing scripts, whose stand-in for substrate had no `examples/`; with it, the 51 tests of those two files pass.
+
 ## Checks
 
 ruff, mypy, the import contracts and the structure test exit 0. `pytest tests research/tests`: 2,351 passed, 8 skipped. The 19 tests of the examples with live models passed. 20 of 20 examples match their committed records.

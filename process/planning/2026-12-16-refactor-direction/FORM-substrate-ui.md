@@ -4,22 +4,23 @@
 
 ## What it is
 
-An Electron app with a server of its own. It has two sides, and the top of the repository shows them:
+An Electron app with a server of its own. The top of the repository shows both sides:
 
 - `src/` is the app: the Electron processes and the React window. TypeScript.
-- `backend/` is the server the app starts, and the session topology it runs. Python, one import package, `backend`.
+- `backend/` is the server the app starts, with `topologies/`, which holds the session topology it runs, and `command_line/`, the commands for a person at a terminal. Python.
+- `server.py` is the script that starts the backend. It keeps its name and its place: the app, the user's own `config.toml`, the scripts and the harness start it by that path.
 
 **Nothing the app does today is lost.** Every route, command, tool and application works after the pass as before it. Code moves and takes its right form; a thing goes only when nothing reaches it.
 
-Beside them stand `tests/`, `harness/`, `scripts/`, `build/`, `docs/`, `process/` and the tools' settings. Nothing else.
+Beside them stand `tests/`, `harness/`, `scripts/`, `build/`, `docs/`, `process/`, `captures/`, `runs/`, `_deprecated/`, the project's documents and the tools' settings. The last three folders and the documents stay as they are.
 
 ## The app
 
-The layout is the one electron-vite looks for by default (electron-vite.org, "Getting Started" and "Building for Production"): `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`. The build tool does not change.
+The layout is the plan's: `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/`. The build tool does not change, and the built files stay in `web/dist` and `dist-main`.
 
 ```
 src/
-  main/               from electron/main.ts and electron/main/; index.ts is the entry and starts the app itself
+  main/               from electron/main.ts and electron/main/, with identity.json; index.ts is the entry and starts the app itself
   preload/
     index.ts          from electron/preload.ts
   renderer/           from web/
@@ -29,134 +30,62 @@ src/
     transport/  views/  vocabulary/  window/  workspace/
   window_host/        from electron/window_host/, a utility process
   service_host/       from electron/service_host/, a utility process
-  shared/             what more than one process reads: menu_commands.ts, signals.gen.ts, identity.json
+  shared/             what more than one process reads: menu_commands.ts, signals.gen.ts
 ```
 
 - `electron/main/application.ts` is folded into `src/main/index.ts` and the modules it calls, so that the entry does something (comment 23).
 - `main/daemon_process.ts` and `main/daemon_readiness.ts` are `main/backend_process.ts` and `main/backend_readiness.ts`.
 - A spec stands in `__tests__/` beside what it tests, as today.
-- `src/renderer/workspace/` and `src/renderer/display_settings/` hold one and two modules, and are folded into the folders that use them.
 
-**Files over 500 lines** are cut by what each piece does (*Extract Class*, *Extract Function*; react.dev, "Thinking in React"): `App.tsx`, `service_host/files.ts`, `window_host/main.ts`, `service_host/search.ts`, `EditorArea.tsx`, `WorkspaceSearch.tsx`, `StudioPage.tsx`, `Dialogs.tsx`, `window_host/requests.ts`, `FileTree.tsx`. Generated files (`*.gen.ts`, `signals_gen.py`) and the harness's fixtures are not judged. `harness/file_service_parity.ts` and `harness/gate_index.ts` are cut too.
+**Files over 500 lines** are cut by what each piece does (*Extract Class*, *Extract Function*; react.dev, "Thinking in React"): `App.tsx`, `service_host/files.ts`, `window_host/main.ts`, `service_host/search.ts`, `EditorArea.tsx`, `WorkspaceSearch.tsx`, `StudioPage.tsx`, `Dialogs.tsx`, `window_host/requests.ts`, `FileTree.tsx`. Generated files (`*.gen.ts`, `signals_gen.py`) and the harness's fixtures are not judged. `harness/file_service_parity.ts`, `harness/gate_index.ts` and `scripts/sync-kernel.sh` (555 lines) are cut too.
 
-## The backend
+## The Python
 
 ```
-backend/
-  __init__.py
-  __main__.py                 from server.py
-  signals_gen.py
-  server/                     from daemon/
-    __init__.py
-    app_state.py
-    exchange.py
-    handler.py
-    listeners.py
-    paths.py
-    process.py
-    text_forms.py
-    trace.py
-    waits.py
-    application_services/
-      __init__.py
-      owners.py
-      shutdown.py
-    drivers/
-      __init__.py
-      login.py
-      routes.py
-    runs/
-      __init__.py
-      routes_records.py
-      routes_topology.py
-    sessions/
-      __init__.py
-      errors.py               from session_errors.py
-      language.py
-      lifecycle.py
-      routes_agent.py
-      routes_catalog.py
-      routes_edit.py
-      routes_end.py
-      routes_events.py
-      routes_open.py
-      routes_turn.py
-      routes_work.py
-    workspace/
-      __init__.py
-      git.py
-      listing.py
-      read.py
-      routes_read.py
-      routes_search.py
-      routes_write.py
-      search.py
-  applications/               from launch/; the applications a session's tools and the server's routes start
+server.py                     starts the backend
+signals_gen.py
+backend/                      from daemon/; its modules and folders keep their names
+  applications/               from launch/: the example topologies and sessions a session's tools and the server's routes start
     __init__.py
     builders.py
     catalog.py
     one_shot_runs.py
     pair_coding.py
-    manifests/
-  command_line/
-    __init__.py
-    __main__.py
-    builder.py
-    bundle.py
-    chat.py
-    chat_stream.py
-    configuration.py
-    console.py
-    daemon.py
-    daemon_client.py
-    handoff.py
-    language.py
-    session.py
-  topologies/
-    __init__.py
-    session/
-      __init__.py
-      configuration.py        from topology_configuration.py
-      events.py
-      predicates.py
-      termination.py
-      topology.py             from topology_definition.py; holds class SessionTopology
-      build_and_review_runs/
-      child_session_delegation/
-      language_analysis/
-      model_drivers/
-      producers/
-      prompt_assembly/
-      session_inputs/
-      session_management/
-      session_records/
-      session_tools/
-      session_vocabulary/
-      triggers/
-      turn_execution/
-      views/
-      workspace_access/
+    README.md
+    manifests/                the five *.manifest.toml and the four *.bundle folders
+command_line/                 unchanged; `python -m command_line <verb>` stays
+topologies/
+  __init__.py
+  session/                    configuration.py from topology_configuration.py; topology.py from topology_definition.py,
+                              with class SessionTopology; every other module and folder keeps its name, but for the table below
 ```
-
-The folders of `topologies/session/` keep their modules, but for these:
 
 | Today | Becomes | Why |
 | --- | --- | --- |
-| `prompt_assembly/model_skills/skills.py` | `prompt_assembly/skills.py` | a folder of one module |
-| `session_management/session_creation/` (2) | `session_management/claude_code_transcript.py`, `from_manifest.py` | a folder of two |
-| `session_inputs/interrupt.py`, `append.py` | `session_inputs/input_producer.py` | outside input and interrupts come from one input Producer (the plan) |
-| `build_and_review_runs/topology_fragment.py` | a Topology that the session includes | `Fragment` goes (the plan) |
-| a driver, today a name string in `roster.py` and `cli_catalog.py` | `model_drivers/driver.py`, class `Driver` | comment 22 |
+| `build_and_review_runs/topology_fragment.py` | a Topology that the session includes; so do the prompt fragments | `Fragment` goes (the plan) |
+| a driver, today a name string in `roster.py` and `cli_catalog.py` | `model_drivers/driver.py`, class `Driver`; its routes in `backend/drivers/` read it | comment 22 |
+| `session_errors.py` | `RECORD_TORN` in `backend/exchange.py`; the others in `backend/sessions/`, in the module that answers with them | a constant is in the module it configures (rule 7) |
+| `substrate_boundary.py` | gone; each name is imported from its own home | the import contract already holds the app to public names |
+| `demo_topologies.py`, `gen_demo_records.py` | `scripts/generate/` | they make records for tests |
 
-- **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them.
-- **Faces.** No `__init__.py` is empty. The face of `topologies/session/` names `SessionTopology`, its configuration and its events, so the entry point is the first thing a reader sees (comments 28 and 29).
-- **`substrate_boundary.py` goes.** The import contract `public-names-only` already holds the app to substrate's public names. What the module gathers is imported from its own home.
+**Input from outside.** One input Producer, `SESSION_INPUT` in `session_inputs/input_producer.py`, emits every event that comes from outside a run. `append.py`, `interrupt.py`, `dispatcher.py` and `run_table.py` keep what they do, and each hands its event to that Producer:
+
+| Case | Today | After |
+| --- | --- | --- |
+| a message that begins a later turn | `Runtime.resume(resume_event=…)` | `Runtime.resume_with(topology, Initial(SESSION_INPUT, event))` |
+| an event for a run that is live | `Runtime.inject_event(event)` | `Runtime.start_producer(Initial(SESSION_INPUT, event))` |
+| an event for a record with no run, such as a file saved in the editor | `append_at_rest` | `resume_with` on a Topology that holds only `SESSION_INPUT` and pauses when it is done; the waits and locks of `append.py` stay |
+
+**Interrupts stop what they stop today.** A hard interrupt cancels the live model, or else the live tool; a soft one cancels the model, and during a tool only records `InterruptRequested`, through `SESSION_INPUT`. The child named by `record_root`, the interrupt that arrives before the loop is up, the time limit, the quit and the runs of `one_shot_runs.py` all stay. The cancel itself stays `Runtime.cancel_producer`, which ends one Producer; the policy's cancel-others would end every one.
+
+- **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them, with the names and fields they have, so that old records read. `emit_tool_progress` is in `session_tools/`.
+- **Faces.** No `__init__.py` is empty. The face of `topologies/session/` names `SessionTopology`, its configuration and its events (comments 28 and 29). A folder whose modules stand in more than one layer of the contract `session-layers` is a collection: its `__all__` lists its modules and it imports none (rule 5), because a full face there makes the imports circular. `tests/orchestration/test_modules_import_alone.py` proves each one. The line of `WORKING_AGREEMENT.md` that asks for empty files goes.
 
 ## What goes
 
 | Goes | Note |
 | --- | --- |
-| the folder `launch/` and its name | comments 24 and 25; its code is `backend/applications/`. `/api/applications`, `/api/runs/` and the session tools `run_topology`, `run_topology_poll`, `list_applications` and `list_topologies` work as before |
+| the folder `launch/` and its name | comments 24 and 25; its code is `backend/applications/`. The routes `/api/applications`, `/api/topology/<name>/run`, `/api/topology/<name>/status` and `/api/runs/clear`, and the session tools `run_topology`, `run_topology_poll`, `list_applications` and `list_topologies` work as before |
 | `tools/globalthis_allowed.txt` | empty |
 | the empty `per-turn.md` and `style.md` of the shipped bundles, and `scripts/baselines/entries/.gitkeep` | empty; the loader takes a missing file for an empty one |
 
@@ -170,18 +99,17 @@ Their manifests and bundles are in `manifests/`, with the app's own, since 2026-
 
 ```
 tests/
-  conftest.py
-  backend/
-    server/            one folder for each of backend/server/
-    command_line/
-    topologies/session/    one folder for each of its folders
+  conftest.py          and the conftest.py of a folder that has fixtures of its own
+  backend/             one folder for each folder of backend/, applications/ among them
+  command_line/
+  topologies/session/  one folder for each of its folders
+  harness/             the tests of harness/ and process/
   scripts/
   support/             the helpers now named tests/_*.py, and tests/orchestration/support/
   fixtures/
 ```
 
 - A test goes to the folder of the module whose behavior it checks. A file is named for that behavior, and no name ends in a sprint's number.
-- `demo_topologies.py` and `gen_demo_records.py` make records for tests, and go to `scripts/generate/`.
 
 ## Scripts
 
@@ -197,15 +125,24 @@ One folder for each purpose (comment 26; CPython's `Tools/`):
 
 ## Layers
 
-The contracts of `.importlinter` stand, with the new names. From the top: `backend.command_line` and `backend.__main__`; `backend.server`; `backend.applications`; `backend.topologies`; the packages of substrate. The layers inside `server/` and inside `topologies/session/` stay as they are written there. Two are added: nothing in `topologies/` imports `example_topologies`, and nothing in `backend` imports `substrate_testing` or `substrate_command_line`, but for `substrate_command_line.interpreter`.
+The contracts of `.importlinter` stand, with `daemon` renamed `backend` and `launch` renamed `backend.applications`, which is the lowest layer of `backend` and imports no other module of it. `session_management/program_dependencies.py` names the types of `launch/` today; it declares Protocols with the methods it uses instead, so that `topologies` imports nothing of `backend`. Two contracts are added: nothing in `topologies/` imports `example_topologies`, and nothing in the app's Python imports `substrate_testing`, or `substrate_command_line` but for its `interpreter`.
+
+**What a move takes with it.** The card that moves a folder changes in the same commit every file that names it by path:
+- a path worked out from a file's own place: `PROGRAM_ROOT` and `MODULE_NAME` in `language_analysis/child_process.py`, `daemon/paths.py`, `electron/main/install_identity.ts`, the `parent.parent` of the scripts, `tests/conftest.py`;
+- the page the server answers at `/`;
+- the settings: `.pre-commit-config.yaml`, `.importlinter`, `.dependency-cruiser.cjs` and its known violations, `eslint.config.mjs` and its suppressions, `knip.jsonc`, `.jscpd.json`, `.nycrc.json`, `stryker.config.json`, `setup.cfg`, `.coveragerc`, `vite.config.ts`, the `tsconfig.json` files, `package.json`, `electron-builder.config.js`, `vulture_whitelist.py`, CI, and substrate's commit hook;
+- the data of the checks: everything under `scripts/baselines/`, `dead_code_baseline.json`, `complexity_baseline.json`, `harness/library/product_imports.json`;
+- the commands in `README.md`, the runbooks and `docs/`.
+
+A check that finds none of its files fails, so that a move cannot leave one reading nothing.
 
 ## What the app bundles
 
-`scripts/release/sync-kernel.sh` puts substrate into the app as one wheel. It becomes one wheel for each package the app uses: `substrate-kernel`, `substrate-language-models`, `substrate-tools` and `substrate-command-line`. Each is checked by its hash, as the one is today.
+One wheel, `substrate-kernel`, which `scripts/release/fetch-python-runtime.sh` builds and `sync-kernel.sh` checks. It holds each import package of substrate. The scripts that name `substrate` and `examples` one by one name every package of the wheel: the folders kept loose on disk, the import gate, the digests, the check for uncommitted changes in `release.sh` and `electron/main/build_commits.ts`, and `install-local-substrate.sh`.
 
 ## Errors, internal code, tooling
 
 - The app's errors have no common base today. Each area keeps its own in its `exceptions.py` (rule 6).
 - No internal subpackage. No module carries a leading underscore.
 - The ruff codes of the standard, the structure test and the import contracts run in the commit hook and CI. A code the code still breaks is named in `per-file-ignores`, and the card that mends the last module of a folder takes it out.
-- `backend/` has no consumer outside the repository. `harness/` and `electron-builder.config.js` name its files by path, and move with it.
+- The app's Python has no consumer outside the repository.

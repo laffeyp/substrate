@@ -9,7 +9,7 @@
 - `runtime/` holds only deprecated forms and old paths. Pass 6 removes it.
 - Three modules the whole library shares, at the top: `exceptions.py`, `encoding.py`, `utils.py`.
 - A part's central module is named for what it holds: `bus/bus.py`, `view/view.py`. The `definition.py` beside it, where there is one, is the old path, and goes in pass 6.
-- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`, and `__main__.py`. Where each goes is under "What pass 5 changes".
+- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/` and `topologies/`. Where each goes is under "What pass 5 changes".
 
 ## The target tree
 
@@ -131,55 +131,63 @@ The tree above changes only in the commit that changes the code.
 
 ## What pass 5 changes
 
-Each line of the trees is changed by the card that makes the change. After the pass `src/substrate/` holds the core pieces and nothing else: from `cli/` to `topologies/` every folder of the tree above is gone, and `__main__.py` with them.
+Each line of the trees is changed by the card that makes the change. After the pass `src/substrate/` holds the core pieces and `__main__.py`, and nothing else: from `cli/` to `topologies/` every folder of the tree above is gone.
 
 ### The packages that leave
 
-The repository becomes a uv workspace (uv documentation, "Using workspaces"): its root is still the distribution `substrate-kernel`, and each other package is a member in `packages/`, with its own `pyproject.toml`, `src/` and `tests/`. Their import names share a prefix, `substrate_`, and not the namespace `substrate`, which has an `__init__.py` and so cannot be shared (Python Packaging User Guide, "Packaging namespace packages").
+They leave the import package `substrate` and stay in the distribution `substrate-kernel`, side by side in `src/`. One distribution may install several import packages (Python Packaging User Guide, "Distribution package vs. import package"). So `pip install substrate-kernel` gives what it gives today: the command `substrate`, `python -m substrate`, and the extras. The app still bundles one wheel.
 
 ```
-packages/
-  language-models/
-    src/substrate_language_models/      from models/
-  tools/
-    src/substrate_tools/                from tools/, with runner.py from topologies/tool_loop/tool_runner.py
-  testing/
-    src/substrate_testing/              from testing_support/, with conformance/ as a subpackage
-  command-line/
-    src/substrate_command_line/         from cli/ and __main__.py, with home.py from installation/
+src/
+  substrate/                    the core
+  substrate_language_models/    from substrate/models/, with its folders and modules unchanged
+  substrate_tools/              from substrate/tools/, with runner.py from topologies/tool_loop/tool_runner.py
+  substrate_testing/            from substrate/testing_support/, with conformance/ as a subpackage
+  substrate_command_line/       from substrate/cli/, with its modules unchanged
+  substrate_assays/             assay_format.py, from substrate/evaluation/
 ```
 
 | Leaves | To | Note |
 | --- | --- | --- |
-| `models/` | `substrate_language_models` | the name says what it holds (comment 20); `tokenizers` goes with it from the dependencies of the core |
+| `models/` | `substrate_language_models` | the name says what it holds (comment 20) |
 | `tools/` | `substrate_tools` | `runner.py` runs a tool and returns a plain result; it imports no topology |
-| `testing_support/`, `conformance/` | `substrate_testing` | `testing_support/calculator.py` only re-exports the calculator of the tools, and goes |
-| `cli/`, `__main__.py`, `installation/` | `substrate_command_line` | the console script `substrate` is its entry point; `click` and `rich` go with it; `substrate_home` leaves the face of `substrate` |
-| `evaluation/assay_format.py` | `research/assay/` | with the research code that uses it |
+| `testing_support/`, `conformance/` | `substrate_testing` | its face lists its modules and imports none, so nothing loads pytest; `calculator.py` only re-exports the calculator of the tools, and goes |
+| `cli/` | `substrate_command_line` | the console script `substrate` is its entry point |
+| `evaluation/assay_format.py` | `substrate_assays` | the app's assay page and `research/` both read it, so it stays installed |
+| `installation/home.py` | `substrate/utils.py` | `substrate_home` has users in the app, the tools, the command line and `research/`; it stays a public name of `substrate` |
+| `__main__.py` | stays | `python -m substrate` is a documented command; the file calls the command line and holds nothing else, and is the one line of the core that imports a package above it |
 | `topologies/`, `examples/` | `example_topologies/` | below |
 
-What each may import, from the top; none imports one above it, and the core imports none of them:
+What each may import, from the top; none imports one above it, and the core imports none of them, but for `__main__.py`:
 
 1. `substrate_command_line`, `example_topologies`, `research`
 2. `substrate_testing`
 3. `substrate_tools`
-4. `substrate_language_models`
+4. `substrate_language_models`, `substrate_assays`
 5. `substrate`
+
+In the first row, `research` may import the other two.
+
+A card that moves a package changes, in the same commit, every setting that names it: `packages` and the sdist list in `pyproject.toml`, `mypy`'s `files`, `root_packages` and the contracts, the ruff ignores, `check_package_names.py`, `check_string_loads.sh`, the commit hook and CI. The old module path stays as a re-export until the last importer has moved, and goes before the pass closes. Its tests move from `tests/<area>/` to `tests/<new package>/`; `tests/support/` stays shared.
 
 ### The example topologies
 
-`examples/` becomes `example_topologies/`, and the four of `src/substrate/topologies/` come into it. The tree under "The examples" keeps its shape. These folders change:
+`examples/` becomes `example_topologies/`, and the four of `src/substrate/topologies/` come into it. The wheel installs it. The tree under "The examples" keeps its shape and its names, and these folders are added or change:
 
 | Folder | Holds | From |
 | --- | --- | --- |
-| `best_of_n/` | the loop, its events and the two ways to verify | `topologies/best_of_n/`, `examples/best_of_n_verified/` |
-| `code_review/` | the reviewers and the judge, and the changes of a repository as their subject | `topologies/code_review/`, `examples/fanout_review/` |
-| `coding_flow/` | the flow, its `gate.py` and its `task.py` | `topologies/coding_flow/` |
-| `tool_loop/` | the loop, its `events.py` and its `model_step.py`, and the calculator as its tools | `topologies/tool_loop/`, `examples/tool_loop/` |
+| `best_of_n/` | the engine of `best_of_n_verified/` and `coding_flow/`: class `BestOfN`, with every parameter of `best_of_n_topology`, and its `events.py` | `topologies/best_of_n/` |
+| `code_review/` | the reviewers and the judge over any text: class `CodeReview`, with every parameter of `code_review_topology`; the engine of `fanout_review/`, and run by itself on a file | `topologies/code_review/` |
+| `coding_flow/` | class `CodingFlow`, its `gate.py` and its `task.py` | `topologies/coding_flow/` |
+| `tool_loop/` | class `ToolLoop`, which takes a model step and any tools; its `events.py`, `model_step.py` and `script.py`; its command gives it the calculator | `topologies/tool_loop/`, `examples/tool_loop/` |
 
-That is 19 example topologies, each a named class with a command. `code_evolution/` imports the gate and the task of `coding_flow/`, as it does today; it and the four that configure `conversation/` are the only ones that import another.
+Each of the four functions becomes the named class (comment 31) and takes everything the function takes today. There is one version of each.
 
-`ToolProgress`, `ToolCallOrigin`, the field `origin` and `emit_tool_progress` leave the tool loop for substrate-ui's session, which alone uses them.
+These import another example topology, and the import contract names them: the four that configure `conversation/`; `best_of_n_verified/` and `coding_flow/`, which configure `best_of_n/`; `fanout_review/`, which configures `code_review/`; `code_evolution/`, which uses the gate and the task of `coding_flow/`.
+
+`ToolCallOrigin` and the field `origin` leave the tool loop for the session, which alone sets them, and the committed records of the tool loop are written again for it. The loop keeps `ToolProgress`, because it records the output of a tool as it comes; the session declares its own.
+
+The tests go from `tests/topologies/<name>/` and `tests/examples/` to `tests/example_topologies/<name>/`. `tests/test_structure.py` reads the new names in the commit that makes them.
 
 ## The examples
 
