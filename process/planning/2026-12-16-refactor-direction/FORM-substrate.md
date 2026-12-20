@@ -369,7 +369,9 @@ example_topologies/
     templates/
   coding_flow/
     __init__.py
+    __main__.py
     ci_configuration.py
+    command_line.py
     gate.py
     task.py
     topology.py

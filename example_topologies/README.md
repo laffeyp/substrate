@@ -37,6 +37,7 @@ uv run python -m example_topologies.debate --model llama3.2:1b --topic "Cities s
 | `best_of_n_verified` | several drafts of one answer are verified, and a round that fails corrects the next | `--task`, `--candidates`, `--rounds` |
 | `code_evolution` | a model mutates programs; a gate and a cost score them, and the cheapest breed the next generation | `--generations`, `--candidates`, `--elite-size`, `--patience`, `--timeout` |
 | `code_synthesis` | code is checked while it is written, in a run inside another run | `--task`, `--inner-root` |
+| `coding_flow` | several models write a program, a gate tests each, and a round that fails is corrected | `--candidates`, `--rounds`, `--timeout` |
 | `debate` | two speakers argue the opposite sides of one claim | `--topic`, `--rounds` |
 | `ensemble` | several members answer at once, an adjudicator picks one, and the rest are cancelled | `--question`, `--quorum`, `--linger`, `--adjudicator-model` |
 | `fanout_review` | one reviewer for each role reads a repository's changes, and a judge decides | `--repository`, `--ref`, `--roles`, `--slow-roles`, `--linger`, `--quorum` |
@@ -54,8 +55,8 @@ uv run python -m example_topologies.debate --model llama3.2:1b --topic "Cities s
 
 `game_of_life`, `k_means` and `word_count` call no model and have no `--model`.
 
-The gate of `code_evolution` runs ruff, mypy and pytest on each program. They are in the extra `dev`,
-so this example needs `uv sync --extra dev`. Without them every program fails the gate.
+The gate of `code_evolution` and `coding_flow` runs ruff, mypy and pytest on each program. They are in
+the extra `dev`, so these two need `uv sync --extra dev`. Without them every program fails the gate.
 
 `conversation/` is the engine of `debate`, `intel_asymmetry`, `natural_conversation` and
 `prisoners_dilemma`. It is not run by itself, but for the score of a record whose conversation ran
@@ -95,8 +96,8 @@ uv run python -m example_topologies.code_synthesis --model qwen2.5:7b-instruct
 | `records/` | the committed records |
 
 `ensemble`, `pipeline` and `code_synthesis` have a `report.py` as well: after the run they tell on
-stderr what is in the record. `--model` of `code_evolution` takes several names, and its candidates
-take turns between them.
+stderr what is in the record. `--model` of `code_evolution` and of `coding_flow` takes several names,
+and their candidates take turns between them.
 
 Four modules beside the folders are shared: `command_line.py` has the arguments every example takes
 and the run itself, `prompts.py` reads the templates, `recorded_events.py` reads a record back, and `responders.py` finds the model that
