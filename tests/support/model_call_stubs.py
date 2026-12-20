@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from collections.abc import AsyncIterator, Callable
 
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 
@@ -35,8 +35,10 @@ class Remembers(Says):
         return await super().respond(request)
 
 
-def drain(body: Any, inp: dict[str, Any]) -> list[Any]:
-    async def go() -> list[Any]:
-        return [e async for e in body(inp)]
+def drain(
+    body: Callable[[dict[str, object]], AsyncIterator[object]], given: dict[str, object]
+) -> list[object]:
+    async def collect() -> list[object]:
+        return [event async for event in body(given)]
 
-    return asyncio.run(go())
+    return asyncio.run(collect())

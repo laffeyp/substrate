@@ -28,7 +28,7 @@ OUTSIDE_LIBRARY: frozenset[str] = frozenset(
 )
 
 PACKAGE_DIR = ROOT / "src" / PACKAGE
-EXAMPLES_DIR = ROOT / "examples"
+EXAMPLES_DIR = ROOT / "example_topologies"
 IN_SOURCE = sorted(path for path in ROOT.glob("src/*/") if any(path.rglob("*.py")))
 BESIDE_THE_CORE = [path for path in IN_SOURCE if path != PACKAGE_DIR]
 PACKAGES = (PACKAGE_DIR, *BESIDE_THE_CORE, EXAMPLES_DIR)
@@ -156,7 +156,7 @@ def test_test_folders_mirror_the_packages() -> None:
 
 def test_the_tests_of_an_example_are_in_the_folder_of_its_name() -> None:
     examples = {path.name for path in EXAMPLES_DIR.iterdir() if path.is_dir()}
-    folders = {path.parent.name for path in (TESTS_DIR / "examples").glob("*/test_*.py")}
+    folders = {path.parent.name for path in (TESTS_DIR / EXAMPLES_DIR.name).glob("*/test_*.py")}
     assert sorted(folders - examples) == []
 
 

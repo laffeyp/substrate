@@ -15,7 +15,7 @@ import pytest
 
 from research.assay.coding import coding_oracle
 from research.assay.coding_problems import coding_problem_bank
-from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
+from example_topologies.coding_flow.gate import parse_artifacts, run_gate
 
 _REFERENCES: dict[str, str] = tomllib.loads(
     (Path(__file__).parent / "coding_references.toml").read_text(encoding="utf-8")

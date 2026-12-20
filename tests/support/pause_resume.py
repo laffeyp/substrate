@@ -6,8 +6,8 @@ from enum import StrEnum
 
 from msgspec import Struct
 
-from substrate.producer.definition import Producer
-from substrate.topology.definition import Initial, Topology
+from substrate.producer.producer import Producer
+from substrate.topology.topology import Initial, Topology
 from substrate.trigger import PerEvent, Trigger
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence

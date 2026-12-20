@@ -10,10 +10,10 @@ from msgspec import Struct
 
 from substrate.termination.recipes import all_completed, any_of, cancel_all_others
 from substrate_language_models.model_call import ModelRequest, Responder
-from substrate.producer.definition import Producer
-from substrate.topology.definition import Initial, Topology
+from substrate.predicate.predicate import completed
+from substrate.producer.producer import Producer
+from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Once, Trigger
-from substrate.predicate.definition import completed
 from substrate.view.standard import kind_buffer
 
 
@@ -32,7 +32,7 @@ class Adjudicate(Struct, frozen=True):
 
 
 def member(
-    name: str, question: str, responder: Responder, deterministic: bool
+    name: str, question: str, responder: Responder, *, deterministic: bool
 ) -> Producer[None, Candidate]:
     async def answer(_: None, /) -> AsyncIterator[Candidate]:
         yield Candidate(
@@ -43,7 +43,7 @@ def member(
 
 
 def adjudicator(
-    question: str, responder: Responder, deterministic: bool
+    question: str, responder: Responder, *, deterministic: bool
 ) -> Producer[Adjudicate, Verdict]:
     async def adjudicate(inp: Adjudicate, /) -> AsyncIterator[Verdict]:
         listing = "\n".join(f"{c.member}: {c.answer}" for c in inp.candidates)
@@ -66,8 +66,8 @@ def ensemble_declared(
     quorum: int = 3,
     deterministic: bool = True,
 ) -> Topology:
-    ms = tuple(member(n, question, r, deterministic) for n, r in members.items())
-    adj = adjudicator(question, judge, deterministic)
+    ms = tuple(member(n, question, r, deterministic=deterministic) for n, r in members.items())
+    adj = adjudicator(question, judge, deterministic=deterministic)
     candidates = kind_buffer(Candidate)
     return Topology(
         producers=(*ms, adj),

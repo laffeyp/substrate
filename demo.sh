@@ -7,12 +7,12 @@
 #   uv run bash demo.sh        (or: source .venv/bin/activate && bash demo.sh)
 #
 # Each record is what one run of an example left. The Producers were deterministic stand-ins, so
-# `python -m examples.ensemble` writes the same events again. docs/demo.md says what to look for.
+# `python -m example_topologies.ensemble` writes the same events again. docs/demo.md says what to look for.
 
 set -euo pipefail
-ENSEMBLE=examples/ensemble/records/ci_mode.record
-PIPELINE=examples/pipeline/records/ci_mode.record
-WRITING=examples/code_synthesis/records/ci_mode_inner.record
+ENSEMBLE=example_topologies/ensemble/records/ci_mode.record
+PIPELINE=example_topologies/pipeline/records/ci_mode.record
+WRITING=example_topologies/code_synthesis/records/ci_mode_inner.record
 hr() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
 hr "1. Ensemble and adjudicator: concurrent Producers, and a Producer started by a Predicate"

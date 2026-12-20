@@ -108,12 +108,11 @@ with TemporaryDirectory() as record_root:
 
 ## What surrounds the core
 
-`models/` and `tools/` provide adapters. `topologies/` contains reusable compositions such as
-tool-loop and code-review machinery. `cli/` exposes run/replay/inspection commands. `research/`
+`models/` and `tools/` provide adapters. `cli/` exposes run/replay/inspection commands. `research/`
 remains research work outside the installed core. Tests and documentation are separate consumers of
 these APIs.
 
-[`examples/`](../../examples/README.md), at the top of the repository, holds topologies that run
+[`example_topologies/`](../../example_topologies/README.md), at the top of the repository, holds topologies that run
 from the command line, each a named class in a folder of its own. They import the library, the
 library imports none of them, and the package installs them beside it. Three of them call no model:
 the Game of Life, a word count and k-means. The library has no dependency on Substrate UI or its

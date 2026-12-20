@@ -30,7 +30,7 @@ Read, in order, before doing anything. "Read" means the whole file unless a line
   ```
   The BLACKBOARD is one newest-last append-only stream. The grouped decisions of its older sectioned shape are in `process/archive/BLACKBOARD-to-2026-11-20.md`.
 - **The current direction.** The refactor in `process/planning/2026-12-16-refactor-direction/`. Start at its `RUNBOOK.md`, which says where the work stands and what to read; `FORM-substrate.md` beside it holds the layout. `process/planning/README.md` indexes the earlier work. The core architecture refactor of 2026-12-14 to 12-15 is closed without a code change; `process/planning/2026-12-14-core-architecture-refactor/NOTE-2026-12-16-attempt-closed-bottom-up-next.md` says why. That folder's cards (`implementation-r3/`) and grammar rounds are not execution authority.
-- **The code.** `src/substrate/cli/` (the CLI; `substrate.cli:main`), `src/substrate/__init__.py` (the public names in `__all__`), the core packages `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `topology/`, `record/`, `runtime/`, the modules they share (`exceptions.py`, `encoding.py`, `utils.py`), and the adapters and consumers `models/`, `tools/`, `topologies/` (`best_of_n`, `code_review`, `coding_flow`, `tool_loop`). The examples are in the top-level `examples/`. Tests in `tests/`, one folder per package.
+- **The code.** `src/substrate/cli/` (the CLI; `substrate.cli:main`), `src/substrate/__init__.py` (the public names in `__all__`), the core packages `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `topology/`, `record/`, `runtime/`, the modules they share (`exceptions.py`, `encoding.py`, `utils.py`), and the adapters and consumers `models/`, `tools/`, `topologies/` (`best_of_n`, `code_review`, `coding_flow`, `tool_loop`). The examples are in the top-level `example_topologies/`. Tests in `tests/`, one folder per package.
 - **The build system.** `pyproject.toml` (dependencies, the dev extra, pytest, mypy and ruff configuration, the sdist include-list, the import-linter contracts), `scripts/ci_local.sh`, `scripts/ci_local_ubuntu.sh`.
 - **The sibling repository.** `../substrate-ui/` installs this library non-editably into its own `.venv` with `scripts/install-local-substrate.sh` and composes its session topology from the public names. Its runbook is `../substrate-ui/RUNBOOK-2026-12-18-project-r13.md`.
 
@@ -41,7 +41,7 @@ Read, in order, before doing anything. "Read" means the whole file unless a line
 | Package source | `src/substrate/` |
 | CLI entry | `src/substrate/cli/` (`substrate = "substrate.cli:main"`) |
 | Public API | the names in `__all__` of `src/substrate/__init__.py`, described in `docs/api.md` |
-| Example topologies | `examples/` (guide `examples/README.md`) |
+| Example topologies | `example_topologies/` (guide `example_topologies/README.md`) |
 | Tests | `tests/` |
 | Scripts | `scripts/` (CI, record generation, comment and name gates, agent arena, model evaluation) |
 | Specs | `docs/specs/` — latest: `kernel_spec/v17.md` (changes v15's piece count only; read with `v15.md` and `v16_reconciliation_note.md`), `product_spec/draft8.md`, `technical_spec/draft6.md`, `design_spec/draft2.md`; earlier drafts and amendments kept beside them |
@@ -112,7 +112,7 @@ Before a release: set `version` in `pyproject.toml`, add the `CHANGELOG.md` entr
 
 ```
 uv sync --locked --extra dev
-uv run --locked python -m examples.debate --root /tmp/substrate-debate
+uv run --locked python -m example_topologies.debate --root /tmp/substrate-debate
 uv run --locked python -m substrate replay /tmp/substrate-debate --level 2
 uv run --locked python -m substrate narrate /tmp/substrate-debate
 ```

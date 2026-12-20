@@ -23,7 +23,7 @@ echo "pre-commit: ruff check"
 # subsumes. Zero rationale-less BLE001 sites remain as of ee7054c6; this
 # gate makes drift loud rather than silent.
 echo "pre-commit: BLE001-rationale gate"
-if grep -rn 'noqa: BLE001[[:space:]]*$' src/ examples/ tests/ 2>/dev/null; then
+if grep -rn 'noqa: BLE001[[:space:]]*$' src/ example_topologies/ tests/ 2>/dev/null; then
   echo "  ^^ BLE001 sites above have no rationale. Add '— <boundary or class list>' after the noqa."
   fail=1
 fi
@@ -58,7 +58,7 @@ echo "pre-commit: status-literal-comparison gate"
 UI_SRC=""
 [ -d ../substrate-ui ] && UI_SRC="$(ls ../substrate-ui/*.py) ../substrate-ui/scripts ../substrate-ui/web"
 # shellcheck disable=SC2086
-bash scripts/check_status_literals.sh src/ examples/ scripts/ $UI_SRC || fail=1
+bash scripts/check_status_literals.sh src/ example_topologies/ scripts/ $UI_SRC || fail=1
 
 [ "$fail" -ne 0 ] && echo "pre-commit FAILED — fix the above (or: git commit --no-verify to override deliberately)"
 exit $fail

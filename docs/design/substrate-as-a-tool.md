@@ -13,7 +13,7 @@ is an open design question.
 ## Four meanings of "create topologies at runtime"
 
 1. **Dynamic shape**: a run whose set of *running Producers* grows as it unfolds. **Ships.** One
-   recursive Trigger is enough: `examples/recursive_decomposition/` starts solvers that start
+   recursive Trigger is enough: `example_topologies/recursive_decomposition/` starts solvers that start
    solvers, at any depth, from one Trigger and a budget. The *structure* is fixed; the *instances*
    depend on the data and have no set number.
 
@@ -36,11 +36,11 @@ is an open design question.
 no `Export` names does not cross. The input of the Producer, which the outer record holds, says
 where the inner record is. Congestion outside slows the Producer's yields, never the inner run.
 
-`examples/code_synthesis/` is the worked example. Code is written, announced and checked in an inner
+`example_topologies/code_synthesis/` is the worked example. Code is written, announced and checked in an inner
 run, and one kind of event leaves it: an `Export` turns the inner `ArtifactReady` into an
 `OuterArtifact`. No `CodeChunk`, no `Declaration` and no `substrate.*` event crosses. Its two
 committed records, `ci_mode.record` and `ci_mode_inner.record` in
-`examples/code_synthesis/records/`, show the two linked, independent runs.
+`example_topologies/code_synthesis/records/`, show the two linked, independent runs.
 
 **Applied to the tool loop.** A tool of a tool loop can be a whole topology. The export turns the
 last event of the inner run into what the loop reads:
@@ -58,7 +58,7 @@ ensemble_tool = topology_producer(
 What follows from it is a tool loop whose tools are an ensemble, a debate and a pipeline, each run
 inside a Producer, each giving its verdict back as the `ToolResult` the outer model reads. The model
 orchestrates *runs*, not only functions. **Status: a sketch.** The run inside a Producer ships, and
-so does the tool loop (`examples/tool_loop/`). `tool_loop_topology` runs each of its tools in its
+so does the tool loop (`example_topologies/tool_loop/`). `ToolLoop` runs each of its tools in its
 own Producer body, so a tool that is a Topology needs a Trigger of its own beside it.
 
 ---
@@ -150,7 +150,7 @@ nothing.
 ## Cross-cutting concerns
 
 **Termination and halting.** A Producer that writes and runs topologies can fail to stop. The
-existing answer generalizes: `examples/recursive_decomposition/` bounds its spawning with a budget
+existing answer generalizes: `example_topologies/recursive_decomposition/` bounds its spawning with a budget
 whose crossing is an event, `DepthBudgetExceeded`. A topology that writes topologies needs the same,
 so that the bound can be audited and is never silent.
 
@@ -190,8 +190,8 @@ is a **recorded, replayable decision**.
 
 | Capability | Mechanism | Status |
 |---|---|---|
-| Spawning that depends on the data | one recursive Trigger and a budget | ships, `examples/recursive_decomposition/` |
-| A run as a tool | `topology_producer` | ships, `examples/code_synthesis/` |
+| Spawning that depends on the data | one recursive Trigger and a budget | ships, `example_topologies/recursive_decomposition/` |
+| A run as a tool | `topology_producer` | ships, `example_topologies/code_synthesis/` |
 | A tool loop whose tools are runs | the tool loop and `topology_producer` | sketch |
 | A topology written as data | a translator to `Topology(...)` | not built |
 | A run that writes and runs the next | the description as an event, and a builder Producer | not built |

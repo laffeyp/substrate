@@ -1,12 +1,12 @@
 # Walkthroughs of the reference topologies
 
-The product spec names three reference topologies (section 8). Each is an example in `examples/`:
+The product spec names three reference topologies (section 8). Each is an example in `example_topologies/`:
 
 | Example | What it shows |
 | --- | --- |
-| `examples/ensemble/` | several members answer at once, an adjudicator picks one, the rest are cancelled |
-| `examples/pipeline/` | a refused answer is retried and escalated, and the run pauses for a person |
-| `examples/code_synthesis/` | code is checked while it is written, in a run inside another run |
+| `example_topologies/ensemble/` | several members answer at once, an adjudicator picks one, the rest are cancelled |
+| `example_topologies/pipeline/` | a refused answer is retried and escalated, and the run pauses for a person |
+| `example_topologies/code_synthesis/` | code is checked while it is written, in a run inside another run |
 
 Each runs in two ways. With stand-ins it calls no model, and its record is committed and tested.
 With `--model` it asks a model on this machine, which is what the topology is for: a stand-in
@@ -15,13 +15,13 @@ cannot disagree, misread or be slow.
 ## Read a committed record
 
 ```
-uv run substrate tail     examples/ensemble/records/ci_mode.record
-uv run substrate narrate  examples/pipeline/records/ci_mode.record
-uv run substrate replay   examples/pipeline/records/ci_mode.record --level 2
-uv run substrate tail     examples/code_synthesis/records/ci_mode_inner.record
+uv run substrate tail     example_topologies/ensemble/records/ci_mode.record
+uv run substrate narrate  example_topologies/pipeline/records/ci_mode.record
+uv run substrate replay   example_topologies/pipeline/records/ci_mode.record --level 2
+uv run substrate tail     example_topologies/code_synthesis/records/ci_mode_inner.record
 ```
 
-`uv run python scripts/gen_topology_records.py examples.ensemble` writes a record again, and
+`uv run python scripts/gen_topology_records.py example_topologies.ensemble` writes a record again, and
 `scripts/diff_regenerated_records.py` proves that a fresh run still matches it. The run id, the
 instance ids and the times differ on each run; the events do not.
 
@@ -42,7 +42,7 @@ Each command prints the place of its record. Without `--root` it is a new folder
 ### The ensemble
 
 ```
-uv run python -m examples.ensemble --model llama3.2:1b --linger 8 --root runs/ensemble \
+uv run python -m example_topologies.ensemble --model llama3.2:1b --linger 8 --root runs/ensemble \
     --question "In one word, what is the most important quality in a leader?"
 uv run substrate tail runs/ensemble
 ```
@@ -60,8 +60,8 @@ In the record:
 ### The pipeline
 
 ```
-uv run python -m examples.pipeline --model llama3.2:1b --root runs/pipeline
-uv run python -m examples.pipeline --model llama3.2:1b --root runs/pipeline --override 2
+uv run python -m example_topologies.pipeline --model llama3.2:1b --root runs/pipeline
+uv run python -m example_topologies.pipeline --model llama3.2:1b --root runs/pipeline --override 2
 uv run substrate narrate runs/pipeline
 ```
 
@@ -83,7 +83,7 @@ In the record:
 ### Code synthesis
 
 ```
-uv run python -m examples.code_synthesis --model qwen2.5:7b-instruct --root runs/code
+uv run python -m example_topologies.code_synthesis --model qwen2.5:7b-instruct --root runs/code
 uv run substrate tail runs/code
 uv run substrate tail runs/code_inner
 ```

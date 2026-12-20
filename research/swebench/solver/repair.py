@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from substrate_language_models.model_call import Responder, ModelRequest
-from substrate.topologies.best_of_n.contracts import Candidate, Verdict
+from example_topologies.best_of_n.events import Candidate, Verdict
 from research.swebench.solver.applier import apply_candidate
 from research.swebench.solver.records import AppliedPatch
 

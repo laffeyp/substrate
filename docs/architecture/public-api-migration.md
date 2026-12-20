@@ -13,8 +13,8 @@ from substrate import Bus, Ctx, Initial, Predicate, Producer, Runtime, Topology
 from substrate import Trigger, View, read_record, replay
 ```
 
-Model adapters live under `substrate_language_models`, tools under `substrate_tools`, and reusable
-topologies under `substrate.topologies`. The [topology guide](../adding-a-topology.md) and
+Model adapters live in `substrate_language_models`, tools in `substrate_tools`, and the example
+topologies in `example_topologies`. The [topology guide](../adding-a-topology.md) and
 [tool-loop guide](../tool-loop/tool-loop-agent.md) show the corresponding concrete imports.
 Do not infer a callable from a same-named child module. For example,
 `from substrate import replay` imports the operation; `substrate.record.replay` is its
@@ -36,8 +36,8 @@ implementation module.
 | `agents` model responders | `models/` |
 | `agents/tools` | `tools/` |
 | Reusable tool-loop/code-review/coding-flow compositions | `topologies/` |
-| The examples in `src/substrate/examples/` | The top-level `examples/`, a package of its own in the same distribution |
-| `substrate.examples.best_of_n_verified`, `fanout_review` and `research_sweep` | `examples.best_of_n_verified`, `examples.fanout_review` and `examples.research_sweep`; their manifests and templates are in Substrate UI |
+| The examples in `src/substrate/examples/` | The top-level `example_topologies/`, a package of its own in the same distribution |
+| `substrate.examples.best_of_n_verified`, `fanout_review` and `research_sweep` | `example_topologies.best_of_n_verified`, `example_topologies.fanout_review` and `example_topologies.research_sweep`; their manifests and templates are in Substrate UI |
 | Library language-analysis feature | Substrate UI `topologies/session/language/analysis/` |
 
 The table summarizes ownership, not a compatibility alias scheme. Removed source paths are

@@ -161,7 +161,7 @@ carry = Route(on=Doubled, into=last, transform=lambda e: LastDoubled(e.doubled))
 # Topology(..., routes=(carry,)); a later Trigger's input reads it:  c[last]
 ```
 
-The staging lands as `substrate.InjectionApplied` on the record. Context that reached a Producer is on the log. `examples/pair_coding/topology.py` is the worked example: a navigator's suggestion is Routed into the driver's next chunk. From a checkout, `python -m examples.pair_coding` runs it.
+The staging lands as `substrate.InjectionApplied` on the record. Context that reached a Producer is on the log. `example_topologies/pair_coding/topology.py` is the worked example: a navigator's suggestion is Routed into the driver's next chunk. From a checkout, `python -m example_topologies.pair_coding` runs it.
 
 ## 3. Read the record
 
@@ -240,7 +240,7 @@ Levels 1, 2, and 3(a) ship in v1.0, along with **D-8 log-equivalence** for diffi
 
 - The pieces in depth: `docs/specs/kernel_spec/v15.md`.
 - Packaging a topology as a reusable factory, running it from the CLI, dual-mode, and adding it to the examples: `docs/adding-a-topology.md`.
-- Eighteen examples that run from the command line: `examples/README.md`.
+- Twenty example topologies that run from the command line: `example_topologies/README.md`.
 - The three reference topologies (an ensemble with an adjudicator, an error cascade, code checked while it is written) with a live local model: `docs/walkthroughs/README.md`.
 - The full public API: `docs/api.md`.
 - Evolving event schemas without breaking old records: `docs/schema-evolution.md`.
