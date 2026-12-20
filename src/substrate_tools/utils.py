@@ -5,36 +5,36 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import SupportsInt
 
-from msgspec import UNSET
+from msgspec import UNSET, UnsetType
 
 
-def positive_integer(value: Any, name: str, default: int) -> int:
+def positive_integer(value: str | SupportsInt | None, name: str, default: int) -> int:
     if value is None:
         return default
     try:
-        n = int(value)
+        number = int(value)
     except (TypeError, ValueError):
         raise ValueError(
             f"{name} must be a whole number >= 1 (got {value!r}); omit it for {default}"
         ) from None
-    if n < 1:
-        raise ValueError(f"{name} must be >= 1 (got {n}); omit it for {default}")
-    return n
+    if number < 1:
+        raise ValueError(f"{name} must be >= 1 (got {number}); omit it for {default}")
+    return number
 
 
-def as_boolean(v: Any) -> bool:
-    if isinstance(v, str):
-        return v.strip().lower() not in ("", "false", "0", "no", "off")
-    return bool(v)
+def as_boolean(value: object) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() not in ("", "false", "0", "no", "off")
+    return bool(value)
 
 
-def resolve_path(root: Path, p: Any) -> Path:
-    return root / Path(str(p))
+def resolve_path(root: Path, path: object) -> Path:
+    return root / Path(str(path))
 
 
-def require_argument(value: Any, key: str, tool_name: str) -> Any:
+def require_argument[T](value: T | UnsetType, key: str, tool_name: str) -> T:
     if value is UNSET:
         raise ValueError(f"{tool_name}: missing required argument {key!r}")
     return value
