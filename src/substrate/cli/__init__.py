@@ -43,7 +43,7 @@ def main(ctx: click.Context) -> None:
         click.echo(ctx.get_help())
 
 
-from . import (  # noqa: E402, F401
+from . import (  # noqa: E402
     conformance,
     inspect,
     install,
@@ -55,5 +55,21 @@ from . import (  # noqa: E402, F401
     tail,
     validate,
 )
+
+
+def _add_commands() -> None:
+    main.add_command(conformance.conformance)
+    main.add_command(inspect.inspect)
+    main.add_command(install.install_command)
+    main.add_command(narrate.narrate)
+    main.add_command(replay.replay)
+    main.add_command(resume.resume)
+    main.add_command(run.run)
+    main.add_command(stats.stats)
+    main.add_command(tail.tail)
+    main.add_command(validate.validate)
+
+
+_add_commands()
 
 __all__ = ["main", "own_interpreter_env", "release_python_home"]
