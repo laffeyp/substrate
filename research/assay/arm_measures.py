@@ -10,7 +10,7 @@ from research.assay.statistics import DeltaCI
 
 
 def cell_passed(results: Sequence[CaseResult]) -> bool | None:
-    from substrate.evaluation.assay_format import Verdict
+    from substrate_assays.assay_format import Verdict
 
     if not results:
         return None

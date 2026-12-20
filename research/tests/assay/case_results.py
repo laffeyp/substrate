@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from research.assay.oracle import EXTERNAL_GRADER, Result
-from substrate.evaluation.assay_format import Verdict
+from substrate_assays.assay_format import Verdict
 from research.assay.run import CaseResult, UsageTotals
 from research.assay.suite import FULL, Arm, Case, Suite
 

@@ -47,7 +47,7 @@ def test_solve_and_grade_topology_builds(tmp_path):
 
 def test_log_projection_oracle_reads_grade_result_pass(tmp_path):
     from research.assay.oracle import LOG_PROJECTION
-    from substrate.evaluation.assay_format import Verdict
+    from substrate_assays.assay_format import Verdict
     from research.swebench.oracles import swebench_log_projection_oracle
 
     oracle = swebench_log_projection_oracle()
@@ -68,7 +68,7 @@ def test_log_projection_oracle_reads_grade_result_pass(tmp_path):
 
 
 def test_log_projection_oracle_reads_grade_result_fail_with_reason(tmp_path):
-    from substrate.evaluation.assay_format import Verdict
+    from substrate_assays.assay_format import Verdict
     from research.swebench.oracles import swebench_log_projection_oracle
 
     oracle = swebench_log_projection_oracle()
@@ -90,7 +90,7 @@ def test_log_projection_oracle_reads_grade_result_fail_with_reason(tmp_path):
 
 
 def test_log_projection_oracle_no_grade_result_returns_fail():
-    from substrate.evaluation.assay_format import Verdict
+    from substrate_assays.assay_format import Verdict
     from research.swebench.oracles import swebench_log_projection_oracle
 
     oracle = swebench_log_projection_oracle()

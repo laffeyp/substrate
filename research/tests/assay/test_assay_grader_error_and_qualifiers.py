@@ -20,7 +20,7 @@ from research.assay import (
     run_suite,
 )
 from research.assay.oracle import LOG_PROJECTION
-from substrate.evaluation.assay_format import Verdict
+from substrate_assays.assay_format import Verdict
 from substrate.models.model_call import ModelRequest
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer

@@ -13,7 +13,7 @@ from substrate.runtime.execution import Runtime
 from substrate.topology.definition import Topology
 from substrate.termination.recipes import threshold_count
 from research.assay.oracle import LogProjectionOracle
-from substrate.evaluation.assay_format import CellSource, Verdict
+from substrate_assays.assay_format import CellSource, Verdict
 from research.assay.run import (
     CellOutcome,
     PerCellBudget,

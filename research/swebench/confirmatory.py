@@ -13,7 +13,7 @@ from typing import Any, cast
 
 from research.assay.run import CellOutcome, UsageTotals
 from research.assay.suite import Arm, Case
-from substrate.evaluation.assay_format import (
+from substrate_assays.assay_format import (
     REASON_FIREWALL_VIOLATION,
     REASON_HARNESS_ERROR,
     REASON_RATE_LIMITED,

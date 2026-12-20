@@ -18,7 +18,7 @@ from research.assay.control_check import PASS, ControlRanCheck, check_control_ra
 from research.assay.run import CaseResult
 from research.assay.statistics import DeltaCI, benjamini_hochberg, bootstrap_delta_pass_k
 from research.assay.suite import Suite
-from substrate.evaluation.assay_format import REASON_HARNESS_ERROR
+from substrate_assays.assay_format import REASON_HARNESS_ERROR
 
 
 def exact_mcnemar_p(b: int, c: int) -> float:
@@ -180,7 +180,7 @@ def build_report(
         mean_recall = sum(recall_vals) / len(recall_vals) if recall_vals else None
         full_recall_rate = sum(1 for x in full_vals if x) / len(full_vals) if full_vals else None
 
-        from substrate.evaluation.assay_format import Verdict as _V
+        from substrate_assays.assay_format import Verdict as _V
 
         cell_verdicts: list[str] = []
         cell_reasons: list[str] = []

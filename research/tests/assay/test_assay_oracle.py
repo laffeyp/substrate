@@ -11,7 +11,7 @@ from research.assay.oracle import (
     LogProjectionOracle,
     Result,
 )
-from substrate.evaluation.assay_format import Verdict
+from substrate_assays.assay_format import Verdict
 from tests.support.tool_loop import scripted_loop
 
 

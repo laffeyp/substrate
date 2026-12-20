@@ -65,7 +65,7 @@ from datasets import load_dataset
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from research.assay.cells import write_report_file  # noqa: E402
-from substrate.evaluation.assay_format import Verdict  # noqa: E402
+from substrate_assays.assay_format import Verdict  # noqa: E402
 from research.assay.preregistration import (  # noqa: E402
     fingerprint as _fingerprint_shared,
 )

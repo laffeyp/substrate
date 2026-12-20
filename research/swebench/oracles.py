@@ -10,7 +10,7 @@ from typing import Any
 from research.assay.oracle import EXTERNAL_GRADER, LOG_PROJECTION, ExternalGraderOracle, Result
 from research.swebench.harness import HarnessOutcome, run_swebench_one, timeout_for_instance
 from research.swebench.predictions import DEFAULT_MODEL_NAME, read_resolved
-from substrate.evaluation.assay_format import REASON_HARNESS_ERROR, Verdict, classify_reason_string
+from substrate_assays.assay_format import REASON_HARNESS_ERROR, Verdict, classify_reason_string
 
 PRODUCER_FAILED = "substrate.ProducerFailed"
 

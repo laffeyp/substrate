@@ -24,7 +24,7 @@ from research.swebench.predictions import (
     verify_constants,
     write_predictions,
 )
-from substrate.evaluation.assay_format import (
+from substrate_assays.assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
     REASON_FIREWALL_VIOLATION,

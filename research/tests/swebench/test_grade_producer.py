@@ -34,7 +34,7 @@ def test_empty_patch_grade_producer_yields_one_grade_result_fail(tmp_path):
 
 def test_grade_producer_maps_verdict_enum_to_wire_string(tmp_path, monkeypatch):
     from research.swebench import grade_producer as grader_module
-    from substrate.evaluation.assay_format import Verdict as V
+    from substrate_assays.assay_format import Verdict as V
     from research.swebench.harness import HarnessOutcome
     from research.swebench.grade_producer import grade_producer_factory
 
