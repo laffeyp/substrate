@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -15,6 +14,10 @@ from msgspec import Struct
 from substrate.record.blobstore import BlobStore
 from substrate_tools.tool import ToolContext
 from substrate_tools.utils import resolve_path
+
+_LONGEST_SIDE_PIXELS = 1568
+_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+_CHROME_SECONDS = 60
 
 
 class ReadImage(Struct, frozen=True):
@@ -27,100 +30,86 @@ class FetchUrlImage(Struct, frozen=True):
 
 def read_image(root: Path, args: ReadImage, ctx: ToolContext | None = None) -> dict[str, Any]:
     path = resolve_path(root, args.path)
+    size = _image_size(path, asked_for=path)
+    if max(size) <= _LONGEST_SIDE_PIXELS:
+        return _stored(path.read_bytes(), size, ctx)
+    with tempfile.TemporaryDirectory() as folder:
+        scaled = Path(folder) / "scaled.png"
+        _scale(path, scaled)
+        return _stored(scaled.read_bytes(), _image_size(scaled, asked_for=path), ctx)
+
+
+def _image_size(image: Path, *, asked_for: Path) -> tuple[int, int]:
     probe = subprocess.run(
-        ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(path)],
+        ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(image)],
         capture_output=True,
         text=True,
         check=False,
     )
-    width: int | None = None
-    height: int | None = None
+    pixels: dict[str, int] = {}
     for line in probe.stdout.splitlines():
         key, _, value = line.partition(":")
-        if key.strip() == "pixelWidth":
-            width = int(value.strip())
-        elif key.strip() == "pixelHeight":
-            height = int(value.strip())
-    if probe.returncode != 0 or width is None or height is None:
-        raise ValueError(f"read_image: {path} is not an image (sips could not read it)")
+        if key.strip() in ("pixelWidth", "pixelHeight"):
+            pixels[key.strip()] = int(value.strip())
+    if probe.returncode != 0 or len(pixels) < 2:
+        raise ValueError(f"read_image: {asked_for} is not an image (sips could not read it)")
+    return pixels["pixelWidth"], pixels["pixelHeight"]
 
-    tmp: str | None = None
-    try:
-        if width > 1568 or height > 1568:
-            fd, tmp = tempfile.mkstemp(suffix=".png")
-            os.close(fd)
-            subprocess.run(
-                ["sips", "-Z", "1568", str(path), "--out", tmp],
-                check=True,
-                capture_output=True,
-            )
-            data = Path(tmp).read_bytes()
-            reprobe = subprocess.run(
-                ["sips", "-g", "pixelWidth", "-g", "pixelHeight", tmp],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            width = height = None
-            for line in reprobe.stdout.splitlines():
-                key, _, value = line.partition(":")
-                if key.strip() == "pixelWidth":
-                    width = int(value.strip())
-                elif key.strip() == "pixelHeight":
-                    height = int(value.strip())
-            if width is None or height is None:
-                raise ValueError(f"read_image: {path} is not an image (sips could not read it)")
-        else:
-            data = path.read_bytes()
 
-        rec_root = (
-            Path(ctx.record_root) if ctx is not None and ctx.record_root is not None else None
-        )
-        if rec_root is None:
-            raise RuntimeError("read_image: no active run record (the tool runs outside a run)")
-        ref = BlobStore(rec_root).put(data)
-        return {"$blob": ref.sha256, "bytes": ref.bytes, "width": width, "height": height}
-    finally:
-        if tmp is not None:
-            os.unlink(tmp)
+def _scale(image: Path, scaled: Path) -> None:
+    subprocess.run(
+        ["sips", "-Z", str(_LONGEST_SIDE_PIXELS), str(image), "--out", str(scaled)],
+        check=True,
+        capture_output=True,
+    )
+
+
+def _stored(image: bytes, size: tuple[int, int], context: ToolContext | None) -> dict[str, Any]:
+    if context is None or context.record_root is None:
+        raise RuntimeError("read_image: no active run record (the tool runs outside a run)")
+    blob = BlobStore(Path(context.record_root)).put(image)
+    width, height = size
+    return {"$blob": blob.sha256, "bytes": blob.bytes, "width": width, "height": height}
 
 
 def fetch_url_image(
     root: Path, args: FetchUrlImage, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     url = str(args.url)
-    if not (url.startswith("http://") or url.startswith("https://")):
+    if not url.startswith(("http://", "https://")):
         raise ValueError(f"fetch_url_image takes an http(s) URL, not {url!r}")
-
-    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if not Path(chrome).exists():
+    if not Path(_CHROME).exists():
         raise RuntimeError(
             "fetch_url_image: Google Chrome not found at /Applications/Google Chrome.app"
         )
+    with tempfile.TemporaryDirectory() as folder:
+        screenshot = Path(folder) / "page.png"
+        _capture(url, screenshot)
+        return read_image(root, ReadImage(str(screenshot)), ctx)
 
-    fd, tmp = tempfile.mkstemp(suffix=".png")
-    os.close(fd)
-    try:
-        cmd = [
-            chrome,
-            "--headless",
-            "--disable-gpu",
-            f"--screenshot={tmp}",
-            "--window-size=1440,900",
-            url,
-        ]
-        r = subprocess.run(cmd, check=False, capture_output=True, timeout=60)
-        if r.returncode != 0:
-            cmd2 = [
-                chrome,
-                "--headless=new",
-                "--disable-gpu",
-                f"--screenshot={tmp}",
-                "--window-size=1440,900",
-                url,
-            ]
-            subprocess.run(cmd2, check=True, capture_output=True, timeout=60)
-        return read_image(root, ReadImage(tmp), ctx)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+
+def _capture(url: str, screenshot: Path) -> None:
+    first = subprocess.run(
+        _chrome_command("--headless", url, screenshot),
+        check=False,
+        capture_output=True,
+        timeout=_CHROME_SECONDS,
+    )
+    if first.returncode != 0:
+        subprocess.run(
+            _chrome_command("--headless=new", url, screenshot),
+            check=True,
+            capture_output=True,
+            timeout=_CHROME_SECONDS,
+        )
+
+
+def _chrome_command(headless: str, url: str, screenshot: Path) -> list[str]:
+    return [
+        _CHROME,
+        headless,
+        "--disable-gpu",
+        f"--screenshot={screenshot}",
+        "--window-size=1440,900",
+        url,
+    ]
