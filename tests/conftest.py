@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import substrate
+from tests.support.python_home import release_bundle_home
 
 os.environ.setdefault(
     "MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "substrate-tests-matplotlib")
@@ -24,6 +25,4 @@ def repository_root() -> Path:
 
 @pytest.fixture
 def released(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tests.support.python_home import release_bundle_home
-
     release_bundle_home(monkeypatch)
