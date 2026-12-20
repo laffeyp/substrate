@@ -15,7 +15,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 419, 443, 452, 453 (give the session's parts the names used here)
+- 407, 419, 443, 452, 453 (give substrate's and the session's parts the names used here)
 - 447 (the app begins a later turn the same way)
 - 851 (moves both files)
 
@@ -97,6 +97,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from msgspec import Struct, to_builtins
+
 from substrate import Initial, Topology, describe_error, read_record
 from substrate_language_models.ollama.responder import OllamaResponder
 
@@ -105,6 +107,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from topologies.session.configuration import SessionConfig  # noqa: E402
 from topologies.session.events import UserMessage  # noqa: E402
 from topologies.session.session_inputs.input_producer import SESSION_INPUT  # noqa: E402
+from topologies.session.session_vocabulary.controls import LengthPosition  # noqa: E402
 from topologies.session.topology import SessionTopology  # noqa: E402
 
 QUESTIONS = [
@@ -122,21 +125,32 @@ QUESTIONS = [
 
 
 class Arm(NamedTuple):
-    before: str
-    after: str
+    before: LengthPosition
+    after: LengthPosition
     changed_at: int
 
-    def length_at(self, turn: int) -> str:
+    def length_at(self, turn: int) -> LengthPosition:
         return self.before if turn < self.changed_at else self.after
 
 
 ARMS = {
-    "normal": Arm("normal", "normal", 0),
-    "terse": Arm("terse", "terse", 0),
-    "n2t@2": Arm("normal", "terse", 2),
-    "n2t@5": Arm("normal", "terse", 5),
-    "t2n@5": Arm("terse", "normal", 5),
+    "normal": Arm(LengthPosition.NORMAL, LengthPosition.NORMAL, 0),
+    "terse": Arm(LengthPosition.TERSE, LengthPosition.TERSE, 0),
+    "n2t@2": Arm(LengthPosition.NORMAL, LengthPosition.TERSE, 2),
+    "n2t@5": Arm(LengthPosition.NORMAL, LengthPosition.TERSE, 5),
+    "t2n@5": Arm(LengthPosition.TERSE, LengthPosition.NORMAL, 5),
 }
+
+
+class Row(Struct, frozen=True):
+    model: str
+    arm: str
+    rep: int
+    turn: int
+    length: LengthPosition
+    words: int
+    changes: int
+    text: str
 
 
 class Session(NamedTuple):
@@ -173,9 +187,14 @@ async def run_turn(topology: Topology, record: Path, message: UserMessage) -> No
         await topology.resume(record, Initial(SESSION_INPUT, message))
 
 
-def run_session(session: Session, records: Path) -> list[dict[str, Any]]:
+def replies_in(events: list[dict[str, Any]]) -> list[str]:
+    said = [event["payload"].get("text") for event in events if event["kind"] == "ModelReply"]
+    return [text for text in said if text]
+
+
+def run_session(session: Session, records: Path) -> list[Row]:
     record = session.record(records)
-    rows: list[dict[str, Any]] = []
+    rows = []
     replies_before = 0
     for turn, question in enumerate(QUESTIONS):
         message = UserMessage(
@@ -183,23 +202,27 @@ def run_session(session: Session, records: Path) -> list[dict[str, Any]]:
         )
         asyncio.run(run_turn(turn_topology(session, message, records), record, message))
         events = list(read_record(record, resolve_blobs=True))
-        said = [event["payload"].get("text") for event in events if event["kind"] == "ModelReply"]
-        replies = [text for text in said if text]
+        replies = replies_in(events)
         text = replies[-1] if len(replies) > replies_before else ""
         replies_before = len(replies)
         rows.append(
-            {
-                "model": session.model,
-                "arm": session.arm,
-                "rep": session.repeat,
-                "turn": turn,
-                "length": ARMS[session.arm].length_at(turn),
-                "words": len(text.split()),
-                "changes": sum(event["kind"] == "SessionChanged" for event in events),
-                "text": text,
-            }
+            Row(
+                model=session.model,
+                arm=session.arm,
+                rep=session.repeat,
+                turn=turn,
+                length=ARMS[session.arm].length_at(turn),
+                words=len(text.split()),
+                changes=sum(event["kind"] == "SessionChanged" for event in events),
+                text=text,
+            )
         )
     return rows
+
+
+def write_rows(rows: list[Row], path: Path) -> None:
+    with path.open("a") as lines:
+        lines.writelines(json.dumps(to_builtins(row)) + "\n" for row in rows)
 
 
 def run_sessions(sessions: list[Session], workers: int, records: Path, out: Path) -> None:
@@ -209,12 +232,11 @@ def run_sessions(sessions: list[Session], workers: int, records: Path, out: Path
             name = f"{session.model} {session.arm} {session.repeat}"
             try:
                 rows = future.result()
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:  # noqa: BLE001 — a failed session is told, the rest count
                 print(f"FAILED {name}: {describe_error(error)}", flush=True)
                 continue
-            with (out / f"{session.model.replace(':', '_')}.jsonl").open("a") as lines:
-                lines.writelines(json.dumps(row) + "\n" for row in rows)
-            print(f"done {name}: {[row['words'] for row in rows]}", flush=True)
+            write_rows(rows, out / f"{session.model.replace(':', '_')}.jsonl")
+            print(f"done {name}: {[row.words for row in rows]}", flush=True)
 
 
 def main() -> None:
@@ -255,17 +277,21 @@ normal. Run:
 
 from __future__ import annotations
 
-import json
 import math
 import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
 
-ARMS = ("normal", "terse", "n2t@2", "n2t@5", "t2n@5")
-COMPARED_FROM = {"terse": 5, "n2t@2": 2, "n2t@5": 5, "t2n@5": 5}
-TURNS = range(10)
+from msgspec import json
+
+from assay_length_drift import ARMS, QUESTIONS, Row
+
+FIXED_ARMS_FROM = 5
+COMPARED_FROM = {
+    name: arm.changed_at or FIXED_ARMS_FROM for name, arm in ARMS.items() if name != "normal"
+}
+TURNS = range(len(QUESTIONS))
 T_AT_95_PERCENT = {
     2: 12.71,
     3: 4.30,
@@ -278,11 +304,10 @@ T_AT_95_PERCENT = {
     10: 2.26,
 }
 
-type Rows = list[dict[str, Any]]
 type WordCounts = dict[tuple[str, int], list[float]]
 
 
-def mean_and_interval(values: list[float]) -> tuple[float, float]:
+def mean_with_interval(values: list[float]) -> tuple[float, float]:
     count = len(values)
     mean = statistics.fmean(values)
     if count < 2:
@@ -299,17 +324,17 @@ def slope(points: list[tuple[int, float]]) -> float:
     return sum((x - mean_x) * (y - mean_y) for x, y in points) / spread
 
 
-def word_counts(rows: Rows) -> WordCounts:
+def word_counts(rows: list[Row]) -> WordCounts:
     counts: WordCounts = defaultdict(list)
     for row in rows:
-        counts[(row["arm"], row["turn"])].append(row["words"])
+        counts[(row.arm, row.turn)].append(row.words)
     return counts
 
 
-def sessions_line(rows: Rows) -> str:
+def sessions_line(rows: list[Row]) -> str:
     sessions: dict[str, set[int]] = defaultdict(set)
     for row in rows:
-        sessions[row["arm"]].add(row["rep"])
+        sessions[row.arm].add(row.rep)
     counted = ", ".join(f"{arm} {len(sessions[arm])}" for arm in ARMS)
     return f"Mean words per reply (± 95% interval), by turn. Sessions per arm: {counted}.\n"
 
@@ -317,7 +342,7 @@ def sessions_line(rows: Rows) -> str:
 def words_cell(values: list[float]) -> str:
     if not values:
         return ""
-    mean, interval = mean_and_interval(values)
+    mean, interval = mean_with_interval(values)
     return f"{mean:.0f} ± {interval:.0f}"
 
 
@@ -352,18 +377,16 @@ def fractions_table(counts: WordCounts) -> list[str]:
     return lines
 
 
-def model_report(rows: Rows) -> str:
+def model_report(rows: list[Row]) -> str:
     counts = word_counts(rows)
-    heading = [f"### {rows[0]['model']}\n", sessions_line(rows)]
+    heading = [f"### {rows[0].model}\n", sessions_line(rows)]
     return "\n".join([*heading, *words_table(counts), "", *fractions_table(counts), ""])
 
 
 def report(folder: Path) -> str:
-    texts = [path.read_text() for path in sorted(folder.glob("*.jsonl"))]
-    return "\n".join(
-        model_report([json.loads(line) for line in text.splitlines() if line.strip()])
-        for text in texts
-    )
+    rows = json.Decoder(Row)
+    paths = sorted(folder.glob("*.jsonl"))
+    return "\n".join(model_report(rows.decode_lines(path.read_bytes())) for path in paths)
 
 
 if __name__ == "__main__":
@@ -408,7 +431,8 @@ class CountingResponder:
 
 assay.OllamaResponder = CountingResponder
 assay.QUESTIONS = assay.QUESTIONS[:3]
-assay.ARMS["early"] = assay.Arm("normal", "terse", 1)
+normal, terse = assay.LengthPosition.NORMAL, assay.LengthPosition.TERSE
+assay.ARMS["early"] = assay.Arm(normal, terse, 1)
 with tempfile.TemporaryDirectory() as folder:
     out = Path(folder)
     assay.run_sessions([assay.Session("made:up", "early", 0)], 1, out, out)
@@ -424,7 +448,7 @@ PY
 
 - `uv run --project . ruff check scripts/archive` returns 0
 - `uv run --project . ruff format --check scripts/archive` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/archive/assay_length_drift.py scripts/archive/assay_length_drift_report.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/archive/assay_length_drift.py scripts/archive/assay_length_drift_report.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/assay_length_drift.py scripts/archive/assay_length_drift_report.py` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
@@ -437,9 +461,10 @@ The last assertion runs a session of three turns and reads its record. A run wit
 
 ## rules
 
-- 12: existing parts used: `SESSION_INPUT`, `Topology.run`, `Topology.resume`.
-- 13: an arm says what length a turn has.
+- 12: existing parts used: `SESSION_INPUT`, `Topology.run`, `Topology.resume`, `LengthPosition`.
 - 14: `run_session`, `main` and `report` each did several jobs.
+- 16: a line of the file is a `Row`, in both scripts. The arms and the number of turns stand in the assay alone, where the report wrote them a second time.
+- 19: the one place that catches every error says why on its line.
 
 ## done criteria
 
@@ -450,6 +475,8 @@ No script of the app uses `Runtime.resume(resume_event=)`, and the assay can be 
 Today the script stops at its first import of `topologies`: a script's own folder is on the path, and the root is not.
 
 The lock around the writing goes. One thread wrote, the one that reads the futures.
+
+The report imports the assay, which wrote what it reads, and so loads the session as well. `json.dumps` still writes a row, so that a line has the bytes it had.
 
 ## self-review checklist
 

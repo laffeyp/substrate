@@ -1,6 +1,6 @@
-# Deck: app-scripts, writer a, cards 851–865
+# Deck: app-scripts, writer a, cards 851–866
 
-The group is the part of `app-scripts` that goes to `scripts/release/`, `scripts/development/` and `scripts/archive/`, with the two demo files and the moves of every script. `writer-app-scripts-b` has the bodies of `scripts/checks/` and of the rest of `scripts/generate/`, cards 876–887, 889–895 and 900. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it. Cards 866–875 are unused, and no row is left unwritten.
+The group is the part of `app-scripts` that goes to `scripts/release/`, `scripts/development/` and `scripts/archive/`, with the two demo files and the moves of every script. `writer-app-scripts-b` has the bodies of `scripts/checks/` and of the rest of `scripts/generate/`, cards 876–887, 889–895 and 900. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it. Cards 867–875 are unused, and no row is left unwritten.
 
 851 runs first of the whole group, then 852. All are committed in substrate-ui but 853, which is committed in substrate.
 
@@ -54,16 +54,17 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 | 853 | substrate-names-the-install-script-where-it-is | fold | three documents of substrate | 851 |
 | 854 | an-update-of-the-app-is-a-program-in-modules | finish | `sync-kernel.sh`, `scripts/release/sync_kernel/`, its tests | 403, 601, 602, 691, 821, 851 |
 | 855 | a-launch-is-read-then-ordered-then-listed | finish | `read_trace.py` and its test | 419, 691, 821, 851 |
-| 856 | three-scripts-report-a-run-in-one-way | finish | the three `run_*.py`, `scripts/development/utils.py`, a new test | 407, 411, 851 |
+| 856 | three-scripts-report-a-run-in-one-way | finish | the three `run_*.py`, `scripts/development/utils.py`, a new test | 164, 171, 172, 407, 411, 851 |
 | 857 | each-demo-record-is-made-by-a-function | finish | `gen_demo_records.py` | 413, 419, 852 |
-| 858 | the-length-assay-resumes-through-the-sessions-input | finish | `assay_length_drift.py`, `assay_length_drift_report.py` | 419, 443, 447, 452, 453, 851 |
-| 859 | the-textstat-comparison-reads-a-public-table | finish | `language_crosscheck_textstat.py`, one name in `measures.py` and its test | 559, 851 |
+| 858 | the-length-assay-resumes-through-the-sessions-input | finish | `assay_length_drift.py`, `assay_length_drift_report.py` | 407, 419, 443, 447, 452, 453, 851 |
+| 859 | the-textstat-comparison-reads-a-public-table | finish | `language_crosscheck_textstat.py`, `scripts/archive/utils.py`; by command one name in `measures.py` and its test | 554–557, 559, 851 |
 | 860 | the-drift-table-measures-one-setting-at-a-time | finish | `language_drift_table.py` | 558, 851 |
-| 861 | each-window-study-gives-a-text-and-a-minimum | finish | `language_window_minimums.py` | 559, 851 |
-| 862 | the-license-check-passes-over-the-environment | finish | `add_spdx_headers.py`, `check_layer_plan_rows.py` | 851 |
-| 863 | the-shape-check-says-what-it-takes | finish | `check_shape.py` | 602, 821, 851 |
-| 864 | four-shell-scripts-say-what-they-do-once | docstring | `release.sh`, `fetch-python-runtime.sh`, `install-local-substrate.sh`, `relaunch.sh` | 401, 402, 404, 691, 692, 821, 851 |
+| 861 | each-window-study-gives-a-text-and-a-minimum | finish | `language_window_minimums.py` | 554, 557, 559, 851, 859 |
+| 862 | the-license-check-passes-over-the-environment | finish | `add_spdx_headers.py`, `check_layer_plan_rows.py` | 851, 852 |
+| 863 | the-shape-check-says-what-it-takes | finish | `check_shape.py` | 419, 821, 823, 825, 851 |
+| 864 | the-release-and-the-runtime-say-what-they-do-once | docstring | `release.sh`, `fetch-python-runtime.sh` | 402, 404, 691, 692, 821, 851 |
 | 865 | the-demos-approval-comes-from-an-input-producer | finish | `demo_topologies.py` | 413, 419, 852, 857 |
+| 866 | the-install-and-the-relaunch-say-what-they-do-once | docstring | `install-local-substrate.sh`, `relaunch.sh` | 381, 401, 691, 851 |
 
 `scripts/checks/baselines/names.json` is changed by 851, 852, 855, 856, 857, 858, 860, 861 and 865, each at the lines of its own files; `complexity_baseline.json` by 851, 852, 855 and 857; `tests/conftest.py` by 851 and 854. All of them come before 876, which folds the entries.
 
@@ -72,7 +73,8 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 | Files | Card |
 | --- | --- |
 | `sync-kernel.sh` | 854 |
-| `release.sh`, `fetch-python-runtime.sh`, `install-local-substrate.sh`, `relaunch.sh` | 864 |
+| `release.sh`, `fetch-python-runtime.sh` | 864 |
+| `install-local-substrate.sh`, `relaunch.sh` | 866 |
 | `read_trace.py` | 855 |
 | `run_best_of_n_verified.py`, `run_fanout_review.py`, `run_research_sweep.py` | 856 |
 | `gen_demo_records.py` | 857 |
@@ -93,6 +95,8 @@ The Python inside `install-local-substrate.sh` and `fetch-python-runtime.sh` sta
 - **`demo_delegate`** holds two answers that name its children, where it held two errors. `RunStarted` of `demo_diff_a` and `demo_diff_b` names the new functions, and that of `demo_resumable` lists the input Producer in place of an event from outside.
 - **The three `run_*` scripts** make the folder of a record after they print their first lines.
 - **`language_window_minimums.py`** prints its sections once all are measured.
+- **The two studies of the recorded replies** name the file that does not hold 300, where the comparison with textstat named the sum of both.
+- **`assay_length_drift_report.py`** imports the assay, and so loads the session.
 - **`add_spdx_headers.py`** passes over `.venv`.
 
 Nothing else: options, defaults, text, files written, exit codes and environment variables are as today.
@@ -104,12 +108,12 @@ Nothing else: options, defaults, text, files written, exit codes and environment
 | The modules inside `scripts/release/sync_kernel/` | named by the card for what each does | a name inside a part is left to the writer |
 | Whether `demo_topologies.py` stays packed, which nothing reads there | it stays | a refactor removes nothing from the app |
 | How checks find scripts in folders | `scripts/*/*.py`, and four folders in `.coveragerc` | a code fact: coverage.py does not enter a folder without `__init__.py` |
-| Where the three `run_*` scripts keep what they share | `scripts/development/utils.py` | rule 7 |
+| Where the three `run_*` scripts, and the two studies of the replies, keep what they share | `scripts/development/utils.py`, `scripts/archive/utils.py` | rule 7 |
 | The public name of `_cmu` | `known_syllables` | rule 17; the comparison has to read the table |
 
 ## Cross-package
 
-- **`writer-app-scripts-b`**: both demo files are carded here, and their card 888 is withdrawn. Their deck gives `demo_topologies.py` to 857; the card is 865. Their 876 folds the baseline entries, and their 900 turns the codes on, after every card here. No file here needs a lasting ignore in `ruff.toml`.
+- **`writer-app-scripts-b`**: both demo files are carded here, and their card 888 is withdrawn. Their 876 folds the baseline entries, and their 900 turns the codes on, after every card here. No file here needs a lasting ignore in `ruff.toml`.
 - **`app-tests-daemon`**: `tests/test_api_record_projection.py:67` passes `baseline=`, and `tests/test_server.py:156` asks for the `baseline` of `demo_solo_chat`.
 - **`harness`**: `harness/shakeout/fixtures/write_session_shapes.py:134` calls `Runtime.run`.
 - **Pass 6** takes `Topology.baseline` away. It has to give the test of the route a record made some other way, and change `solo_chat_topology`.
@@ -128,6 +132,8 @@ Nothing else: options, defaults, text, files written, exit codes and environment
 Read whole: the standard and its template, the runbook, the directions, the plan, the process, the app's form, `CHUNKS.md`, sdd-kit-3 but `_prior`, the six decks the brief names, every script of both writers, the two demo files, the settings, hooks and CI, the tests of the scripts, and cards 401–404, 411, 413, 416, 419, 446, 452, 453, 601, 602, 691, 821, 823 and 825. Some of these were printed by `cat` and not opened with Read.
 
 Read in part, at the lines that touch this group: cards 392, 407, 420, 441, 443, 447, 554, 558, 559, 574, 692, 824, 876 and 879; some long rows of `WORKING_AGREEMENT.md`. `FORM-substrate.md` was not opened.
+
+Cards 856 to 865 were first written from a summary of these documents. The standard, the directions, the plan, the checklist, the app's form and three decks were then read again whole with Read, and the ten cards against them. 857 and 865 needed only the eight codes their check left out and a note on committed records; the others were corrected, and 866 was cut from 864.
 
 Probes, in the scratch folder `app-scripts-a/`:
 

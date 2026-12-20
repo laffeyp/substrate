@@ -15,7 +15,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 559 (changes the lines beside `_cmu`)
+- 554 to 557, 559 (change `measures.py`, its test and the face of the package)
 - 851 (moves the script)
 
 ## context_files
@@ -24,7 +24,7 @@ pass_kind: functional
 - `../sdd-kit-3/AGENTS.md`
 - `scripts/archive/language_crosscheck_textstat.py`
 - `topologies/session/language_analysis/text_measurement/measures.py`, `_cmu` and `syllables`
-- `tests/language/test_language_measures_304.py`, line 209
+- `tests/language/test_language_measures_304.py`, `test_syllable_table_equals_cmudict`
 
 ## signal contract
 
@@ -44,7 +44,7 @@ pass_kind: functional
 
 ### Files created
 
-- none
+- `scripts/archive/utils.py`
 
 ### Files modified
 
@@ -60,7 +60,40 @@ pass_kind: functional
 perl -pi -e 's/\b_cmu\b/known_syllables/g' topologies/session/language_analysis/text_measurement/measures.py tests/language/test_language_measures_304.py
 ```
 
-2. **`scripts/archive/language_crosscheck_textstat.py`**, the whole file. New:
+2. **`scripts/archive/utils.py`**, new:
+
+```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The recorded replies that two studies of language measure."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+REPLIES = (
+    Path(__file__).resolve().parents[2]
+    / "tests/fixtures/language/replies/length_drift_2026-10-12_k299"
+)
+REPLY_FILES = ("glm-5.2_cloud.jsonl", "kimi-k2.7-code_cloud.jsonl")
+REPLIES_OF_A_MODEL = 300
+
+
+def replies_by_model() -> list[list[str]]:
+    return [_replies_in(REPLIES / name) for name in REPLY_FILES]
+
+
+def _replies_in(path: Path) -> list[str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if len(lines) != REPLIES_OF_A_MODEL:
+        raise AssertionError(
+            f"expected {REPLIES_OF_A_MODEL} replies in {path.name}, found {len(lines)}"
+        )
+    return [json.loads(line)["text"] for line in lines]
+```
+
+3. **`scripts/archive/language_crosscheck_textstat.py`**, the whole file. New:
 
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
@@ -77,7 +110,6 @@ either, because its wheel installs a package named `tests`, which hides this rep
 
 from __future__ import annotations
 
-import json
 import statistics
 import sys
 import warnings
@@ -86,28 +118,15 @@ from pathlib import Path
 import textstat
 from textstat.backend.utils._get_cmudict import get_cmudict
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+from utils import replies_by_model
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from topologies.session.language_analysis.text_measurement import parse, words  # noqa: E402
 from topologies.session.language_analysis.text_measurement.measures import (  # noqa: E402
     known_syllables,
     readability,
 )
-
-REPLIES = ROOT / "tests/fixtures/language/replies/length_drift_2026-10-12_k299"
-REPLY_FILES = ("glm-5.2_cloud.jsonl", "kimi-k2.7-code_cloud.jsonl")
-
-
-def recorded_replies() -> list[str]:
-    lines = [
-        line
-        for name in REPLY_FILES
-        for line in (REPLIES / name).read_text(encoding="utf-8").splitlines()
-    ]
-    if len(lines) != 600:
-        raise AssertionError(f"expected 600 replies, found {len(lines)}")
-    return [json.loads(line)["text"] for line in lines]
 
 
 def vowel_count(pronunciation: list[str]) -> int:
@@ -142,7 +161,7 @@ def flesch_line(replies: list[str]) -> str:
 
 def main() -> None:
     warnings.filterwarnings("ignore")
-    replies = recorded_replies()
+    replies = [text for texts in replies_by_model() for text in texts]
     print(dictionaries_line())
     print(flesch_line(replies))
 
@@ -151,7 +170,12 @@ if __name__ == "__main__":
     main()
 ```
 
-3. `uv run --project . ruff format scripts/archive topologies/session/language_analysis tests/language`
+4. The format, and the new file known to git:
+
+```
+uv run --project . ruff format scripts/archive topologies/session/language_analysis tests/language
+git add scripts/archive/utils.py
+```
 
 ### Content assertions
 
@@ -159,7 +183,7 @@ if __name__ == "__main__":
 - The script reads the replies and gets past its imports, with a textstat written here that gives each text the score of the app less one:
 
 ```
-uv run --project . python - <<'PY' | tee "$TMPDIR/crosscheck.out"
+PYTHONPATH=scripts/archive uv run --project . python - <<'PY' | tee "$TMPDIR/crosscheck.out"
 import runpy
 import sys
 import types
@@ -190,8 +214,8 @@ grep -q "600 replies: median 1.00, quartiles 1.00 / 1.00, range 1.00 to 1.00" "$
 
 - `uv run --project . ruff check scripts/archive topologies/session/language_analysis tests/language` returns 0
 - `uv run --project . ruff format --check scripts/archive topologies/session/language_analysis tests/language` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/archive/language_crosscheck_textstat.py` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/language_crosscheck_textstat.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/archive/language_crosscheck_textstat.py scripts/archive/utils.py` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/language_crosscheck_textstat.py scripts/archive/utils.py` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
@@ -206,11 +230,16 @@ None; the app counts syllables as it did. The run against the real textstat down
 ## rules
 
 - 11 and 14: the description tells what the script does, and each printed line has its function.
+- 7 and 12: this script and `language_window_minimums.py` read the same replies, each with its own code. The reading stands in the `utils.py` of their folder; card 861 moves the other script to it.
 - 17: `_cmu` named a source; the function gives the syllables that are known.
 
 ## done criteria
 
 No script reads a private name of the app, and the comparison can be run again.
+
+## notes
+
+If a file of replies does not hold 300, the error names that file. It named the sum of both.
 
 ## self-review checklist
 
@@ -219,4 +248,4 @@ No script reads a private name of the app, and the comparison can be run again.
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] One script, and one name in its module and its test: one concept.
+- [x] Two files by hand, and one name by command in its module and its test.

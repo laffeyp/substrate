@@ -15,7 +15,7 @@ Every function of `check_shape.py` names the types it takes and gives, and its o
 
 ## prerequisites
 
-- 602, 821 (change the file)
+- 419, 821, 823, 825 (change the file; 825 takes out `allowed_paths` and `allowed_file`)
 - 851 (moves it)
 
 ## context_files
@@ -86,7 +86,6 @@ from pathlib import Path
     roots: tuple = HARNESS
     on_name: bool = False
     allowed_lines: tuple = ()
-    allowed_file: str | None = None
 ```
 
 New:
@@ -99,7 +98,6 @@ New:
     roots: tuple[str, ...] = HARNESS
     on_name: bool = False
     allowed_lines: tuple[tuple[str, re.Pattern[str]], ...] = ()
-    allowed_file: str | None = None
 ```
 
 4. The signatures, each by its line:
@@ -108,7 +106,6 @@ New:
 | --- | --- |
 | `def tracked_files(roots=HARNESS):` | `def tracked_files(roots: tuple[str, ...] = HARNESS) -> list[str]:` |
 | `def in_scope(path, check):` | `def in_scope(path: str, check: Check) -> bool:` |
-| `def allowed_paths(check):` | `def allowed_paths(check: Check) -> set[str]:` |
 | `def text_without_allowed_lines(path, check):` | `def text_without_allowed_lines(path: str, check: Check) -> str:` |
 | `def count_of(check, part):` | `def count_of(check: Check, part: set[str] \| None) -> int:` |
 | `def lines_at_columns(path):` | `def lines_at_columns(path: str) -> int:` |
@@ -187,7 +184,7 @@ done
 
 - `uv run --project . ruff check scripts/archive` returns 0
 - `uv run --project . ruff format --check scripts/archive` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/archive/check_shape.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/archive/check_shape.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/check_shape.py` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0

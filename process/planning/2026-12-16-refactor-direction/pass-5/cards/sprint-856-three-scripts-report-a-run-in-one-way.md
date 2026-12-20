@@ -15,6 +15,7 @@ pass_kind: functional
 
 ## prerequisites
 
+- 164, 171, 172 (the faces of `best_of_n` and `code_review` name their events)
 - 407, 411 (leave the imports of the three scripts)
 - 851 (moves them)
 
@@ -75,26 +76,30 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from substrate import RunStatus, Topology, read_record
+from msgspec import Struct, convert
 
-type EventLine = Callable[[dict[str, Any]], str]
+from substrate import RunResult, RunStatus, read_record
+from substrate.event import recorded_kind
+
+type EventLines = Mapping[type[Struct], Callable[[Any], str]]
 
 
 def record_folder(given: str | None, name: str) -> Path:
     return Path(given) if given else Path(tempfile.mkdtemp()) / name
 
 
-async def run_and_report(
-    topology: Topology, record: Path, line_of_kind: Mapping[str, EventLine]
-) -> int:
-    result = await topology.run(record)
+def print_report(result: RunResult, event_lines: EventLines) -> None:
     print(f"status: {result.status}")
-    for event in read_record(record):
-        line_of = line_of_kind.get(event["kind"])
-        if line_of is not None:
-            print(line_of(event.get("payload", {})))
-    print(f"\nfull replayable record: {record}")
+    event_types = {recorded_kind(event_type): event_type for event_type in event_lines}
+    for event in read_record(result.record_root):
+        event_type = event_types.get(event["kind"])
+        if event_type is not None:
+            print(event_lines[event_type](convert(event["payload"], event_type)))
+    print(f"\nfull replayable record: {result.record_root}")
     print("view it: uv run --project . python server.py --port 8799  →  http://127.0.0.1:8799/")
+
+
+def exit_code(result: RunResult) -> int:
     return 0 if result.status == RunStatus.FINALISED else 1
 ```
 
@@ -110,39 +115,37 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from typing import Any
 
+from example_topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
 from example_topologies.best_of_n_verified import BestOfNVerified, verify_by_model
 from example_topologies.prompts import prompt_environment
 from substrate_language_models.ollama.responder import OllamaResponder
 
-from utils import record_folder, run_and_report
+from utils import EventLines, exit_code, print_report, record_folder
 
 
-def candidate_line(candidate: dict[str, Any]) -> str:
-    response = str(candidate["response"])[:110]
-    return f"  → candidate r{candidate['round']}/{candidate['slot']}: {response}"
+def candidate_line(candidate: Candidate) -> str:
+    return f"  → candidate r{candidate.round}/{candidate.slot}: {candidate.response[:110]}"
 
 
-def verdict_line(verdict: dict[str, Any]) -> str:
-    mark = "PASS" if verdict["passed"] else "FAIL"
-    summary = str(verdict["summary"])[:90]
-    return f"  ⚖ verdict  r{verdict['round']}/{verdict['slot']}: {mark} — {summary}"
+def verdict_line(verdict: Verdict) -> str:
+    mark = "PASS" if verdict.passed else "FAIL"
+    return f"  ⚖ verdict  r{verdict.round}/{verdict.slot}: {mark} — {verdict.summary[:90]}"
 
 
-def solved_line(solved: dict[str, Any]) -> str:
-    return f"  ✓ selected r{solved['round']}/{solved['slot']}"
+def solved_line(solved: Solved) -> str:
+    return f"  ✓ selected r{solved.round}/{solved.slot}"
 
 
-def exhausted_line(exhausted: dict[str, Any]) -> str:
-    return f"  ✗ exhausted after {exhausted['rounds']} round(s) — nothing passed"
+def exhausted_line(exhausted: Exhausted) -> str:
+    return f"  ✗ exhausted after {exhausted.rounds} round(s) — nothing passed"
 
 
-EVENT_LINES = {
-    "Candidate": candidate_line,
-    "Verdict": verdict_line,
-    "Solved": solved_line,
-    "Exhausted": exhausted_line,
+EVENT_LINES: EventLines = {
+    Candidate: candidate_line,
+    Verdict: verdict_line,
+    Solved: solved_line,
+    Exhausted: exhausted_line,
 }
 
 
@@ -184,8 +187,9 @@ def main() -> int:
         max_rounds=given.max_rounds,
         deterministic=False,
     )
-    record = record_folder(given.record, "best_of_n_verified")
-    return asyncio.run(run_and_report(topology, record, EVENT_LINES))
+    result = asyncio.run(topology.run(record_folder(given.record, "best_of_n_verified")))
+    print_report(result, EVENT_LINES)
+    return exit_code(result)
 
 
 if __name__ == "__main__":
@@ -205,37 +209,35 @@ from __future__ import annotations
 import argparse
 import asyncio
 from pathlib import Path
-from typing import Any
 
-from example_topologies.code_review import DEFAULT_ROLES
+from example_topologies.code_review import DEFAULT_ROLES, CritiquePosted, VerdictRendered
 from example_topologies.fanout_review import FanoutReview, ReviewSubject
 from example_topologies.fanout_review.command_line import changed_files
+from substrate import ProducerCancelled
 from substrate_language_models.ollama.responder import OllamaResponder
 
-from utils import record_folder, run_and_report
+from utils import EventLines, exit_code, print_report, record_folder
 
 SHOWN_OF_A_DIFF = 400
 
 
-def critique_line(critique: dict[str, Any]) -> str:
-    return f"  → {critique['role']} (sev {critique['severity']}): {critique['summary'][:120]}"
+def critique_line(critique: CritiquePosted) -> str:
+    return f"  → {critique.role} (sev {critique.severity}): {critique.summary[:120]}"
 
 
-def verdict_line(verdict: dict[str, Any]) -> str:
-    cited = list(verdict["cited_roles"])
-    return (
-        f"  ✓ verdict: {verdict['decision']}  (cited {cited}, {verdict['n_critiques']} critiques)"
-    )
+def verdict_line(verdict: VerdictRendered) -> str:
+    cited = list(verdict.cited_roles)
+    return f"  ✓ verdict: {verdict.decision}  (cited {cited}, {verdict.n_critiques} critiques)"
 
 
-def cancelled_line(cancelled: dict[str, Any]) -> str:
-    return f"  ✕ cancelled: {(cancelled.get('producer') or {}).get('kind')}"
+def cancelled_line(cancelled: ProducerCancelled) -> str:
+    return f"  ✕ cancelled: {cancelled.producer.kind}"
 
 
-EVENT_LINES = {
-    "CritiquePosted": critique_line,
-    "VerdictRendered": verdict_line,
-    "substrate.ProducerCancelled": cancelled_line,
+EVENT_LINES: EventLines = {
+    CritiquePosted: critique_line,
+    VerdictRendered: verdict_line,
+    ProducerCancelled: cancelled_line,
 }
 
 
@@ -279,8 +281,9 @@ def main() -> int:
         quorum=quorum,
         deterministic=False,
     )
-    record = record_folder(given.record, "fanout_review")
-    return asyncio.run(run_and_report(topology, record, EVENT_LINES))
+    result = asyncio.run(topology.run(record_folder(given.record, "fanout_review")))
+    print_report(result, EVENT_LINES)
+    return exit_code(result)
 
 
 if __name__ == "__main__":
@@ -300,29 +303,28 @@ from __future__ import annotations
 import argparse
 import asyncio
 from pathlib import Path
-from typing import Any
 
 from example_topologies.prompts import prompt_environment
-from example_topologies.research_sweep import ResearchSweep
+from example_topologies.research_sweep import Finding, Gaps, ResearchSweep, Synthesis
 from example_topologies.research_sweep.command_line import read_document
 from substrate_language_models.ollama.responder import OllamaResponder
 
-from utils import record_folder, run_and_report
+from utils import EventLines, exit_code, print_report, record_folder
 
 
-def finding_line(finding: dict[str, Any]) -> str:
-    return f"  → {finding['source']}: {str(finding['note'])[:110]}"
+def finding_line(finding: Finding) -> str:
+    return f"  → {finding.source}: {finding.note[:110]}"
 
 
-def gaps_line(gaps: dict[str, Any]) -> str:
-    return f"  ? gaps: {str(gaps['note'])[:150]}"
+def gaps_line(gaps: Gaps) -> str:
+    return f"  ? gaps: {gaps.note[:150]}"
 
 
-def synthesis_line(synthesis: dict[str, Any]) -> str:
-    return f"\n  ✓ synthesis:\n{synthesis['text']}"
+def synthesis_line(synthesis: Synthesis) -> str:
+    return f"\n  ✓ synthesis:\n{synthesis.text}"
 
 
-EVENT_LINES = {"Finding": finding_line, "Gaps": gaps_line, "Synthesis": synthesis_line}
+EVENT_LINES: EventLines = {Finding: finding_line, Gaps: gaps_line, Synthesis: synthesis_line}
 
 
 def parser() -> argparse.ArgumentParser:
@@ -365,8 +367,9 @@ def main() -> int:
         prompts=prompt_environment("example_topologies.research_sweep"),
         deterministic=False,
     )
-    record = record_folder(given.record, "research_sweep")
-    return asyncio.run(run_and_report(topology, record, EVENT_LINES))
+    result = asyncio.run(topology.run(record_folder(given.record, "research_sweep")))
+    print_report(result, EVENT_LINES)
+    return exit_code(result)
 
 
 if __name__ == "__main__":
@@ -390,11 +393,15 @@ import pytest
 from msgspec import Struct
 
 from substrate import Initial, Producer, Topology, quiescence, threshold_count
-from utils import record_folder, run_and_report
+from utils import exit_code, print_report, record_folder
 
 
 class Finding(Struct, frozen=True):
     note: str
+
+
+def _finding_line(finding: Finding) -> str:
+    return f"  → {finding.note}"
 
 
 async def _find(_input: None) -> AsyncIterator[Finding]:
@@ -412,11 +419,11 @@ def test_a_run_is_reported_by_the_events_that_have_a_line(
     find = Producer(_find, (Finding,))
     topology = Topology(producers=(find,), initial=(Initial(find, None),), termination=quiescence())
     record = tmp_path / "found.record"
+    result = asyncio.run(topology.run(record))
 
-    lines = {"Finding": lambda finding: f"  → {finding['note']}"}
-    code = asyncio.run(run_and_report(topology, record, lines))
+    print_report(result, {Finding: _finding_line})
 
-    assert code == 0
+    assert exit_code(result) == 0
     assert capsys.readouterr().out.splitlines() == [
         "status: finalised",
         "  → the cause",
@@ -434,7 +441,9 @@ def test_a_run_that_does_not_finalise_exits_1(tmp_path: Path) -> None:
         termination=threshold_count("Finding", 2),
     )
 
-    assert asyncio.run(run_and_report(topology, tmp_path / "failed.record", {})) == 1
+    result = asyncio.run(topology.run(tmp_path / "failed.record"))
+
+    assert exit_code(result) == 1
 
 
 def test_a_record_with_no_place_given_gets_a_folder_of_its_own() -> None:
@@ -467,21 +476,39 @@ PYTHONPATH=scripts/development uv run --project . python - <<'PY'
 import run_best_of_n_verified as best
 import run_fanout_review as fanout
 import run_research_sweep as sweep
+from msgspec import convert
+from substrate.event import recorded_kind
 
-candidate = {"round": 1, "slot": 2, "response": "x" * 200}
-assert best.EVENT_LINES["Candidate"](candidate) == f"  → candidate r1/2: {'x' * 110}"
-verdict = {"round": 1, "slot": 2, "passed": False, "summary": "wrong"}
-assert best.EVENT_LINES["Verdict"](verdict) == "  ⚖ verdict  r1/2: FAIL — wrong"
-assert best.EVENT_LINES["Solved"]({"round": 1, "slot": 2}) == "  ✓ selected r1/2"
-assert best.EVENT_LINES["Exhausted"]({"rounds": 2}) == "  ✗ exhausted after 2 round(s) — nothing passed"
-critique = {"role": "security", "severity": 3, "summary": "open"}
-assert fanout.EVENT_LINES["CritiquePosted"](critique) == "  → security (sev 3): open"
-rendered = {"decision": "revise", "cited_roles": ("security",), "n_critiques": 3}
-assert fanout.EVENT_LINES["VerdictRendered"](rendered) == "  ✓ verdict: revise  (cited ['security'], 3 critiques)"
-assert fanout.EVENT_LINES["substrate.ProducerCancelled"]({"producer": {"kind": "critic"}}) == "  ✕ cancelled: critic"
-assert sweep.EVENT_LINES["Finding"]({"source": "a.md", "note": "n"}) == "  → a.md: n"
-assert sweep.EVENT_LINES["Gaps"]({"note": "n"}) == "  ? gaps: n"
-assert sweep.EVENT_LINES["Synthesis"]({"text": "t"}) == "\n  ✓ synthesis:\nt"
+expected = {
+    best: {
+        "Candidate": ({"round": 1, "slot": 2, "response": "x" * 200}, f"  → candidate r1/2: {'x' * 110}"),
+        "Verdict": (
+            {"round": 1, "slot": 2, "passed": False, "returncode": 1, "summary": "wrong"},
+            "  ⚖ verdict  r1/2: FAIL — wrong",
+        ),
+        "Solved": ({"round": 1, "slot": 2}, "  ✓ selected r1/2"),
+        "Exhausted": ({"rounds": 2}, "  ✗ exhausted after 2 round(s) — nothing passed"),
+    },
+    fanout: {
+        "CritiquePosted": ({"role": "security", "severity": 3, "summary": "open"}, "  → security (sev 3): open"),
+        "VerdictRendered": (
+            {"decision": "revise", "cited_roles": ["security"], "n_critiques": 3},
+            "  ✓ verdict: revise  (cited ['security'], 3 critiques)",
+        ),
+        "substrate.ProducerCancelled": ({"producer": {"kind": "critic", "instance": "i"}}, "  ✕ cancelled: critic"),
+    },
+    sweep: {
+        "Finding": ({"index": 0, "source": "a.md", "note": "n"}, "  → a.md: n"),
+        "Gaps": ({"note": "n"}, "  ? gaps: n"),
+        "Synthesis": ({"text": "t"}, "\n  ✓ synthesis:\nt"),
+    },
+}
+for script, kinds in expected.items():
+    lines = {recorded_kind(event): (event, line) for event, line in script.EVENT_LINES.items()}
+    assert lines.keys() == kinds.keys(), script
+    for kind, (payload, text) in kinds.items():
+        event, line = lines[kind]
+        assert line(convert(payload, event)) == text, kind
 PY
 ```
 
@@ -489,7 +516,7 @@ PY
 
 - `uv run --project . ruff check scripts/development tests/scripts` returns 0
 - `uv run --project . ruff format --check scripts/development tests/scripts` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/development tests/scripts/test_run_report.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/development tests/scripts/test_run_report.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/development tests/scripts` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
@@ -504,8 +531,10 @@ The new test runs a topology to its end and one whose Producer fails, and reads 
 ## rules
 
 - 7 and 12: three scripts called the same lines, so the lines stand in the `utils.py` of their folder.
+- 12: existing parts used: the event types of the three example topologies and of substrate, `recorded_kind`, msgspec's `convert`.
 - 13: which line an event gets is a table of functions, where it was a chain of tests.
-- 14: the options, the line of each event and the run are apart.
+- 14: the options, the line of each event, the run and its report are apart.
+- 16: an event is read into its type before its line is written.
 
 ## done criteria
 

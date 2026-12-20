@@ -5,24 +5,25 @@ phase: 5
 pass_kind: docstring
 ---
 
-# Sprint 864 — four shell scripts say what they do once
+# Sprint 864 — the release and the runtime say what they do once
 
 *Committed in substrate-ui.*
 
 ## scope
 
-`release.sh`, `fetch-python-runtime.sh`, `install-local-substrate.sh` and `relaunch.sh` each have one description, at the top, that says what the script does and tells no history. No other comment stays but the marks shellcheck reads. No command changes.
+`release.sh` and `fetch-python-runtime.sh` each have one description, at the top, that says what the script does and tells no history. No other comment stays but the marks shellcheck reads. No command changes.
 
 ## prerequisites
 
-- 401, 402, 404, 691, 692, 821 (change the four scripts)
+- 402, 404, 691, 692, 821 (change the two scripts)
 - 851 (moves them)
 
 ## context_files
 
-- `../standards/python-form.md`, rule 11
+- `../standards/python-form.md`, rules 8 and 11
 - `../sdd-kit-3/AGENTS.md`
-- the four scripts
+- `WORKING_AGREEMENT.md`, "Comments"
+- the two scripts
 - `tests/test_runtime_packaging.py`, which reads parts of `fetch-python-runtime.sh`
 
 ## signal contract
@@ -37,7 +38,7 @@ pass_kind: docstring
 
 ### Invariants
 
-- Every line that is not a comment stays, byte for byte, in the shell and in the Python the scripts hold.
+- Every line that is not a comment stays, byte for byte, in the shell and in the Python the second script holds.
 
 ## artifact contract
 
@@ -47,15 +48,15 @@ pass_kind: docstring
 
 ### Files modified
 
-- `scripts/release/release.sh`, `fetch-python-runtime.sh`, `install-local-substrate.sh`
-- `scripts/development/relaunch.sh`
+- `scripts/release/release.sh`
+- `scripts/release/fetch-python-runtime.sh`
 
 ### Edits
 
 1. The comments go, but for the first line, the license and the marks of shellcheck:
 
 ```
-perl -ni -e 'next if /^\s*#(?!!| SPDX-| Copyright | shellcheck )/; s/\s{2,}# .*$//; print' scripts/release/release.sh scripts/release/fetch-python-runtime.sh scripts/release/install-local-substrate.sh scripts/development/relaunch.sh
+perl -ni -e 'next if /^\s*#(?!!| SPDX-| Copyright | shellcheck )/; s/\s{2,}# .*$//; print' scripts/release/release.sh scripts/release/fetch-python-runtime.sh
 ```
 
 2. **`scripts/release/release.sh`**. Old:
@@ -131,69 +132,28 @@ New:
 set -euo pipefail
 ```
 
-4. **`scripts/release/install-local-substrate.sh`**. Old:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-```
-
-New:
-
-```bash
-#!/usr/bin/env bash
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Copyright (C) 2026 Peter Laffey
-# Install the substrate beside this checkout into the app's .venv, and check what was installed.
-#
-# The check compares every file of every package with its source, and refuses an editable install, an
-# install from another folder and a package outside the .venv. What it found is written to
-# .venv/substrate-install.json and .venv/substrate-kernel-refresh.json.
-set -euo pipefail
-```
-
-5. **`scripts/development/relaunch.sh`**. Old:
-
-```bash
-# Copyright (C) 2026 Peter Laffey
-set -euo pipefail
-```
-
-New:
-
-```bash
-# Copyright (C) 2026 Peter Laffey
-# Stop the Electron app and the server of this checkout, and start the app again.
-#
-# The app runs once: an Electron process left from an earlier start holds the lock, and a new one
-# exits and leaves the old window. The script stops what runs from this checkout's paths, waits until
-# it is gone, starts one app, and returns when its server is up. The output goes to
-# /tmp/substrate-ui-electron.log.
-set -euo pipefail
-```
-
 ### Content assertions
 
-- Nothing but comments changed, in any of the four:
+- Nothing but comments changed, in either:
 
 ```
 bash -c '
 set -eu
 bare() { perl -ne "next if /^\s*#(?!!| shellcheck )/; s/\s{2,}# .*\$//; print"; }
-for script in scripts/release/release.sh scripts/release/fetch-python-runtime.sh scripts/release/install-local-substrate.sh scripts/development/relaunch.sh; do
+for script in scripts/release/release.sh scripts/release/fetch-python-runtime.sh; do
   diff <(git show "HEAD:$script" | bare) <(bare < "$script")
   bash -n "$script"
 done
 '
 ```
 
-- No description tells history: `sh -c '! grep -nEi "sprint|review|20[0-9]{2}-[0-9]{2}|§" scripts/release/*.sh scripts/development/*.sh'`
+- No description tells history: `sh -c '! grep -nEi "sprint|review|20[0-9]{2}-[0-9]{2}|§" scripts/release/release.sh scripts/release/fetch-python-runtime.sh'`
 - A wrong word is still refused before anything is done: `sh -c 'bash scripts/release/release.sh --nowhere 2> "$TMPDIR/release.err"; test $? -eq 2 && grep -q "unknown argument --nowhere" "$TMPDIR/release.err"'`
 
 ### Command exit codes
 
-- `uvx pre-commit@4.7.0 run shellcheck --files scripts/release/release.sh scripts/release/fetch-python-runtime.sh scripts/release/install-local-substrate.sh scripts/development/relaunch.sh` returns 0
-- `uv run --project . python -m pytest tests/test_runtime_packaging.py tests/test_installed_substrate_boundary.py tests/test_shell_scripts_name_real_modules.py -q -p no:cacheprovider` returns 0
+- `uvx pre-commit@4.7.0 run shellcheck --files scripts/release/release.sh scripts/release/fetch-python-runtime.sh` returns 0
+- `uv run --project . python -m pytest tests/test_runtime_packaging.py tests/test_shell_scripts_name_real_modules.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
@@ -201,17 +161,17 @@ None; no command changes. The release and the runtime are run at the close of th
 
 ## rules
 
-- 11: one description at the top, of what the file does.
+- 8 and 11: one description at the top, of what the file does.
 
 ## done criteria
 
-Each script is described in one place.
+Each of the two scripts is described in one place.
 
 ## notes
 
 The reasons that a reader needs to change a script safely stand in its description: why a package stays a folder, why bytecode is made beforehand, why code leaves `Resources`, and why a running app is not replaced. The dates, sprints, reviews and measured times go.
 
-Card 854 gives `sync-kernel.sh`, the fifth shell script of these folders, its own description.
+Card 866 does the same for `install-local-substrate.sh` and `relaunch.sh`, and 854 for `sync-kernel.sh`.
 
 ## self-review checklist
 
@@ -220,4 +180,4 @@ Card 854 gives `sync-kernel.sh`, the fifth shell script of these folders, its ow
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] One mechanical change over four files: one concept.
+- [x] Two files.

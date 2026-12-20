@@ -342,7 +342,7 @@ PY
 
 - `uv run --project . ruff check scripts/generate` returns 0
 - `uv run --project . ruff format --check scripts/generate` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/generate/gen_demo_records.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/generate/gen_demo_records.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/generate/gen_demo_records.py` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0
@@ -367,6 +367,8 @@ Each record has a function that makes it, every other record is what it was, and
 ## notes
 
 A tool is called with its arguments and the context of the call. The demo's `delegate` took the arguments alone, so `demo_delegate` held two results that read `TypeError: ... takes 1 positional argument but 2 were given`, and no child, though the script said it had two. It takes both now.
+
+No committed record changes: the eleven are made for each test run, and git holds none of them. Of those made, `demo_delegate` differs as said above, and the `RunStarted` of `demo_diff_a` and `demo_diff_b` names `numbers_topology`, the function that holds their body.
 
 `baseline=` stays on one topology. `Topology.baseline` goes in pass 6, which has to give the test of the route a record of its own.
 

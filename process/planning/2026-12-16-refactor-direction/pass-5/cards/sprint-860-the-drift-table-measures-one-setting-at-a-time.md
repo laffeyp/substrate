@@ -152,11 +152,10 @@ def ramp(size: float) -> Shift:
 
 
 class Experiment:
-    def __init__(self, setting: DriftParams, runs: int) -> None:
+    def __init__(self, setting: DriftParams, runs: int, source: random.Random) -> None:
         self._setting = setting
         self._runs = runs
-        seed = hash((setting.warmup, setting.delta, setting.threshold)) & 0xFFFF
-        self._random = random.Random(seed)  # noqa: S311
+        self._source = source
 
     def measure(self) -> Measurement:
         return Measurement(
@@ -180,7 +179,7 @@ class Experiment:
         return Detection(len(delays) / self._runs, statistics.median(delays) if delays else None)
 
     def _first_alarm(self, length: int, shift: Shift) -> int | None:
-        series = [self._random.gauss(0, 1) + shift(index) for index in range(length)]
+        series = [self._source.gauss(0, 1) + shift(index) for index in range(length)]
         alarms = detect(series, self._setting)
         return alarms[0].index if alarms else None
 
@@ -190,6 +189,11 @@ def settings() -> list[DriftParams]:
         DriftParams(delta=delta, threshold=threshold, warmup=warmup)
         for warmup, delta, threshold in itertools.product(WARMUPS, DELTAS, THRESHOLDS)
     ]
+
+
+def random_source(setting: DriftParams) -> random.Random:
+    seed = hash((setting.warmup, setting.delta, setting.threshold)) & 0xFFFF
+    return random.Random(seed)  # noqa: S311
 
 
 def choice_line(measurements: list[Measurement]) -> str:
@@ -205,7 +209,9 @@ def choice_line(measurements: list[Measurement]) -> str:
 
 def main(arguments: list[str]) -> None:
     runs = int(arguments[0]) if arguments else 4000
-    measurements = [Experiment(setting, runs).measure() for setting in settings()]
+    measurements = [
+        Experiment(setting, runs, random_source(setting)).measure() for setting in settings()
+    ]
     print(f"{runs} series per cell; seeds fixed per setting.\n")
     print(HEADER)
     for measured in measurements:
@@ -232,7 +238,7 @@ uv run --project . ruff format scripts/archive
 
 - `uv run --project . ruff check scripts/archive` returns 0
 - `uv run --project . ruff format --check scripts/archive` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/archive/language_drift_table.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/archive/language_drift_table.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/language_drift_table.py` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
@@ -247,7 +253,7 @@ None; the assertion compares the whole output, with 40 series in place of 4000.
 
 - 13: a detection writes its cell, a measurement its row and its rank.
 - 14: `main` measured, printed and chose.
-- 15: a setting is measured by an object that holds its random numbers.
+- 15 and 18: a setting is measured by an object that holds its random numbers and is handed them.
 
 ## done criteria
 

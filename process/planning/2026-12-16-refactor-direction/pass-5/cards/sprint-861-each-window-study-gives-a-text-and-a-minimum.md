@@ -15,14 +15,16 @@ In `language_window_minimums.py` one criterion judges every measure, one functio
 
 ## prerequisites
 
-- 559 (changes `measures.py`)
+- 554, 557, 559 (change the face of the package and `measures.py`)
 - 851 (moves the script)
+- 859 (makes `scripts/archive/utils.py`)
 
 ## context_files
 
 - `../standards/python-form.md`, rules 8 and 11 to 21
 - `../sdd-kit-3/AGENTS.md`
 - `scripts/archive/language_window_minimums.py`
+- `scripts/archive/utils.py`
 - `topologies/session/language_analysis/text_measurement/measures.py` and `relation.py`, the functions the script calls
 
 ## signal contract
@@ -85,7 +87,6 @@ Usage: language_window_minimums.py   (prints markdown)
 
 from __future__ import annotations
 
-import json
 import math
 import random
 import statistics
@@ -94,8 +95,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+from utils import replies_by_model
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from topologies.session.language_analysis.text_measurement import parse, words  # noqa: E402
 from topologies.session.language_analysis.text_measurement.measures import (  # noqa: E402
@@ -107,8 +109,6 @@ from topologies.session.language_analysis.text_measurement.measures import (  # 
 )
 from topologies.session.language_analysis.text_measurement.relation import lsm  # noqa: E402
 
-REPLIES = ROOT / "tests/fixtures/language/replies/length_drift_2026-10-12_k299"
-REPLY_FILES = ("glm-5.2_cloud.jsonl", "kimi-k2.7-code_cloud.jsonl")
 GRID = (25, 50, 100, 200, 400, 800, 1600, 3200)
 OCCURRENCES = (3, 5, 10, 20, 40, 80)
 REFERENCE = 6400
@@ -171,13 +171,6 @@ def judged_study(
     return Study(f"{text}\n\nMinimum: {minimum or NONE_FOUND}.\n", minimum)
 
 
-def words_of_replies(path: Path) -> Words:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if len(lines) != 300:
-        raise AssertionError(f"expected 300 replies in {path.name}, found {len(lines)}")
-    return [word for line in lines for word in words(parse(json.loads(line)["text"]))]
-
-
 def windows(streams: list[Words], length: int) -> list[Words]:
     cut = [
         stream[start : start + length]
@@ -224,8 +217,7 @@ def lsm_study(streams: list[Words]) -> Study:
     )
 
 
-def dfa_study() -> Study:
-    source = random.Random(306)  # noqa: S311
+def dfa_study(source: random.Random) -> Study:
 
     def values(length: int) -> list[float]:
         measured = [dfa([source.gauss(0, 1) for _ in range(length)]) for _ in range(200)]
@@ -254,8 +246,7 @@ def burstiness(gaps: list[int]) -> float:
     return (deviation - mean) / (deviation + mean)
 
 
-def burstiness_study() -> Study:
-    source = random.Random(3060)  # noqa: S311
+def burstiness_study(source: random.Random) -> Study:
     probability = 0.02
     mean_gap = 1 / probability
     gap_deviation = math.sqrt((1 - probability) / probability**2)
@@ -286,7 +277,9 @@ def burstiness_study() -> Study:
 
 
 def main() -> None:
-    streams = [words_of_replies(REPLIES / name) for name in REPLY_FILES]
+    streams = [
+        [word for text in texts for word in words(parse(text))] for texts in replies_by_model()
+    ]
     print(f"Streams: {', '.join(str(len(stream)) for stream in streams)} words.\n")
     measures: dict[str, Measure] = {
         "Compression ratio": lambda window: compression_ratio(" ".join(window)),
@@ -296,8 +289,8 @@ def main() -> None:
     }
     studies = {name: real_text_study(name, measure, streams) for name, measure in measures.items()}
     studies["LSM"] = lsm_study(streams)
-    studies["DFA alpha"] = dfa_study()
-    studies["Burstiness"] = burstiness_study()
+    studies["DFA alpha"] = dfa_study(random.Random(306))  # noqa: S311
+    studies["Burstiness"] = burstiness_study(random.Random(3060))  # noqa: S311
     for study in studies.values():
         print(study.text)
     print("## Minimums\n")
@@ -324,7 +317,7 @@ uv run --project . ruff format scripts/archive
 
 - `uv run --project . ruff check scripts/archive` returns 0
 - `uv run --project . ruff format --check scripts/archive` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/archive/language_window_minimums.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/archive/language_window_minimums.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/language_window_minimums.py` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
@@ -337,7 +330,8 @@ None; the assertion compares the whole output.
 
 ## rules
 
-- 12: the table, its heading and the line of the minimum were written four times.
+- 12: the table, its heading and the line of the minimum were written four times. The replies are read by `replies_by_model`, which card 859 made.
+- 18: each study is handed its random numbers.
 - 13: how a measure is judged is a value, the criterion, where it was a flag read in four places.
 - 17: the thirteen abbreviated names go.
 

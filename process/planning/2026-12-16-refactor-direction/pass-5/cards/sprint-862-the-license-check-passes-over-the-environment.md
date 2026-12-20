@@ -15,7 +15,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 851 (moves both files; carries out the `NOTE`)
+- 851, 852 (move the scripts, as the `NOTE` asks)
 
 ## context_files
 
@@ -106,6 +106,36 @@ New:
     return not any(excluded.strip("/") in relative.as_posix() for excluded in EXCLUDE_SUBSTRINGS)
 ```
 
+In `insert_header`, which is called only for a file without a header. Old:
+
+```python
+def insert_header(path: Path) -> bool:
+    text = path.read_text(encoding="utf-8")
+    if already_has_header(text):
+        return False
+    lines = text.splitlines(keepends=True)
+```
+
+New:
+
+```python
+def insert_header(path: Path) -> None:
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+```
+
+Old:
+
+```python
+    path.write_text("".join(new), encoding="utf-8")
+    return True
+```
+
+New:
+
+```python
+    path.write_text("".join(new), encoding="utf-8")
+```
+
 From `def iter_files` to the end of `main`. Old:
 
 ```python
@@ -151,8 +181,9 @@ def main(arguments: list[str]) -> int:
             print(path.relative_to(ROOT))
         print(f"[spdx] {len(missing)} / {len(files)} missing", file=sys.stderr)
         return 1 if missing else 0
-    changed = sum(insert_header(path) for path in missing)
-    print(f"[spdx] applied to {changed} / {len(files)} files", file=sys.stderr)
+    for path in missing:
+        insert_header(path)
+    print(f"[spdx] applied to {len(missing)} / {len(files)} files", file=sys.stderr)
     return 0
 ```
 
@@ -241,7 +272,7 @@ sh -c 'uv run --project . python scripts/archive/check_layer_plan_rows.py >/dev/
 
 - `uv run --project . ruff check scripts/archive` returns 0
 - `uv run --project . ruff format --check scripts/archive` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/archive/add_spdx_headers.py scripts/archive/check_layer_plan_rows.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/archive/add_spdx_headers.py scripts/archive/check_layer_plan_rows.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/archive/add_spdx_headers.py scripts/archive/check_layer_plan_rows.py` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0
@@ -253,7 +284,8 @@ None; nothing runs either script, and the assertions run both.
 
 ## rules
 
-- 16: `main` takes the arguments it reads.
+- 14: `insert_header` writes, and no longer answers whether it did.
+- 18: `main` is handed the arguments it reads.
 - 19: the check stopped with an error about a file of another project.
 
 ## done criteria
