@@ -69,7 +69,6 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from typing import NamedTuple
 ```
 
 **`result.py`**, lines 23–26. Old:
@@ -88,9 +87,18 @@ New:
     detail: str
 
 
-class Check(NamedTuple):
-    number: int
-    name: str
+class Check:
+    def __init__(self, number: int, name: str) -> None:
+        self._number = number
+        self._name = name
+
+    @property
+    def number(self) -> int:
+        return self._number
+
+    @property
+    def name(self) -> str:
+        return self._name
 
     def passed(self, detail: str) -> CheckResult:
         return CheckResult(self.number, self.name, Status.PASS, detail)
@@ -155,7 +163,8 @@ def test_only_a_failed_check_makes_a_report_fail():
 
 ### Content assertions
 
-- `grep -q "^class Check(NamedTuple):$" src/substrate_testing/conformance/result.py`
+- `grep -q "^class Check:$" src/substrate_testing/conformance/result.py`
+- `grep -q "def __init__(self, number: int, name: str) -> None:" src/substrate_testing/conformance/result.py`
 
 ### Command exit codes
 
@@ -171,7 +180,7 @@ None; the card changes no behavior.
 
 ## rules
 
-- 13: no pattern is needed; a `NamedTuple` with four methods is the whole of it, as `Tool` is one.
+- 15: the class shows its constructor; its number and name are read-only properties.
 - 16: the number and the name of a check have one home. Today each stands in two to five calls.
 
 ## done criteria
@@ -179,6 +188,8 @@ None; the card changes no behavior.
 A check can give any verdict without writing its number or its name again.
 
 ## notes
+
+Build correction (E5, 2026-12-20): `Check` has an explicit constructor under rule 15. Cards 115–117 construct it, read its named fields and call its verdict methods; none uses tuple operations. The constructor and read-only properties replace the earlier card's generated `NamedTuple` constructor.
 
 The two `@dataclass` classes of the module stay. The plan takes the annotations out of both repositories after pass 6, and passes 4 to 6 write no new one.
 

@@ -182,7 +182,7 @@ For the groups that follow:
 | Where the calculator's old path comes from | `testing_support/calculator.py` stays where it is | it is a re-export already; substrate-ui imports it 23 times |
 | The contract "production code imports no test support", now that the suite is in the testing package | it names the eleven helpers one by one, and the suite is one of its sources | the command line imports the suite; the form, "What each may import" |
 | Where the parts of two conformance modules stand | in `run_checks.py`, which `record_checks.py` reads already | the form's tree gives the folder no `utils.py` |
-| How a check names itself | a `NamedTuple`, `Check`, with a method for each verdict | rule 16; `Tool` is the project's own example; no new `@dataclass` |
+| How a check names itself | a class, `Check`, with an explicit constructor, read-only number and name, and a method for each verdict | rules 15 and 16; E5 correction of card 114 on 2026-12-20; no new `@dataclass` |
 | How a fault is put into a run | by `ProducerSupervisor.start` and `restore_run` | rule 15, `SLF001`; both are public and do what the two private methods were patched for |
 | Where the tests of one verb stand | one file for each verb | rule 10; seven verbs had a file already |
 | Names of private functions and of new test files | chosen by the cards | a name inside a part is left to the writer |
