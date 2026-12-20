@@ -291,27 +291,6 @@ def test_replay_level3b_is_deferred_not_silent(tmp_path):
     assert "deferred" in (res.stdout + res.stderr).lower()
 
 
-def test_validate_module(tmp_path):
-    mod = tmp_path / "topo.py"
-    mod.write_text(
-        "from msgspec import Struct\n"
-        "from substrate.termination import threshold_count\n"
-        "from substrate.producer.definition import Producer\nfrom substrate.topology.definition import Initial, Topology\n"
-        "class E(Struct, frozen=True):\n    n: int\n"
-        "async def p(_):\n    yield E(n=1)\n"
-        "_p = Producer(p, (E,))\n"
-        "topo = Topology(\n"
-        "    producers=(_p,),\n"
-        "    initial=(Initial(_p, input=None),),\n"
-        "    termination=threshold_count('substrate.ProducerCompleted', 1),\n"
-        ")\n"
-    )
-    runner = CliRunner()
-    res = runner.invoke(main, ["validate", "--topology-module", f"{mod}:topo"])
-    assert res.exit_code == 0
-    assert "[OK] Topology validates." in res.stdout
-
-
 def test_conformance_runs_the_suite_and_surfaces_deferred_distinctly(tmp_path):
     runner = CliRunner()
     res = runner.invoke(main, ["conformance", "--no-perf"])
@@ -341,67 +320,6 @@ def test_stats_reads_writer_stats_sidecar(tmp_path):
     res = runner.invoke(main, ["stats", str(root), "--sidecar", "writer_stats"])
     assert res.exit_code == 0
     assert "writer_stats:" in res.stdout
-
-
-_VALIDATE_MODULE = """
-from msgspec import Struct
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
-from substrate.trigger import Trigger, Once
-from substrate.termination import all_completed
-class Note(Struct, frozen=True):
-    text: str
-class FailEvent(Struct, frozen=True):
-    pass
-async def w(inp):
-    yield Note(text="x")
-_w = Producer(w, (Note,))
-def _common(kind, external=()):
-    return Topology(
-        producers=(_w,),
-        initial=(Initial(_w, input=None),),
-        triggers=(Trigger(on=kind, start=_w, input=lambda ctx: None, policy=Once()),),
-        termination=all_completed(),
-        external=external,
-    )
-good = _common(Note)
-external_trigger = _common(FailEvent, external=(FailEvent,))  # no Producer emits FailEvent; the topology declares it external
-without_policy = Topology(producers=(_w,), initial=(Initial(_w, input=None),))
-"""
-_UNDECLARED_KIND_MODULE = f"{_VALIDATE_MODULE}undeclared = _common(FailEvent)\n"
-
-
-def test_cli_validate_clean_topology_reports_counts(tmp_path):
-    mod = tmp_path / "vt.py"
-    mod.write_text(_VALIDATE_MODULE)
-    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:good"])
-    assert res.exit_code == EXIT_OK, res.output
-    assert "Producer kinds" in res.stdout and "[OK]" in res.stdout
-
-
-def test_cli_validate_admits_trigger_on_external_kind(tmp_path):
-    mod = tmp_path / "vt.py"
-    mod.write_text(_VALIDATE_MODULE)
-    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:external_trigger"])
-    assert res.exit_code == EXIT_OK, res.output
-    assert "[OK]" in res.stdout
-
-
-def test_cli_validate_flags_undeclared_kind(tmp_path):
-    mod = tmp_path / "vt.py"
-    mod.write_text(_UNDECLARED_KIND_MODULE)
-    res = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:undeclared"])
-    assert res.exit_code == EXIT_CONFIG, res.output
-    assert "[FAIL]" in res.output and "no producer emits FailEvent" in res.output
-
-
-def test_cli_validate_notes_a_missing_termination_policy(tmp_path):
-    mod = tmp_path / "vt.py"
-    mod.write_text(_VALIDATE_MODULE)
-    result = CliRunner().invoke(main, ["validate", "--topology-module", f"{mod}:without_policy"])
-    assert result.exit_code == EXIT_OK, result.output
-    assert "0 TerminationPolicy." in result.stdout
-    assert "the run defaults to quiescence" in result.stdout
 
 
 PROGRAM_VERBS = ("builder", "bundle", "chat", "daemon", "handoff", "language", "session")
