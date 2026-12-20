@@ -1,0 +1,12 @@
+Write {{ file_path }} one part at a time. The task: {{ task }}
+{% if chunks %}
+
+The parts so far:
+{{ chunks | join("\n") }}
+{% endif %}
+{% if suggestion %}
+
+Your partner's suggestion: {{ suggestion }}
+{% endif %}
+
+Reply with only the code of the next part.
