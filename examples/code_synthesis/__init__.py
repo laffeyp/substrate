@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The code synthesis example: code is checked while it is written, in a run of its own."""
+
+from .writing import ArtifactReady, CheckedWriting, CodeChunk, Declaration, DeclarationChecked
+
+__all__ = [
+    "ArtifactReady",
+    "CheckedWriting",
+    "CodeChunk",
+    "Declaration",
+    "DeclarationChecked",
+]
