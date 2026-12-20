@@ -31,8 +31,8 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 4 | window-move | 160 | 1 | 821–850 | after window-app, window-editor and electron-main | `web/` to `src/renderer/`, with every setting that names it |
 | 5 | app-scripts | 40 | 2 | 851–900 | after window-move | `scripts/` by purpose; `sync-kernel.sh` cut; every code on |
 | 5 | harness | 62 | 2 | 901–940 | after app-scripts | the two long files cut; the new paths |
-| 5 | app-tests-daemon | 145 | 5 | 941–1020 | after app-scripts | the 145 loose files into folders that mirror the code; rule 21 |
-| 5 | app-tests-session | 230 | 7 | 1021–1080 | after app-scripts | the same for the session |
+| 5 | app-tests-daemon | 145 | — | 941–1020 | after app-scripts | with app-tests-session. 941–960: every test file of both groups into the folders that mirror the code. 961–985: each change that repeats over many test files, one card for each change. From 986: the files that need a change of their own, rule 21 |
+| 5 | app-tests-session | 230 | — | 1021–1080 | after app-scripts | the same, one work with app-tests-daemon |
 | 6 | closing | — | 1 | 1081–1140 | after every other | the old module paths of the packages that left; the contracts; the documents; the comparison of before and after; `tests/test_structure.py` of substrate-ui, which compares its Python with the form's tree in the commit hook and CI |
 
 ## core-and-models
@@ -1958,5 +1958,6 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 - `window-app` and `window-editor` both change `eslint-suppressions.json`, and `electron-hosts` does too. They are merged one after another.
 - Cards 501 to 519 and 551 to 583 run after 468: all three groups change `scripts/complexity_baseline.json`. 501 to 516 run before 551.
 - Card 325 is committed in substrate-ui and runs after 350. Card 349 runs after 324.
+- Cards 901 to 940 run before 941.
 - Card 940 runs last of the harness, after 903 to 907, 938 and 939. Nine cards of 921 to 940 change `eslint-suppressions.json`, so one builder takes them in number order.
 - Card 618 runs before 691: it edits `invariants_server_pairing.spec.ts` at its old path. Cards 626 to 650 run after 618.
