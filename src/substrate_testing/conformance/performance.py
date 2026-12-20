@@ -22,16 +22,14 @@ from substrate.trigger import Trigger
 from substrate.view.standard import kind_count
 
 _BURST = 20_000
-
-
+_ADMISSION = 4096
 _KINDS = 10
 _TRIGGERS_PER_KIND = 5
 _BEAT_TYPES = tuple(defstruct(f"Beat{i}", [("n", int)], frozen=True) for i in range(_KINDS))
 
 
-def _never(number: int) -> Predicate[Any]:
-
-    def never(_context: Any) -> bool:
+def _never(number: int) -> Predicate[object]:
+    def never(_context: object) -> bool:
         return False
 
     never.__name__ = f"never{number}"
@@ -39,12 +37,11 @@ def _never(number: int) -> Predicate[Any]:
 
 
 def _reference_topology(burst: int) -> Topology:
-
-    async def beater(_input: Any) -> AsyncIterator[Any]:
+    async def beater(_input: object) -> AsyncIterator[Any]:
         for n in range(burst):
             yield _BEAT_TYPES[n % _KINDS](n=n)
 
-    beat_producer: Producer[Any, Any] = Producer(beater, _BEAT_TYPES, deterministic=True)
+    beat_producer: Producer[None, Any] = Producer(beater, _BEAT_TYPES, deterministic=True)
     return Topology(
         producers=(beat_producer,),
         views=tuple(kind_count(beat_type) for beat_type in _BEAT_TYPES),
@@ -64,10 +61,10 @@ def _reference_topology(burst: int) -> Topology:
 
 
 async def measure_append_rate(root: Path, *, burst: int = _BURST) -> tuple[float, int]:
-    topo = _reference_topology(burst)
+    topology = _reference_topology(burst)
     started = time.perf_counter()
-    await topo.run(root, fsync=NoFsync(), admission=4096)
+    await topology.run(root, fsync=NoFsync(), admission=_ADMISSION)
     elapsed = time.perf_counter() - started
-    n = sum(1 for _ in read_record(root))
-    rate = n / elapsed if elapsed > 0 else 0.0
-    return rate, n
+    appended = sum(1 for _ in read_record(root))
+    rate = appended / elapsed if elapsed > 0 else 0.0
+    return rate, appended
