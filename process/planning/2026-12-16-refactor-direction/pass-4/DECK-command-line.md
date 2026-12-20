@@ -136,7 +136,7 @@ The plan gives rule 21 for the standing tests, and the codes set aside for `test
 - `inspect --between 5 2` gives one `[config]` line and exit 64, not a traceback.
 - `run` without `--topology-module` also prints a record root, as its help says.
 - `tail` without `--follow`, when interrupted, exits 130, not 1.
-- An error with a cause is printed with its cause (`describe_error`).
+- An error with a cause is printed with its cause (`describe_error`), by `run`, `resume` and `validate`. Where the message already names the cause, the line names it twice.
 - `validate` no longer hides an error that is not a refusal.
 
 ## Cross-package
@@ -159,4 +159,23 @@ The plan gives rule 21 for the standing tests, and the codes set aside for `test
 - Every file of the group was read in full. The cards were written from files printed whole with `cat`; afterwards the 12 existing files that a card changes were read again with the Read tool, with no line range, and the cards stood. The seven that no card changes were only printed.
 - Probes, in the session's scratch folder: one topology resumed with its module loaded once and twice; a click command with keyword-only parameters, in a group given its commands; `asyncio` and `mypy` on the shape of `follow_run` and `exit_on_failure`; ruff and mypy on lines of the kind the commands need.
 - A script read the cards and changed none. It found 25 of the 30 old blocks whole, in the tree or in one earlier card. The other five span text of the tree and of earlier cards, and were compared with both by eye. ruff finds nothing, in form or lint, in the new files and rewritten modules.
-- No card was applied to any copy of the tree. mypy and the tests of the cards have not run; the build runs them.
+- When the cards were first written, none was applied to a copy of the tree, and mypy and their tests had not run.
+
+## After the review
+
+`reviewer-1.md`, findings 1, 2, 4, 5 and 6, and `reviewer-coverage.md`, B2:
+
+| Finding | Card | Correction |
+| --- | --- | --- |
+| mypy fails from 044 to 052, because the commands are added at the level of the module | 044, 055 | the ten calls are in `_add_commands`, called once below it; 055's old block follows |
+| an interrupted run does not print its last events | 043 | `follow_run` prints once more after the run's task has ended, and no longer before it returns; a test interrupts a run and compares what was printed with the record |
+| `_read_frames` takes a boolean that switches its job | 048 | the function goes; the command chooses between `read_record` and `attach(root).follow` |
+| two cards say the lines on stderr stay, and an error with a cause now prints it | 045, 046 | both cards say so, and 043 says where the change comes from |
+| the test of 046 writes a Topology that pauses | 046 | it includes `pause_resume_topology` of `tests/support/pause_resume.py` and adds an input Producer for the event |
+
+The cards were then laid on scratch copies of `27931d79`, one after another, as the supervisor asked:
+
+- At each of the 15 states, 041 to 055: `mypy src/substrate` with a cold cache, `ruff format --check` and `ruff check` on the card's files, and `tests/cli`, `tests/test_structure.py` and `tests/examples/test_examples_through_the_command_line.py`. Every one exits 0: 271 tests pass at 041 and 301 at 055. The test that measures speed was left out of these runs, which went side by side, and passes at 055, run alone.
+- The 20 content assertions of the cards pass, each at the state its card leaves.
+- At 055, `lint-imports` keeps its 9 contracts, the comment check finds nothing, and `E402`, `ANN401`, `SLF001`, `FBT001`, `BLE001`, `S110` and `F401` find nothing in `src/substrate/cli/` and `__main__.py`.
+- The new test of an interrupted run fails on the first form of `follow_run` and passed 25 times out of 25 on the corrected one. `substrate run --tail --verbose`, stopped six times with SIGINT, printed every event in its record and exited 130.

@@ -25,6 +25,7 @@ The function that `substrate resume --input` names may return an `Initial`, and 
 - `src/substrate/topology/topology.py`
 - `src/substrate/topology/runtime.py`
 - `src/substrate/producer/input_producer.py`
+- `tests/support/pause_resume.py`
 
 ## signal contract
 
@@ -39,7 +40,7 @@ The function that `substrate resume --input` names may return an `Initial`, and 
 ### Invariants
 
 - A topology that declares `external` and a function that returns an event go on as today.
-- The exit codes and the lines on stderr stay as they are.
+- The exit codes stay as they are, and so do the lines on stderr, but for those the notes name.
 
 ## artifact contract
 
@@ -251,55 +252,35 @@ def resume(
 from pathlib import Path
 
 from click.testing import CliRunner, Result
-from msgspec import Struct
 
 from substrate.cli import main
 from substrate.cli.utils import EXIT_CONFIG, EXIT_OK, EXIT_PAUSED
 from substrate.producer.input_producer import input_producer
-from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
-from substrate.termination.policy import quiescence
-from substrate.termination.recipes import any_of, pause_await_input
 from substrate.topology.topology import Initial, Topology
+from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
-
-class Draft(Struct, frozen=True):
-    text: str
-
-
-class Approved(Struct, frozen=True):
-    by: str
-
-
-async def write(topic):
-    yield Draft(text=topic)
-
-
-def _waits(context):
-    return context.counts("Draft") == 1 and context.counts("Approved") == 0
-
-
-_WRITER = Producer(write, (Draft,))
-_APPROVER = input_producer(Approved)
-essay = Topology(
-    producers=(_WRITER, _APPROVER),
-    initial=(Initial(_WRITER, "tides"),),
-    termination=any_of(pause_await_input(_waits, "Approved"), quiescence()),
+_APPROVER = input_producer(ApprovalGranted)
+stages = Topology(
+    producers=(_APPROVER,),
+    initial=pause_resume_topology.initial,
+    termination=pause_resume_topology.termination,
+    includes=(pause_resume_topology,),
 )
-no_function = "Approved"
+no_function = "approval"
 
 
 def approval() -> Initial:
-    return Initial(_APPROVER, Approved(by="ada"))
+    return Initial(_APPROVER, ApprovalGranted(approved=True))
 
 
 def _pause(root: Path) -> Result:
-    arguments = ["--topology-module", f"{__file__}:essay", "--root", str(root), "--persistent"]
+    arguments = ["--topology-module", f"{__file__}:stages", "--root", str(root), "--persistent"]
     return CliRunner().invoke(main, ["run", *arguments])
 
 
 def _resume(root: Path, given: str, *options: str) -> Result:
-    arguments = ["--topology-module", f"{__file__}:essay", "--input", f"{__file__}:{given}"]
+    arguments = ["--topology-module", f"{__file__}:stages", "--input", f"{__file__}:{given}"]
     return CliRunner().invoke(main, ["resume", str(root), *arguments, *options])
 
 
@@ -308,10 +289,14 @@ def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path: Path) -> N
 
     resumed = _resume(tmp_path, "approval", "--tail")
 
-    approvals = [frame for frame in read_record(tmp_path) if frame["kind"] == "Approved"]
+    application = [frame for frame in read_record(tmp_path) if frame["producer"] is not None]
     assert (paused.exit_code, resumed.exit_code) == (EXIT_PAUSED, EXIT_OK), resumed.output
-    assert [frame["payload"] for frame in approvals] == [{"by": "ada"}]
-    assert "by=ada" in resumed.stderr
+    assert [(frame["kind"], frame["payload"]) for frame in application] == [
+        ("Stage1Done", {"value": 1}),
+        ("ApprovalGranted", {"approved": True}),
+        ("Stage2Done", {"value": 2}),
+    ]
+    assert "approved=True" in resumed.stderr
 
 
 def test_an_input_that_is_no_function_is_refused(tmp_path: Path) -> None:
@@ -342,15 +327,15 @@ def test_an_input_that_is_no_function_is_refused(tmp_path: Path) -> None:
 ### Expected log substrings
 
 - `[paused] <root>` from the run, then `[finalised] <root>` from the resume.
-- With `--tail`, a line with `Approved` and `by=ada`.
+- With `--tail`, a line with `ApprovalGranted` and `approved=True`.
 
 ### Expected runtime signals
 
-- After `substrate.TerminationMatched` of the pause: `substrate.TriggerFired`, `substrate.ProducerStarted`, `Approved`, `substrate.ProducerCompleted`, `substrate.TerminationMatched`, `substrate.RunFinalised`.
+- After `substrate.TerminationMatched` of the pause: `substrate.TriggerFired` for the input Producer, `ApprovalGranted` from it, `substrate.TriggerFired` for the second stage, `Stage2Done`, and `substrate.RunFinalised` last.
 
 ## rules
 
-- 12: uses `Topology.resume`, `Initial` and `input_producer`, and the shared pieces of `cli/utils.py`.
+- 12: uses `Topology.resume`, `Initial` and `input_producer`, the shared pieces of `cli/utils.py`, and the pausing topology of `tests/support/`.
 - 14: making the input and choosing how to go on are functions of their own.
 - 16: the reference the user gives is checked where it enters.
 - 21: the tests run the two commands and read the record.
@@ -363,7 +348,9 @@ A run that waits for an event from outside goes on, through the command line, by
 
 **Parallel change.** The plan removes the external-event path in pass 6, and with it the last line of `_resume`, the import of `Runtime` and the words "or, in the deprecated form, an external event". `test_cli_resume_continues_paused_run` in `tests/cli/test_command_line.py` still covers that form; pass 6 removes it with the form.
 
-**Which module the classes come from.** Both references of a command name one file here, and card 041 loads it once, so the event's class is the one the Producer declares.
+**The lines that change.** An attribute that is no Topology, or an `--input` that is no function, gives one `[config]` line and exit 64, where it gave a traceback. An `--input` without a colon is refused in the words `load_attribute` uses for every reference. An error that has a cause is printed with it, `; caused by ...`, because card 043 uses `describe_error`.
+
+**The topology of the tests** is `pause_resume_topology` of `tests/support/pause_resume.py`, included, with an input Producer for the event it waits for. By itself it takes that event as `external`, the deprecated form, and no Producer of it can be handed to `Topology.resume`. `includes=` takes over the parts and not `initial` or `termination`, so the test hands those on.
 
 ## self-review checklist
 

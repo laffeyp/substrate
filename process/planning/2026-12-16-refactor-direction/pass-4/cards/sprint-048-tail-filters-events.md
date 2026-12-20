@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-`cli/tail.py` is cut into the source of the frames, the filter and the form of a line, each a function outside the command. The filter reads an `Event`. `tests/cli/test_tail.py` covers `--producer`, `--since` and `--follow --until-finalised`, which no test covers.
+In `cli/tail.py` the filter and the form of a line become functions outside the command, which chooses between reading a record and following it. The filter reads an `Event`. `tests/cli/test_tail.py` covers `--producer`, `--since` and `--follow --until-finalised`, which no test covers.
 
 ## prerequisites
 
@@ -142,7 +142,7 @@ New:
 ```python
 import json
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any
 
 import click
@@ -172,12 +172,6 @@ _LINE_FORMATS: dict[str, Callable[[dict[str, Any]], str]] = {
 
 def _is_run_finalised(frame: dict[str, Any]) -> bool:
     return bool(frame["kind"] == RUN_FINALISED)
-
-
-def _read_frames(root: str, *, follow: bool, until_finalised: bool) -> Iterator[dict[str, Any]]:
-    if not follow:
-        return read_record(root)
-    return attach(root).follow(until=_is_run_finalised if until_finalised else None)
 
 
 def _is_from(producer: ProducerRef | None, wanted: str) -> bool:
@@ -218,8 +212,10 @@ def tail(
 ) -> None:
     """Print the events of a live or closed record. An event is printed if every filter takes it."""
     wanted_kinds = frozenset(kinds.split(",")) if kinds else None
+    until = _is_run_finalised if until_finalised else None
+    frames = attach(root).follow(until=until) if follow else read_record(root)
     try:
-        for frame in _read_frames(root, follow=follow, until_finalised=until_finalised):
+        for frame in frames:
             if _is_wanted(msgspec.convert(frame, Event), wanted_kinds, producer, since):
                 click.echo(_LINE_FORMATS[line_format](frame))
     except KeyboardInterrupt:
@@ -330,7 +326,7 @@ def test_tail_follows_a_record_until_the_run_is_finalised(record: Path) -> None:
 
 - 12: uses `Event`, `ProducerRef`, `read_record`, `attach` and the two functions of `cli/utils.py`.
 - 13: the forms of a line are interchangeable, so they are a table of functions, and the choices of `--format` are its names.
-- 14: reading, choosing and printing are separate functions, not two closures in a third.
+- 14: filtering and forming a line are functions, not two closures in a third. The command chooses the source of the frames, and no function takes a boolean that does.
 - 16: the filter reads the fields of an `Event`; the question whether a frame has them goes.
 
 ## done criteria

@@ -37,7 +37,7 @@ pass_kind: functional
 
 ### Invariants
 
-- The exit codes and the lines on stderr stay as they are.
+- The exit codes stay as they are, and so do the lines on stderr, but for the three the notes name.
 - The record root is on stdout at every exit the command's help names.
 
 ## artifact contract
@@ -357,11 +357,15 @@ def test_an_attribute_that_is_no_topology_is_refused(tmp_path: Path) -> None:
 
 ## done criteria
 
-`substrate run` runs the Topology itself and says what it said before.
+`substrate run` runs the Topology itself and says what it said before, but for the changes the notes name.
 
 ## notes
 
-**Two small changes.** Without `--topology-module` the command now prints a record root too, as its help has always said it does. An attribute that is no Topology gives one `[config]` line and exit 64, where it gave a traceback.
+**Three small changes.**
+
+- Without `--topology-module` the command now prints a record root too, as its help has always said it does.
+- An attribute that is no Topology gives one `[config]` line and exit 64, where it gave a traceback.
+- An error that has a cause is printed with it, because card 043 uses `describe_error`. For a Producer whose `state` raises `ValueError("no disk")`, the `[config]` line now ends with `; caused by ValueError: no disk`.
 
 **`*` before the options.** click calls a command with every option and argument by name, so nothing changes for the user.
 

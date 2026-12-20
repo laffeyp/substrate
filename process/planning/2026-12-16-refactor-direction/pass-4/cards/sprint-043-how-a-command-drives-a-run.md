@@ -39,7 +39,7 @@ pass_kind: functional
 
 - The codes stay: 0 finalised, 1 failed, 2 paused, 64 config, 65 lock, 130 interrupt.
 - The error of a run reaches the caller of `follow_run` as it was raised, in no group.
-- Every event of the run is printed before `follow_run` returns or raises.
+- Every event in the record is printed before `follow_run` returns or raises, also when the run is interrupted.
 
 ## artifact contract
 
@@ -166,11 +166,11 @@ async def follow_run(
         while not running.done():
             _print_new_events(live, lifecycle=lifecycle)
             await asyncio.wait({running}, timeout=_TAIL_POLL_S)
-        _print_new_events(live, lifecycle=lifecycle)
         return await running
     finally:
         running.cancel()
         await asyncio.wait({running})
+        _print_new_events(live, lifecycle=lifecycle)
 
 
 @contextmanager
@@ -200,6 +200,8 @@ async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, ve
 **`tests/cli/test_utils.py`**, the imports, as card 042 leaves them. Old:
 
 ```python
+from pathlib import Path
+
 import click
 import pytest
 
@@ -210,6 +212,9 @@ from substrate.event import Event, ProducerRef
 New:
 
 ```python
+import asyncio
+from pathlib import Path
+
 import click
 import pytest
 from msgspec import Struct
@@ -228,6 +233,7 @@ from substrate.cli.utils import (
 from substrate.event import Event, ProducerRef
 from substrate.exceptions import BusLockedError, RegistrationError
 from substrate.producer.producer import Producer
+from substrate.record.record_reader import read_record
 from substrate.topology.topology import Initial, Topology
 
 
@@ -270,6 +276,32 @@ async def test_a_followed_run_prints_its_events(
 async def test_a_followed_run_passes_on_its_error(tmp_path: Path) -> None:
     with pytest.raises(RegistrationError, match="no initial producer"):
         await follow_run(Topology().run(tmp_path), tmp_path, lifecycle=False)
+
+
+async def test_an_interrupted_run_prints_every_event_it_recorded(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    written = asyncio.Event()
+
+    async def write_and_wait(topic):
+        yield Note(text=topic)
+        yield Note(text=f"more on {topic}")
+        written.set()
+        await asyncio.Event().wait()
+
+    writer = Producer(write_and_wait, (Note,))
+    essay = Topology(producers=(writer,), initial=(Initial(writer, "tides"),))
+    following = asyncio.create_task(follow_run(essay.run(tmp_path), tmp_path, lifecycle=True))
+    await written.wait()
+
+    following.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await following
+
+    printed = [line.split()[0] for line in capsys.readouterr().err.splitlines()]
+    recorded = [f"seq={frame['seq']}" for frame in read_record(tmp_path)]
+    assert len(recorded) > 1
+    assert printed == recorded
 
 
 @pytest.mark.parametrize(
@@ -330,7 +362,9 @@ The two commands that run a topology can share one way to follow it and one way 
 
 **Why no `TaskGroup`.** A group raises what its tasks raise inside an `ExceptionGroup`, and the commands choose an exit code by the class of the error. The task has one owner all the same: the function that creates it ends only when it has ended.
 
-**Why one loop.** Today two tasks run: the topology, and a printer that is cancelled and then printed after. Here the function itself prints between waits of 0.02 seconds, the period the printer had, and stops waiting the moment the run is done.
+**Why one loop.** Today two tasks run: the topology, and a printer that is cancelled and then printed after. Here the function itself prints between waits of 0.02 seconds, the period the printer had, and stops waiting the moment the run is done. It prints once more when the run's task has ended, however it ended, so an interrupt loses no event that is in the record.
+
+**An error with its cause.** `exit_on_failure` prints an error with `describe_error`, which adds `; caused by ...` when the error has a cause. The two commands print the class and the message alone today. Cards 045 and 046 bring the change to them.
 
 ## self-review checklist
 
