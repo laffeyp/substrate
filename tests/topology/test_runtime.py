@@ -94,6 +94,41 @@ async def test_a_producer_started_from_outside_is_recorded_and_triggers(tmp_path
     assert by_kind["Published"]["payload"] == {"by": "ada"}
 
 
+async def _call_while_it_runs(runtime, call):
+    async def call_once_it_runs():
+        while not runtime.is_running():
+            await asyncio.sleep(0)
+        return call()
+
+    _, returned = await asyncio.gather(runtime.run(_publishing()), call_once_it_runs())
+    return returned
+
+
+async def test_a_producer_started_from_outside_is_found_by_its_instance(tmp_path):
+    runtime = Runtime(tmp_path)
+
+    instance = await _call_while_it_runs(
+        runtime, lambda: runtime.start_producer(Initial(_APPROVER, Approved(by="ada")))
+    )
+
+    emitted = [
+        frame["kind"] for frame in _events(tmp_path) if frame["producer"]["instance"] == instance
+    ]
+    assert emitted == ["Approved"]
+
+
+async def test_an_outside_input_that_cannot_be_recorded_is_refused_to_the_caller(tmp_path):
+    runtime = Runtime(tmp_path)
+
+    def start_with_an_object():
+        with pytest.raises(RegistrationError, match='the input of "approve" cannot be recorded'):
+            runtime.start_producer(Initial(_APPROVER, object()))
+
+    await _call_while_it_runs(runtime, start_with_an_object)
+
+    assert INPUT_BUILD_FAILED not in [frame["kind"] for frame in read_record(tmp_path)]
+
+
 async def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path):
     topology = _publishing(any_of(pause_await_input(_is_waiting, "Approved"), quiescence()))
 
