@@ -171,25 +171,19 @@ max-doc-length = 100
 
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, write scratch paths, exec fixtures and open local URLs by design. Tests, scripts and
-# research are not packages, and they import inside functions on purpose. The codes from N818 to PT011
-# in these three trees name findings that are still there. ANN401, SLF001 and FBT001 are off outside the
-# library: in these trees, in conftest.py and in those of the nine packages to leave it that have findings.
-"tests/**" = [
-  "S101", "S102", "S108", "S310", "S110", "BLE001",
-  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"scripts/**" = [
-  "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
-  "ANN401", "SLF001", "FBT001",
-]
+# research are not packages, so INP001 does not apply to them. Any other code of the standard that is
+# set aside for a folder below names findings that are still there.
+"tests/**" = ["S101", "S102", "S108", "S310", "INP001"]
+"tests/record/**" = ["S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401", "SLF001", "FBT001"]
+"tests/runtime/**" = ["S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401", "SLF001", "FBT001"]
+"scripts/**" = ["INP001"]
 "research/**" = [
   "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011",
   "ANN401", "SLF001", "FBT001",
 ]
 "research/tests/**" = ["S108"]
 "research/scripts/**" = ["S108", "S310", "S311"]
-"conftest.py" = ["PLC0415", "ANN401", "SLF001", "FBT001"]
+"conftest.py" = ["INP001"]
 # httpx is an optional extra; the package must load without it.
 "src/substrate_language_models/ollama/connection.py" = ["PLC0415"]
 
