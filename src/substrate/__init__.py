@@ -77,6 +77,7 @@ from .producer.producer import Budget, Cap, Producer
 from .route import Route, Slot
 from .bus.phase import RunStatus
 from .termination.policy import Decision, TerminationPolicy, quiescence
+from .topology.at_rest import append_input
 from .topology.builder import TopologyBuilder
 from .topology.run_result import RunResult, current_record_root
 from .topology.runtime import Runtime
@@ -228,6 +229,7 @@ __all__ = [
     "Fragment",
     "describe_error",
     "append_at_rest",
+    "append_input",
     "current_record_root",
     "has_torn_tail",
     "read_first_envelope",

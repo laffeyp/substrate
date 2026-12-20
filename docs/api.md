@@ -120,7 +120,7 @@ Runtime(record_root, *, persistent=False, fsync=Interval(100), admission=1024,
         budget_us=100, hysteresis_k=3, writer_stats=False, diagnostics=False)
 ```
 
-The machinery under `Topology.run`: it executes one topology and writes one run record at `record_root`. A Runtime is single-use. Code makes one itself to reach a run while it goes on. `start_producer(initial)` starts a declared Producer from outside the run, such as one that `input_producer` makes; `cancel_producer(instance)` cancels one live Producer, `live_instances()` lists them, `is_running()` reports liveness and `loop` is the event loop the run drives. From another thread, call the first two through `loop.call_soon_threadsafe`.
+The machinery under `Topology.run`: it executes one topology and writes one run record at `record_root`. A Runtime is single-use. Code makes one itself to reach a run while it goes on. `start_producer(initial)` starts a declared Producer from outside the run, such as one that `input_producer` makes, and returns its instance, which stands on its events in the record; an input that cannot be recorded raises `RegistrationError`. `cancel_producer(instance)` cancels one live Producer, `live_instances()` lists them, `is_running()` reports liveness and `loop` is the event loop the run drives. From another thread, call the first two through `loop.call_soon_threadsafe`.
 
 Deprecated: `await runtime.run(topology, name=None)` as the way to run a topology; use `Topology.run`. `await runtime.resume(topology, resume_event=...)`; use `Topology.resume`. `inject_event(event)`; use `start_producer`.
 
@@ -132,13 +132,21 @@ ExternalEvent(event, entry)
 
 Deprecated: use `input_producer`. An application event arriving from outside the topology, and the one check it must pass. `entry` names the door it used: `"resume"` (`Runtime.resume`), `"inject"` (`Runtime.inject_event`) or `"at_rest"` (appending to a record whose run is paused and has no live writer). All three refuse an event whose kind is in the reserved `substrate.` namespace and a payload outside the canonical type whitelist, each by raising `RegistrationError`. The frame on disk is the same whichever door was used: `producer` null, schema `<kind>@<lifecycle version>`.
 
+### `append_input`
+
+```python
+append_input(record_root, initial) -> int
+```
+
+Append an event from outside to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event. `initial` is an `Initial` of an `input_producer`: `append_input(record_root, Initial(messages, Message(...)))`. The record gets what a live run would write for it: the `TriggerFired` and `ProducerStarted` of that Producer, its event and its `ProducerCompleted`. After a pause the pause is stated again; after a `RunFinalised` the next run's `RunStarted` comes first, and a pause last. It takes the record's lock first, so it never overlaps a Runtime. Raises `RecordNotAtRestError` when there is no record, or its last event is neither a pause nor `RunFinalised`, and `RegistrationError` for an input that cannot be recorded. `Topology.resume` goes on with the run.
+
 ### `append_at_rest`
 
 ```python
 append_at_rest(record_root, event) -> int
 ```
 
-Deprecated: use `Topology.resume` with an `input_producer`. Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
+Deprecated: use `append_input`. Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
 
 ### `RunResult`
 
@@ -332,7 +340,7 @@ Finalise once `n` events of `kind` have been appended.
 input_producer(*emits, name=None) -> Producer
 ```
 
-A Producer through which events from outside a run reach its Bus. It yields the event it is started with: `runtime.start_producer(Initial(messages, Message(...)))` during a run, or `topology.resume(record_root, Initial(messages, Message(...)))` after a pause. `emits` lists the Struct types that may come from outside, and an event of another type is recorded as invalid, like that of any Producer. Its kind derives from them (`input-message`) unless `name` pins it.
+A Producer through which events from outside a run reach its Bus. It yields the event it is started with: `runtime.start_producer(Initial(messages, Message(...)))` during a run, `topology.resume(record_root, Initial(messages, Message(...)))` after a pause, or `append_input(record_root, Initial(messages, Message(...)))` while no run goes on. `emits` lists the Struct types that may come from outside, and an event of another type is recorded as invalid, like that of any Producer. Its kind derives from them (`input-message`) unless `name` pins it.
 
 ### `topology_producer`
 
@@ -758,7 +766,7 @@ A frame's recomputed crc32 does not match the stored one: a torn write.
 
 ### `SegmentDamagedError`
 
-A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_at_rest` for the open segment.
+A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_input` and `append_at_rest` for the open segment.
 
 ### `EmbeddedRunFailed`
 
@@ -806,7 +814,7 @@ A record has no terminal `RunFinalised`, for example because it was torn at some
 
 ### `RecordNotAtRestError`
 
-Deprecated with `append_at_rest`. Appending to a record at rest found no record, or one whose last frame is not a pause. A run is live there, its writer died mid-run, or it finalised; nothing follows `RunFinalised`.
+`append_input` found no record, or one whose last event is neither a pause nor `RunFinalised`: a run is live there, or its writer died mid-run.
 
 ### `ReentrantAppendError`
 
@@ -814,7 +822,7 @@ A submit was reached synchronously from inside the append cycle, from a View, Pr
 
 ### `RegistrationError`
 
-A topology is malformed, raised at build time before any run; also raised for an external event whose kind is reserved or whose payload is not canonical.
+A topology is malformed, raised at build time before any run; also raised by `Runtime.start_producer` and `append_input` for an input that cannot be recorded, and for an external event whose kind is reserved or whose payload is not canonical.
 
 ### `ReplayError`
 
