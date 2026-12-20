@@ -114,7 +114,7 @@ Files outside the group that a card changes: `conftest.py` and `tests/conftest.p
 
 For the groups that follow:
 
-- **Writer b:** card 349 takes out the two lines card 324 writes, and needs nothing else of it. Card 350 runs before 325. `gen_fixture_records.py` still imports three names of `tests/record/record_topologies.py`.
+- **Writer b:** card 324 narrows the block `"tests/**"`, and leaves the codes of the two folders on one line each, `"tests/record/**"` and `"tests/runtime/**"`. Card 349 takes out those two lines, and needs nothing else of it. No entry is written for the files at the top of `tests/`, because no code finds anything in them once card 316 is built. Card 350 runs before 325. `gen_fixture_records.py` still imports three names of `tests/record/record_topologies.py`.
 - **`research-assay`, `research-swebench`:** 324 quotes the comment above the ignores, which also speaks of research. `gen_topology_records.py` now imports `swebench_repair_ci` at its top; card 273 keeps the name.
 - **`closing`:** `OUTSIDE_LIBRARY` in `tests/test_structure.py` stays as it was. When `examples` leaves the wheel's `packages`, `example_topologies` still puts the repository's root on the path of the editable install, which card 308 relies on.
 - **After pass 6:** `_Part` in `test_dispatch.py` and `_DeafProjection` in `test_validate.py` carry `@dataclass`, and four tests of `test_typed_topology.py` use the annotation of `Topology`.

@@ -71,14 +71,8 @@ New:
 # research are not packages, so INP001 does not apply to them. Any other code of the standard that is
 # set aside for a folder below names findings that are still there.
 "tests/**" = ["S101", "S102", "S108", "S310", "INP001"]
-"tests/record/**" = [
-  "S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"tests/runtime/**" = [
-  "S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
+"tests/record/**" = ["S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401", "SLF001", "FBT001"]
+"tests/runtime/**" = ["S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401", "SLF001", "FBT001"]
 ```
 
 Old:
