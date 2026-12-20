@@ -140,7 +140,7 @@ Each line is changed by the card that makes the change.
 
 ## The examples
 
-The top-level `examples/` folder of the repository: a package that is not installed, run as `python -m examples.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them.
+The top-level `examples/` folder of the repository: a package that is not installed, run as `python -m examples.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them. The structure test reads this block; `records/` and `templates/` are listed without their files.
 
 ```
 examples/
@@ -150,24 +150,164 @@ examples/
   prompts.py
   responders.py
   adversarial_pair/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   best_of_n_verified/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    verification.py
+    records/
+    templates/
   code_evolution/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    cost.py
+    selection.py
+    topology.py
+    records/
+    templates/
   code_synthesis/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    writing.py
+    records/
+    templates/
   conversation/
+    __init__.py
+    events.py
+    responders.py
+    score.py
+    topology.py
+    instruments/
+      __init__.py
+      common_ground.py
+      exceptions.py
+      grader.py
+      repair.py
+      scoring.py
+    templates/
   debate/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   ensemble/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   fanout_review/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
   game_of_life/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    grid.py
+    topology.py
+    records/
   intel_asymmetry/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   k_means/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    lloyd.py
+    topology.py
+    records/
   natural_conversation/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   pair_coding/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   pipeline/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   prisoners_dilemma/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   recursive_decomposition/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   research_sweep/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+    templates/
   tool_loop/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
   word_count/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
 ```
 
 Every folder but `conversation/` is one example and holds:
@@ -183,26 +323,9 @@ Every folder but `conversation/` is one example and holds:
   records/               one <configuration>.record for each CI configuration; the first is ci_mode.record
 ```
 
-A `topology.py` that holds more than one decision is cut into modules named for what each holds (rule 11), and the deck names them. `game_of_life/records/` has `ci_mode.record` (the blinker) and `glider.record`; `natural_conversation/records/` has `ci_mode.record` (with its instruments) and `bare.record` (without); `code_synthesis/records/` has `ci_mode.record` and `ci_mode_inner.record`, the record of the Topology it runs inside.
+A `topology.py` that holds more than one decision is cut into modules named for what each holds (rule 11): `verification.py`, `cost.py` and `selection.py`, `writing.py`, `grid.py`, `lloyd.py`. `game_of_life/records/` has `ci_mode.record` (the blinker) and `glider.record`; `natural_conversation/records/` has `ci_mode.record` (with its instruments) and `bare.record` (without); `code_synthesis/records/` has `ci_mode.record` and `ci_mode_inner.record`, the record of the Topology it runs inside.
 
-`conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record:
-
-```
-conversation/
-  __init__.py
-  events.py              Turn and the View of every Turn, which the instruments also read
-  topology.py
-  responders.py          the two sides' Responders: the stand-ins, or one model for both
-  score.py
-  templates/             the turn templates the four share
-  instruments/
-    __init__.py
-    common_ground.py
-    exceptions.py
-    grader.py
-    repair.py
-    scoring.py
-```
+`conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record, `score.py`. Its `events.py` holds `Turn` and the View of every Turn, which the instruments also read, its `responders.py` the two sides' Responders, the stand-ins or one model for both, and its `templates/` the turn templates the four share.
 
 - `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`; for the four conversation examples it reads `conversation/templates/` as well.
 - An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
