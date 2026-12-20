@@ -11,11 +11,11 @@ pass_kind: architecture
 
 ## scope
 
-`scripts/baselines/names.json` and `scripts/baselines/private_imports.json` of substrate-ui name the files of substrate where cards 001 to 136 leave them, so that the app's commit hook passes.
+`scripts/baselines/names.json` and `scripts/baselines/private_imports.json` of substrate-ui name the files of substrate where line D of `BUILD-ORDER.md` leaves them, so that the app's commit hook passes.
 
 ## prerequisites
 
-- 001–028, 061–085 and 111–136 (every card that moves or rewrites a file of substrate before this one)
+- 001–029, 061–085, 111–115, 1124, 1125 and 117–136 (every card that moves or rewrites a file of substrate before this one; 116 is superseded)
 
 ## context_files
 

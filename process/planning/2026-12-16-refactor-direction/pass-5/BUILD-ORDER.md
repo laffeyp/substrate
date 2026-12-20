@@ -13,9 +13,11 @@ The three lines of the app need nothing of substrate and are committed on a work
 | A | 651–681 | substrate-ui | — |
 | B | 731–763 | substrate-ui | — |
 | C | 781–799 | substrate-ui | — |
-| D | 001–029, 061–085, 111–136 | substrate | — |
+| D | 001–029, 061–085, 111–115, 1124, 1125, 117–136 | substrate | — |
 
 A, B and C are merged one after another. They share `eslint-suppressions.json`, `WORKING_AGREEMENT.md`, `scripts/dead_code_baseline.json` and `harness/shakeout/close_and_cancel.ts`, in other lines of each file; after each merge the two baselines are made again by their own commands and compared with the sum of both sides.
+
+Card 116 is superseded under E5 by 1124 and 1125, which run between 115 and 117. The review and preservation corrections are recorded in `DECK-recut-116.md`.
 
 ## 2. The session's tool events, and the example topologies
 

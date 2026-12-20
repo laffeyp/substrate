@@ -16,11 +16,13 @@
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
-| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: 629 cards are written and reviewed; the build is approved (P2, 2026-12-20) and follows `pass-5/BUILD-ORDER.md`** |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: 630 active cards are written and reviewed; the build is approved (P2, 2026-12-20) and follows `pass-5/BUILD-ORDER.md`** |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 
 New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. A session still in the old form is work that pass 5 has yet to do.
+
+Pass 5 began with 629 cards. Under E5, card 116 stopped twice and was recut into 1124 and 1125, one module each, with independent review. Card 116 is superseded and is not built; the active count is 630. `pass-5/DECK-recut-116.md` holds the record.
 
 On GitHub each pass is the branch `refactor/pass-N` of both repositories: passes 1 to 4 as they closed, and pass 5 as far as it stands (`git push origin pass5:refactor/pass-5`). The Architect approved this on 2026-12-20. Nothing is merged to `main`.
 

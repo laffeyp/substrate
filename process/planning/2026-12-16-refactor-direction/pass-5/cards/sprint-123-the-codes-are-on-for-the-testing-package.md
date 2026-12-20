@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 115, 116, 118, 119, 120, 121, 122 (mend the last findings)
+- 115, 1124, 1125, 118, 119, 120, 121, 122 (mend the last findings)
 - 113, 117 (the last cards that change `pyproject.toml` and the package)
 
 ## context_files

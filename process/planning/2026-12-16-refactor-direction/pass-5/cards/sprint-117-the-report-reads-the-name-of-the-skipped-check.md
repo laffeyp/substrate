@@ -14,14 +14,14 @@ pass_kind: architecture
 ## prerequisites
 
 - 113 (moves the command)
-- 116 (writes `PERFORMANCE_FLOOR`)
+- 1124, 1125 (replace 116; 1124 writes `PERFORMANCE_FLOOR`)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `src/substrate_testing/conformance/report.py`, as card 112 leaves it
-- `src/substrate_testing/conformance/record_checks.py`, as card 116 leaves it
+- `src/substrate_testing/conformance/record_checks.py`, as card 1124 leaves it
 - `src/substrate_command_line/conformance.py`, as cards 112 and 113 leave it
 
 ## signal contract

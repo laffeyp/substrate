@@ -1,8 +1,8 @@
-# Deck: testing-and-commands, cards 111–137
+# Deck: testing-and-commands, cards 111–137 with 116 replaced by 1124–1125
 
 The group is the 48 files `CHUNKS.md` lists under "testing-and-commands", all in substrate. The cards are written against substrate `5df23986`, whose source is that of `de6c351f` for these files, and quote each file as cards 001 to 085 leave it. substrate-ui was read at `c8944615`. Cards 138–160 are unused.
 
-Cards 111 to 136 are committed in substrate, and 137 in substrate-ui. They run after 085, in the order of their numbers.
+Cards 111–115, 1124, 1125 and 117–136 are committed in substrate, and 137 in substrate-ui. They run after 085 in that order. Card 116 is superseded under E5; `DECK-recut-116.md` holds the recut and independent review.
 
 ## Concerns
 
@@ -38,8 +38,8 @@ Run from the root of each repository.
 `ruff check --isolated` with the 30 codes of the standard, over the three packages, `__main__.py` and the two test folders. 62 findings, 16 of them `INP001`, which does not apply to tests.
 
 ```
-conformance/performance.py      34, 43                                     ANN401   card 116
-conformance/record_checks.py    50, 101, 186, 189, 189                     ANN401   card 116
+conformance/performance.py      34, 43                                     ANN401   card 1125
+conformance/record_checks.py    50, 101, 186, 189, 189                     ANN401   card 1124
 conformance/run_checks.py       50, 64, 68, 116, 181, 285                  ANN401   card 115
 testing_support/assertions.py   26, 26, 33, 33, 39, 47, 47                 ANN401   card 118
 testing_support/responders.py   12, 25, 38                                 ANN401   card 121
@@ -59,11 +59,11 @@ tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC04
 
 | Where, at `de6c351f` | What | Card |
 | --- | --- | --- |
-| `run_checks.py`, `record_checks.py` | each check writes its number and its name two to five times | 114–116 |
+| `run_checks.py`, `record_checks.py` | each check writes its number and its name two to five times | 114, 115, 1124 |
 | `report.py:61–71`, `cli/conformance.py:17` | check 15 is named in three places, twice by its number | 117 |
-| `run_checks.py:116`, `record_checks.py:50` | one body that doubles a count, written twice | 115, 116 |
+| `run_checks.py:116`, `record_checks.py:50` | one body that doubles a count, written twice | 115, 1124 |
 | `run_checks.py:46` | `FailReason` is declared and not used, and the input it describes is a dict | 115 |
-| `record_checks.py:160` | finds the open segment by a pattern, where `hot_segment` finds it | 116 |
+| `record_checks.py:160` | finds the open segment by a pattern, where `hot_segment` finds it | 1124 |
 | `assertions.py:26–36` | the search for an event is written twice | 118 |
 | `assertions.py:73–89` | `pin_frames` sorts, writes, reads and compares | 118 |
 | `tool_arguments.py:25–46` | one walk through a value, written twice | 119 |
@@ -84,15 +84,16 @@ tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC04
 | 113 | the-command-line-is-a-package | move | the folder, its tests, its importers, `pyproject.toml`, `check_string_loads.sh`; a line of the form's tree | 011, 012, 112 |
 | 114 | a-check-says-its-number-and-name-once | add | `conformance/result.py`, its test | 112 |
 | 115 | the-checks-of-a-run-are-built-from-shared-parts | finish | `run_checks.py` | 112, 114 |
-| 116 | the-checks-of-a-record-are-built-from-shared-parts | finish | `record_checks.py`, `performance.py` | 112, 114, 115 |
-| 117 | the-report-reads-the-name-of-the-skipped-check | finish | `report.py`, the command `conformance.py` | 113, 116 |
+| 1124 | the-record-checks-use-shared-parts | finish | `record_checks.py` | 112, 114, 115 |
+| 1125 | the-performance-probe-names-its-inputs | finish | `performance.py` | 112, 114, 115, 1124 |
+| 117 | the-report-reads-the-name-of-the-skipped-check | finish | `report.py`, the command `conformance.py` | 113, 1124, 1125 |
 | 118 | an-assertion-over-a-record-names-its-steps | finish | `assertions.py`, its test | 112 |
 | 119 | a-checked-call-says-what-differs | finish | `tool_arguments.py`, its test | 112, 064, 070, 076–080, 083–085 |
 | 120 | two-small-helpers-say-what-they-take | finish | `tool_argument_tables.py`, `background_task_start.py` | 112, 066 |
 | 121 | a-stand-ins-answer-is-measured-in-one-place | finish | `responders.py`, its test | 112 |
 | 122 | a-fault-is-put-in-through-public-names | finish | `runtime_faults.py`, `time_budget.py` | 112 |
-| 123 | the-codes-are-on-for-the-testing-package | finish | `pyproject.toml` | 113, 115–122 |
-| 124 | the-suite-runs-once-for-its-tests | finish | `test_conformance.py` of the suite | 112, 115–117 |
+| 123 | the-codes-are-on-for-the-testing-package | finish | `pyproject.toml` | 113, 115, 1124, 1125, 117–122 |
+| 124 | the-suite-runs-once-for-its-tests | finish | `test_conformance.py` of the suite | 112, 115, 1124, 1125, 117 |
 | 125 | validate-is-tested-in-its-own-file | finish | `test_validate.py`, `test_command_line.py` | 113 |
 | 126 | run-is-tested-in-its-own-file | finish | `test_run.py`, `test_command_line.py` | 113, 125 |
 | 127 | resume-is-tested-in-its-own-file | finish | `test_resume.py`, `test_command_line.py` | 113, 126 |
@@ -117,7 +118,8 @@ tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC04
 | `cli/__init__.py` | its two relative imports, in 113 |
 | `cli/`, the other eleven | no change. Pass 4 brought them to the rules; they were read again and break none |
 | `conformance/__init__.py` | no change |
-| `conformance/performance.py`, `record_checks.py` | 116 |
+| `conformance/performance.py` | 1125 |
+| `conformance/record_checks.py` | 1124 |
 | `conformance/report.py` | 117 |
 | `conformance/result.py` | 114 |
 | `conformance/run_checks.py` | 115 |

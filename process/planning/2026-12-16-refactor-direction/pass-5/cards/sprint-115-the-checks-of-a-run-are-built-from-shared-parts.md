@@ -422,7 +422,7 @@ Build correction (E5, 2026-12-20): check 1 keeps the existing dictionary-field c
 
 The Producer that yields what it does not declare keeps `Any` as its output type, because the type checker would refuse it otherwise, and refusing it at run time is what check 4 asks.
 
-`recorded_frames`, `frames_of_kind` and `DOUBLER` are public because `record_checks.py` uses them in card 116. The form gives the folder no `utils.py`, and `record_checks.py` takes the shared topology from this module already.
+`recorded_frames`, `frames_of_kind` and `DOUBLER` are public because `record_checks.py` uses them in card 1124. The form gives the folder no `utils.py`, and `record_checks.py` takes the shared topology from this module already.
 
 ## self-review checklist
 

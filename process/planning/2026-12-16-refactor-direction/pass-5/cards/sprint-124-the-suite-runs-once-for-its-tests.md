@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 112 (moves the file)
-- 115, 116, 117 (the modules under test)
+- 115, 1124, 1125, 117 (the modules under test)
 
 ## context_files
 

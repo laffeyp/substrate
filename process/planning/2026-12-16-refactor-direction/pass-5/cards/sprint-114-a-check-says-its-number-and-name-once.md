@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`src/substrate_testing/conformance/result.py` gains `Check`, the number and the name of one check, which makes the `CheckResult` of each of the four verdicts. Cards 115 to 117 move the checks over to it.
+`src/substrate_testing/conformance/result.py` gains `Check`, the number and the name of one check, which makes the `CheckResult` of each of the four verdicts. Cards 115, 1124 and 117 move the checks over to it.
 
 ## prerequisites
 

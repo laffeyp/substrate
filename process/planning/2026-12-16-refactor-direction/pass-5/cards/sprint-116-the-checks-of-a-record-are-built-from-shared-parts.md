@@ -1,11 +1,13 @@
 ---
 id: 116
-status: pending
+status: superseded
 phase: 5
 pass_kind: architecture
 ---
 
 # Sprint 116 — the checks of a record are built from shared parts
+
+Superseded under E5 on 2026-12-20 by cards 1124 and 1125 after two build stops. Do not execute this card. `DECK-recut-116.md` records the recut and review.
 
 ## scope
 
