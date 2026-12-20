@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-`scripts/offer_changes.toml` holds each name of `pass1-before-build` that is gone or has another name, beside the line of the plan that names the change. With it `scripts/compare_offers.py` finds nothing lost between that branch and the end of this pass.
+`scripts/offer_changes.toml` holds each name of `pass1-before-build` that is gone or has another name, beside the line of the plan that names the change. With it `scripts/compare_offers.py` finds nothing lost, and no default changed without a ruling, between that branch and the end of this pass.
 
 ## prerequisites
 
@@ -214,11 +214,12 @@ sh -c 'empty="$(mktemp)"; echo "ruling = []" > "$empty"; uv run --locked --extra
 ### Command exit codes
 
 - `uv run --locked --extra dev --python 3.12 python scripts/compare_offers.py pass1-before-build HEAD scripts/offer_changes.toml` returns 0
+- `git merge-base --is-ancestor origin/main pass1-before-build` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/scripts/test_compare_offers.py` returns 0
 
 ## observation contract
 
-The comparison prints every changed name under its line, ends its report with the number of offers before and of those changed, and prints no line that begins with `LOST`.
+The comparison prints every changed name under its line, then the number of offers before and of the changes named, and no line that begins with `LOST` or `CHANGED`.
 
 ## rules
 
@@ -227,11 +228,15 @@ The comparison prints every changed name under its line, ends its report with th
 
 ## done criteria
 
-Of what `pass1-before-build` offered, nothing is gone but `Registration`, `Subscription` and the field `origin`, which the plan names.
+Of what `pass1-before-build` offered, nothing is gone without a successor but `Registration`, `Subscription` and the field `origin`, which the plan names, and no default differs that no ruling names.
 
 ## notes
 
-If the command prints a line that begins with `LOST`, something that an earlier card should have kept is gone, or an earlier card chose another name than its text says. The builder stops there and reports the line (E4); no ruling is written to make the command pass.
+The `main` of the plan's gate is the published one, `origin/main` (`3e5e040c`), an ancestor of `pass1-before-build`. The local branch `main` (`47c5d0ed`) is not named, because it holds the first run of pass 1, which was not used.
+
+**This card is not ready to build.** Thirteen defaults differ, and whoever supervises the pass rules on each first. Their places are in `DECK-closing-a.md`, "The defaults that differ". A default that may stay gets a ruling in this list, in a table `[ruling.defaults]`; one that may not is put back by a card before this one. Until then the comparison returns 1.
+
+If the comparison prints a line that begins with `LOST`, something that an earlier card should have kept is gone, or an earlier card chose another name than its text says. A line that begins with `CHANGED` is a default on which nobody has ruled. The builder stops there and reports the line (E4); no ruling is written to make the command pass.
 
 Three kinds of change have a successor and not a name of their own in the plan:
 

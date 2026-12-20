@@ -11,7 +11,7 @@ From the plan, pass 5 and its gate; the form; `CHUNKS.md`; and the brief:
 1. The old paths go: seven folders of `src/substrate/` and `examples/`, with every setting, contract, line of the form's tree and name of `OUTSIDE_LIBRARY` that speaks of them.
 2. The wheel, the source distribution, the contracts, the structure test, CI, the hook, `Dockerfile.arena` and `demo.sh` say what is there.
 3. The documents that are not history name the new packages, paths and commands.
-4. A program compares what `pass1-before-build` offered with the end of the pass.
+4. A program compares what `pass1-before-build` offered with the end of the pass, defaults included.
 
 ## What the earlier decks left to `closing` in substrate
 
@@ -93,11 +93,57 @@ Run from the root of each repository. `git grep -E` on this machine does not kno
 
 ## The comparison
 
-`scripts/compare_offers.py BEFORE AFTER CHANGES [--repository FOLDER]`. For substrate the first state is `pass1-before-build`, the branch of the working copy from before the refactor; `main` is that of substrate-ui (`RUNBOOK.md`, "Where the code is").
+`scripts/compare_offers.py BEFORE AFTER CHANGES [--repository FOLDER]`. It compares the names, and the default of each option and each parameter as it is written.
 
-Run on the two real states with the list of card 1089, the program read 557 offers at `pass1-before-build` and put 165 of them under a line of the plan. At the head of today it called ten lost, all of the engine `BestOfN`, which card 164 has yet to write. No command and no option of `substrate` or of a script is gone.
+The gate names two states, `pass1-before-build` and `main`. Card 1089 runs the program on the first and asserts that the published `origin/main` (`3e5e040c`) is its ancestor. The local branch `main` (`47c5d0ed`) holds the first run of pass 1, which was not used, and is no state to compare with.
 
-Writer b was told the signatures by message, twice, and has not answered while this deck was written. `READERS` is a table, so the routes, the tools of a session and the app's commands can be added to it by one card of writer b's, built after 1088, with a list of its own in substrate-ui.
+Run from `pass1-before-build` to `ed91ea95`, with the list of card 1089, the program gives: 557 offers before, 165 changes named by a line, ten lost and twelve defaults changed, exit 1. The ten are all of the engine `BestOfN`, which card 164 has yet to write. No command and no option of `substrate` or of a script is gone.
+
+`READERS` is a table, so the routes, the tools of a session and the app's commands can be added to it by one card of writer b's, 1121, committed in substrate after 1089, with a list of its own in substrate-ui. It also changes `CLICK_PACKAGES`, `sources_at`, `Kind` and the name of a command that stands in a group, and reads the tools of substrate's suite, so the comparison of card 1089 runs again after it.
+
+## The defaults that differ
+
+No ruling is written for any. Card 1089 exits 1 until each has one, or is put back. Places are of `pass1-before-build` and of the head; the old files are in `src/substrate/`, the new in `examples/`, which card 161 moves to `example_topologies/`. No later card changes 1 to 12.
+
+| | What | Before | After |
+| --- | --- | --- | --- |
+| 1 | `tail --until-finalised` | `False`, `cli/tail.py:31` | none, `src/substrate/cli/tail.py:64` |
+| 2 | `AdversarialPair.deterministic` | `True`, `examples/adversarial_pair.py:110` | `False`, `adversarial_pair/topology.py:67` |
+| 3 | `Conversation.deterministic` | `True`, `examples/conversation/engine.py:189` | `False`, `conversation/topology.py:61` |
+| 4 | `Instrument.deterministic` | none, `examples/conversation/engine.py:111` | `False`, `conversation/instruments/instrument.py:27` |
+| 5 | `FanoutReview.deterministic` | `True`, `examples/fanout_review.py:77` | `False`, `fanout_review/topology.py:40` |
+| 6 | `FanoutReview.roles` | `DEFAULT_ROLES`, `examples/fanout_review.py:75` | `None`, `fanout_review/topology.py:36` |
+| 7 | `NaturalConversation.instruments` | `False`, `examples/natural_conversation.py:90` | `()`, `natural_conversation/topology.py:54` |
+| 8 | `PairCoding.chunks` | `None`, `examples/pair_coding.py:134` | `3`, `pair_coding/topology.py:79` |
+| 9 | `PairCoding.deterministic` | `True`, `examples/pair_coding.py:136` | `False`, `pair_coding/topology.py:82` |
+| 10 | `RecursiveDecomposition.deterministic` | `True`, `examples/recursive_decomposition.py:121` | `False`, `recursive_decomposition/topology.py:56` |
+| 11 | `Ensemble.deterministic` | `True`, `examples/spec_references/ensemble.py:100` | `False`, `ensemble/topology.py:86` |
+| 12 | `Pipeline.deterministic` | `True`, `examples/spec_references/pipeline.py:189` | `False`, `pipeline/topology.py:217` |
+| 13 | `research/scripts/agency_assay.py --task` | `_DEFAULT_TASK`, line 182 | the same at the head, line 183; card 244 makes it `AGENCY_SUITE[0].prompt` |
+
+- 1, 7 and 13 do what they did. A flag of click without a default is `False`; both values of 7 mean no instruments; the two texts of 13 were compared and are equal.
+- 2, 3, 5 and 9 to 12 change what a run declares. `deterministic=True` is what `replay` level `3a` requires (`docs/api.md`). The examples' commands give the value themselves, `True` for the stand-ins.
+- 4 was required, and may be left out now.
+- 6: `DEFAULT_ROLES` is five names. `None` takes every reviewer the caller gave.
+- 8 kept its name and changed its meaning: the texts of the program, with two of its own for `None`, became the number of parts to write. The texts are `code` now.
+
+A parameter with a successor is printed with both defaults and fails nothing. These differ in value:
+
+| Before | After |
+| --- | --- |
+| `recursive_decomposition`: `max_depth=4` | `depth=2`, `depth_budget=4`: a task is split to depth 2 where it was split to 4 |
+| `pipeline`: `fault_row=1` | `faults=Faults()`: no row fails, where row 1 failed once |
+| `conversation`: `max_rounds=3` | `rounds`, required |
+| `recursive_decomposition`: `root_task='build a feature'` | `task`, required |
+| `code_evolution`: `max_gens=4`, `select_k=2`, `patience=3` | `selection`, required; `Selection()` has the same three values |
+| `fanout_review`: `ref='HEAD~1'` | a field of `ReviewSubject`, required; the command's default is `HEAD~1` |
+| `debate`, `intel_asymmetry`, `natural_conversation`, `prisoners_dilemma`: `model='llama3.2:1b'`, `walkthrough=False` | the Responders, required |
+| `adversarial_pair`: `writer_model=None`, `finder_model=None`, `walkthrough=False` | the Responders, required |
+| `code_synthesis`: `deterministic=True` | `writing`, required |
+
+The `ROUNDS` of `debate`, `intel_asymmetry`, `natural_conversation` and `prisoners_dilemma` are 3, 3, 4 and 1, as before; `BLINKER`, `syntax_cost` and the empty `routes` stand for the old `None`.
+
+One change the program cannot see: in those same four the old function had no `deterministic` and gave `not walkthrough`, which was `True` by default. Their classes have the parameter, and its default is `False`.
 
 ## Gaps in the plan that were filled
 
@@ -105,7 +151,8 @@ Writer b was told the signatures by message, twice, and has not answered while t
 | --- | --- | --- |
 | A name that is gone but has a successor the plan does not name one by one | the list names the successor, and the program fails when it is not there; the line quoted is the plan's rule for every class a card rewrites | the plan, "From pass 2 on, every function and class a card writes or rewrites meets rules 11 to 21" |
 | Where the list stands, and its form | `scripts/offer_changes.toml`, beside the program; `tomllib` reads it | the brief puts the program under `scripts/`; rule 12 |
-| How the states are read | from the source text, with `ast` | the plan asks for names; code of an old commit is not run |
+| How the states are read | from the source text, with `ast`; a default is the text as it is written | the supervisor's message on the defaults; code of an old commit is not run |
+| How a ruling names a default | a table `[ruling.defaults]`, the offer with its new value, so that a later change is not covered | rule 16 |
 | The old names the contracts forbade | the package that took each one's place | no check becomes looser |
 | The runbook | a new round, `RUNBOOK-2026-12-20-substrate-r8.md`, and the old one to `process/archive/` | the runbook's own words: "fixed by a new round, not an edit" |
 | The edition of the working agreement before this pass | `process/archive/`, as before passes 1, 3 and 4 | the project's practice |
@@ -114,8 +161,8 @@ Writer b was told the signatures by message, twice, and has not answered while t
 ## To report
 
 - **Changes the plan does not name one by one.** Card 1089 puts 29 parameters and fields of the examples, and one event, under the plan's general rule, and 17 parameters that chose a model under its sentence about the choice of a model, each with its successor. The ones that are more than a new word: `Spawn.parent_ids` (now the `gen` and `slot` of each of `Spawn.parents`), `runaway` (now a `depth` above `depth_budget`), `walkthrough` and `model` (now a Responder the caller hands in), and `chunks` of the code synthesis (now `writing`, which `given_writing(chunks)` makes). If one of them is to count as lost, the supervisor takes its ruling out and the comparison fails on it.
-- **The comparison reads names, not defaults.** The gate asks for the parameters, events and fields. A default that pass 4 changed is not seen by it.
-- **The license in `WORKING_AGREEMENT.md`** is given as Apache-2.0 in two places, and is PolyForm-Noncommercial-1.0.0. It is left for the Architect.
+- **Thirteen defaults wait for a ruling**, and card 1089 is not built before them: "The defaults that differ".
+- **The license in `WORKING_AGREEMENT.md`** is given as Apache-2.0 in two places, and is PolyForm-Noncommercial-1.0.0. It has been reported to the Architect.
 - **The name of the runbook holds a date.** If card 1085 is built on a later day, the name stays as the card gives it, because other cards and writer b's runbook name it.
 
 ## How it was read, and the probes
@@ -127,8 +174,10 @@ Of the earlier cards, read whole: 006, 007, 010 to 014, 020, 061, 075, 112, 113,
 Probes, in the scratch folder `closing-a/`:
 
 - A program typed by the writer read both states of the examples, commands and public names, to learn what differs. The list of card 1089 was then written by hand.
-- The two files of card 1088 were lifted from the card by a script that wrote to the scratch folder alone. ruff and mypy in strict mode find nothing, the format holds, and the ten tests pass. The list of card 1089, lifted the same way, was read by the program over this repository's git, with `examples/` among the folders it reads, because the head has not moved it yet. Each quoted line is in the plan.
+- The two files of card 1088 were lifted from the card by a script that wrote to the scratch folder alone. ruff, with the codes of the standard, and mypy in strict mode find nothing, the format holds, the 18 tests pass, and the card's assertion over `pass1-before-build` holds. The list of card 1089, lifted the same way, was read by the program over this repository's git, with `examples/` among the folders it reads, because the head has not moved it yet. Each quoted line is in the plan.
 - The old texts of card 1081 were looked up in the files of today and in the cards before 400. Three stand whole in neither, because several cards make them together: the `ignore_imports` of the packages beside the core, `OUTSIDE_LIBRARY`, and the end of the form's tree. Every line of the three was found in one or the other, and their order was followed by reading.
 - The old texts of cards 1082 and 1083, and most of those of 1085, 1086 and 1087, were looked up in the files of today, those of 1087 with its own command made in memory. Each stands once, but for the texts an earlier card writes.
 
-No card was applied to any copy of the tree. Cards 1081 to 1087 have not been run: the contracts, the structure test, the wheel and the source distribution are first checked at the build. The writer's context was not summarized while it worked.
+No card was applied to any copy of the tree. Cards 1081 to 1087 have not been run: the contracts, the structure test, the wheel and the source distribution are first checked at the build. 
+
+The writer's context was summarized once, at card 1088, when the defaults were added to it. The new text of 1088 was written before the standard and the documents of the brief were read again, against the rule. They were then read again in full, and 1088 after them; nothing in it had to change. Cards 1085, 1087 and 1089 and this deck were corrected after that reading. Of the earlier cards, none was read again but 1085 and 1087.

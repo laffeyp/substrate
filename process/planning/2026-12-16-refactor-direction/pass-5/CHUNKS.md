@@ -1964,4 +1964,4 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 - Card 1003 runs after 957 and before 961: it moves a program out of a test whose imports 961 would otherwise break.
 - The harness is built in this order: 901 to 907, 921 to 937, 920, 938 to 940. Card 920 names the files that import what 901 makes, so a correction of 901 is followed there. Nine cards of 921 to 940 change `eslint-suppressions.json`, so one builder takes them in number order.
 - Cards 618 and 619 run before 691: 618 edits `invariants_server_pairing.spec.ts` at its old path. Cards 626 to 645 run after 619.
-- Closing, in substrate: 1081 to 1084, 1088, 1089, 1085 to 1087. After 1081 substrate-ui installs substrate again.
+- Closing, in substrate: 1081 to 1084, 1090, 1088, 1089, 1085 to 1087. After 1081 substrate-ui installs substrate again.

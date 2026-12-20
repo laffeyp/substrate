@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-`scripts/compare_offers.py` reads two commits of a repository from git, lists what the first offered and the second does not, and puts each beside the line of the plan that names the change. It exits 1 for anything no line names.
+`scripts/compare_offers.py` reads two commits of a repository from git. It lists what the first offered and the second does not, and each default that differs, and puts each beside the line of the plan that names the change. It exits 1 for anything no line names.
 
 ## prerequisites
 
@@ -56,7 +56,7 @@ pass_kind: functional
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Lists what a repository offered at one commit and does not offer at another.
+"""Lists what a repository offered at one commit and does not offer, or offers changed, at another.
 
 Usage:
     uv run python scripts/compare_offers.py BEFORE AFTER CHANGES [--repository FOLDER]
@@ -64,15 +64,19 @@ Usage:
 BEFORE and AFTER are commits of the repository in FOLDER, which is the current one if left out. An
 offer is a public name of `substrate`, a command or one of its options, an example topology or one
 of its parameters, and a Struct of an example topology, such as an event, or one of its fields. They
-are read from the source text, so nothing of either commit is run.
+are read from the source text, so nothing of either commit is run. An option and a parameter have a
+default, which is compared as it is written.
 
 CHANGES is a TOML file of rulings. Each has a `line`, the words that name the change; a table
-`moved` from an old dotted name to the new one, which holds for every name under it; and a table
-`now` from an offer to the offers that took its place, an empty list where nothing did.
+`moved` from an old dotted name to the new one, which holds for every name under it; a table `now`
+from an offer to the offers that took its place, an empty list where nothing did; and a table
+`defaults` from an offer of AFTER to the default it has there.
 
-It prints each offer that is gone or has another name under the line that names the change. It exits
-1 for one that no line names, for a successor that AFTER does not offer, and when BEFORE offers
-nothing.
+It prints each change under the line that names it, with both defaults where an option or a
+parameter has a successor. A line that begins with LOST is an offer that is gone and that no line
+names, or whose successor AFTER does not offer. One that begins with CHANGED is a default that
+differs and that no line names, with the place of both. It exits 1 for either, and when BEFORE
+offers nothing.
 """
 
 from __future__ import annotations
@@ -93,6 +97,7 @@ from typing import NamedTuple
 CLICK_PACKAGES = ("src/substrate/cli/", "src/substrate_command_line/")
 SCRIPT_FOLDERS = ("scripts/", "research/scripts/")
 EXAMPLE_FOLDERS = ("src/substrate/examples/", "src/substrate/topologies/", "example_topologies/")
+NO_DEFAULT = "no default"
 
 
 class Kind(StrEnum):
@@ -103,6 +108,9 @@ class Kind(StrEnum):
     PARAMETER = "parameter"
     STRUCT = "struct"
     FIELD = "field"
+
+
+WITH_DEFAULT = frozenset({Kind.OPTION, Kind.PARAMETER})
 
 
 class Offer(NamedTuple):
@@ -116,6 +124,26 @@ class Offer(NamedTuple):
 
     def __str__(self) -> str:
         return f"{self.kind} {self.name}"
+
+
+class Declaration(NamedTuple):
+    offer: Offer
+    place: str
+    default: str = NO_DEFAULT
+
+    def __str__(self) -> str:
+        if self.offer.kind in WITH_DEFAULT:
+            return f"{self.offer} ({self.default})"
+        return str(self.offer)
+
+
+class Located(NamedTuple):
+    path: str
+    node: ast.expr
+
+    @property
+    def place(self) -> str:
+        return f"{self.path}:{self.node.lineno}"
 
 
 class Sources:
@@ -146,65 +174,75 @@ def _git_output(repository: Path, *arguments: str) -> bytes:
     return subprocess.run(command, check=True, stdout=subprocess.PIPE).stdout
 
 
-def public_names(sources: Sources) -> Iterator[Offer]:
-    for module in sources.modules("src/substrate/__init__.py").values():
+def public_names(sources: Sources) -> Iterator[Declaration]:
+    for path, module in sources.modules("src/substrate/__init__.py").items():
         for statement in module.body:
             if isinstance(statement, ast.Assign) and _assigned_name(statement) == "__all__":
                 for name in ast.literal_eval(statement.value):
-                    yield Offer(Kind.NAME, name)
+                    yield Declaration(Offer(Kind.NAME, name), f"{path}:{statement.lineno}")
 
 
-def click_commands(sources: Sources) -> Iterator[Offer]:
-    modules = sources.modules(*CLICK_PACKAGES).values()
+def click_commands(sources: Sources) -> Iterator[Declaration]:
+    modules = sources.modules(*CLICK_PACKAGES)
     shared = {
-        _assigned_name(statement): statement.value
-        for module in modules
+        _assigned_name(statement): Located(path, statement.value)
+        for path, module in modules.items()
         for statement in module.body
         if isinstance(statement, ast.Assign)
     }
-    for module in modules:
+    for path, module in modules.items():
         for function in ast.walk(module):
             if isinstance(function, ast.FunctionDef):
                 decorators = [
-                    shared.get(ast.unparse(decorator), decorator)
+                    shared.get(ast.unparse(decorator), Located(path, decorator))
                     for decorator in function.decorator_list
                 ]
-                yield from _command_offers(function.name, decorators)
+                yield from _command_declarations(function.name, decorators)
 
 
-def _command_offers(function_name: str, decorators: Sequence[ast.expr]) -> Iterator[Offer]:
-    for command in _calls_of("command", decorators):
+def _command_declarations(
+    function_name: str, decorators: Sequence[Located]
+) -> Iterator[Declaration]:
+    for command, place in _calls_of("command", decorators):
         given = _strings_given(command)
         name = given[0] if given else function_name.replace("_", "-")
-        yield Offer(Kind.COMMAND, name)
-        for argument in _calls_of("argument", decorators):
-            yield Offer(Kind.OPTION, f"{name} {_strings_given(argument)[0]}")
-        for option in _calls_of("option", decorators):
+        yield Declaration(Offer(Kind.COMMAND, name), place)
+        for argument, argument_place in _calls_of("argument", decorators):
+            offer = Offer(Kind.OPTION, f"{name} {_strings_given(argument)[0]}")
+            yield Declaration(offer, argument_place, _default_given(argument))
+        for option, option_place in _calls_of("option", decorators):
             for spelling in _strings_given(option):
                 if spelling.startswith("-"):
-                    yield Offer(Kind.OPTION, f"{name} {spelling}")
+                    offer = Offer(Kind.OPTION, f"{name} {spelling}")
+                    yield Declaration(offer, option_place, _default_given(option))
 
 
-def script_options(sources: Sources) -> Iterator[Offer]:
+def script_options(sources: Sources) -> Iterator[Declaration]:
     for path, module in sources.modules(*SCRIPT_FOLDERS).items():
-        for call in _calls_of("add_argument", ast.walk(module)):
+        expressions = (node for node in ast.walk(module) if isinstance(node, ast.expr))
+        located = (Located(path, expression) for expression in expressions)
+        for call, place in _calls_of("add_argument", located):
             for spelling in _strings_given(call):
-                yield Offer(Kind.OPTION, f"{path} {spelling}")
+                offer = Offer(Kind.OPTION, f"{path} {spelling}")
+                yield Declaration(offer, place, _default_given(call))
 
 
-def example_topologies(sources: Sources) -> Iterator[Offer]:
-    modules = [
-        (_example_of(path, folder), module)
+def example_topologies(sources: Sources) -> Iterator[Declaration]:
+    modules = {
+        path: (_example_of(path, folder), module)
         for folder in EXAMPLE_FOLDERS
         for path, module in sources.modules(folder).items()
-    ]
-    topologies = _topology_names(module for _, module in modules)
-    for example, module in modules:
+    }
+    topologies = _topology_names(module for _, module in modules.values())
+    for path, (example, module) in modules.items():
         for statement in module.body:
-            if isinstance(statement, ast.ClassDef):
-                yield from _class_offers(example, statement, topologies)
-            elif isinstance(statement, ast.FunctionDef):
-                yield from _function_offers(example, statement, topologies)
+            if isinstance(statement, ast.ClassDef | ast.FunctionDef):
+                name = f"{example}.{statement.name}"
+                if isinstance(statement, ast.ClassDef):
+                    yield from _class_declarations(path, name, statement, topologies)
+                elif _returns_one_of(topologies, statement):
+                    yield Declaration(Offer(Kind.TOPOLOGY, name), f"{path}:{statement.lineno}")
+                    yield from _parameters(path, name, statement)
 
 
 def _example_of(path: str, folder: str) -> str:
@@ -224,34 +262,39 @@ def _topology_names(modules: Iterable[ast.Module]) -> set[str]:
     return names
 
 
-def _class_offers(example: str, declared: ast.ClassDef, topologies: set[str]) -> Iterator[Offer]:
-    name = f"{example}.{declared.name}"
+def _returns_one_of(topologies: set[str], function: ast.FunctionDef) -> bool:
+    if function.returns is None or function.name.startswith("_"):
+        return False
+    return ast.unparse(function.returns) in topologies
+
+
+def _class_declarations(
+    path: str, name: str, declared: ast.ClassDef, topologies: set[str]
+) -> Iterator[Declaration]:
+    place = f"{path}:{declared.lineno}"
     if declared.name in topologies:
-        yield Offer(Kind.TOPOLOGY, name)
+        yield Declaration(Offer(Kind.TOPOLOGY, name), place)
         for member in declared.body:
             if isinstance(member, ast.FunctionDef) and member.name == "__init__":
-                yield from _parameters(name, member)
+                yield from _parameters(path, name, member)
     if "Struct" in _base_names(declared):
-        yield Offer(Kind.STRUCT, name)
+        yield Declaration(Offer(Kind.STRUCT, name), place)
         for member in declared.body:
             if isinstance(member, ast.AnnAssign):
-                yield Offer(Kind.FIELD, f"{name}.{ast.unparse(member.target)}")
+                field = Offer(Kind.FIELD, f"{name}.{ast.unparse(member.target)}")
+                yield Declaration(field, f"{path}:{member.lineno}")
 
 
-def _function_offers(
-    example: str, declared: ast.FunctionDef, topologies: set[str]
-) -> Iterator[Offer]:
-    returned = "" if declared.returns is None else ast.unparse(declared.returns)
-    if returned in topologies and not declared.name.startswith("_"):
-        yield Offer(Kind.TOPOLOGY, f"{example}.{declared.name}")
-        yield from _parameters(f"{example}.{declared.name}", declared)
-
-
-def _parameters(owner: str, function: ast.FunctionDef) -> Iterator[Offer]:
+def _parameters(path: str, owner: str, function: ast.FunctionDef) -> Iterator[Declaration]:
     given = function.args
-    for parameter in (*given.posonlyargs, *given.args, *given.kwonlyargs):
+    by_place = [*given.posonlyargs, *given.args]
+    required = [None] * (len(by_place) - len(given.defaults))
+    defaults = [*required, *given.defaults, *given.kw_defaults]
+    for parameter, default in zip([*by_place, *given.kwonlyargs], defaults, strict=True):
         if parameter.arg != "self":
-            yield Offer(Kind.PARAMETER, f"{owner}.{parameter.arg}")
+            offer = Offer(Kind.PARAMETER, f"{owner}.{parameter.arg}")
+            written = NO_DEFAULT if default is None else ast.unparse(default)
+            yield Declaration(offer, f"{path}:{parameter.lineno}", written)
 
 
 def _base_names(declared: ast.ClassDef) -> set[str]:
@@ -262,10 +305,11 @@ def _assigned_name(statement: ast.Assign) -> str:
     return ast.unparse(statement.targets[0])
 
 
-def _calls_of(name: str, nodes: Iterable[ast.AST]) -> Iterator[ast.Call]:
-    for node in nodes:
-        if isinstance(node, ast.Call) and ast.unparse(node.func).rsplit(".", 1)[-1] == name:
-            yield node
+def _calls_of(name: str, located: Iterable[Located]) -> Iterator[tuple[ast.Call, str]]:
+    for one in located:
+        call = one.node
+        if isinstance(call, ast.Call) and ast.unparse(call.func).rsplit(".", 1)[-1] == name:
+            yield call, one.place
 
 
 def _strings_given(call: ast.Call) -> list[str]:
@@ -273,7 +317,12 @@ def _strings_given(call: ast.Call) -> list[str]:
     return [value for value in constants if isinstance(value, str)]
 
 
-READERS: tuple[Callable[[Sources], Iterator[Offer]], ...] = (
+def _default_given(call: ast.Call) -> str:
+    written = (ast.unparse(given.value) for given in call.keywords if given.arg == "default")
+    return next(written, NO_DEFAULT)
+
+
+READERS: tuple[Callable[[Sources], Iterator[Declaration]], ...] = (
     public_names,
     click_commands,
     script_options,
@@ -281,8 +330,8 @@ READERS: tuple[Callable[[Sources], Iterator[Offer]], ...] = (
 )
 
 
-def offers_of(sources: Sources) -> frozenset[Offer]:
-    return frozenset(offer for read in READERS for offer in read(sources))
+def offers_of(sources: Sources) -> dict[Offer, Declaration]:
+    return {declared.offer: declared for read in READERS for declared in read(sources)}
 
 
 class Change(NamedTuple):
@@ -292,15 +341,20 @@ class Change(NamedTuple):
 
 class Changes:
     def __init__(
-        self, moved: Mapping[str, tuple[str, str]], replaced: Mapping[Offer, Change]
+        self,
+        moved: Mapping[str, tuple[str, str]],
+        replaced: Mapping[Offer, Change],
+        defaults: Mapping[tuple[Offer, str], str],
     ) -> None:
         self._moved = moved
         self._replaced = replaced
+        self._defaults = defaults
 
     @classmethod
     def from_toml(cls, text: str) -> Changes:
         moved: dict[str, tuple[str, str]] = {}
         replaced: dict[Offer, Change] = {}
+        defaults: dict[tuple[Offer, str], str] = {}
         for ruling in tomllib.loads(text)["ruling"]:
             line = ruling["line"]
             for old, new in ruling.get("moved", {}).items():
@@ -308,53 +362,83 @@ class Changes:
             for gone, successors in ruling.get("now", {}).items():
                 offers = frozenset(Offer.from_text(successor) for successor in successors)
                 replaced[Offer.from_text(gone)] = Change(line, offers)
-        return cls(moved, replaced)
+            for changed, default in ruling.get("defaults", {}).items():
+                defaults[Offer.from_text(changed), default] = line
+        return cls(moved, replaced, defaults)
 
-    def change_of(self, gone: Offer) -> Change | None:
-        moved = self._moved_offer(gone)
-        if moved is None:
-            return self._replaced.get(gone)
-        (renamed,) = moved.successors
-        return self._replaced.get(renamed, moved)
-
-    def _moved_offer(self, gone: Offer) -> Change | None:
+    def moved_offer(self, gone: Offer) -> Change | None:
         for old, (new, line) in self._moved.items():
             if gone.name == old or gone.name.startswith(f"{old}."):
                 renamed = Offer(gone.kind, new + gone.name.removeprefix(old))
                 return Change(line, frozenset({renamed}))
         return None
 
+    def replacement_of(self, gone: Offer) -> Change | None:
+        return self._replaced.get(gone)
+
+    def line_of_default(self, declared: Declaration) -> str | None:
+        return self._defaults.get((declared.offer, declared.default))
+
 
 class Comparison:
-    def __init__(self, before: frozenset[Offer], after: frozenset[Offer], changes: Changes) -> None:
-        self._count_before = len(before)
+    def __init__(
+        self,
+        before: Mapping[Offer, Declaration],
+        after: Mapping[Offer, Declaration],
+        changes: Changes,
+    ) -> None:
+        self._before = before
+        self._after = after
+        self._changes = changes
         self._named: defaultdict[str, list[str]] = defaultdict(list)
-        self._lost: list[str] = []
-        for gone in sorted(before - after):
-            change = changes.change_of(gone)
-            if change is None:
-                self._lost.append(f"{gone}: no line names it")
-            elif missing := change.successors - after:
-                self._lost.append(f"{gone}: {_listed(missing)} is not there")
-            else:
-                successor = _listed(change.successors) or "gone"
-                self._named[change.line].append(f"{gone}: {successor}")
+        self._refused: list[str] = []
+        for offer in sorted(before):
+            self._compare(before[offer])
+
+    def _compare(self, old: Declaration) -> None:
+        if old.offer in self._after:
+            self._compare_default(old, self._after[old.offer])
+            return
+        moved = self._changes.moved_offer(old.offer)
+        renamed = old.offer if moved is None else next(iter(moved.successors))
+        replacement = self._changes.replacement_of(renamed)
+        change = replacement or moved
+        if change is None:
+            self._refused.append(f"LOST {old.offer}: no line names it")
+        elif missing := change.successors - self._after.keys():
+            self._refused.append(f"LOST {old.offer}: {_listed(missing)} is not there")
+        elif replacement is not None:
+            successors = [self._after[offer] for offer in sorted(replacement.successors)]
+            self._named[replacement.line].append(f"{old}: {_listed(successors) or 'gone'}")
+        else:
+            self._named[change.line].append(f"{old.offer}: {renamed}")
+            self._compare_default(old, self._after[renamed])
+
+    def _compare_default(self, old: Declaration, new: Declaration) -> None:
+        if old.default == new.default:
+            return
+        told = f"{new.offer}: {old.default} at {old.place}, {new.default} at {new.place}"
+        line = self._changes.line_of_default(new)
+        if line is None:
+            self._refused.append(f"CHANGED {told}")
+        else:
+            self._named[line].append(told)
 
     @property
-    def is_nothing_lost(self) -> bool:
-        return self._count_before > 0 and not self._lost
+    def is_all_kept(self) -> bool:
+        return bool(self._before) and not self._refused
 
     def report(self) -> Iterator[str]:
         for line, changed in self._named.items():
             yield f'"{line}"'
             yield from (f"    {change}" for change in changed)
         named = sum(len(changed) for changed in self._named.values())
-        yield f"{self._count_before} offers before, {named} changed by a line above"
-        yield from (f"LOST {lost}" for lost in self._lost)
+        yield f"{len(self._before)} offers before, {named} changes named by a line above"
+        yield from self._refused
 
 
-def _listed(offers: Iterable[Offer]) -> str:
-    return ", ".join(str(offer) for offer in sorted(offers))
+def _listed(told: Iterable[Offer | Declaration]) -> str:
+    return ", ".join(sorted(str(one) for one in told))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -371,7 +455,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     for line in comparison.report():
         print(line)
-    return 0 if comparison.is_nothing_lost else 1
+    return 0 if comparison.is_all_kept else 1
 
 
 if __name__ == "__main__":
@@ -383,7 +467,7 @@ if __name__ == "__main__":
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that what one commit offered and another does not is told, and named or refused."""
+"""Tests that what one commit offered and another lost or changed is told, and named or refused."""
 
 import subprocess
 
@@ -413,7 +497,7 @@ BEFORE = {
 DEBATE_CLASS = (
     "class Turn(Struct, frozen=True):\n    speaker: int\n    text: str\n\n\n"
     "class Conversation(Topology): ...\n\n\n"
-    "class Debate(Conversation):\n    def __init__(self, *, rounds=3, topic='tides'): ...\n"
+    "class Debate(Conversation):\n    def __init__(self, *, rounds=4, topic='tides'): ...\n"
 )
 RENAMED = """
 [[ruling]]
@@ -462,12 +546,19 @@ def compare(tmp_path, capsys):
     return run
 
 
-def _lost(lines):
-    return [line.removeprefix("LOST ") for line in lines if line.startswith("LOST ")]
+def _moved_to(text):
+    kept = {path: source for path, source in BEFORE.items() if path != OLD_DEBATE}
+    return kept | {NEW_DEBATE: text}
 
 
-def test_the_same_offers_are_no_loss(compare):
-    assert compare(BEFORE, BEFORE) == (0, ["13 offers before, 0 changed by a line above"])
+def _refused(lines):
+    return [line for line in lines if line.startswith(("LOST ", "CHANGED "))]
+
+
+def test_the_same_offers_are_all_kept(compare):
+    told = ["13 offers before, 0 changes named by a line above"]
+
+    assert compare(BEFORE, BEFORE) == (0, told)
 
 
 @pytest.mark.parametrize(
@@ -491,14 +582,14 @@ def test_each_kind_of_offer_that_is_gone_is_a_loss(compare, path, text, lost):
     code, lines = compare(BEFORE, BEFORE | {path: text})
 
     assert code == 1
-    assert sorted(_lost(lines)) == sorted(f"{offer}: no line names it" for offer in lost)
+    assert sorted(_refused(lines)) == sorted(f"LOST {offer}: no line names it" for offer in lost)
 
 
 def test_a_command_that_is_gone_is_lost_with_its_options(compare):
     _, lines = compare(BEFORE, BEFORE | {COMMANDS: ""})
 
-    assert "command run-topology: no line names it" in _lost(lines)
-    assert "option run-topology root: no line names it" in _lost(lines)
+    assert "LOST command run-topology: no line names it" in lines
+    assert "LOST option run-topology root: no line names it" in lines
 
 
 def test_a_line_names_what_is_gone(compare):
@@ -511,33 +602,94 @@ def test_a_line_names_what_is_gone(compare):
 
 
 def test_a_topology_that_moved_is_compared_under_its_new_name(compare):
-    after = {path: text for path, text in BEFORE.items() if path != OLD_DEBATE}
-
-    code, lines = compare(BEFORE, after | {NEW_DEBATE: DEBATE_CLASS}, RENAMED)
+    code, lines = compare(BEFORE, _moved_to(DEBATE_CLASS), RENAMED)
 
     assert code == 0
     assert "    topology debate.debate_topology: topology debate.Debate" in lines
-    assert (
-        "    parameter debate.debate_topology.max_rounds: parameter debate.Debate.rounds" in lines
-    )
+
+
+def test_a_parameter_with_a_successor_is_told_with_both_defaults(compare):
+    _, lines = compare(BEFORE, _moved_to(DEBATE_CLASS), RENAMED)
+
+    old = "parameter debate.debate_topology.max_rounds (3)"
+    new = "parameter debate.Debate.rounds (4)"
+    assert f"    {old}: {new}" in lines
 
 
 def test_a_parameter_that_the_new_class_does_not_take_is_lost(compare):
     without_topic = DEBATE_CLASS.replace(", topic='tides'", "")
-    after = {path: text for path, text in BEFORE.items() if path != OLD_DEBATE}
 
-    code, lines = compare(BEFORE, after | {NEW_DEBATE: without_topic}, RENAMED)
+    code, lines = compare(BEFORE, _moved_to(without_topic), RENAMED)
 
     assert code == 1
-    assert _lost(lines) == [
-        "parameter debate.debate_topology.topic: parameter debate.Debate.topic is not there"
+    assert _refused(lines) == [
+        "LOST parameter debate.debate_topology.topic: parameter debate.Debate.topic is not there"
     ]
+
+
+@pytest.mark.parametrize(
+    ("path", "old", "new", "told"),
+    [
+        (
+            SCRIPT,
+            '"arena"',
+            '"other"',
+            "option scripts/arena.py --image: 'arena' at {0}:1, 'other'",
+        ),
+        (
+            COMMANDS,
+            "is_flag=True",
+            "is_flag=True, default=True",
+            "option run-topology --tail: no default at {0}:1, True",
+        ),
+        (
+            OLD_DEBATE,
+            "topic='tides'",
+            "topic='cars'",
+            "parameter debate.debate_topology.topic: 'tides' at {0}:6, 'cars'",
+        ),
+        (
+            OLD_DEBATE,
+            "max_rounds=3",
+            "max_rounds",
+            "parameter debate.debate_topology.max_rounds: 3 at {0}:6, no default",
+        ),
+    ],
+)
+def test_a_default_that_differs_is_told_with_both_places(compare, path, old, new, told):
+    code, lines = compare(BEFORE, BEFORE | {path: BEFORE[path].replace(old, new)})
+
+    (changed,) = _refused(lines)
+    assert code == 1
+    assert changed.startswith(f"CHANGED {told.format(path)} at {path}:")
+
+
+def test_a_default_is_compared_when_its_topology_has_moved(compare):
+    code, lines = compare(BEFORE, _moved_to(DEBATE_CLASS.replace("tides", "cars")), RENAMED)
+
+    (changed,) = _refused(lines)
+    assert code == 1
+    assert changed.startswith("CHANGED parameter debate.Debate.topic: 'tides' at ")
+
+
+@pytest.mark.parametrize(("ruled", "expected"), [("cars", 0), ("ships", 1)])
+def test_a_line_names_a_default_by_its_new_value(compare, ruled, expected):
+    ruling = (
+        '[[ruling]]\nline = "The topic changes"\n[ruling.defaults]\n'
+        f'"parameter debate.debate_topology.topic" = "\'{ruled}\'"\n'
+    )
+
+    code, _ = compare(
+        BEFORE, BEFORE | {OLD_DEBATE: BEFORE[OLD_DEBATE].replace("tides", "cars")}, ruling
+    )
+
+    assert code == expected
 
 
 def test_a_commit_that_offers_nothing_is_refused(compare):
     code, lines = compare({"notes.txt": "no Python here\n"}, BEFORE)
 
-    assert (code, lines) == (1, ["0 offers before, 0 changed by a line above"])
+    assert (code, lines) == (1, ["0 offers before, 0 changes named by a line above"])
 ```
 
 3. The format: `uv run --locked --extra dev --python 3.12 ruff format scripts/compare_offers.py tests/scripts/test_compare_offers.py`.
@@ -545,7 +697,7 @@ def test_a_commit_that_offers_nothing_is_refused(compare):
 ### Content assertions
 
 - `grep -q "^READERS: tuple" scripts/compare_offers.py`
-- The program finds the options of the one command whose options stand in another module, and loses nothing between a commit and itself:
+- The program finds the options of the one command whose options stand in another module, and the defaults:
 
 ```
 uv run --locked --extra dev --python 3.12 python -c '
@@ -557,6 +709,7 @@ for text in ("name Registration", "command run", "option run --tail", "option in
              "field tool_loop.ToolCall.origin", "option scripts/agent_arena.py --image"):
     assert Offer.from_text(text) in offers, text
 assert {offer.kind for offer in offers} == set(Kind)
+assert offers[Offer.from_text("parameter debate.debate_topology.max_rounds")].default == "3"
 '
 ```
 
@@ -583,15 +736,17 @@ The tests make a repository of two commits for each case, run the program on it,
 
 ## done criteria
 
-Anything the first commit offered and the second does not is printed, and the exit code is 0 only when a line names each.
+Anything the first commit offered and the second lacks, and each default that differs, is printed, and the exit code is 0 only when a line names each.
 
 ## notes
 
 A command declared with `@main.command()` and one declared with `@click.command()` read alike, because the last part of the call's name is compared. `tail_option` and the two beside it stand in `utils.py` and decorate by their name, so the decorators of every module of the package are looked up.
 
-The defaults of parameters and options are not compared; the gate of the plan asks for the names.
+A default is compared as it is written. One that was `3` and is now the name of a constant that holds 3 is told as changed, and a reader looks the constant up.
 
-`writer-closing-b` may add the readers of the app's routes and of the tools of a session to `READERS`, with a kind for each. An old reader gives nothing for a repository that has none of its folders.
+A ruling for a default gives the new value too, so it does not cover a later change of the same default.
+
+`writer-closing-b` may add the readers of the app's routes and of the tools of a session to `READERS`, with a kind for each. A reader gives a `Declaration`: the offer, its place, and its default where it has one.
 
 ## self-review checklist
 

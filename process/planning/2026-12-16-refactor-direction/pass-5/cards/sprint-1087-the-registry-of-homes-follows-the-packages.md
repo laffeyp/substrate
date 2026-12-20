@@ -184,7 +184,7 @@ The row that begins ``| The rule that string loads ``. New:
 Under it, one row is added:
 
 ```
-| What one commit offered and another does not | `scripts/compare_offers.py`; `scripts/offer_changes.toml` | Reads both commits from git and compares the public names, the commands and options, and the parameters, Structs and fields of the example topologies; each change stands in the list beside the line of the plan that names it. Run at the close of a pass. |
+| What one commit offered and another does not | `scripts/compare_offers.py`; `scripts/offer_changes.toml` | Reads both commits from git and compares the public names, the commands and options, and the parameters, Structs and fields of the example topologies, with the defaults of the options and parameters; each change stands in the list beside the line of the plan that names it. Run at the close of a pass. |
 ```
 
 4. Under "External SDK bridge mappings", in the entry of `tokenizers`. Old:

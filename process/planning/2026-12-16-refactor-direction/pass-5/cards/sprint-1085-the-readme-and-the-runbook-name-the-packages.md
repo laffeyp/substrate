@@ -144,7 +144,7 @@ New:
 In "Build and test — local", a paragraph is added under the one that begins `The performance floor is at least`:
 
 ```
-What a change took away is found by comparing two commits. `uv run --locked --extra dev python scripts/compare_offers.py pass1-before-build HEAD scripts/offer_changes.toml` lists the public names, commands, options, and parts of the example topologies that are gone or renamed, each under the line of the plan that names it, and exits 1 for any that none does.
+What a change took away is found by comparing two commits. `uv run --locked --extra dev python scripts/compare_offers.py pass1-before-build HEAD scripts/offer_changes.toml` lists the public names, commands, options, and parts of the example topologies that are gone or renamed, and the defaults that differ, each under the line of the plan that names it, and exits 1 for any that none does.
 ```
 
 ### Content assertions
