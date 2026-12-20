@@ -52,8 +52,8 @@ none new — behavior-preserving. The four tags keep their moments, their payloa
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// What a pick in a pane's picker does: arms a folder, goes from line to line and back, and, once the
-// tone is picked, binds the pane and hands its folder and settings to the controller.
+// What a pick in a pane's picker does: arms a folder, goes from line to line and back, and, once
+// the tone is picked, binds the pane and hands its folder and settings to the controller.
 
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
 import {

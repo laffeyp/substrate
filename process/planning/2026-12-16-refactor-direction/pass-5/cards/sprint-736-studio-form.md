@@ -405,8 +405,8 @@ export function StudioForm({ state }: SectionProps): React.ReactElement {
 
 ```tsx
 // Studio, the page a topology is to be authored on: its header, the form or the canvas, and the run
-// bar under them. The page is inert: everything under the header is dimmed and takes no pointer. Its
-// state and actions are web/window/pages/studio_page.ts.
+// bar under them. The page is inert: everything under the header is dimmed and takes no pointer.
+// Its state and actions are web/window/pages/studio_page.ts.
 ```
 
 Settings the move takes with it, in `scripts/baselines/entries/window-app.json`: under `"file_size"`, `"substrate-ui/web/window/pages/StudioPage.tsx"` becomes `null`; under `"names"` add `"substrate-ui/web/window/pages/StudioPage.tsx": 1`.

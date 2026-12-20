@@ -57,9 +57,9 @@ pass_kind: docs
 // The macOS menu bar. An item that carries a command sends `menu:<command>` to the focused window,
 // whose preload script hands it to the page; the other items use Electron's built-in roles.
 //
-// One owner per key. The renderer's keydown owns ⌘M, ⌘, ⌘D, ⌘E, ⌘F and ⌘3; the menu owns ⌘N, ⌘O, ⌘S,
-// ⌘W, ⇧⌘W, ⌘Z, ⇧⌘Z and ⌃⌘F. ⌘M toggles Meta, so Minimize carries no key. Meta, Assays and Settings…
-// carry no accelerator: on macOS Electron cannot show a key without registering it
+// One owner per key. The renderer's keydown owns ⌘M, ⌘, ⌘D, ⌘E, ⌘F and ⌘3; the menu owns ⌘N, ⌘O,
+// ⌘S, ⌘W, ⇧⌘W, ⌘Z, ⇧⌘Z and ⌃⌘F. ⌘M toggles Meta, so Minimize carries no key. Meta, Assays and
+// Settings… carry no accelerator: on macOS Electron cannot show a key without registering it
 // (registerAccelerator is Linux/Windows only), and a registered one would compete with the
 // renderer's handler for the same press.
 ```

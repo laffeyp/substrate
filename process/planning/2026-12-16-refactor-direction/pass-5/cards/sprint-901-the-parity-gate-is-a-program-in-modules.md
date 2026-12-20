@@ -989,8 +989,8 @@ function selectGates(changed: string[], base: string): string[] {
 New:
 
 ```ts
-// harness/file_service_parity/search_patterns.ts runs the daemon's own `search_regex` and this module
-// over a generated set of patterns and lines and compares every match.
+// harness/file_service_parity/search_patterns.ts runs the daemon's own `search_regex` and this
+// module over a generated set of patterns and lines and compares every match.
 ```
 
 15. **`WORKING_AGREEMENT.md`**. In "Node 24.22.0 and Python 3.14: search and replace", "Evidence". Old:

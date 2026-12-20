@@ -50,9 +50,9 @@ none — behavior-preserving
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The window's state as App holds it, and what is read from it: the panes with their forms, the grid
-// they stand in, the open view, the top bar's open card, the open rows of the picker, and the last
-// snapshot of each pane's controller.
+// The window's state as App holds it, and what is read from it: the panes with their forms, the
+// grid they stand in, the open view, the top bar's open card, the open rows of the picker, and the
+// last snapshot of each pane's controller.
 
 import type * as React from "react";
 import type { PaneView, SessionRow } from "../controller";

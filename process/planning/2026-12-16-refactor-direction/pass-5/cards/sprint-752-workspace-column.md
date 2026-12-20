@@ -51,8 +51,8 @@ none — behavior-preserving
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The picker's workspace column: its rows as the form draws them, and what a click does. A folder is
-// armed, a row opens on the sessions in it, and a session is attached to the pane.
+// The picker's workspace column: its rows as the form draws them, and what a click does. A folder
+// is armed, a row opens on the sessions in it, and a session is attached to the pane.
 
 import type { WsRowView, WsSessionView } from "../../app/state/picker";
 import type { SessionRow, WorkspaceRow } from "../../controller";

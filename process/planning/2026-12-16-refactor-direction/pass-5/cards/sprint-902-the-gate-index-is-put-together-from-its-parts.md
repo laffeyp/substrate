@@ -114,7 +114,8 @@ list "$D/gates_by_name.ts" gatesByName attachments_by_reference_live menu_comman
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// An entry of the gate index: what a gate is called, the file that runs it, and the sets it runs in.
+// An entry of the gate index: what a gate is called, the file that runs it, and the sets it runs
+// in.
 
 export type GateKind = "gate" | "flow" | "measurement" | "node";
 
@@ -135,8 +136,8 @@ export interface GateEntry {
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// harness/gate_index.ts: every gate, flow and measurement, and the sets they run in. A set runs in the
-// order of this list.
+// harness/gate_index.ts: every gate, flow and measurement, and the sets they run in. A set runs in
+// the order of this list.
 
 import { editorGates } from "./gate_index/editor_gates";
 import { flows } from "./gate_index/flows";

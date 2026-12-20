@@ -50,8 +50,8 @@ none — behavior-preserving
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Where Studio's canvas puts its drawings, worked out from the topology being authored: an edge and a
-// label for each Trigger and each Route that joins two Producers, and the slot each Route fills.
+// Where Studio's canvas puts its drawings, worked out from the topology being authored: an edge and
+// a label for each Trigger and each Route that joins two Producers, and the slot each Route fills.
 
 import type { StudioRoute, StudioState, StudioTrigger } from "./studio_page";
 

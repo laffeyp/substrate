@@ -81,7 +81,7 @@ Verifies:
 New:
 
 ```python
-"""An interrupt sent into a live run gives the next prompt one fragment, and no interrupt gives none.
+"""An interrupt sent into a live run gives the next prompt one fragment; no interrupt gives none.
 
 The interrupt comes from the session's input Producer, as the app sends it, into a topology that
 holds that Producer, the fragment's Producer and one that keeps the run alive.

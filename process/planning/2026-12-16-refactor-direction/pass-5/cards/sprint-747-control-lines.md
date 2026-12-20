@@ -50,8 +50,8 @@ none — behavior-preserving
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The choices on the pane picker's GUIDANCE, LENGTH and TONE lines, each with its note, and the place
-// on the LENGTH and TONE lines where the light starts.
+// The choices on the pane picker's GUIDANCE, LENGTH and TONE lines, each with its note, and the
+// place on the LENGTH and TONE lines where the light starts.
 
 import {
   GUIDANCE_AUTO_META,

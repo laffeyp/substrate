@@ -50,8 +50,9 @@ none — behavior-preserving
 ```tsx
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Studio's node graph: a card for each Producer, the edges and labels of the Triggers and Routes that
-// join them, and the slots the Routes fill. Where each stands is web/window/pages/studio_canvas.ts.
+// Studio's node graph: a card for each Producer, the edges and labels of the Triggers and Routes
+// that join them, and the slots the Routes fill. Where each stands is
+// web/window/pages/studio_canvas.ts.
 
 import * as React from "react";
 import {

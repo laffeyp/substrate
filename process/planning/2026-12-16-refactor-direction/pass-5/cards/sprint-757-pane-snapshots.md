@@ -52,9 +52,9 @@ none new — behavior-preserving. `/language` still changes the lens and selects
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// Takes the snapshots the boot script mirrors (web/app/state/shell.ts) into the window's state, when
-// something the window draws has changed. For the focused pane it also opens the language lens when
-// /language asks for it, and keeps the session's id in the window's address.
+// Takes the snapshots the boot script mirrors (web/app/state/shell.ts) into the window's state,
+// when something the window draws has changed. For the focused pane it also opens the language lens
+// when /language asks for it, and keeps the session's id in the window's address.
 
 import { appInputs, sameAppInputs, type AppInputs } from "../app/derive/app_inputs";
 import { shell } from "../app/state/shell";

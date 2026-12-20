@@ -51,9 +51,9 @@ none — behavior-preserving
 ```ts
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
-// The keys of a pane's picker. On the GUIDANCE, LENGTH and TONE lines the side arrows move the light,
-// Enter picks and Escape goes back a line; in the model column and the workspace column the arrows
-// walk the rows and open and fold them.
+// The keys of a pane's picker. On the GUIDANCE, LENGTH and TONE lines the side arrows move the
+// light, Enter picks and Escape goes back a line; in the model column and the workspace column the
+// arrows walk the rows and open and fold them.
 
 import {
   PaneDrawnPickerLine,

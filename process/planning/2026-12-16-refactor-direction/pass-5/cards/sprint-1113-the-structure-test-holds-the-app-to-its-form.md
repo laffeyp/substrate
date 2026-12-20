@@ -307,7 +307,7 @@ This file is committed in substrate before the next step.
 2. **`tests/test_structure.py`**, new:
 
 ```python
-"""Checks the app's Python against its form and the rules of python-form.md for files and folders."""
+"""Checks the app's Python against its form and python-form.md's rules for files and folders."""
 
 from __future__ import annotations
 
