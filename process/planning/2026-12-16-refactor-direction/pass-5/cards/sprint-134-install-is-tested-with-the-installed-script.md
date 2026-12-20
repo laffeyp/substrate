@@ -1,11 +1,13 @@
 ---
 id: 134
-status: pending
+status: superseded
 phase: 5
 pass_kind: architecture
 ---
 
 # Sprint 134 — `install` is tested with the script that is installed
+
+Superseded under E5 on 2026-12-20 by cards 1126 and 1127 after two build stops. Do not execute this card. `DECK-recut-134.md` records the recut and review.
 
 ## scope
 

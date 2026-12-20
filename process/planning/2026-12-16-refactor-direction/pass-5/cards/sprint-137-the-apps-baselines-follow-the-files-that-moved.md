@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 001–029, 061–085, 111–115, 1124, 1125 and 117–136 (every card that moves or rewrites a file of substrate before this one; 116 is superseded)
+- 001–029, 061–085, 111–115, 1124, 1125, 117–133, 1126, 1127 and 135–136 (every active card that moves or rewrites a file of substrate before this one)
 
 ## context_files
 

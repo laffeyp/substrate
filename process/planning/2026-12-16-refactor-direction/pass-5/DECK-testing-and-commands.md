@@ -1,8 +1,8 @@
-# Deck: testing-and-commands, cards 111–137 with 116 replaced by 1124–1125
+# Deck: testing-and-commands, cards 111–137 with 116 and 134 replaced by 1124–1127
 
 The group is the 48 files `CHUNKS.md` lists under "testing-and-commands", all in substrate. The cards are written against substrate `5df23986`, whose source is that of `de6c351f` for these files, and quote each file as cards 001 to 085 leave it. substrate-ui was read at `c8944615`. Cards 138–160 are unused.
 
-Cards 111–115, 1124, 1125 and 117–136 are committed in substrate, and 137 in substrate-ui. They run after 085 in that order. Card 116 is superseded under E5; `DECK-recut-116.md` holds the recut and independent review.
+Cards 111–115, 1124, 1125, 117–133, 1126, 1127 and 135–136 are committed in substrate, and 137 in substrate-ui. They run after 085 in that order. Cards 116 and 134 are superseded under E5; `DECK-recut-116.md` and `DECK-recut-134.md` hold the recuts and independent reviews.
 
 ## Concerns
 
@@ -47,7 +47,7 @@ testing_support/runtime_faults.py          17, 40                          SLF00
 testing_support/tool_argument_tables.py    20                              ANN401   card 120
 testing_support/tool_arguments.py          25, 25, 37, 37, 54, 61, 79      ANN401   card 119
 tests/cli/test_command_line.py             107, 146, 267, 336              PLC0415  cards 127, 129, 132
-tests/cli/test_main_module.py              53, 55                          PLC0415  card 134
+tests/cli/test_main_module.py              53, 55                          PLC0415  card 1127
 tests/cli/test_python_home.py              13                              PLC0415  card 135
 tests/cli/test_utils.py                    87, 87                          FBT001   card 136
 tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC0415  card 124
@@ -72,7 +72,7 @@ tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC04
 | `runtime_faults.py:12`, `time_budget.py:12` | the deprecated path of `Runtime` | 122 |
 | `test_command_line.py` | 27 tests, of eight verbs and of the group, in one file | 125–132 |
 | `test_failure_surfacing.py` | nine tests of three verbs | 126, 129, 133 |
-| `test_main_module.py:62` | replaces a private function by its name in a string, which `SLF001` does not see | 134 |
+| `test_main_module.py:62` | replaces a private function by its name in a string, which `SLF001` does not see | 1127, after replacement coverage in 1126 |
 | `test_conformance.py` | runs the suite four times, and puts `replay` back by hand | 124 |
 
 ## Cards
@@ -103,7 +103,8 @@ tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC04
 | 131 | the-conformance-command-is-tested-in-its-own-file | add | a new test, `test_command_line.py` | 117, 130 |
 | 132 | stats-is-tested-in-its-own-file | add | a new test, `test_command_line.py` | 131 |
 | 133 | narrate-is-tested-in-its-own-file | move | `test_failure_surfacing.py` to `test_narrate.py` | 118, 126, 129 |
-| 134 | install-is-tested-with-the-installed-script | finish | `test_install.py`, `test_main_module.py` | 113 |
+| 1126 | install-is-tested-through-the-installed-command | finish | `test_install.py` | 113, 133 |
+| 1127 | the-module-command-is-tested-with-a-real-record | finish | `test_main_module.py` | 113, 1126 |
 | 135 | the-python-home-is-tested-case-by-case | finish | two tests | 113 |
 | 136 | a-followed-run-is-tested-with-and-without-its-lifecycle | finish | `test_utils.py` | 113 |
 | 137 | the-apps-baselines-follow-the-files-that-moved | finish | two baselines of substrate-ui | every card before it |
@@ -135,7 +136,8 @@ tests/conformance/test_conformance.py      31, 32, 52, 53                  PLC04
 | `tests/cli/test_damaged_record.py`, `test_python_home.py` | 135 |
 | `tests/cli/test_failure_surfacing.py` | 126, 129, 133 |
 | `tests/cli/test_inspect.py` | 129 |
-| `tests/cli/test_install.py`, `test_main_module.py` | 134 |
+| `tests/cli/test_install.py` | 1126 |
+| `tests/cli/test_main_module.py` | 1127 |
 | `tests/cli/test_replay.py` | 130 |
 | `tests/cli/test_resume.py` | 127 |
 | `tests/cli/test_run.py` | 126 |
