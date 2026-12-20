@@ -452,4 +452,5 @@ ignore_imports = [
   "example_topologies.code_evolution.** -> example_topologies.coding_flow.**",
   "example_topologies.coding_flow.** -> example_topologies.best_of_n",
   "example_topologies.fanout_review.** -> example_topologies.code_review",
+  "example_topologies.fanout_review.** -> example_topologies.code_review.**",
 ]

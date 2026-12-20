@@ -10,12 +10,11 @@ from argparse import ArgumentParser
 from collections.abc import Sequence
 from pathlib import Path
 
-from example_topologies.command_line import model_flags, run_example
+from example_topologies.code_review.ci_configuration import stand_in_judge, stand_in_reviewers
+from example_topologies.code_review.command_line import review_flags
+from example_topologies.command_line import run_example
 from example_topologies.responders import model_responder
 
-from example_topologies.code_review import DEFAULT_ROLES
-
-from .ci_configuration import stand_in_judge, stand_in_reviewers
 from .topology import FanoutReview, ReviewSubject
 
 MAX_DIFF_CHARS = 24_000
@@ -58,7 +57,7 @@ def _parser() -> ArgumentParser:
     parser = ArgumentParser(
         prog="python -m example_topologies.fanout_review",
         description="Has one reviewer for each role read a repository's changes, and a judge.",
-        parents=[model_flags()],
+        parents=[review_flags()],
     )
     parser.add_argument(
         "--repository", type=Path, default=Path(), help="the git repository; this folder"
@@ -67,32 +66,6 @@ def _parser() -> ArgumentParser:
         "--ref",
         default=DEFAULT_COMMIT,
         help="the commit the working tree is compared with; %(default)s",
-    )
-    parser.add_argument(
-        "--roles",
-        nargs="+",
-        choices=DEFAULT_ROLES,
-        default=DEFAULT_ROLES,
-        help="who reviews; all five if left out",
-    )
-    parser.add_argument(
-        "--slow-roles",
-        nargs="+",
-        choices=DEFAULT_ROLES,
-        default=(),
-        help="the reviewers that wait before they read",
-    )
-    parser.add_argument(
-        "--linger",
-        type=float,
-        default=0.0,
-        help="seconds the slow reviewers wait; %(default)s",
-    )
-    parser.add_argument(
-        "--quorum",
-        type=int,
-        default=3,
-        help="how many critiques start the judge, at most one for each role; %(default)s",
     )
     return parser
 

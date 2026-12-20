@@ -7,10 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Unpack
 
+from example_topologies.code_review.ci_configuration import stand_in_judge, stand_in_reviewers
 from substrate import RunResult
-from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate_language_models.model_call import Responder
-from example_topologies.code_review import DEFAULT_ROLES
 from substrate.topology.runtime import RunOptions
 
 from .topology import FanoutReview, ReviewSubject
@@ -28,14 +26,6 @@ SUBJECT = ReviewSubject.of(
         "+    return x / 0"
     ),
 )
-
-
-def stand_in_reviewers() -> dict[str, Responder]:
-    return {role: DeterministicResponder(seed=seed) for seed, role in enumerate(DEFAULT_ROLES)}
-
-
-def stand_in_judge() -> Responder:
-    return DeterministicResponder(seed=99)
 
 
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:

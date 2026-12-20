@@ -5,11 +5,8 @@
 import asyncio
 
 from example_topologies.fanout_review import FanoutReview, ReviewSubject
-from example_topologies.fanout_review.ci_configuration import (
-    SUBJECT,
-    stand_in_judge,
-    stand_in_reviewers,
-)
+from example_topologies.code_review.ci_configuration import stand_in_judge, stand_in_reviewers
+from example_topologies.fanout_review.ci_configuration import SUBJECT
 from substrate.event.lifecycle import ProducerCancelled
 from example_topologies.code_review import DEFAULT_ROLES
 from example_topologies.code_review.topology import CritiquePosted, VerdictRendered
