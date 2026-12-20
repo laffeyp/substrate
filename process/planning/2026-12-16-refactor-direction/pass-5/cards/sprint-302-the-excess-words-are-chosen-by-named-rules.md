@@ -126,12 +126,12 @@ def _is_in_excess(frequencies: dict[int, float]) -> bool:
     )
 
 
-def excess_style_words(rows: list[list[str]], kinds: dict[str, str]) -> dict[str, float]:
-    return {
-        word: frequencies[YEAR]
+def excess_style_words(rows: list[list[str]], kinds: dict[str, str]) -> list[tuple[str, float]]:
+    return [
+        (word, frequencies[YEAR])
         for word, frequencies in _yearly_frequencies(rows)
         if _is_plain_word(word) and kinds.get(word) == "style" and _is_in_excess(frequencies)
-    }
+    ]
 
 
 def _sha256(path: Path) -> str:
@@ -167,8 +167,8 @@ def _lexicon(name: str, description: str, words: list[str], inputs_sha256: str) 
 def main(arguments: list[str]) -> int:
     counts, annotations, folder = (Path(argument) for argument in arguments[1:4])
     chosen = excess_style_words(_rows_of_counts(counts), _annotated_kinds(annotations))
-    words = sorted(chosen)
-    rare = sorted(word for word, frequency in chosen.items() if frequency < RARE_BELOW)
+    words = sorted(word for word, _ in chosen)
+    rare = sorted(word for word, frequency in chosen if frequency < RARE_BELOW)
     if (len(words), len(rare)) != (WORDS_IN_THE_PAPER, RARE_WORDS_IN_THE_PAPER):
         print(
             f"selection gave {len(words)} and {len(rare)}, the paper reports "
@@ -219,7 +219,9 @@ rows = [["", "2021", "2022", "2023", "2024"],
         ["ab", "9", "9", "99", "999"],
         ["total", "99999", "99999", "99999", "99999"]]
 kinds = {"delves": "style", "tables": "style", "model": "content", "ab": "style"}
-assert excess_style_words(rows, kinds) == {"delves": 0.01}
+assert excess_style_words(rows, kinds) == [("delves", 0.01)]
+rows.insert(2, rows[1].copy())
+assert excess_style_words(rows, kinds) == [("delves", 0.01), ("delves", 0.01)]
 '
 ```
 
@@ -246,6 +248,8 @@ None; the card changes no behavior.
 Each threshold of the paper has a name, and the choice can be tried on a table typed by hand.
 
 ## notes
+
+E5 correction, 2026-12-20: the first stop found that a dictionary would collapse duplicate count rows, which the old `select` retained in its list. The new selection remains a list of `(word, frequency)` pairs; both sorted outputs retain every selected row. The content assertion covers a repeated row as well as the original four cases.
 
 The lexicons the script built are in substrate-ui, `topologies/session/language_analysis/text_measurement/lexicons/`, and name it in `built_by`, so its name and place stay. Its inputs are not in either repository, so no check here builds them again.
 
