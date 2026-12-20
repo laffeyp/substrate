@@ -15,10 +15,10 @@ from substrate.event.lifecycle import (
     TopologyManifest,
     TriggerManifest,
 )
-from substrate.producer.definition import Producer
 from substrate.producer.embedded import Embedded
+from substrate.producer.producer import Body, Producer
 from substrate.route import Route, Slot
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Once, Trigger
 from substrate.view.standard import kind_buffer
 
@@ -115,7 +115,7 @@ def test_an_embedded_topology_is_described_with_its_exports() -> None:
 def test_a_producer_with_state_is_described_by_the_body_built_for_the_run() -> None:
     built: list[str] = []
 
-    def make_body() -> Any:
+    def make_body() -> Body[Ping, Pong]:
         built.append("body")
         return answer
 
