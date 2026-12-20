@@ -6,20 +6,31 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 import time
+from enum import Enum, auto
 from pathlib import Path
-from typing import Annotated, Any, Final
+from typing import Annotated, Any, Final, NamedTuple
 
 from msgspec import Meta, Struct
 
 from substrate_tools.background_tasks import Task, TaskStatus, TaskTable, kill_group, read_since
-from substrate_tools.tool import ToolContext
+from substrate_tools.tool import ProgressReporter, ToolContext
 from substrate_tools.utils import as_boolean
+
+BASH_DEFAULT_TIMEOUT_S: Final[float] = 120.0
+BASH_MAX_TIMEOUT_S: Final[float] = 600
+_STDOUT_BYTES = 48_000
+_STDERR_CHARS = 48_000
+_TASK_OUTPUT_BYTES = 8_000
+_PROGRESS_BYTES = 1 << 20
+_POLL_SECONDS = 0.05
+_END_SECONDS = 5
 
 
 class Bash(Struct, frozen=True):
     cmd: str
-    timeout_s: Annotated[float, Meta(gt=0, le=600)] = 120.0
+    timeout_s: Annotated[float, Meta(gt=0, le=BASH_MAX_TIMEOUT_S)] = BASH_DEFAULT_TIMEOUT_S
     run_in_background: bool = False
 
 
@@ -37,16 +48,51 @@ class BashTasks(Struct, frozen=True):
     pass
 
 
-BASH_DEFAULT_TIMEOUT_S: Final[float] = 120.0
-BASH_MAX_TIMEOUT_S: Final[float] = 600.0
+class _Ending(Enum):
+    EXITED = auto()
+    KILLED = auto()
+    GOES_ON = auto()
+
+
+class _Shown(NamedTuple):
+    text: str
+    is_cut: bool
+
+
+class _LineReports:
+    def __init__(self, output: Path, report: ProgressReporter) -> None:
+        self._output = output
+        self._report = report
+        self._bytes_read = 0
+        self._chars_sent = 0
+        self._unfinished_line = ""
+        self._has_failed = False
+
+    def send_whole_lines(self) -> None:
+        text, self._bytes_read = read_since(self._output, self._bytes_read, _PROGRESS_BYTES)
+        *lines, self._unfinished_line = (self._unfinished_line + text).split("\n")
+        for line in lines:
+            self._send(f"{line}\n", eof=False)
+
+    def send_the_rest(self) -> None:
+        self._send(self._unfinished_line, eof=True)
+
+    def _send(self, chunk: str, *, eof: bool) -> None:
+        if self._has_failed:
+            return
+        try:
+            self._report(chunk, offset=self._chars_sent, eof=eof)
+        except Exception:  # noqa: BLE001 — progress is advisory; a broken reporter must not sink the tool
+            self._has_failed = True
+        self._chars_sent += len(chunk)
+
+
+def _report_to_nobody(chunk: str, *, offset: int, eof: bool) -> None:
+    return None
 
 
 def kill_process_group(proc: subprocess.Popen[Any]) -> None:
     kill_group(proc.pid)
-
-
-_BASH_STDOUT_BYTES = 48000
-_BASH_STDERR_CHARS = 48000
 
 
 def bash(
@@ -58,162 +104,174 @@ def bash(
     *,
     environment_exclusions: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    command = str(args.cmd)
     timeout_s = float(args.timeout_s)
     if not 0 < timeout_s <= BASH_MAX_TIMEOUT_S:
         raise ValueError(
             f"bash: timeout_s must be in (0, {BASH_MAX_TIMEOUT_S:g}], got {args.timeout_s!r}"
         )
-    background = as_boolean(args.run_in_background)
-    task_id, out_path, err_path = tasks.new_files(owner)
-    env = {k: v for k, v in os.environ.items() if k not in environment_exclusions}
-    with out_path.open("wb") as out_f, err_path.open("wb") as err_f:
+    in_background = as_boolean(args.run_in_background)
+    task = _start(root, owner, tasks, str(args.cmd), environment_exclusions)
+    if in_background:
+        tasks.add(task)
+        return {
+            "task_id": task.task_id,
+            "status": TaskStatus.RUNNING,
+            "pid": task.pid,
+            "stdout_file": str(task.stdout_file),
+            "stderr_file": str(task.stderr_file),
+        }
+    ending = _wait(task, timeout_s, ctx)
+    return _answer(task, tasks, ending, timeout_s)
+
+
+def _start(
+    root: Path, owner: str, tasks: TaskTable, command: str, environment_exclusions: frozenset[str]
+) -> Task:
+    task_id, stdout_file, stderr_file = tasks.new_files(owner)
+    environment = {
+        name: value for name, value in os.environ.items() if name not in environment_exclusions
+    }
+    with stdout_file.open("wb") as stdout, stderr_file.open("wb") as stderr:
         proc = subprocess.Popen(  # noqa: S602 — explicit agent shell tool (opt-in, not CI)
             command,
             shell=True,
             stdin=subprocess.DEVNULL,
-            stdout=out_f,
-            stderr=err_f,
+            stdout=stdout,
+            stderr=stderr,
             cwd=str(root),
             start_new_session=True,
-            env=env,
+            env=environment,
         )
-    task = Task(
+    return Task(
         task_id=task_id,
         owner=owner,
         command=command,
         proc=proc,
-        stdout_file=out_path,
-        stderr_file=err_path,
+        stdout_file=stdout_file,
+        stderr_file=stderr_file,
         started_at=time.time(),
     )
-    if background:
-        tasks.add(task)
-        return {
-            "task_id": task_id,
-            "status": TaskStatus.RUNNING,
-            "pid": proc.pid,
-            "stdout_file": str(out_path),
-            "stderr_file": str(err_path),
-        }
 
-    in_foreground = {"yes": True}
 
-    def _cancel() -> None:
-        if in_foreground["yes"]:
-            kill_process_group(proc)
+def _wait(task: Task, timeout_s: float, context: ToolContext | None) -> _Ending:
+    has_returned = threading.Event()
 
-    if ctx is not None:
-        ctx.on_cancel(_cancel)
-    emit_progress = ctx is not None
-    offset = 0
-    emitted = 0
-    pending = ""
+    def kill_while_waiting() -> None:
+        if not has_returned.is_set():
+            kill_group(task.pid)
+
+    report: ProgressReporter = _report_to_nobody
+    if context is not None:
+        context.on_cancel(kill_while_waiting)
+        report = context.report_progress
+    reports = _LineReports(task.stdout_file, report)
     deadline = time.monotonic() + timeout_s
+    while task.proc.poll() is None and time.monotonic() < deadline:
+        reports.send_whole_lines()
+        time.sleep(_POLL_SECONDS)
+    reports.send_whole_lines()
+    ending = _end(task)
+    has_returned.set()
+    if ending is not _Ending.GOES_ON:
+        reports.send_the_rest()
+    return ending
 
-    def _pump() -> None:
-        nonlocal offset, emitted, pending, emit_progress
-        chunk, offset = read_since(out_path, offset, 1 << 20)
-        if not chunk or not emit_progress or ctx is None:
-            return
-        pending += chunk
-        *lines, pending = pending.split("\n")
-        for line in lines:
-            try:
-                ctx.report_progress(chunk=line + "\n", offset=emitted, eof=False)
-            except Exception:  # noqa: BLE001 — progress is advisory; a broken emitter must NOT sink the tool
-                emit_progress = False
-                return
-            emitted += len(line) + 1
 
-    while proc.poll() is None and time.monotonic() < deadline:
-        _pump()
-        time.sleep(0.05)
-    _pump()
-    shell_done = proc.poll() is not None
-    if not shell_done and command.lstrip().startswith("sleep"):
-        kill_process_group(proc)
-        proc.wait(timeout=5)
-        shell_done = True
-        timed_out = True
-    else:
-        timed_out = False
-    in_foreground["yes"] = False
-    if emit_progress and ctx is not None and (shell_done or timed_out):
-        try:
-            ctx.report_progress(chunk=pending, offset=emitted, eof=True)
-        except Exception:  # noqa: BLE001, S110 — see above
-            pass
-    stdout_text, _ = read_since(out_path, 0, _BASH_STDOUT_BYTES)
-    stdout_size = out_path.stat().st_size if out_path.exists() else 0
-    kept: set[Path] = set()
-    if stdout_size > _BASH_STDOUT_BYTES:
-        kept.add(out_path)
-        stdout_text += (
-            f"\n[bash: stdout cut to its first {_BASH_STDOUT_BYTES:,} of {stdout_size:,} bytes; "
-            f"the whole output is in {out_path}. Read it with read_file, or narrow the command "
-            "with head, tail or grep]"
-        )
-    stderr_full = err_path.read_text(encoding="utf-8", errors="replace")
-    result: dict[str, Any] = {"exit": proc.returncode, "stdout": stdout_text}
-    if timed_out:
-        result["timed_out"] = True
-        stderr_full += (
+def _end(task: Task) -> _Ending:
+    if task.proc.poll() is not None:
+        return _Ending.EXITED
+    if not task.command.lstrip().startswith("sleep"):
+        return _Ending.GOES_ON
+    kill_group(task.pid)
+    task.proc.wait(timeout=_END_SECONDS)
+    return _Ending.KILLED
+
+
+def _answer(task: Task, tasks: TaskTable, ending: _Ending, timeout_s: float) -> dict[str, Any]:
+    stdout = _first_bytes(task.stdout_file)
+    complaints = task.stderr_file.read_text(encoding="utf-8", errors="replace")
+    answer: dict[str, Any] = {"exit": task.proc.returncode, "stdout": stdout.text}
+    stays = True
+    if ending is _Ending.KILLED:
+        stays = False
+        answer["timed_out"] = True
+        complaints += (
             f"\n[bash: killed after {timeout_s:g} s, with every process it started; pass a larger "
             f"timeout_s (max {BASH_MAX_TIMEOUT_S:g}) or run_in_background=true]"
         )
-    elif not shell_done:
-        tasks.add(task)
-        result.update({"exit": None, "moved_to_background": True, "task_id": task_id})
-        stderr_full += (
-            f"\n[bash: still running after {timeout_s:g} s; moved to the background as {task_id}. "
-            "Read it with bash_output, stop it with bash_stop]"
+    elif ending is _Ending.GOES_ON:
+        answer.update({"exit": None, "moved_to_background": True, "task_id": task.task_id})
+        complaints += (
+            f"\n[bash: still running after {timeout_s:g} s; moved to the background as "
+            f"{task.task_id}. Read it with bash_output, stop it with bash_stop]"
         )
     elif task.poll() == TaskStatus.RUNNING:
+        answer["background_task_id"] = task.task_id
+        complaints += (
+            "\n[bash: the shell exited but processes it started are still running, now background "
+            f"task {task.task_id}. Read them with bash_output, stop them with bash_stop]"
+        )
+    else:
+        stays = False
+    stderr = _last_characters(complaints, task.stderr_file)
+    answer["stderr"] = stderr.text
+    if stays:
         tasks.add(task)
-        result["background_task_id"] = task_id
-        stderr_full += (
-            f"\n[bash: the shell exited but processes it started are still running, now background "
-            f"task {task_id}. Read them with bash_output, stop them with bash_stop]"
-        )
-    if len(stderr_full) > _BASH_STDERR_CHARS:
-        kept.add(err_path)
-        stderr_full = (
-            f"[bash: stderr cut to its last {_BASH_STDERR_CHARS:,} of {len(stderr_full):,} "
-            f"characters; the whole of it is in {err_path}]\n" + stderr_full[-_BASH_STDERR_CHARS:]
-        )
-    result["stderr"] = stderr_full
-    if "task_id" not in result and "background_task_id" not in result:
-        tasks.discard_files(task, keep=frozenset(kept))
-    return result
+        return answer
+    cut = ((task.stdout_file, stdout), (task.stderr_file, stderr))
+    tasks.discard_files(task, keep=frozenset(file for file, shown in cut if shown.is_cut))
+    return answer
 
 
-def _offset_arg(raw: Any, name: str) -> int:
-    value = int(raw)
-    if value < 0:
-        raise ValueError(f"bash_output: {name} must be >= 0, got {raw!r}")
-    return value
+def _first_bytes(output: Path) -> _Shown:
+    text, _ = read_since(output, 0, _STDOUT_BYTES)
+    size = output.stat().st_size if output.exists() else 0
+    if size <= _STDOUT_BYTES:
+        return _Shown(text, is_cut=False)
+    marker = (
+        f"\n[bash: stdout cut to its first {_STDOUT_BYTES:,} of {size:,} bytes; "
+        f"the whole output is in {output}. Read it with read_file, or narrow the command "
+        "with head, tail or grep]"
+    )
+    return _Shown(text + marker, is_cut=True)
+
+
+def _last_characters(complaints: str, file: Path) -> _Shown:
+    if len(complaints) <= _STDERR_CHARS:
+        return _Shown(complaints, is_cut=False)
+    marker = (
+        f"[bash: stderr cut to its last {_STDERR_CHARS:,} of {len(complaints):,} "
+        f"characters; the whole of it is in {file}]\n"
+    )
+    return _Shown(marker + complaints[-_STDERR_CHARS:], is_cut=True)
+
+
+def _read_from(given: int, name: str) -> int:
+    offset = int(given)
+    if offset < 0:
+        raise ValueError(f"bash_output: {name} must be >= 0, got {given!r}")
+    return offset
 
 
 def bash_output(
     owner: str, tasks: TaskTable, args: BashOutput, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     task = tasks.get(owner, str(args.task_id))
-    offset = _offset_arg(args.offset, "offset")
-    err_offset = _offset_arg(args.err_offset, "err_offset")
-    out, next_offset = read_since(task.stdout_file, offset, 8000)
-    err, next_err = read_since(task.stderr_file, err_offset, 8000)
-    info = task.describe()
+    offset = _read_from(args.offset, "offset")
+    err_offset = _read_from(args.err_offset, "err_offset")
+    stdout, next_offset = read_since(task.stdout_file, offset, _TASK_OUTPUT_BYTES)
+    stderr, next_err_offset = read_since(task.stderr_file, err_offset, _TASK_OUTPUT_BYTES)
+    described = task.describe()
     return {
         "task_id": task.task_id,
-        "status": info["status"],
-        "exit": info["exit"],
-        "stopped_because": info["stopped_because"],
-        "runtime_s": info["runtime_s"],
-        "stdout": out,
-        "stderr": err,
+        "status": described["status"],
+        "exit": described["exit"],
+        "stopped_because": described["stopped_because"],
+        "runtime_s": described["runtime_s"],
+        "stdout": stdout,
+        "stderr": stderr,
         "next_offset": next_offset,
-        "next_err_offset": next_err,
+        "next_err_offset": next_err_offset,
     }
 
 
@@ -228,5 +286,4 @@ def bash_stop(
 def bash_tasks(
     owner: str, tasks: TaskTable, args: BashTasks, ctx: ToolContext | None = None
 ) -> list[dict[str, Any]]:
-    del args
-    return [t.describe() for t in tasks.tasks_of(owner)]
+    return [task.describe() for task in tasks.tasks_of(owner)]
