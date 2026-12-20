@@ -177,7 +177,6 @@ max-doc-length = 100
   "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
   "ANN401", "SLF001", "FBT001",
 ]
-"src/substrate_testing/**" = ["S101", "ANN401", "SLF001"]
 "src/substrate/topologies/**" = ["ANN401"]
 "scripts/**" = [
   "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
