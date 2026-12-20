@@ -23,8 +23,8 @@ from pathlib import Path
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topologies.tool_loop.model_step import model_step
-from substrate.topologies.tool_loop.topology import tool_loop_topology
+from example_topologies.tool_loop.model_step import model_step
+from example_topologies.tool_loop.topology import ToolLoop
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
 
@@ -77,7 +77,7 @@ async def _run_one(model: str, template: str, judge) -> tuple[str, int, str]:  #
         environment_exclusions=frozenset(),
     )
     await Runtime(wd / "run").run(
-        tool_loop_topology(
+        ToolLoop(
             model_step=model_step(OllamaResponder(model), suite, task),
             tools=suite,
             deterministic=False,

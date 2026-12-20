@@ -1,6 +1,6 @@
 # The tool-using loop, and where it goes
 
-The `tool_loop` topology (`src/substrate/topologies/tool_loop/`) is the classic agent loop —
+The `tool_loop` topology (`example_topologies/tool_loop/`) is the classic agent loop —
 a model that calls tools, reads results, and calls again until it answers — expressed as a
 Substrate topology. The example `example_topologies/tool_loop/` runs it with a calculator:
 `python -m example_topologies.tool_loop`, and `--model` for a live model. Its committed record is read with
@@ -36,7 +36,7 @@ until all N for this turn have landed, then fire once with the full batch.
 
 ```python
 from substrate import Predicate, Trigger, kind_buffer, kind_count
-from substrate.topologies.tool_loop.events import ToolCall, ToolResult
+from example_topologies.tool_loop.events import ToolCall, ToolResult
 
 calls = kind_count(ToolCall)          # calls issued so far
 answered = kind_count(ToolResult)     # results in so far

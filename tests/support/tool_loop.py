@@ -7,14 +7,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from example_topologies.tool_loop.script import Call, add_then_multiply, listed, scripted_step
+from example_topologies.tool_loop import ToolLoop, add_then_multiply, listed, scripted_step
+from example_topologies.tool_loop.script import Call
 from substrate.utils import substrate_home
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.calculator import CALCULATOR
 from substrate_tools.suite import file_and_shell_suite
 from substrate_tools.tool import Tool
-from substrate.topologies.tool_loop.topology import tool_loop_topology
-from substrate.topology.topology import Topology
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 SUITE = file_and_shell_suite(
@@ -30,6 +29,6 @@ def scripted_loop(
     script: list[Call] | None = None,
     tools: dict[str, Tool] = CALCULATOR,
     **options: Any,
-) -> Topology:
+) -> ToolLoop:
     next_call = add_then_multiply if script is None else listed(script)
-    return tool_loop_topology(model_step=scripted_step(next_call), tools=tools, **options)
+    return ToolLoop(model_step=scripted_step(next_call), tools=tools, **options)

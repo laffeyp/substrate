@@ -13,8 +13,8 @@ from substrate_language_models.ensemble_responder import EnsembleResponder
 from substrate_language_models.model_call import Responder
 from substrate.topology.runtime import RunOptions
 from substrate_tools.calculator import CALCULATOR
-from substrate.topologies.tool_loop.model_step import model_step
 
+from .model_step import model_step
 from .script import scripted_step
 from .topology import ToolLoop
 
@@ -33,12 +33,13 @@ def scripted_model() -> Responder:
 
 
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    loop = ToolLoop(model_step(scripted_model(), CALCULATOR, TASK), deterministic=True)
-    return await loop.run(record_root, **options)
+    step = model_step(scripted_model(), CALCULATOR, TASK)
+    return await ToolLoop(model_step=step, tools=CALCULATOR).run(record_root, **options)
 
 
 async def scripted(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    return await ToolLoop(scripted_step(), deterministic=True).run(record_root, **options)
+    loop = ToolLoop(model_step=scripted_step(), tools=CALCULATOR)
+    return await loop.run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode, "scripted": scripted}

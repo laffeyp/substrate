@@ -93,8 +93,8 @@ import asyncio
 from pathlib import Path
 from substrate import read_record
 from substrate_language_models.ollama.responder import OllamaResponder
-from substrate.topologies.tool_loop.model_step import model_step
-from substrate.topologies.tool_loop.topology import tool_loop_topology
+from example_topologies.tool_loop.model_step import model_step
+from example_topologies.tool_loop.topology import ToolLoop
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
 
@@ -112,7 +112,7 @@ async def main() -> None:
         f"Create a file at {workdir / 'out.txt'} containing exactly: substrate works. "
         "Use write_file, then give a one-line final answer."
     )
-    agent = tool_loop_topology(
+    agent = ToolLoop(
         model_step=model_step(OllamaResponder("qwen2.5-coder:7b"), tools, task),
         tools=tools,
         deterministic=False,             # the tools touch the host, so a run cannot be repeated
@@ -139,7 +139,7 @@ Run it: `cd substrate && uv run python your_script.py`.
   scene render from the same record. (The console reads records; it does not yet *drive* the agent —
   §5.)
 
-### The knobs (`tool_loop_topology`)
+### The knobs (`ToolLoop`)
 
 | arg | meaning |
 |---|---|

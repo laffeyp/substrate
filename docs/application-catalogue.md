@@ -49,7 +49,7 @@ Each is run with `python -m example_topologies.<name>`.
 | `natural_conversation` | the emergence ablation: common ground, repair and scoring, on or off | the engine with three Topologies that it includes |
 | `adversarial_pair` | a writer against a finder of flaws, for a set number of attempts | a Route, and a View of the latest artifact |
 | `code_evolution` | selection: the cheapest programs that pass the gate breed the next generation | `Join` by generation |
-| `tool_loop` | a model acts through tools and reads what came of it | the ready-made `tool_loop_topology` |
+| `tool_loop` | a model acts through tools and reads what came of it | the ready-made `ToolLoop` |
 | `fanout_review` | a quorum review panel over a repository's changes | the ready-made `CodeReview` |
 | `best_of_n_verified` | generate N → verify each → select the survivor, with correction | the ready-made `BestOfN` |
 | `research_sweep` | map readers over documents → name the gaps → synthesize | `Join`, `on_failure` |

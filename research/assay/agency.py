@@ -10,7 +10,7 @@ from typing import Any
 
 from msgspec import Struct, field
 
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from example_topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate_tools.tool import TOOL_NAME_BASH, TOOL_NAME_EDIT_FILE, TOOL_NAME_WRITE_FILE
 
 _CODE_TOOLS = frozenset({TOOL_NAME_WRITE_FILE, TOOL_NAME_EDIT_FILE})

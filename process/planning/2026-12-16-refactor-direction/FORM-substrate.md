@@ -499,6 +499,8 @@ example_topologies/
     __main__.py
     ci_configuration.py
     command_line.py
+    events.py
+    model_step.py
     script.py
     topology.py
     records/

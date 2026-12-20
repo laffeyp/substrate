@@ -10,7 +10,7 @@ from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import all_divergences
 from substrate.topology.definition import Topology
 from tests.support.tool_loop import scripted_loop
-from substrate.topologies.tool_loop.events import ToolProgress, ToolResult
+from example_topologies.tool_loop.events import ToolProgress, ToolResult
 
 
 def test_tool_loop_is_a_topology_built_from_typed_parts() -> None:

@@ -19,6 +19,7 @@ WORKDIR /substrate
 # Dependency layer first (cached across source edits): the lockfile + package metadata only.
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
+COPY example_topologies ./example_topologies
 RUN uv sync --extra openai-compat --no-dev --frozen
 
 COPY scripts ./scripts

@@ -10,24 +10,24 @@ from collections.abc import Sequence
 from example_topologies.command_line import model_flags, run_example
 from example_topologies.responders import model_responder
 from substrate_tools.calculator import CALCULATOR
-from substrate.topologies.tool_loop.model_step import model_step
 
 from .ci_configuration import TASK, scripted_model
+from .model_step import model_step
 from .topology import ToolLoop
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
+    if arguments.max_steps < 1:
+        parser.error(f"max_steps must be >= 1, got {arguments.max_steps}")
     model = scripted_model() if arguments.model is None else model_responder(arguments.model)
-    try:
-        loop = ToolLoop(
-            model_step(model, CALCULATOR, arguments.task),
-            max_steps=arguments.max_steps,
-            deterministic=arguments.model is None,
-        )
-    except ValueError as error:
-        parser.error(str(error))
+    loop = ToolLoop(
+        model_step=model_step(model, CALCULATOR, arguments.task),
+        tools=CALCULATOR,
+        max_steps=arguments.max_steps,
+        deterministic=arguments.model is None,
+    )
     return run_example(loop.run(arguments.root))
 
 

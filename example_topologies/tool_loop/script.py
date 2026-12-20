@@ -7,8 +7,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from typing import Any
 
-from substrate.topologies.tool_loop import FinalAnswer, ToolCall
-from substrate.topologies.tool_loop.model_step import (
+from .events import FinalAnswer, ToolCall
+from .model_step import (
     ModelStep,
     answer_text,
     step_input,

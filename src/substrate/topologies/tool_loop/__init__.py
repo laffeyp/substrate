@@ -1,37 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The tool loop: a model calling tools until it gives a FinalAnswer, and the events it records."""
+"""The old path of `example_topologies.tool_loop`."""
 
-from .events import (
-    FINAL_ANSWER,
-    TOOL_CALL,
-    TOOL_RESULT,
-    FinalAnswer,
-    ToolCall,
-    ToolProgress,
-    ToolResult,
-)
-from .model_step import (
-    ModelStep,
-    answer_text,
-    step_input,
-    stopped_answer,
-    trailing_failures,
-)
-from .topology import tool_loop_topology
-
-__all__ = [
-    "FINAL_ANSWER",
-    "TOOL_CALL",
-    "TOOL_RESULT",
-    "FinalAnswer",
-    "ModelStep",
-    "ToolCall",
-    "ToolProgress",
-    "ToolResult",
-    "answer_text",
-    "step_input",
-    "stopped_answer",
-    "tool_loop_topology",
-    "trailing_failures",
-]
+__all__ = ["events", "model_step", "topology"]

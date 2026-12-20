@@ -6,8 +6,8 @@ import pytest
 
 from substrate_tools.calculator import CALCULATOR
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.topologies.tool_loop.model_step import model_step
-from substrate.topologies.tool_loop.topology import tool_loop_topology
+from example_topologies.tool_loop.model_step import model_step
+from example_topologies.tool_loop.topology import ToolLoop
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import first_divergence
@@ -167,7 +167,7 @@ async def test_refuse_done_when_the_last_run_exited_nonzero(tmp_path):
             )
 
     result = await Runtime(tmp_path / "run").run(
-        tool_loop_topology(
+        ToolLoop(
             model_step=model_step(_Stub(), SUITE, "build it and prove it runs"),
             tools=SUITE,
             deterministic=False,
@@ -216,7 +216,7 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
             )
 
     result = await Runtime(tmp_path / "run").run(
-        tool_loop_topology(
+        ToolLoop(
             model_step=model_step(_Stub(), SUITE, "run it, fix it, verify"),
             tools=SUITE,
             deterministic=False,
@@ -348,7 +348,7 @@ async def test_wrap_up_calls_the_responder_with_no_tools(tmp_path, native):
             return await self.achat_tools(prompt, tools), ModelUsage("stub", 1, 1, 0, True)
 
     result = await Runtime(tmp_path / "run").run(
-        tool_loop_topology(
+        ToolLoop(
             model_step=model_step(_Native() if native else _Text(), CALCULATOR, "add 1 and 1"),
             tools=CALCULATOR,
             deterministic=False,

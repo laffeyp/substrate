@@ -32,8 +32,8 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.runtime.run_result import RunStatus
-from substrate.topologies.tool_loop.model_step import model_step
-from substrate.topologies.tool_loop.topology import tool_loop_topology
+from example_topologies.tool_loop.model_step import model_step
+from example_topologies.tool_loop.topology import ToolLoop
 from substrate_tools.tool import Tool
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
@@ -66,7 +66,7 @@ async def _run(args: argparse.Namespace) -> int:
     print(f"task: {task}\n")
 
     result = await Runtime(record).run(
-        tool_loop_topology(
+        ToolLoop(
             model_step=model_step(
                 OllamaResponder(
                     args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout

@@ -58,7 +58,7 @@ ensemble_tool = topology_producer(
 What follows from it is a tool loop whose tools are an ensemble, a debate and a pipeline, each run
 inside a Producer, each giving its verdict back as the `ToolResult` the outer model reads. The model
 orchestrates *runs*, not only functions. **Status: a sketch.** The run inside a Producer ships, and
-so does the tool loop (`example_topologies/tool_loop/`). `tool_loop_topology` runs each of its tools in its
+so does the tool loop (`example_topologies/tool_loop/`). `ToolLoop` runs each of its tools in its
 own Producer body, so a tool that is a Topology needs a Trigger of its own beside it.
 
 ---

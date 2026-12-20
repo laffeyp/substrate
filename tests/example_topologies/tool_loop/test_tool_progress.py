@@ -11,7 +11,7 @@ import pytest
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from tests.support.tool_loop import scripted_loop
-from substrate.topologies.tool_loop.events import ToolProgress
+from example_topologies.tool_loop.events import ToolProgress
 from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
 from substrate_tools.suite import file_and_shell_suite

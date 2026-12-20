@@ -5,7 +5,7 @@
 import pytest
 
 from example_topologies.tool_loop.command_line import main
-from substrate.topologies.tool_loop import ToolCall
+from example_topologies.tool_loop import ToolCall
 from tests.support.recorded_events import recorded
 
 
