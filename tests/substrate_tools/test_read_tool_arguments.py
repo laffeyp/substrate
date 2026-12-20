@@ -1,58 +1,57 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests read_image, fetch_url_image, list_dir, glob and grep against their pinned tables."""
+"""Tests read_image, fetch_url_image, list_dir, glob and grep against their recorded tables."""
 
 from __future__ import annotations
 
-import json
 import struct
 import subprocess
 import zlib
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import msgspec
 import pytest
+
+from substrate.testing_support.tool_argument_tables import pair, table_rows
 from substrate.testing_support.tool_arguments import (
     assert_schema_matches_literal,
+    at_root,
     cancel_ctx,
     golden_tool_schema,
+    mask_root,
+    observe,
+    positional,
 )
-from tests.support.host_tools import requires_sips
-from substrate.testing_support.tool_arguments import at_root, mask_root
-from tests.support.tool_schemas import GOLDEN_SCHEMAS
-from substrate.testing_support.tool_arguments import observe
-
-from substrate_tools.file_tools import (
-    MAX_GLOB_HITS,
-    MAX_GREP_HITS,
-    Glob,
-    Grep,
-    ListDir,
-    ReadFile,
-)
+from substrate_tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, ListDir
 from substrate_tools.image_tools import FetchUrlImage, ReadImage
-from substrate_tools.tool import Tool
-from substrate_tools.tool_arguments import arguments_schema, decode_arguments
-from substrate_tools.background_tasks import TaskTable
-from substrate.utils import substrate_home
-from substrate_tools.suite import file_and_shell_suite
-from tests.support.shell_exclusions import SHELL_EXCLUSIONS
+from substrate_tools.tool import ToolContext
+from substrate_tools.tool_arguments import arguments_schema
+from tests.support.host_tools import requires_sips
+from tests.support.tool_argument_suite import TABLE_FOLDER, file_and_shell_tools
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
+
+_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
-def _png(path: Path, w: int, h: int) -> None:
+def _png(path: Path, width: int, height: int) -> None:
     def chunk(tag: bytes, data: bytes) -> bytes:
         body = tag + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    raw = b"".join(b"\x00" + b"\xff\x00\x00" * w for _ in range(h))
+    rows = b"".join(b"\x00" + b"\xff\x00\x00" * width for _ in range(height))
     path.write_bytes(
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows))
         + chunk(b"IEND", b"")
     )
+
+
+def _images(root: Path) -> None:
+    _png(root / "small.png", 8, 6)
+    _png(root / "big.png", 1700, 40)
+    (root / "not_image.txt").write_text("hello", encoding="utf-8")
 
 
 def _tree(root: Path) -> None:
@@ -64,244 +63,226 @@ def _tree(root: Path) -> None:
     (root / "bin.dat").write_bytes(b"\xff\xfe\x00beta")
 
 
-def _suite(root: Path) -> dict[str, Tool]:
-    return file_and_shell_suite(
-        root,
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )
+def _in_a_run(root: Path) -> ToolContext:
+    record_root = root / "rec"
+    record_root.mkdir()
+    return msgspec.structs.replace(cancel_ctx([]), record_root=str(record_root))
 
 
-def test_read_family_tools_carry_their_structs() -> None:
-    suite = file_and_shell_suite(
-        Path("."),
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )
-    expected = {
-        "read_file": ReadFile,
-        "read_image": ReadImage,
-        "fetch_url_image": FetchUrlImage,
-        "list_dir": ListDir,
-        "glob": Glob,
-        "grep": Grep,
-    }
-    migrated = {n: t.args_type for n, t in suite.items() if t.args_type is not None}
-    assert {n: migrated[n] for n in expected} == expected
+def _without_its_blob(stored: dict[str, Any]) -> dict[str, Any]:
+    assert stored["$blob"].startswith("sha256:")
+    assert stored["bytes"] > 0
+    return {key: value for key, value in stored.items() if key not in ("$blob", "bytes")}
 
 
-_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-
-
-def _read_image_workspace(root: Path) -> Path:
-    _png(root / "small.png", 8, 6)
-    _png(root / "big.png", 1700, 40)
-    (root / "not_image.txt").write_text("hello", encoding="utf-8")
-    blobs = root / "rec"
-    blobs.mkdir()
-    return blobs
-
-
-_TABLES = json.loads(
-    (Path(__file__).resolve().parents[1] / "fixtures" / "tool_args" / "read_family.json").read_text(
-        encoding="utf-8"
-    )
-)
-
-
-def _pair(value: Any) -> tuple[Any, ...] | None:
-    return None if value is None else tuple(value)
-
-
-def _rows(key: str, **convert: Callable[[Any], Any]) -> list[tuple[Any, ...]]:
-    return [
-        tuple(convert[field](value) if field in convert else value for field, value in case.items())
-        for case in _TABLES[key]
-    ]
+def _rows(key: str) -> list[tuple[Any, ...]]:
+    return table_rows(TABLE_FOLDER, "read_family", key, result=pair)
 
 
 _READ_IMAGE_CASES = [
     pytest.param(*row, id=row[0], marks=requires_sips if row[3] is not None else ())
-    for row in _rows("read_image_cases", outside_run=_pair, in_run=_pair)
+    for row in table_rows(
+        TABLE_FOLDER, "read_family", "read_image_cases", outside_run=pair, in_run=pair
+    )
 ]
 
 
 @pytest.mark.parametrize(("label", "named", "args", "outside_run", "in_run"), _READ_IMAGE_CASES)
-def test_read_image_outside_a_run(
+def test_an_image_read_outside_a_run_is_refused(
     tmp_path: Path,
     label: str,
     named: dict[str, Any],
     args: list[Any],
-    outside_run: Any,
-    in_run: Any,
+    outside_run: object,
+    in_run: object,
 ) -> None:
-    _read_image_workspace(tmp_path)
-    observed = observe(_suite(tmp_path), "read_image", at_root(named, tmp_path))
+    _images(tmp_path)
+
+    observed = observe(file_and_shell_tools(tmp_path), "read_image", at_root(named, tmp_path))
+
     assert mask_root(observed, tmp_path) == (args, outside_run)
 
 
 @pytest.mark.parametrize(("label", "named", "args", "outside_run", "in_run"), _READ_IMAGE_CASES)
-def test_read_image_in_a_run(
+def test_an_image_read_in_a_run_is_stored_in_its_record(
     tmp_path: Path,
     label: str,
     named: dict[str, Any],
     args: list[Any],
-    outside_run: Any,
-    in_run: Any,
+    outside_run: object,
+    in_run: object,
 ) -> None:
-    blobs = _read_image_workspace(tmp_path)
-    ctx = msgspec.structs.replace(cancel_ctx([]), record_root=str(blobs))
-    recorded, result = observe(_suite(tmp_path), "read_image", at_root(named, tmp_path), ctx)
+    _images(tmp_path)
+    context = _in_a_run(tmp_path)
+
+    recorded, result = observe(
+        file_and_shell_tools(tmp_path), "read_image", at_root(named, tmp_path), context
+    )
+
     if result is not None and result[0] == "ok":
-        stored = dict(result[1])
-        assert stored.pop("$blob").startswith("sha256:")
-        assert stored.pop("bytes") > 0
-        result = ("ok", stored)
+        result = ("ok", _without_its_blob(result[1]))
     assert mask_root((recorded, result), tmp_path) == (args, in_run)
 
 
-_FETCH_URL_IMAGE_CASES = _rows("fetch_url_image_cases", result=_pair)
+@pytest.fixture
+def chrome_is_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+    really_exists = Path.exists
+    monkeypatch.setattr(
+        Path, "exists", lambda path, **kw: str(path) == _CHROME or really_exists(path, **kw)
+    )
+
+
+_FETCH_URL_IMAGE_CASES = _rows("fetch_url_image_cases")
 
 
 @pytest.mark.parametrize(
     ("label", "named", "args", "result"),
     _FETCH_URL_IMAGE_CASES,
-    ids=[c[0] for c in _FETCH_URL_IMAGE_CASES],
+    ids=[case[0] for case in _FETCH_URL_IMAGE_CASES],
 )
-def test_fetch_url_image_pinned(
+def test_a_page_is_captured_only_from_an_http_address(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    chrome_is_installed: None,
     label: str,
     named: dict[str, Any],
     args: list[Any],
-    result: Any,
+    result: object,
 ) -> None:
-    def no_browser(*_a: Any, **_k: Any) -> Any:
+    def no_browser(*args: object, **kwargs: object) -> None:
         raise OSError("stubbed: no browser launched")
 
-    real_exists = Path.exists
     monkeypatch.setattr(subprocess, "run", no_browser)
-    monkeypatch.setattr(
-        Path, "exists", lambda self, **kw: str(self) == _CHROME or real_exists(self, **kw)
-    )
-    observed = observe(_suite(tmp_path), "fetch_url_image", at_root(named, tmp_path))
-    assert mask_root(observed, tmp_path) == (args, result)
+
+    observed = observe(file_and_shell_tools(tmp_path), "fetch_url_image", named)
+
+    assert observed == (args, result)
 
 
 @requires_sips
-def test_fetch_url_image_in_a_run_stores_the_capture(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_a_captured_page_is_stored_in_the_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, chrome_is_installed: None
 ) -> None:
-    real_run = subprocess.run
+    really_run = subprocess.run
     launched: list[list[str]] = []
 
-    def chrome_writes_a_png(command: list[str], *a: Any, **k: Any) -> Any:
+    def chrome_writes_a_png(
+        command: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[Any]:
         if command[0] != _CHROME:
-            return real_run(command, *a, **k)
+            return really_run(command, **kwargs)
         launched.append(command)
-        target = next(c for c in command if c.startswith("--screenshot="))
+        target = next(part for part in command if part.startswith("--screenshot="))
         _png(Path(target.removeprefix("--screenshot=")), 8, 6)
         return subprocess.CompletedProcess(command, 0, b"", b"")
 
-    real_exists = Path.exists
     monkeypatch.setattr(subprocess, "run", chrome_writes_a_png)
-    monkeypatch.setattr(
-        Path, "exists", lambda self, **kw: str(self) == _CHROME or real_exists(self, **kw)
-    )
-    blobs = tmp_path / "rec"
-    blobs.mkdir()
-    context = msgspec.structs.replace(cancel_ctx([]), record_root=str(blobs))
+
     recorded, result = observe(
-        _suite(tmp_path), "fetch_url_image", {"url": "https://example.test/"}, context
+        file_and_shell_tools(tmp_path),
+        "fetch_url_image",
+        {"url": "https://example.test/"},
+        _in_a_run(tmp_path),
     )
+
     assert recorded == ["https://example.test/"]
-    assert result is not None
-    assert result[0] == "ok"
-    stored = dict(result[1])
-    assert stored.pop("$blob").startswith("sha256:")
-    assert stored.pop("bytes") > 0
-    assert stored == {"width": 8, "height": 6}
+    assert result is not None and result[0] == "ok"
+    assert _without_its_blob(result[1]) == {"width": 8, "height": 6}
     assert len(launched) == 1
 
 
-_LIST_DIR_CASES = _rows("list_dir_cases", result=_pair)
+_LIST_DIR_CASES = _rows("list_dir_cases")
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _LIST_DIR_CASES, ids=[c[0] for c in _LIST_DIR_CASES]
+    ("label", "named", "args", "result"), _LIST_DIR_CASES, ids=[case[0] for case in _LIST_DIR_CASES]
 )
-def test_list_dir_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_a_folder_is_listed_as_recorded(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
     _tree(tmp_path)
-    observed = observe(_suite(tmp_path), "list_dir", at_root(named, tmp_path))
+
+    observed = observe(file_and_shell_tools(tmp_path), "list_dir", at_root(named, tmp_path))
+
     assert mask_root(observed, tmp_path) == (args, result)
 
 
-_GLOB_CASES = _rows("glob_cases", result=_pair)
+_GLOB_CASES = _rows("glob_cases")
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _GLOB_CASES, ids=[c[0] for c in _GLOB_CASES]
+    ("label", "named", "args", "result"), _GLOB_CASES, ids=[case[0] for case in _GLOB_CASES]
 )
-def test_glob_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_a_glob_finds_the_recorded_files(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
     _tree(tmp_path)
     (tmp_path / "many").mkdir()
     for i in range(MAX_GLOB_HITS + 5):
         (tmp_path / "many" / f"f{i:04d}.m").write_text("x", encoding="utf-8")
-    observed = observe(_suite(tmp_path), "glob", at_root(named, tmp_path))
+
+    observed = observe(file_and_shell_tools(tmp_path), "glob", at_root(named, tmp_path))
+
     assert mask_root(observed, tmp_path) == (args, result)
 
 
-_GREP_CASES = _rows("grep_cases", result=_pair)
+_GREP_CASES = _rows("grep_cases")
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _GREP_CASES, ids=[c[0] for c in _GREP_CASES]
+    ("label", "named", "args", "result"), _GREP_CASES, ids=[case[0] for case in _GREP_CASES]
 )
-def test_grep_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_a_grep_finds_the_recorded_lines(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
     _tree(tmp_path)
     (tmp_path / "big.txt").write_text("hit\n" * (MAX_GREP_HITS + 20), encoding="utf-8")
-    observed = observe(_suite(tmp_path), "grep", at_root(named, tmp_path))
+
+    observed = observe(file_and_shell_tools(tmp_path), "grep", at_root(named, tmp_path))
+
     assert mask_root(observed, tmp_path) == (args, result)
 
 
-@pytest.mark.parametrize("name", ["read_image", "fetch_url_image", "list_dir", "glob", "grep"])
-def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
-    assert_schema_matches_literal(GOLDEN_SCHEMAS, _suite(tmp_path), name)
+_STRUCTS = {
+    "read_image": ReadImage,
+    "fetch_url_image": FetchUrlImage,
+    "list_dir": ListDir,
+    "glob": Glob,
+    "grep": Grep,
+}
 
 
-def test_decode_builds_each_struct_by_field_order() -> None:
-    suite = file_and_shell_suite(
-        Path("."),
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )
-    assert decode_arguments(suite["read_image"], ["p"]) == ReadImage("p")
-    assert decode_arguments(suite["fetch_url_image"], ["http://x"]) == FetchUrlImage("http://x")
-    assert decode_arguments(suite["list_dir"], ["d"]) == ListDir("d")
-    assert decode_arguments(suite["glob"], ["*.py"]) == Glob("*.py")
-    assert decode_arguments(suite["glob"], ["*.py", None]) == Glob("*.py")
-    assert decode_arguments(suite["glob"], ["*.py", "src"]) == Glob("*.py", "src")
-    assert decode_arguments(suite["grep"], ["x"]) == Grep("x")
-    assert decode_arguments(suite["grep"], ["x", "src"]) == Grep("x", "src")
-    assert decode_arguments(suite["grep"], [7, 8]) == Grep(7, 8)  # type: ignore[arg-type]
+@pytest.mark.parametrize("name", _STRUCTS)
+def test_the_schema_a_model_is_shown_is_the_recorded_one(tmp_path: Path, name: str) -> None:
+    assert_schema_matches_literal(GOLDEN_SCHEMAS, file_and_shell_tools(tmp_path), name)
 
 
-def test_schemas_are_the_literals_and_no_minimum_is_invented() -> None:
-    for name, args_cls in (
-        ("read_image", ReadImage),
-        ("fetch_url_image", FetchUrlImage),
-        ("list_dir", ListDir),
-        ("glob", Glob),
-        ("grep", Grep),
-    ):
-        assert arguments_schema(args_cls) == golden_tool_schema(GOLDEN_SCHEMAS, name), name
-        assert "minimum" not in str(arguments_schema(args_cls))
+@pytest.mark.parametrize(("name", "args_type"), _STRUCTS.items())
+def test_a_struct_gives_its_schema_and_no_least_value(
+    tmp_path: Path, name: str, args_type: type[msgspec.Struct]
+) -> None:
+    schema = arguments_schema(args_type)
+
+    assert file_and_shell_tools(tmp_path)[name].args_type is args_type
+    assert schema == golden_tool_schema(GOLDEN_SCHEMAS, name)
+    assert "minimum" not in str(schema)
+
+
+@pytest.mark.parametrize(
+    ("args", "decoded"),
+    [
+        (["p"], ReadImage("p")),
+        (["http://x"], FetchUrlImage("http://x")),
+        (["d"], ListDir("d")),
+        (["*.py"], Glob("*.py")),
+        (["*.py", None], Glob("*.py")),
+        (["*.py", "src"], Glob("*.py", "src")),
+        (["x"], Grep("x")),
+        (["x", "src"], Grep("x", "src")),
+        ([7, 8], Grep(7, 8)),  # type: ignore[arg-type]
+    ],
+)
+def test_each_struct_is_built_by_the_order_of_its_fields(
+    args: list[Any], decoded: msgspec.Struct
+) -> None:
+    assert positional(type(decoded), args) == decoded
