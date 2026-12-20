@@ -111,7 +111,7 @@ New:
     # scripts.gen_kinds.*, demo_topologies.py is demo_topologies.* (mutmut README, "Wildcards for testing mutants").
 ```
 
-**`WORKING_AGREEMENT.md`**, in "Dead-code detection, Python". Old:
+**`WORKING_AGREEMENT.md`**: the three prose replacements below are inline substrings of their paragraphs. Replace each quoted substring once, excluding the fence's trailing newline, and preserve the rest of each paragraph. In "Dead-code detection, Python". Old:
 
 ```
 `command_line/`, `session_errors.py`, `demo_topologies.py`, `substrate_boundary.py`,
