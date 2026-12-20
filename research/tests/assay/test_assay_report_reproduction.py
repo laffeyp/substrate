@@ -6,168 +6,124 @@ from __future__ import annotations
 
 import pytest
 
-from research.assay.arm_measures import repro_aggregate
-from research.assay.report import exact_mcnemar_p
-from research.tests.assay.case_results import cr
+from research.assay.arm_measures import ReproductionAgreement, repro_aggregate
+from research.assay.run import project_reproduction_for_selected
+from research.tests.assay.case_results import case_result
+from substrate_assays.assay_format import Verdict
+
+NO_AGREEMENT = ReproductionAgreement(table=None, kappa=None, rate=None)
 
 
-def test_repro_aggregate_perfect_agreement_yields_kappa_one():
-    rows = [cr(True, "resolved") for _ in range(3)] + [cr(False, "reproduced") for _ in range(2)]
-    twox2, kappa, agree = repro_aggregate(rows)
-    assert twox2 == {
-        "resolved_and_passed": 3,
-        "resolved_and_failed": 0,
-        "reproduced_and_passed": 0,
-        "reproduced_and_failed": 2,
-    }
-    assert agree == pytest.approx(1.0)
-    assert kappa == pytest.approx(1.0)
-
-
-def test_repro_aggregate_trivially_passing_repro_raw_agreement_collapses_to_oracle_rate():
-    rows = [cr(True, "resolved") for _ in range(8)] + [cr(False, "resolved") for _ in range(2)]
-    twox2, kappa, agree = repro_aggregate(rows)
-    assert twox2 == {
-        "resolved_and_passed": 8,
-        "resolved_and_failed": 2,
-        "reproduced_and_passed": 0,
-        "reproduced_and_failed": 0,
-    }
-    assert agree == pytest.approx(0.8)
-    assert kappa == pytest.approx(0.0), (
-        "trivially-passing repro: raw agreement is inflated by the base rate; "
-        "kappa == 0 is the honest signal the metric is designed to expose"
+def _results(resolved_passed, resolved_failed, reproduced_passed, reproduced_failed):
+    return (
+        [case_result(Verdict.PASS, reproduction="resolved")] * resolved_passed
+        + [case_result(Verdict.FAIL, reproduction="resolved")] * resolved_failed
+        + [case_result(Verdict.PASS, reproduction="reproduced")] * reproduced_passed
+        + [case_result(Verdict.FAIL, reproduction="reproduced")] * reproduced_failed
     )
 
 
-def test_repro_aggregate_undefined_kappa_on_both_marginals_collapsed():
-    rows = [cr(True, "resolved") for _ in range(5)]
-    twox2, kappa, agree = repro_aggregate(rows)
-    assert twox2 == {
+@pytest.mark.parametrize(
+    ("counts", "rate", "kappa"),
+    [
+        pytest.param((3, 0, 0, 2), 1.0, 1.0, id="full agreement"),
+        pytest.param((0, 2, 2, 0), 0.0, -1.0, id="full disagreement"),
+        pytest.param((4, 1, 1, 4), 0.8, 0.6, id="moderate agreement"),
+        pytest.param((8, 2, 0, 0), 0.8, 0.0, id="a reproduction that always resolves"),
+    ],
+)
+def test_agreement_is_corrected_for_chance(counts, rate, kappa):
+    agreement = repro_aggregate(_results(*counts))
+
+    assert tuple(agreement.table.values()) == counts
+    assert agreement.table == {
+        "resolved_and_passed": counts[0],
+        "resolved_and_failed": counts[1],
+        "reproduced_and_passed": counts[2],
+        "reproduced_and_failed": counts[3],
+    }
+    assert agreement.rate == pytest.approx(rate)
+    assert agreement.kappa == pytest.approx(kappa)
+
+
+def test_the_table_names_its_four_cells():
+    agreement = repro_aggregate(_results(4, 3, 2, 1))
+
+    assert agreement.table == {
+        "resolved_and_passed": 4,
+        "resolved_and_failed": 3,
+        "reproduced_and_passed": 2,
+        "reproduced_and_failed": 1,
+    }
+
+
+def test_kappa_is_undefined_when_every_cell_is_the_same():
+    agreement = repro_aggregate(_results(5, 0, 0, 0))
+
+    assert agreement.table == {
         "resolved_and_passed": 5,
         "resolved_and_failed": 0,
         "reproduced_and_passed": 0,
         "reproduced_and_failed": 0,
     }
-    assert agree == pytest.approx(1.0)
-    assert kappa is None
+    assert agreement.rate == pytest.approx(1.0)
+    assert agreement.kappa is None
 
 
-def test_repro_aggregate_all_disagreement_yields_negative_kappa():
-    rows = [cr(False, "resolved") for _ in range(2)] + [cr(True, "reproduced") for _ in range(2)]
-    twox2, kappa, agree = repro_aggregate(rows)
-    assert twox2["resolved_and_failed"] == 2
-    assert twox2["reproduced_and_passed"] == 2
-    assert agree == pytest.approx(0.0)
-    assert kappa == pytest.approx(-1.0)
+def test_other_outcomes_are_left_out_of_the_table():
+    other = case_result(Verdict.PASS, reproduction="other")
+
+    agreement = repro_aggregate([*_results(0, 0, 0, 2), other])
+
+    assert agreement.table is not None
+    assert sum(agreement.table.values()) == 2
 
 
-def test_repro_aggregate_other_verdicts_excluded_from_twox2():
-    rows = [cr(False, "reproduced"), cr(False, "reproduced"), cr(True, "other")]
-    twox2, _kappa, _agree = repro_aggregate(rows)
-    assert twox2 is not None
-    assert sum(twox2.values()) == 2
+@pytest.mark.parametrize(
+    "outcomes",
+    [
+        (),
+        ((Verdict.PASS, "other"), (Verdict.FAIL, ""), (Verdict.PASS, "")),
+        ((Verdict.PASS, "RESOLVED"), (Verdict.FAIL, "Reproduced")),
+    ],
+)
+def test_there_is_no_agreement_without_a_known_outcome(outcomes):
+    results = [case_result(verdict, reproduction=outcome) for verdict, outcome in outcomes]
+
+    assert repro_aggregate(results) == NO_AGREEMENT
 
 
-def test_repro_aggregate_returns_none_on_all_other_or_empty():
-    rows = [cr(True, "other"), cr(False, ""), cr(True, "")]
-    twox2, kappa, agree = repro_aggregate(rows)
-    assert twox2 is None and kappa is None and agree is None
+def _selected(slot):
+    return {
+        "kind": "SelectedPatch",
+        "payload": {"slot": slot, "model_patch": "diff...", "reason": "regression"},
+    }
 
 
-def test_repro_aggregate_returns_none_on_empty_input():
-    twox2, kappa, agree = repro_aggregate([])
-    assert twox2 is None and kappa is None and agree is None
-
-
-def test_repro_aggregate_moderate_agreement_gives_moderate_kappa():
-    rows = (
-        [cr(True, "resolved") for _ in range(4)]
-        + [cr(False, "resolved")]
-        + [cr(True, "reproduced")]
-        + [cr(False, "reproduced") for _ in range(4)]
-    )
-    _twox2, kappa, agree = repro_aggregate(rows)
-    assert agree == pytest.approx(0.8)
-    assert kappa == pytest.approx(0.6)
-
-
-def test_repro_aggregate_excludes_non_canonical_case_as_drift():
-    rows = [cr(True, "RESOLVED"), cr(False, "Reproduced")]
-    twox2, kappa, agree = repro_aggregate(rows)
-    assert twox2 is None
-    assert kappa is None
-    assert agree is None
-
-
-def test_repro_aggregate_reads_realistic_record_dict_shape():
-    from research.assay.run import project_reproduction_for_selected
-
-    record = [
-        {
-            "kind": "SelectedPatch",
-            "payload": {"slot": 1, "model_patch": "diff...", "reason": "regression"},
+def _tested(slot, reproduction):
+    return {
+        "kind": "TestResults",
+        "payload": {
+            "slot": slot,
+            "regression_passed": True,
+            "reproduction": reproduction,
+            "summary": "",
         },
-        {
-            "kind": "TestResults",
-            "payload": {
-                "slot": 0,
-                "regression_passed": True,
-                "reproduction": "reproduced",
-                "summary": "",
-            },
-        },
-        {
-            "kind": "TestResults",
-            "payload": {
-                "slot": 1,
-                "regression_passed": True,
-                "reproduction": "resolved",
-                "summary": "",
-            },
-        },
-    ]
+    }
+
+
+def test_the_reproduction_of_a_record_is_that_of_the_selected_slot():
+    record = [_selected(1), _tested(0, "reproduced"), _tested(1, "resolved")]
+
     assert project_reproduction_for_selected(record) == "resolved"
 
-    assert project_reproduction_for_selected([]) == ""
 
-    orphan = [
-        {"kind": "SelectedPatch", "payload": {"slot": 3, "model_patch": "", "reason": ""}},
-        {
-            "kind": "TestResults",
-            "payload": {
-                "slot": 0,
-                "regression_passed": False,
-                "reproduction": "other",
-                "summary": "",
-            },
-        },
-    ]
-    assert project_reproduction_for_selected(orphan) == ""
+def test_the_last_test_of_the_selected_slot_counts():
+    record = [_selected(0), _tested(0, "reproduced"), _tested(0, "resolved")]
 
-    multiround = [
-        {"kind": "SelectedPatch", "payload": {"slot": 0, "model_patch": "", "reason": ""}},
-        {
-            "kind": "TestResults",
-            "payload": {
-                "slot": 0,
-                "regression_passed": False,
-                "reproduction": "reproduced",
-                "summary": "",
-            },
-        },
-        {
-            "kind": "TestResults",
-            "payload": {
-                "slot": 0,
-                "regression_passed": True,
-                "reproduction": "resolved",
-                "summary": "",
-            },
-        },
-    ]
-    assert project_reproduction_for_selected(multiround) == "resolved"
+    assert project_reproduction_for_selected(record) == "resolved"
 
 
-def test_exact_mcnemar_is_still_here():
-    assert exact_mcnemar_p(0, 0) == 1.0
+@pytest.mark.parametrize("record", [[], [_selected(3), _tested(0, "other")]])
+def test_a_record_without_a_test_of_the_selected_slot_says_nothing(record):
+    assert project_reproduction_for_selected(record) == ""
