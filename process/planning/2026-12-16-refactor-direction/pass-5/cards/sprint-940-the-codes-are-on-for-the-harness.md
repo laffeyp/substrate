@@ -16,8 +16,9 @@ pass_kind: architecture
 ## prerequisites
 
 - 900 (puts the codes on and sets these two aside)
-- 903–907 (bring `harness/observation/` to the codes), and any later card up to 920 that changes a file there
+- 903–907 (bring `harness/observation/` to the codes)
 - 938, 939 (the Python of `harness/shakeout/`)
+- 920 (runs before this card, which is the last of the group)
 
 ## context_files
 

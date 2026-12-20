@@ -1,8 +1,8 @@
-# Deck: harness, writer b, cards 921–940
+# Deck: harness, writer b, cards 920–940
 
-The group is `harness/library/` in substrate-ui: 44 files of the group `harness`. Outside it the cards change 18 gates and measures that held a copy of a function the library has, two Python files of `harness/shakeout/` that stand in neither list of 62, and `ruff.toml`. `writer-harness-a` has the rest of the group, cards 901 to 920. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it.
+The group is `harness/library/` in substrate-ui: 44 files of the group `harness`. Outside it the cards change 18 gates and measures that held a copy of a function the library has, two Python files of `harness/shakeout/` that stand in neither list of 62, and `ruff.toml`. Card 920, added by the Architect's ruling on this deck, merges the copies that only gates held, over 136 files and the library. `writer-harness-a` has the rest of the group, cards 901 to 907. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it.
 
-All are committed in substrate-ui. 929 runs after 925. 940 runs last of the whole group, after every Python card of both writers. The others need nothing of each other, but nine of them change `eslint-suppressions.json`, each at the lines of its own files, so one builder takes them in the order of their numbers.
+All are committed in substrate-ui. 929 runs after 925. 920 runs after 937, and 901 and 902 before it. 940 runs last of the whole group, after every Python card of both writers. The others need nothing of each other, but nine of them, and 920 after them, change `eslint-suppressions.json`, so one builder takes them: 921 to 937, then 920, then 938 to 940.
 
 The block is used up. "Found and left" names what has no card.
 
@@ -82,7 +82,10 @@ window_reading untilSettled    message_refused_order, narrow_text, sent_message_
 | 937 | the-events-probe-uses-the-librarys-stand-in | fold | `daemon_events_probe.ts` | 821, 876 |
 | 938 | the-two-session-shapes-are-run-by-their-topology | finish | `write_session_shapes.py` | 419, 463, 551–583, 876 |
 | 939 | the-check-of-a-changed-prompt-names-its-steps | finish | `prompt_after_change.py` | 419, 876 |
-| 940 | the-codes-are-on-for-the-harness | finish | `ruff.toml` | 900, 903–907, 938, 939 |
+| 920 | the-gates-share-one-copy-of-each-helper | fold | 136 files by one program, 18 by hand or by ESLint | 901, 902, 925–937 |
+| 940 | the-codes-are-on-for-the-harness | finish | `ruff.toml` | 900, 903–907, 920, 938, 939 |
+
+920 is one card by direction 25, as the Architect ruled: one change, repeated. It changes eleven modules of the library and beside it again, after 921 to 925, and 12 of the 18 gates of 926 to 937.
 
 ## Coverage of the 44 files
 
@@ -99,7 +102,9 @@ window_reading untilSettled    message_refused_order, narrow_text, sent_message_
 
 `product_imports.json` is data of a check. 691, 821 and the fold of 876 keep it.
 
-No test goes. Three come, in `trace_reading.spec.ts`; they hold on the old module too.
+920 changes nine of these modules once more, and adds `json_text.ts`, `digests.ts` and `host_ports.ts`.
+
+No test goes. Three come in `trace_reading.spec.ts`, which hold on the old module too, and three in the new `step_verdicts.spec.ts` (920), because the verdicts of 15 gates and rigs rest on the two classes it tests.
 
 ## What differs
 
@@ -114,16 +119,18 @@ No test goes. Three come, in `trace_reading.spec.ts`; they hold on the old modul
 | --- | --- | --- |
 | What counts as the same helper | a named function at the top of a file with the same body, or one that answers the same question with the same limits | the brief's words, "one version of each helper"; lines inside a longer function are no helper |
 | Who takes a gate that copies the library | this writer, but for the files at the top of `harness/` and `harness/observation/` | proposed to `writer-harness-a` by message; its cards 901 to 907 touch none of the 20 files |
+| Where the merged helpers of 920 stand | in the module that holds their subject; three new modules where none did. `hexColour`, which existed, and `colourDistance` are in `harness/pixel/screenshot_colours.ts`, and `StepReader` in `harness/shakeout/multiple_pane_steps.ts`, not in the library | rules 7 and 12: those two modules hold the type and the function already |
+| What becomes of a copy that writes to a variable of its own file (`check`, `read`) | a class that holds the variable and the function, one object in each file | rule 15 |
 | The two Python files of `harness/shakeout/` | 938, 939 | card 940 needs the first free of `ANN401`, and rules 11 to 21 hold for the harness's Python |
 | A library module with no description | left without one | rule 8's check is ruff's, for Python; `WORKING_AGREEMENT.md` says a file *may* open with one |
 | The folder names `sprint-724`, `sprint-452` and the like | they stay | they are the names of artifacts, and one spec looks for the first |
 
 ## Found and left
 
-Each needs a ruling, because the plan and the forms name no home for it, or it is no helper of two files:
+The first two were settled by the Architect and are card 920; what is left of them is named here. The others are no helper of two files, or no work of this group:
 
-1. **42 groups of same functions that only gates hold**, 144 copies in all. The largest are `returned` (22 files), `visible` (16), two kinds of `check` (6 and 3) and `same` (6). A shared home would be a new function in some module of `harness/library/`, and which module is a choice of place. At two files a card it is about 60 cards, more than both blocks of the group hold.
-2. **The last boot's folder, worked out in a line of the gate**, in 41 files outside the library. `latestBoot` would serve most of them. They are lines inside a function, and each file reads the folder in its own way.
+1. **Of the 42 groups of same functions that only gates held**, card 920 merges 40. `out` (2 files) and `waitingLines` (3) stay, because the import is about as long as the function. `flag` of `reveal_keys.ts` stays, because it reads something else than `num`.
+2. **Of the 41 files that worked out the last boot's folder themselves**, 33 call the library after 920 and 929. Eight stay, because they read every boot or answer otherwise where there is none. Card 920 names each with its reason.
 3. **Look-alikes that stay**, because they differ: `mainRecords` of `invariant_signals.ts` (an empty list where the trace folder is empty), `connectionsTo` of `drawing_thread_free_pool.ts` (does not block the gate it measures), `paneCount` of `menu_commands.ts` (drawn panes only), `findOpen` of `escape_order.ts` (reads the page, not the store), `labelInCode` of `editor_markdown_links.ts` (the first editor, not the visible one), `until` of `image_chip_claude.ts` (cuts its text), `median` of `search_worker_pool.ts` (the upper of two), `git` of `topologies_live.ts`, `connection_baselines.ts` and `main_free.ts`.
 4. **Two types named `DaemonAnswer`**, in `daemon_client.ts` and `http_framing.ts`, with different fields.
 5. **The rest of the gates' descriptions** still tell of sprints. `DECK-electron-main.md` and `DECK-window-move.md` left them to the harness; the brief limits this work to the files a card changes.
@@ -138,7 +145,7 @@ Each needs a ruling, because the plan and the forms name no home for it, or it i
 | `eslint-suppressions.json` | 926–928, 930–935 | the harness's own lines, by ESLint's command |
 | `ruff.toml` | 940 | app-scripts, card 900 |
 
-- **`writer-harness-a`** was sent two messages: the split proposed above, and the list of files changed here with the question which of its cards change Python. No answer had come when this deck was written. 940 takes the numbers 903 to 907 from the cards on disk, and each of them but 905 runs the whole list of codes on its files. If a later card of that block changes `harness/observation/`, it comes before 940.
+- **`writer-harness-a`** answered: it withdrew its own cards for the two Python files, 938 and 939 stand, and 940 follows its 903 to 907. Its 901 cuts the parity gate into `harness/file_service_parity/`. 920 quotes `report.ts` as 901 writes it, and takes the 23 modules it changes there from the imports 901 gives them. If a build correction to 901 changes such an import, the list of files in 920 follows it.
 - **`app-tests`**: `tests/test_harness_session_shapes_fixture.py` moves with that group. Card 938 finds it by its name at either place.
 - **Pass 6** finds no `Runtime.run` in the harness's Python after 938.
 
@@ -148,7 +155,8 @@ Old and new print the same lines and verdicts:
 
 - the set `electron`, whose launches read their traces through `trace_reading.ts`; in it `stream_resume_controller`, `reveal_timing`, `editor_two_panes`, `menu_commands`, `connection_budget`, `connection_budget_window`, `daemon_events_probe`, `both_session_shapes` and `controls_mid_session`;
 - by name, because they are in no set: `renderer_crash_recovery`, `message_refused_order`, `narrow_text`, `session_hunks`, `sent_message_chips`; and `connection_baselines`;
-- with Claude Code logged in, `image_chip_claude`;
+- for 920 also the pixel gate, the flow `electron_deeplink`, and `lifecycle_gates` with the packaged app. The ten gates that open no window run in the card itself;
+- with Claude Code logged in, `image_chip_claude`; with a live model, `attachments_by_reference_live`;
 - on the visible desktop, `new_window`.
 
 `fold_frame_profile`, `quit_key_latency`, `transcript_spacing` and `type_metrics` are of kind `measurement` and are not run for a pass.
@@ -169,5 +177,14 @@ Probes, in the scratch folder `harness-b/`:
 - The settings of 940 in a scratch `ruff.toml`: the codes fall as the card says, and today the harness has the 16 findings of S4.
 - `npx tsc -p harness` on today's tree: exit 0. With the repository's own settings, `tsc` also passes a typed file that calls `untilSettled`, `printVerdicts`, `describeRecord` and `nearestRank` as the cards do, the new functions of 925 and its tests.
 - A script read the cards and changed none. It looked up each block marked "Old" in the tree, with the moves' paths turned back, and found every one. It sent the new TypeScript through Prettier, which spoke only of fragments that stand at their own indentation, and counted the width of each comment. Thirteen lines were over 100 columns and were mended by hand.
+
+For 920, in `harness-b/join/`:
+
+- The new functions and classes, typed in files that import today's library: `tsc` with the repository's settings, ESLint and Prettier find nothing, and the three tests of the new spec pass.
+- The program's search half, which stops before it works out any new text, ran on today's tree. The new functions and six small stand-ins for the modules of 901 were given to it in memory. It found every copy, each alike with its group and, where the card says so, with the library's function, and named 119 files. The other 17 of the 136 are the importers that 901 declares.
+- The whole program ran on a small typed repository with an exported copy and its importer, a counter, an added argument, a call over several lines, a local of the same name, a file with no import, and a last boot. The result passed `tsc`. With a copy left over, the program stopped and wrote nothing. These runs found four faults in it, which were mended before the card was written.
+- A script compared the program and the functions in the card with the files that were tried: they are the same, but for a switch in the program that ended it after the search half, which the card leaves out.
+
+The writing half has not run on the harness, and neither have the hand edits of 920. The four gates changed by hand, `multiple_pane_steps.ts` and `screenshot_colours.ts` were read whole. The gates that only the program changes were read at the copies, their uses and their lines on the last boot.
 
 No card was applied to any copy of the tree, no source file was changed, and no window was opened. The gates as edited have not been run: the build and the close are their first run.
