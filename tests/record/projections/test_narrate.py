@@ -2,9 +2,16 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the narration projection that renders a run record as lines of prose."""
 
-from substrate.record.record_reader import read_record
+import copy
+
+import pytest
+
 from substrate.record.projections.narration import narrate, narration_summary
+from substrate.record.projections.provenance import explain_producer, trace_ancestry
+from substrate.record.read_model import Record
+from substrate.record.record_reader import read_record
 from tests.record.frames import build_frame
+from tests.record.opened_segments import keep_opened_segments
 from tests.record.record_topologies import committed_record
 
 REC = committed_record("fan_out_and_cancel")
@@ -69,8 +76,6 @@ def test_accepts_root_path_and_iterable_equivalently() -> None:
 
 def test_narrate_does_not_mutate_input_envelopes() -> None:
     envelopes = list(read_record(REC))
-    import copy
-
     before = copy.deepcopy(envelopes)
     _ = list(narrate(envelopes, lifecycle=True))
     assert envelopes == before
@@ -239,9 +244,6 @@ def test_summary_counts_failures_on_a_broken_run() -> None:
 
 
 def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanation() -> None:
-    from substrate.record.projections.provenance import explain_producer, trace_ancestry
-    from substrate.record.read_model import Record
-
     rec = Record.open(REC)
     assert list(narrate(rec, lifecycle=True)) == list(narrate(REC, lifecycle=True))
     assert list(narrate(rec)) == list(narrate(list(read_record(REC))))
@@ -253,25 +255,21 @@ def test_record_path_and_envelopes_give_the_same_narration_summary_and_explanati
         assert trace_ancestry(rec, instance) == trace_ancestry(REC, instance)
 
 
-def test_a_path_reads_the_record_once_and_a_record_not_again(monkeypatch) -> None:
-    import substrate.record.read_model as read_model
-    from substrate.record.projections.provenance import trace_ancestry
-    from substrate.record.read_model import Record
+def test_a_summary_of_a_path_reads_the_record_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened = keep_opened_segments(monkeypatch)
 
-    reads = []
-    real = read_model._read_record_raw
-    monkeypatch.setattr(
-        read_model, "_read_record_raw", lambda root: reads.append(root) or real(root)
-    )
-    instance = next(
-        e.payload.instance for e in Record.open(REC).events() if e.kind == "substrate.TriggerFired"
-    )
-    reads.clear()
     narration_summary(REC)
-    assert len(reads) == 1
+
+    assert len(opened) == 1
+
+
+def test_an_open_record_is_not_read_again(monkeypatch: pytest.MonkeyPatch) -> None:
     rec = Record.open(REC)
-    reads.clear()
+    instance = next(e.payload.instance for e in rec.events() if e.kind == "substrate.TriggerFired")
+    opened = keep_opened_segments(monkeypatch)
+
     list(narrate(rec))
     narration_summary(rec)
     trace_ancestry(rec, instance)
-    assert reads == []
+
+    assert opened == []
