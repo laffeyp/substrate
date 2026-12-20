@@ -10,24 +10,23 @@ import click
 
 from substrate.record.sidecar import read_sidecar
 
-from . import main
-from .utils import (
-    _err,
-)
+from .utils import console
+
+_SHOWN_RECORDS = 10
 
 
-@main.command()
+@click.command()
 @click.argument("root", type=click.Path(exists=True))
 @click.option(
     "--sidecar", type=click.Choice(["writer_stats", "diagnostics"]), default="writer_stats"
 )
 def stats(root: str, sidecar: str) -> None:
-    """Read an off-bus sidecar (writer_stats / diagnostics) from a record (§6.4 / §3.8)."""
+    """Print the last ten entries of a sidecar: what a run kept beside its record."""
     path = Path(root) / "sidecar" / f"{sidecar}.jsonl"
     records = read_sidecar(path)
     if not records:
-        _err.print(f"[empty] no {sidecar} sidecar at {path}")
+        console.print(f"[empty] no {sidecar} sidecar at {path}")
         return
     click.echo(f"{sidecar}: {len(records)} record(s)")
-    for r in records[-10:]:
-        click.echo("  " + "  ".join(f"{k}={v}" for k, v in sorted(r.items())))
+    for record in records[-_SHOWN_RECORDS:]:
+        click.echo("  " + "  ".join(f"{name}={value}" for name, value in sorted(record.items())))

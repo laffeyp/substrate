@@ -1,49 +1,14 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The `substrate` command: the kernel's verbs over a run record."""
+"""The `substrate` command: it runs a topology from a module and reads the record a run leaves."""
 
-# NOTE: what is the cli used for? I think this may be stalled out. Thats why substrate needs be
-# become a much better more legible version of itself.
 from __future__ import annotations
-
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as _dist_version
 
 import click
 
+from .. import __version__
 from ..exceptions import CRCMismatchError, RecordGapError
-from .interpreter import own_interpreter_env, release_python_home
-
-
-def _resolve_version() -> str:
-    try:
-        return _dist_version("substrate-kernel")
-    except PackageNotFoundError:  # pragma: no cover — bare source tree, no installed metadata
-        return "0.0.0"
-
-
-class RecordReadingGroup(click.Group):
-    def invoke(self, context: click.Context) -> object:
-        try:
-            return super().invoke(context)
-        except (CRCMismatchError, RecordGapError) as exc:
-            raise click.ClickException(str(exc)) from exc
-
-
-@click.group(
-    cls=RecordReadingGroup,
-    invoke_without_command=True,
-    help="Substrate — a concurrent streaming dataflow runtime. Read the run record; never the "
-    "runtime's mind. Every command cites sequence numbers.",
-)
-@click.pass_context
-@click.version_option(version=_resolve_version(), message="substrate %(version)s")
-def main(ctx: click.Context) -> None:
-    if ctx.invoked_subcommand is None:
-        click.echo(ctx.get_help())
-
-
-from . import (  # noqa: E402, F401
+from . import (
     conformance,
     inspect,
     install,
@@ -55,5 +20,40 @@ from . import (  # noqa: E402, F401
     tail,
     validate,
 )
+from .interpreter import own_interpreter_env, release_python_home
+
+
+class RecordReadingGroup(click.Group):
+    def invoke(self, context: click.Context) -> object:
+        try:
+            return super().invoke(context)
+        except (CRCMismatchError, RecordGapError) as error:
+            raise click.ClickException(str(error)) from error
+
+
+@click.group(
+    cls=RecordReadingGroup,
+    commands=(
+        conformance.conformance,
+        inspect.inspect,
+        install.install_command,
+        narrate.narrate,
+        replay.replay,
+        resume.resume,
+        run.run,
+        stats.stats,
+        tail.tail,
+        validate.validate,
+    ),
+    invoke_without_command=True,
+    help="Run a topology from a module into a run record, and read a record: what happened, what "
+    "caused it, and whether it replays.",
+)
+@click.pass_context
+@click.version_option(version=__version__, message="substrate %(version)s")
+def main(context: click.Context) -> None:
+    if context.invoked_subcommand is None:
+        click.echo(context.get_help())
+
 
 __all__ = ["main", "own_interpreter_env", "release_python_home"]

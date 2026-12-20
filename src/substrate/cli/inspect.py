@@ -7,85 +7,103 @@ from __future__ import annotations
 import sys
 
 import click
+import msgspec
 
+from substrate.event import Event
 from substrate.exceptions import ProducerNotFoundError, SequenceOutOfRangeError
-from substrate.record.record_reader import read_record
+from substrate.record.projections.divergence import first_divergence
 from substrate.record.projections.provenance import (
     decisions_between,
     explain_producer,
     trace_ancestry,
 )
-from substrate.record.projections.divergence import first_divergence
+from substrate.record.record_reader import read_record
 
-from . import main
-from .utils import (
-    EXIT_CONFIG,
-    _err,
-    _format_event_line,
-)
+from .utils import EXIT_CONFIG, console, format_event_line
 
 
-@main.command()
+def _print_divergence(root: str, other_root: str) -> None:
+    divergence = first_divergence(root, other_root)
+    if divergence is None:
+        click.echo("equivalent under D-8 (no divergence)")
+        return
+    click.echo(f"first divergence at index {divergence.index} (seq={divergence.seq}):")
+    click.echo(f"  a: kind={divergence.kind_a} hash={divergence.hash_a}")
+    click.echo(f"  b: kind={divergence.kind_b} hash={divergence.hash_b}")
+
+
+def _print_ancestry(root: str, producer: str) -> None:
+    for step in trace_ancestry(root, producer):
+        trigger = f" (trigger={step.trigger_id})" if step.trigger_id else ""
+        click.echo(
+            f"{step.kind}[{step.instance}]  caused_by {step.cause} at seq={step.at_seq}{trigger}"
+        )
+
+
+def _print_cause(root: str, producer: str) -> None:
+    explanation = explain_producer(root, producer)
+    click.echo(f"producer={explanation.kind}[{explanation.instance}]")
+    click.echo(f"parent={explanation.parent}")
+    click.echo("caused_by:")
+    click.echo(f"  seq={explanation.at_seq}  {explanation.cause}")
+    click.echo(f"    trigger={explanation.trigger_id}")
+    click.echo(f"    firing_key={explanation.firing_key}")
+    click.echo(f"    input_sha256={explanation.input_sha256}")
+
+
+def _print_decisions(root: str, first: int, last: int) -> None:
+    for event in decisions_between(root, first, last):
+        click.echo(f"seq={event.seq:<5} {event.kind}")
+
+
+def _print_event(root: str, seq: int) -> None:
+    frame = next((frame for frame in read_record(root) if frame["seq"] == seq), None)
+    if frame is None:
+        raise click.ClickException(f"no event at seq {seq}")
+    click.echo(format_event_line(msgspec.convert(frame, Event)))
+
+
+@click.command()
 @click.argument("root", type=click.Path(exists=True))
-@click.option("--producer", "producer", default=None, help="a producer ref kind[instance]")
+@click.option("--producer", default=None, help="a producer ref kind[instance]")
 @click.option("--why", is_flag=True, help="proximate cause (one firing / RunStarted)")
 @click.option("--ancestry", is_flag=True, help="full causal chain to RunStarted")
-@click.option("--seq", "seq", type=int, default=None, help="the event at seq N")
-@click.option("--between", "between", nargs=2, type=int, default=None, help="substrate.* in [A,B]")
-@click.option("--diff", "diff_root", type=click.Path(exists=True), default=None)
+@click.option("--seq", type=int, default=None, help="the event at seq N")
+@click.option("--between", nargs=2, type=int, default=None, help="substrate.* in [A,B]")
+@click.option(
+    "--diff",
+    "other_root",
+    type=click.Path(exists=True),
+    default=None,
+    help="the first event where another record differs",
+)
 def inspect(
+    *,
     root: str,
     producer: str | None,
     why: bool,
     ancestry: bool,
     seq: int | None,
     between: tuple[int, int] | None,
-    diff_root: str | None,
+    other_root: str | None,
 ) -> None:
-    """Deterministic queries over a record (design §5.3). Every output cites seq numbers."""
-    if diff_root is not None:
-        div = first_divergence(root, diff_root)
-        if div is None:
-            click.echo("equivalent under D-8 (no divergence)")
+    """Ask a record one question: what caused a Producer, what happened at a seq or between two,
+    or where another record differs. Every answer cites seq numbers."""
+    try:
+        if other_root is not None:
+            _print_divergence(root, other_root)
+        elif producer is not None and ancestry:
+            _print_ancestry(root, producer)
+        elif producer is not None and why:
+            _print_cause(root, producer)
+        elif between is not None:
+            _print_decisions(root, *between)
+        elif seq is not None:
+            _print_event(root, seq)
         else:
-            click.echo(f"first divergence at index {div.index} (seq={div.seq}):")
-            click.echo(f"  a: kind={div.kind_a} hash={div.hash_a}")
-            click.echo(f"  b: kind={div.kind_b} hash={div.hash_b}")
-        return
-    if producer is not None and ancestry:
-        try:
-            chain = list(trace_ancestry(root, producer))
-        except (ProducerNotFoundError, SequenceOutOfRangeError) as exc:
-            _err.print(f"[config] {exc}")
-            sys.exit(EXIT_CONFIG)
-        for exp in chain:
-            click.echo(
-                f"{exp.kind}[{exp.instance}]  caused_by {exp.cause} at seq={exp.at_seq}"
-                + (f" (trigger={exp.trigger_id})" if exp.trigger_id else "")
+            raise click.ClickException(
+                "inspect needs one of --why/--ancestry/--seq/--between/--diff"
             )
-        return
-    if producer is not None and why:
-        try:
-            exp = explain_producer(root, producer)
-        except (ProducerNotFoundError, SequenceOutOfRangeError) as exc:
-            _err.print(f"[config] {exc}")
-            sys.exit(EXIT_CONFIG)
-        click.echo(f"producer={exp.kind}[{exp.instance}]")
-        click.echo(f"parent={exp.parent}")
-        click.echo("caused_by:")
-        click.echo(f"  seq={exp.at_seq}  {exp.cause}")
-        click.echo(f"    trigger={exp.trigger_id}")
-        click.echo(f"    firing_key={exp.firing_key}")
-        click.echo(f"    input_sha256={exp.input_sha256}")
-        return
-    if between is not None:
-        for ev in decisions_between(root, between[0], between[1]):
-            click.echo(f"seq={ev.seq:<5} {ev.kind}")
-        return
-    if seq is not None:
-        for env in read_record(root):
-            if int(env.get("seq", -1)) == seq:
-                click.echo(_format_event_line(env))
-                return
-        raise click.ClickException(f"no event at seq {seq}")
-    raise click.ClickException("inspect needs one of --why/--ancestry/--seq/--between/--diff")
+    except (ProducerNotFoundError, SequenceOutOfRangeError) as error:
+        console.print(f"[config] {error}")
+        sys.exit(EXIT_CONFIG)
