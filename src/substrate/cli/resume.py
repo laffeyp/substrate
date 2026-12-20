@@ -6,109 +6,71 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from collections.abc import Coroutine
 from pathlib import Path
 from typing import Any
 
 import click
 
-from substrate.exceptions import BusLockedError, RegistrationError, UnsupportedPlatformError
-from substrate.runtime.execution import Runtime
+from substrate.topology.run_result import RunResult
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial, Topology
 
-from . import main
 from .utils import (
-    EXIT_CONFIG,
-    EXIT_FAILED,
-    EXIT_LOCKED,
-    EXIT_OK,
-    EXIT_PAUSED,
-    EXIT_SIGINT,
-    _drive_maybe_tailing,
-    _err,
-    _load_attr,
+    EXIT_CODES,
+    console,
+    exit_on_failure,
+    follow_run,
+    load_attribute,
+    load_topology,
+    tail_option,
+    topology_module_option,
+    verbose_option,
 )
 
 
-async def _resume_maybe_tailing(
-    rt: Any, topology: Any, resume_event: Any, record_root: Path, tail_live: bool, verbose: bool
-) -> Any:
-    return await _drive_maybe_tailing(
-        rt.resume(topology, resume_event=resume_event), record_root, tail_live, verbose
-    )
+def _make_input(reference: str) -> object:
+    factory = load_attribute(reference)
+    if not callable(factory):
+        raise click.ClickException(f"{reference} is not a function")
+    return factory()
 
 
-@main.command()
+def _resume(topology: Topology, record_root: Path, given: object) -> Coroutine[Any, Any, RunResult]:
+    if isinstance(given, Initial):
+        return topology.resume(record_root, given)
+    return Runtime(record_root, persistent=True).resume(topology, resume_event=given)
+
+
+@click.command()
 @click.argument("root", type=click.Path(exists=True))
-@click.option(
-    "--topology-module",
-    "topology_module",
-    help="path/to/module.py:attribute — EXECUTES that module as code with your privileges "
-    "(no sandbox); only point it at code you trust",
-)
+@topology_module_option
 @click.option(
     "--input",
-    "input_spec",
+    "input_reference",
     required=True,
-    help="resume event factory: path/to/module.py:func (zero-arg callable -> the external "
-    "resume event Struct a resume Trigger subscribes to)",
+    help="path/to/module.py:function, with no arguments: it returns the Initial to go on with, "
+    "or, in the deprecated form, an external event",
 )
-@click.option(
-    "--tail", "tail_live", is_flag=True, help="stream events to stderr while the run progresses"
-)
-@click.option(
-    "--verbose", is_flag=True, help="with --tail, also stream substrate.* lifecycle events"
-)
+@tail_option
+@verbose_option
 def resume(
-    root: str,
-    topology_module: str | None,
-    input_spec: str,
-    tail_live: bool,
-    verbose: bool,
+    *, root: str, topology_module: str | None, input_reference: str, tail: bool, verbose: bool
 ) -> None:
-    """Resume a paused persistent-bus run (F-TERM-3 / F-CLI; design §6).
+    """Go on with a paused run, in the record it has at ROOT.
 
-    Reattaches to the EXISTING record at <root> (re-acquires the exclusive lock, restores
-    next_seq from the log tail, refolds the registered Views over the record), appends the
-    external resume event so the resume Trigger fires the continuation Producer, and drives
-    to the next terminal — appending on the SAME seq sequence as the paused run.
+    The topology is the one the paused run used. The command takes the record's lock, folds the
+    Views over the events already there, starts the Producer that --input gives, and writes on
+    from the last seq until the run ends or pauses again.
 
-    The topology is re-resolved fresh (same factory the paused run used). Exit: 0 finalised,
-    1 failed, 2 paused (paused again), 64 config, 65 lock contention, 130 SIGINT."""
+    Exit: 0 finalised, 1 failed, 2 paused, 64 config, 65 lock contention, 130 SIGINT."""
     record_root = Path(root)
-    spec = topology_module
-    if not spec:
-        _err.print("[config] --topology-module is required")
-        click.echo(str(record_root))
-        sys.exit(EXIT_CONFIG)
-    try:
-        topology = _load_attr(spec)
-        event_factory = _load_attr(input_spec) if ":" in input_spec else None
-        if event_factory is None:
-            raise click.ClickException(
-                f"--input must be a path/to/module.py:func reference, got {input_spec!r}"
-            )
-        resume_event = event_factory()
-    except click.ClickException as exc:
-        _err.print(f"[config] {exc.message}")
-        click.echo(str(record_root))
-        sys.exit(EXIT_CONFIG)
-
-    rt = Runtime(record_root, persistent=True)
-    try:
-        result = asyncio.run(
-            _resume_maybe_tailing(rt, topology, resume_event, record_root, tail_live, verbose)
-        )
-    except KeyboardInterrupt:
-        click.echo(str(record_root))
-        sys.exit(EXIT_SIGINT)
-    except BusLockedError as exc:
-        _err.print(f"[lock] {exc}")
-        click.echo(str(record_root))
-        sys.exit(EXIT_LOCKED)
-    except (RegistrationError, UnsupportedPlatformError) as exc:
-        _err.print(f"[config] {type(exc).__name__}: {exc}")
-        click.echo(str(record_root))
-        sys.exit(EXIT_CONFIG)
+    with exit_on_failure(record_root):
+        topology = load_topology(topology_module)
+        running = _resume(topology, record_root, _make_input(input_reference))
+        if tail:
+            running = follow_run(running, record_root, lifecycle=verbose)
+        result = asyncio.run(running)
     click.echo(result.record_root)
-    code = {"finalised": EXIT_OK, "failed": EXIT_FAILED, "paused": EXIT_PAUSED}[result.status]
-    _err.print(f"[{result.status}] {result.record_root}")
-    sys.exit(code)
+    console.print(f"[{result.status}] {result.record_root}")
+    sys.exit(EXIT_CODES[result.status])
