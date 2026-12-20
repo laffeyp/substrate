@@ -229,6 +229,38 @@ New:
         ("example_topologies", "differ from the refreshed local source"),
 ```
 
+In `test_matching_install_promotes_verified_bundle_and_retains_original`, replace these two compound assertions with their separate field assertions. Old:
+
+```python
+    assert (
+        info["SubstrateUICommit"] == install.head and info["CFBundleShortVersionString"] == "14.0.0"
+    )
+```
+
+New:
+
+```python
+    assert info["SubstrateUICommit"] == install.head
+    assert info["CFBundleShortVersionString"] == "14.0.0"
+```
+
+Old:
+
+```python
+    assert (
+        info["SubstrateKernelVersion"] == "2.0.0" and info["SubstrateKernelReleasable"] == "false"
+    )
+```
+
+New:
+
+```python
+    assert info["SubstrateKernelVersion"] == "2.0.0"
+    assert info["SubstrateKernelReleasable"] == "false"
+```
+
+Before checks: `uv run --project . ruff format tests/test_sync_kernel.py`.
+
 ### Content assertions
 
 - `sh -c '! grep -nE "source_content_sha256|substrate\.models|runtime\) / \"" scripts/sync-kernel.sh'`
@@ -236,6 +268,7 @@ New:
 
 ### Command exit codes
 
+- `uv run --project . python scripts/check_file_size.py` returns 0
 - `uvx pre-commit@4.7.0 run shellcheck --files scripts/sync-kernel.sh` returns 0
 - `uv run --project . ruff check tests/test_sync_kernel.py` returns 0
 - `uv run --project . ruff format --check tests/test_sync_kernel.py` returns 0
@@ -258,6 +291,8 @@ New:
 A bundle whose copy of any package differs from the local source is never installed.
 
 ## notes
+
+E5 correction, 2026-12-20: the new fixture brought the test file to 501 formatted lines. Two compound assertions now state their four field checks separately, retaining every condition with clearer failure locations and two fewer formatted lines. The 500-line gate is unchanged and runs explicitly before commit.
 
 `package_digest` and the install script's `content_digest` frame the same bytes in the same order, which the comparison of `substrate` relies on today.
 
