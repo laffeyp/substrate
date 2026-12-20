@@ -335,7 +335,7 @@ Settings the move takes with it:
 ### Content assertions
 
 - `grep -q "export function WindowAreas" web/window/WindowAreas.tsx`
-- `sh -c '! grep -nE "onBoundaryError|<ErrorBoundary|<TopBar|window.css" web/app/App.tsx'`
+- `sh -c '! grep -nE "onBoundaryError|<ErrorBoundary|<TopBar( |$)|window.css" web/app/App.tsx'` (the type `TopBarActions` stays)
 - `python3 -c "import json; known = json.load(open('.dependency-cruiser-known-violations.json')); assert len(known) == 10, len(known)"`
 
 ### Command exit codes
