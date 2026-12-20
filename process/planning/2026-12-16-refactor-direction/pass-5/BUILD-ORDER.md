@@ -64,3 +64,18 @@ Each group quotes files as the group before it leaves them.
 - After each merge the linter, the type check, the import contracts, the structure test and the tests of what changed run on the merged code.
 - A card whose program names the files it changes stops when the list does not fit. When a correction during the build changes what a program finds, the list of the later card follows in the same correction: 901 and 920, 1088 and 1122 above all.
 - A line long enough to fill one builder's context is taken by several builders, one after another, each from where the last one committed.
+
+## At the close, beside G1
+
+`scripts/compare_offers.py` tells of a public name, a command, an option, a parameter, a route, a tool, an application, an event, a field or a default that is gone (cards 1089 and 1123). It does not read what follows. The supervisor compares each of these kinds by search, between `main` of substrate-ui and the last commit of the pass, and puts both lists and every difference into `CLOSE.md`:
+
+- the keys the server reads from a query and from a body, and the fields of its answers;
+- the environment variables that any part of either repository reads;
+- the keys of `config.toml`;
+- the slash commands of the terminal and of the window, with their other names, and the commands of the app's menu and keys;
+- the scripts of `package.json`, and the arguments and options of every script;
+- the projections of a record;
+- the fixed words of the session outside `events.py`;
+- the keys of a manifest, and the files of the guidance bundles.
+
+A difference that neither a comment nor the plan names is a fault, and is mended before the pass closes (G1a).

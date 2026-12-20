@@ -260,6 +260,12 @@ fi
   "description": "Substrate, a macOS desktop app over a Python server that runs sessions with language models, and the programs that test it.",
 ```
 
+6. The twelve files are staged, because pre-commit refuses to run with an unstaged `.pre-commit-config.yaml`:
+
+```
+git add .pre-commit-config.yaml .github/workflows/ci.yml .github/dependabot.yml knip.jsonc setup.cfg .coveragerc .gitignore audit-ci.jsonc ruff.toml electron-builder.config.js .githooks/pre-commit package.json
+```
+
 ### Content assertions
 
 - Every value is what it was:
@@ -337,7 +343,7 @@ sh -c 'commands() { grep -oE "(command -v uvx|bash \.\./substrate/scripts/format
 - `uv run --project . ruff check ruff.toml server.py` returns 0
 - `uv run --project . python scripts/checks/check_dead_code.py` returns 0
 - `node -e 'require("./electron-builder.config.js")'` returns 0
-- `bash .githooks/pre-commit` returns 0
+- `bash .githooks/pre-commit` returns 0, with the twelve files staged by step 6
 
 ## observation contract
 

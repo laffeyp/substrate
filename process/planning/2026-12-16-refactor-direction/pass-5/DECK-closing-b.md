@@ -47,7 +47,7 @@ Run from the root of substrate-ui at `c8944615`, each without `_deprecated/`, `r
 - **S3. History in the settings.** `git grep -nEi 'sprint|audit|ratified|stage [0-9]|review' -- .pre-commit-config.yaml .github knip.jsonc setup.cfg .coveragerc .gitignore audit-ci.jsonc ruff.toml electron-builder.config.js .githooks package.json`: twelve files. Card 1117.
 - **S4. Ignores.** Each ignore of `knip.jsonc`, `.jscpd.json`, `.nycrc.json`, `stryker.config.json`, `eslint.config.mjs`, `harness/tsconfig.json` and `vulture_whitelist.py` was taken away in turn in a scratch copy of the setting, and the tool run. Card 1116.
 - **S5. The runbook.** Paths, counts and numbers of lines in `RUNBOOK-2026-12-18-project-r13.md`, by the pattern of card 1120's first assertion: 54 paths, three references to a line.
-- **S6. What the app offers.** The readers of card 1122 over `main`: 53 routes, 13 commands, 46 options, 2 applications with 4 inputs, 11 tools, 37 Structs with 169 fields, 335 in all. Over `c8944615` all 335 are there with the same defaults.
+- **S6. What the app offers.** The readers of card 1122 over `main`: 53 routes, 13 commands, 48 options, 2 applications with 4 inputs, 11 tools, 37 Structs with 169 fields, 337 in all. The tool events the app took from substrate, read at `pass1-before-build`, add 4 Structs, 20 fields and 2 values: 363. Over `c8944615` the 337 are there with the same defaults. The 26 are told as lost, because the session declares them only from card 393 on.
 
 ### Found by reading
 
@@ -77,7 +77,7 @@ Run from the root of substrate-ui at `c8944615`, each without `_deprecated/`, `r
 | 1119 | the-readme-and-the-guide-describe-the-app-as-it-is | docstring | `README.md`, `.githooks/README.md`, `session-and-substrate.md` | 411, 420, 443, 451–453, 601, 602, 691, 692, 821–823, 851, 902, 1114 |
 | 1120 | the-runbook-names-the-checks-and-files-of-today | docstring | the app's runbook | 402, 404, 420, 601, 602, 691, 692, 821–823, 851, 902, 949, 1085, 1114–1118 |
 | 1121 | what-a-commit-offers-is-read-in-a-module-of-its-own, in substrate | move | `scripts/offers.py`, `compare_offers.py`; imports of the test | 1087–1090 |
-| 1122 | the-comparison-reads-the-offers-of-the-app, in substrate | add | `scripts/offers.py`, its test; one description | 1121 |
+| 1122 | the-comparison-reads-the-offers-of-the-app, in substrate | add | `scripts/offers.py`, its test; `compare_offers.py`, its description and the argument `--tool-events` | 1121 |
 | 1123 | nothing-of-the-app-is-lost-since-main | add | `scripts/checks/offer_changes.toml` | 1122 and every card of substrate-ui |
 
 Changed by more than one card, in the order of the numbers: `.pre-commit-config.yaml` (1114, 1115, 1117), `vulture_whitelist.py` (1113, 1116), `knip.jsonc` (1116, 1117), `WORKING_AGREEMENT.md` (1118, 1123), `scripts/offers.py`, `compare_offers.py` and their test (1121, 1122).
@@ -108,9 +108,13 @@ Outside the list: `.githooks/pre-commit`, `.gitignore`, `audit-ci.jsonc` and `de
 
 ## The comparison
 
-`../substrate/scripts/compare_offers.py main HEAD scripts/checks/offer_changes.toml`, from the app's folder. In substrate-ui the state from before the refactor is `main`, `ca6087b5`: the first commit after it is card 470 of pass 1. `origin/main` is older and offers the same 335 things. Writer a's program is the one program; card 1122 adds four readers to its table, and card 1123 the app's own list. Writer a proposed this by message and named the functions that changed late in card 1088. None of them is quoted by 1122, which was checked against the card as it stands after that change. As writer a asked, 1122 runs the comparison of 1089 again.
+`../substrate/scripts/compare_offers.py main HEAD scripts/checks/offer_changes.toml --tool-events ../substrate pass1-before-build`, from the app's folder. In substrate-ui the state from before the refactor is `main`, `ca6087b5`: the first commit after it is card 470 of pass 1. `origin/main` is older and offers the same 363 things. Writer a's program is the one program; card 1122 adds five readers to its table and the argument `--tool-events`, and card 1123 the app's own list. Writer a proposed this by message and named the functions that changed late in card 1088. None of them is quoted by 1122, which was checked against the card as it stands after that change. As writer a asked, 1122 runs the comparison of 1089 again.
 
-Today's state shows nothing lost. With the moves of card 851 and of the two folders made in memory, the list of card 1123 names 28 options that move, and every other offer has its name and its default.
+Today's state shows nothing lost but the 26 tool events that card 393 brings. With that card's text, the moves of card 851 and the moves of the two folders made in memory, all 363 offers are kept: the list of card 1123 names 28 options that move, and every other offer has its name and its default.
+
+**What the review found (findings 5 and 6).** The program did not see the five tool events, which crossed from substrate to the session, nor `--host` and `--port` of `server.py`. Card 1122 reads both, and the default of every field, and has a test for each that shows the loss told. Card 1123 also checks the values behind `HOST` and `PORT`, because the comparison reads their names. With field defaults read, substrate's own comparison tells the same losses as before and no changed default, and no card of the pass writes another default for one of the 64 fields that have one.
+
+**What it still does not read** stands in the notes of 1123: the query, the body and the answer of a request, the environment, `config.toml`, slash commands, the menu, the native channels, the scripts of `package.json`, arguments read from `sys.argv`, the options of `release.sh` and `observe.py`, the projections of a record, the session's 28 enums outside `events.py`, the types of fields, the other keys of a manifest, and the shipped guidance.
 
 The three manifests that stood in substrate at `pass1-before-build` and are the app's now cross from one repository to the other, which the program does not follow. Card 1123 compares them itself: the same names, inputs and defaults.
 
@@ -129,7 +133,7 @@ The three manifests that stood in substrate at `pass1-before-build` and are the 
 ## Cross-package
 
 - **Substrate.** 1113 changes `FORM-substrate-ui.md`; 1121 and 1122 change `scripts/`, one test and one row of `process/WORKING_AGREEMENT.md`.
-- **Writer a.** 1112 installs substrate after 1081 and every later card of writer a. 1120 names `RUNBOOK-2026-12-20-substrate-r8.md`, which 1085 makes. 1121 goes by two lines of `compare_offers.py` and quotes nothing between them; 1122 quotes eight places of it, as card 1088 stood on 2026-12-20 at 03:19. A later change of one of those places changes 1122.
+- **Writer a.** 1112 installs substrate after 1081 and every later card of writer a. 1120 names `RUNBOOK-2026-12-20-substrate-r8.md`, which 1085 makes. 1121 goes by two lines of `compare_offers.py` and quotes nothing between them; 1122 quotes places of it and of its test, as card 1088 stood on 2026-12-20 at 03:41. A later change of one of those places changes 1122. After the review 1088 gives `Offer` and `Declaration` a method `to_text` in place of `__str__`, because the app's gate of names refuses `str`. That touches none of the places quoted, and neither card needed a change for it. The corrections of 1122 after the review were made on that text.
 - **The build order.** 1121 runs after 1087 to 1090. 1123 is the last card of the pass.
 - **`CLOSE.md`** holds the output of 1089's command and of 1123's.
 
@@ -140,15 +144,18 @@ The three manifests that stood in substrate at `pass1-before-build` and are the 
 3. **The baseline of `gen_demo_records.py`.** Its topology still gets `baseline=`, and `tests/backend/runs/test_read_api.py` reads it. Three earlier decks report it. Pass 6 ends what that test reads, so it needs a ruling before then.
 4. **The opening texts of the window's and the harness's TypeScript** still tell of sprints, 173 files in the window. `DECK-window-move.md` and `DECK-harness-b.md` report them. The plan names no such work, and no card is written.
 
+5. **The comparison does not read everything the app offers.** The kinds it passes over are listed above. Whether the plan's gate asks for any of them is for the supervisor to say.
+
 ## How it was read, and the probes
 
-**The context was summarized three times.**
+**The context was summarized four times.**
 
 1. Before card 1111. The documents were read again whole, and then the card was written.
 2. After 1112 and before 1113. Cards 1113, 1114, 1115 and 1116 were written before the documents were read again, against T1a. The standard, the brief's documents, the 21 decks, the kit, the working agreement and the structure test were then read whole, and the four cards held against them. One count in 1115 was corrected, and nothing else.
 3. After 1118 and before 1119. The rows of two helpers in card 1118 were mended, and the first probe of the comparison was run, before the documents were read again. They were then read whole, card 1118 was read again whole beside them, and it needed no further change. 1119 to 1123 were written after that.
+4. After the review's findings came and before any was corrected. Card 1117 was corrected, and the new readers were tried in the scratch folder, before the documents were read again, against T1a. The standard, the directions, the plan, the checklist, `FORM-substrate-ui.md` and this deck were then read whole, and 1121, 1122 and 1123 after them; 1122 and 1123 were corrected only then. 1117 was held against the checklist and needed no further change. The other documents of the brief were not read again this time.
 
-Read whole with Read, each time: the standard and its template, the runbook, the directions, the plan, the checklist, both forms, `CHUNKS.md`, the 21 decks of the app, `DECK-closing-a.md`, the kit's documents at the top, `grammar/`, `foundations/` and the card template, `test_structure_template.py` and substrate's `tests/test_structure.py`; `WORKING_AGREEMENT.md` in five parts that cover it. The kit's other templates, `handoffs/`, `lib/sdd.py` and `example/` were printed whole with `cat`. Every file a card changes by hand was read whole.
+Read whole with Read, each of the first three times: the standard and its template, the runbook, the directions, the plan, the checklist, both forms, `CHUNKS.md`, the 21 decks of the app, `DECK-closing-a.md`, the kit's documents at the top, `grammar/`, `foundations/` and the card template, `test_structure_template.py` and substrate's `tests/test_structure.py`; `WORKING_AGREEMENT.md` in five parts that cover it. The kit's other templates, `handoffs/`, `lib/sdd.py` and `example/` were printed whole with `cat`. Every file a card changes by hand was read whole.
 
 Of the earlier cards, read whole: 012, 161, 1081 to 1083, 1088 as it stood at 03:11, with its later changes read as a diff. Read in their edits: 402, 404, 411, 453, 459, 601, 602, 611, 691, 692, 821 to 823, 851, 852, 854, 864, 876, 902, 949, 1085, 1087, 1089. Card 315, which the brief names, was read whole only after all the cards were written. The test of 1113 was then held against it: the seven tests of a module and their helpers are the same, and nothing was changed. The others were searched for the names of the files.
 
@@ -159,7 +166,7 @@ Probes, in the scratch folder `closing-b/`. None is a card applied to a tree, an
 - knip, jscpd and vulture with each ignore taken away (S4); `tsc -p harness` for the files it reads.
 - The settings of 1117 with and without their comments parse to the same values.
 - Each old phrase of 1118 and 1120 stands once in the file of today, but for those an earlier card writes.
-- The files of 1121 and 1122, lifted from card 1088 and from the cards by a script that wrote to the scratch folder alone: ruff with the standard's codes, the format and mypy in strict mode find nothing, and the 30 tests pass. The cut program gave the same output as the whole one on `pass1-before-build` and HEAD.
+- The files of 1121 and 1122, lifted from card 1088 and from the cards by a script that wrote to the scratch folder alone: ruff with the standard's codes, the format and mypy in strict mode find nothing, and the 36 tests pass, on the text after the review. The cut program of 1121 gave the same output as the whole one on `pass1-before-build` and HEAD.
 - The comparison over the real states of both repositories, and over the app with its moves made in memory.
 - Every shell block of the thirteen cards went through `bash -n`: no fault.
 

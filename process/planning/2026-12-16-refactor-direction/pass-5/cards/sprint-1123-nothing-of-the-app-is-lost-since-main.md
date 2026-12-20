@@ -11,7 +11,7 @@ pass_kind: functional
 
 ## scope
 
-`scripts/checks/offer_changes.toml` holds each option of the app that has another name since `main`, beside the line of the plan that names the change. With it `../substrate/scripts/compare_offers.py` finds no route, command, option, application, input, session tool, event or field lost, and no default changed.
+`scripts/checks/offer_changes.toml` holds each option of the app that has another name since `main`, beside the line of the plan that names the change. With it `../substrate/scripts/compare_offers.py` finds no route, command, option, application, input, session tool, event, field or value lost, and no default changed. The events of the tools, which `main` took from substrate, are compared with the session's own.
 
 ## prerequisites
 
@@ -72,7 +72,7 @@ line = "`scripts/` holds 41 files, one folder per group"
 2. **`WORKING_AGREEMENT.md`**, directly below the row that begins `| The form of the Python:`:
 
 ```
-| What the app offered at one commit and lacks at another: its routes, commands and options, applications and their inputs, session tools and their arguments, session events and their fields | `../substrate/scripts/compare_offers.py BEFORE AFTER scripts/checks/offer_changes.toml`, run from here | The program is substrate's; the list of what moved, each beside the line of the plan that names it, is this repository's. Run at the close of a pass. |
+| What the app offered at one commit and lacks at another: its routes, commands and options, applications and their inputs, session tools and their arguments, session events and their fields | `../substrate/scripts/compare_offers.py BEFORE AFTER scripts/checks/offer_changes.toml`, run from here; from `main`, also with `--tool-events ../substrate pass1-before-build` | The program is substrate's; the list of what moved, each beside the line of the plan that names it, is this repository's. Run at the close of a pass. |
 ```
 
 ### Content assertions
@@ -93,7 +93,13 @@ PY
 - The list hides nothing: without it the same comparison fails.
 
 ```
-sh -c 'empty="$(mktemp)"; echo "ruling = []" > "$empty"; uv run --project . python ../substrate/scripts/compare_offers.py main HEAD "$empty" > /dev/null; test $? -eq 1'
+sh -c 'empty="$(mktemp)"; echo "ruling = []" > "$empty"; uv run --project . python ../substrate/scripts/compare_offers.py main HEAD "$empty" --tool-events ../substrate pass1-before-build > /dev/null; test $? -eq 1'
+```
+
+- `--host` and `--port` of `server.py` stand for what they stood for. The comparison reads their defaults as the names `HOST` and `PORT`, so the values are read here:
+
+```
+env -u SUBSTRATE_DAEMON_HOST -u SUBSTRATE_DAEMON_PORT uv run --project . python -c 'import server; assert (server.HOST, server.PORT) == ("127.0.0.1", 8765), (server.HOST, server.PORT)'
 ```
 
 - The three applications whose manifests substrate held before the refactor are the app's now, with every input and default they had:
@@ -121,11 +127,11 @@ PY
 
 ### Command exit codes
 
-- `uv run --project . python ../substrate/scripts/compare_offers.py main HEAD scripts/checks/offer_changes.toml` returns 0
+- `uv run --project . python ../substrate/scripts/compare_offers.py main HEAD scripts/checks/offer_changes.toml --tool-events ../substrate pass1-before-build` returns 0
 
 ## observation contract
 
-The comparison prints each option that moved under the line of the plan, then `335 offers before, 28 changes named by a line above`, and no line that begins with `LOST` or `CHANGED`. The supervisor puts this output into `CLOSE.md`, which the plan's gate asks for.
+The comparison prints each option that moved under the line of the plan, then `363 offers before, 28 changes named by a line above`, and no line that begins with `LOST` or `CHANGED`. The supervisor puts this output into `CLOSE.md`, which the plan's gate asks for.
 
 ## rules
 
@@ -138,13 +144,22 @@ Everything `main` offered is offered at the end of the pass, under its name or t
 
 ## notes
 
-In substrate-ui the state from before the refactor is `main`, `ca6087b5` of 2026-12-16 (`RUNBOOK.md` of the planning folder, "Where the code is"). The first commit after it on the way to HEAD is `9bc1a26b`, card 470 of pass 1. `origin/main`, `67c0089e` of 2026-12-14, is older and is in the history of `main`; on 2026-12-20 the program read the same 335 offers there and found none lost, so one run is enough. `pass1-before-build` is the name of substrate's state, and the app has no branch of that name.
+In substrate-ui the state from before the refactor is `main`, `ca6087b5` of 2026-12-16 (`RUNBOOK.md` of the planning folder, "Where the code is"). The first commit after it on the way to HEAD is `9bc1a26b`, card 470 of pass 1. `origin/main`, `67c0089e` of 2026-12-14, is older and is in the history of `main`; on 2026-12-20 the program read the same 363 offers there, 26 of them the tool events of substrate, so one run is enough. `pass1-before-build` is the name of substrate's state, and the app has no branch of that name.
 
 The comparison reads HEAD. The list itself changes nothing that is read, so the result is the same before and after this card is committed.
 
 If the command prints a line that begins with `LOST` or `CHANGED`, an earlier card has dropped something or changed a default. The builder stops and reports the line (E4); no ruling is written to make the command pass.
 
-What the program does not read: the options of `harness/observation/observe.py`, which card 905 compares itself, the variables of the environment, and the words of an answer or a page. The gates and tests of G1 cover those.
+**What the program does not read.** On `main` a person or a program could also reach these, and a loss among them is not told here. The tests and gates of G1 run the app, but none of them lists a kind whole:
+
+- of a request: the keys of its query (24 by a search of `daemon/`) and of its body (35), and the fields of an answer;
+- the variables of the environment that the server, the commands, the session and the Electron processes read, such as `SUBSTRATE_HOME` and `SUBSTRATE_DAEMON_SOCK`;
+- the keys of `config.toml`: `[defaults]`, `[daemon]`, `[session]` and `[driver]`;
+- the slash commands: 9 in `command_line/chat.py`, and those of the window in `slash_commands.ts` with their other names, such as `/driver` for `/model`; the 13 commands of the app's menu and its 6 native channels;
+- the 58 scripts of `package.json`, the arguments a script reads from `sys.argv`, the options `--notarize` and `--install` of `release.sh`, and the options of `harness/observation/observe.py`, which card 905 compares itself;
+- the 7 projections of a record, in `session_records/views.py`;
+- the fixed words of the session that stand outside `events.py`, 28 enums, among them those an event holds as its value, such as `ParkReason`;
+- the types of fields, the keys of a manifest besides its name and inputs, and the 16 files of the shipped guidance bundles.
 
 ## self-review checklist
 

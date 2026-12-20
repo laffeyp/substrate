@@ -11,7 +11,7 @@ pass_kind: functional
 
 ## scope
 
-`scripts/offers.py` also reads what substrate-ui offers: the routes of its server, its commands, its applications with their inputs, the tools of a session with the Structs of their arguments, and the events of the session with their fields.
+`scripts/offers.py` also reads what substrate-ui offers: the routes of its server, its commands, its applications with their inputs, the tools of a session with the Structs of their arguments, and the events of the session with their fields and values. It reads the options of `server.py`, and the default of every field. With `--tool-events` the command also compares the events of the tools, which the session took from substrate before they were its own.
 
 ## prerequisites
 
@@ -23,7 +23,8 @@ pass_kind: functional
 - `../sdd-kit-3/AGENTS.md`
 - `process/planning/2026-12-16-refactor-direction/PLAN-2026-12-16-refactor-direction-r4.md`, "Pass 5", its gate
 - `scripts/offers.py`, `scripts/compare_offers.py`, `tests/scripts/test_compare_offers.py`
-- in `../substrate-ui`: `backend/handler.py`, `topologies/session/events.py`, `topologies/session/session_tools/listings.py`, `command_line/session.py`, `backend/applications/manifests/daily.manifest.toml`
+- `src/substrate/topologies/tool_loop/events.py` at `pass1-before-build`, read with `git show`
+- in `../substrate-ui`: `server.py`, `backend/handler.py`, `topologies/session/events.py`, `topologies/session/session_tools/listings.py`, `command_line/session.py`, `backend/applications/manifests/daily.manifest.toml`
 
 ## signal contract
 
@@ -50,7 +51,7 @@ pass_kind: functional
 
 - `scripts/offers.py`
 - `tests/scripts/test_compare_offers.py`
-- `scripts/compare_offers.py`, its description
+- `scripts/compare_offers.py`, its description and one more argument
 - `process/WORKING_AGREEMENT.md`, one row
 
 ### Edits
@@ -79,12 +80,14 @@ The places. Old:
 
 ```python
 CLICK_PACKAGES = ("src/substrate/cli/", "src/substrate_command_line/")
+SCRIPT_FOLDERS = ("scripts/", "research/scripts/")
 ```
 
 New:
 
 ```python
 CLICK_PACKAGES = ("src/substrate/cli/", "src/substrate_command_line/", "command_line/")
+SCRIPT_PLACES = ("scripts/", "research/scripts/", "server.py")
 ```
 
 Directly below the line that begins `EXAMPLE_FOLDERS = `:
@@ -92,6 +95,7 @@ Directly below the line that begins `EXAMPLE_FOLDERS = `:
 ```python
 TOOL_FOLDERS = ("src/substrate/tools/", "src/substrate_tools/", "topologies/session/")
 SESSION_EVENTS = "topologies/session/events.py"
+TOOL_LOOP_EVENTS = "src/substrate/topologies/tool_loop/events.py"
 MANIFEST_FOLDERS = ("launch/manifests/", "backend/applications/manifests/")
 MANIFEST_SUFFIX = ".manifest.toml"
 HANDLERS = ("daemon/handler.py", "backend/handler.py")
@@ -112,6 +116,7 @@ METHOD = re.compile(r"_([A-Z]+)_ROUTES|do_([A-Z]+)")
 In `Kind`, directly below `    FIELD = "field"`:
 
 ```python
+    VALUE = "value"
     TOOL = "tool"
     ROUTE = "route"
     APPLICATION = "application"
@@ -216,6 +221,7 @@ New:
 In `script_options`. Old:
 
 ```python
+    for path, module in sources.modules(*SCRIPT_FOLDERS).items():
         expressions = (node for node in ast.walk(module) if isinstance(node, ast.expr))
         located = (Located(path, expression) for expression in expressions)
         for call, place in _calls_of("add_argument", located):
@@ -224,7 +230,21 @@ In `script_options`. Old:
 New:
 
 ```python
+    for path, module in sources.modules(*SCRIPT_PLACES).items():
         for call, place in _calls_of("add_argument", _expressions(path, module)):
+```
+
+In `_class_declarations`. Old:
+
+```python
+                yield Declaration(field, f"{path}:{member.lineno}")
+```
+
+New:
+
+```python
+                written = NO_DEFAULT if member.value is None else ast.unparse(member.value)
+                yield Declaration(field, f"{path}:{member.lineno}", written)
 ```
 
 Directly before `def _example_of`:
@@ -237,13 +257,36 @@ def session_tools(sources: Sources) -> Iterator[Declaration]:
                 yield Declaration(Offer(Kind.TOOL, named[1]), f"{path}:{statement.lineno}")
 
 
-def session_structs(sources: Sources) -> Iterator[Declaration]:
+def tool_arguments(sources: Sources) -> Iterator[Declaration]:
     for path, module in sources.modules(*TOOL_FOLDERS).items():
-        if path == SESSION_EVENTS or any(_calls_of("Tool", _expressions(path, module))):
-            for statement in module.body:
-                if isinstance(statement, ast.ClassDef):
-                    name = f"session.{statement.name}"
-                    yield from _class_declarations(path, name, statement, set())
+        if any(_calls_of("Tool", _expressions(path, module))):
+            yield from _session_classes(path, module)
+
+
+def session_events(sources: Sources) -> Iterator[Declaration]:
+    for path, module in sources.modules(SESSION_EVENTS).items():
+        yield from _session_classes(path, module)
+
+
+def tool_loop_events(library: Sources) -> Iterator[Declaration]:
+    for path, module in library.modules(TOOL_LOOP_EVENTS).items():
+        yield from _session_classes(path, module)
+
+
+def _session_classes(path: str, module: ast.Module) -> Iterator[Declaration]:
+    for statement in module.body:
+        if isinstance(statement, ast.ClassDef):
+            name = f"session.{statement.name}"
+            yield from _class_declarations(path, name, statement, set())
+            if "StrEnum" in _base_names(statement):
+                yield from _members(path, name, statement)
+
+
+def _members(path: str, name: str, declared: ast.ClassDef) -> Iterator[Declaration]:
+    for member in declared.body:
+        if isinstance(member, ast.Assign):
+            offer = Offer(Kind.VALUE, f"{name}.{_assigned_name(member)}")
+            yield Declaration(offer, f"{path}:{member.lineno}", ast.unparse(member.value))
 
 
 def applications(sources: Sources) -> Iterator[Declaration]:
@@ -291,7 +334,8 @@ In `READERS`, directly below `    example_topologies,`:
 
 ```python
     session_tools,
-    session_structs,
+    tool_arguments,
+    session_events,
     applications,
     server_routes,
 ```
@@ -311,9 +355,61 @@ New:
 offer of either repository is a command or one of its options, a tool of a session, and a Struct of
 a tool's arguments or one of its fields. Those of substrate are also a public name, an example
 topology or one of its parameters, and the Structs of an example. Those of substrate-ui are also a
-route of its server, an application or one of its inputs, and the events of the session. They are
-read from the text of the files, so nothing of either commit is run. An option, a parameter and an
-input have a default, which is compared as it is written.
+route of its server, an application or one of its inputs, and the events of the session with their
+fields and values. They are read from the text of the files, so nothing of either commit is run. An
+option, a parameter, an input and a field have a default, which is compared as it is written.
+
+The session of substrate-ui took the events of its tools from substrate before they were its own.
+With `--tool-events` they are read from a COMMIT of substrate in FOLDER, beside what BEFORE offered.
+```
+
+In its usage. Old:
+
+```
+    uv run python scripts/compare_offers.py BEFORE AFTER CHANGES [--repository FOLDER]
+```
+
+New:
+
+```
+    uv run python scripts/compare_offers.py BEFORE AFTER CHANGES
+        [--repository FOLDER] [--tool-events FOLDER COMMIT]
+```
+
+The import. Old:
+
+```python
+from offers import Declaration, Offer, offers_of, sources_at
+```
+
+New:
+
+```python
+from offers import Declaration, Offer, offers_of, sources_at, tool_loop_events
+```
+
+In `main`. Old:
+
+```python
+    given = parser.parse_args(argv)
+    comparison = Comparison(
+        offers_of(sources_at(given.repository, given.before)),
+```
+
+New:
+
+```python
+    parser.add_argument("--tool-events", nargs=2, default=(), metavar=("FOLDER", "COMMIT"))
+    given = parser.parse_args(argv)
+    before = offers_of(sources_at(given.repository, given.before))
+    if given.tool_events:
+        folder, commit = given.tool_events
+        borrowed = {one.offer: one for one in tool_loop_events(sources_at(Path(folder), commit))}
+        if not borrowed:
+            parser.error(f"{commit} of {folder} holds no events of the tool loop")
+        before |= borrowed
+    comparison = Comparison(
+        before,
 ```
 
 3. **`tests/scripts/test_compare_offers.py`**. Directly before the line `DEBATE_CLASS = (`:
@@ -332,6 +428,7 @@ APP = {
     "launch/manifests/daily.manifest.toml": (
         'name = "daily"\n\n[inputs]\ndriver_model = {type = "string", default = "claude"}\n'
     ),
+    "server.py": 'parser.add_argument("--port", type=int, default=8765)\n',
     "topologies/session/events.py": "class Park(Struct, frozen=True):\n    reason: str\n",
     "topologies/session/session_tools/listings.py": (
         'TOOL_NAME_LIST: Final[str] = "list_records"\n\n\n'
@@ -339,6 +436,10 @@ APP = {
         "def listing():\n    return Tool(TOOL_NAME_LIST, args_type=ListArgs)\n"
     ),
 }
+TOOL_EVENTS = (
+    'class Origin(StrEnum):\n    REPLY = "reply"\n    MCP = "mcp"\n\n\n'
+    "class ToolCall(Struct, frozen=True):\n    call_id: str\n    origin: str = Origin.REPLY\n"
+)
 MOVED_APP = {
     "backend/handler.py": (
         '_GET_ROUTES: tuple[Route, ...] = ((_between("/api/session/", "/runs"), runs),)\n'
@@ -354,7 +455,7 @@ At the end of the file:
 
 ```python
 def test_the_app_is_compared_across_the_move_of_its_folders(compare):
-    told = ["11 offers before, 0 changes named by a line above"]
+    told = ["12 offers before, 0 changes named by a line above"]
 
     assert compare(APP, MOVED_APP) == (0, told)
 
@@ -371,6 +472,7 @@ def test_the_app_is_compared_across_the_move_of_its_folders(compare):
             "backend/applications/manifests/daily.manifest.toml",
             ["application daily", "input daily.driver_model"],
         ),
+        ("server.py", ["option server.py --port"]),
         ("topologies/session/events.py", ["field session.Park.reason", "struct session.Park"]),
         (
             "topologies/session/session_tools/listings.py",
@@ -385,6 +487,34 @@ def test_each_kind_of_offer_of_the_app_that_is_gone_is_a_loss(compare, path, los
     assert sorted(_refused(lines)) == [f"LOST {offer}: no line names it" for offer in lost]
 
 
+@pytest.mark.parametrize(
+    ("old", "new", "told"),
+    [
+        ("    origin: str = Origin.REPLY\n", "", "LOST field session.ToolCall.origin"),
+        ('    MCP = "mcp"\n', "", "LOST value session.Origin.MCP"),
+        ('"mcp"', '"channel"', "CHANGED value session.Origin.MCP: 'mcp'"),
+        ("Origin.REPLY", "Origin.MCP", "CHANGED field session.ToolCall.origin: Origin.REPLY"),
+    ],
+)
+def test_a_tool_event_the_app_took_from_the_library_is_compared(compare, library, old, new, told):
+    options = library({TOOL_LOOP_EVENTS: TOOL_EVENTS})
+    path = "topologies/session/events.py"
+    kept = MOVED_APP | {path: MOVED_APP[path] + TOOL_EVENTS}
+    lossy = MOVED_APP | {path: MOVED_APP[path] + TOOL_EVENTS.replace(old, new)}
+
+    code, lines = compare(APP, kept, options=options)
+    changed_code, changed_lines = compare(APP, lossy, options=options)
+
+    assert (code, _refused(lines)) == (0, [])
+    assert changed_code == 1
+    assert [line for line in _refused(changed_lines) if line.startswith(told)]
+
+
+def test_a_library_without_tool_events_is_refused(compare, library):
+    with pytest.raises(SystemExit):
+        compare(APP, MOVED_APP, options=library({"notes.txt": "no events here\n"}))
+
+
 def test_an_input_with_another_default_is_told(compare):
     path = "backend/applications/manifests/daily.manifest.toml"
 
@@ -393,6 +523,60 @@ def test_an_input_with_another_default_is_told(compare):
     (changed,) = _refused(lines)
     assert code == 1
     assert changed.startswith("CHANGED input daily.driver_model: 'claude' at ")
+```
+
+The import. Old:
+
+```python
+from compare_offers import main  # noqa: E402
+```
+
+New:
+
+```python
+from compare_offers import main  # noqa: E402
+from offers import TOOL_LOOP_EVENTS  # noqa: E402
+```
+
+In the fixture `compare`. Old:
+
+```python
+    def run(before, after, changes="ruling = []\n"):
+```
+
+New:
+
+```python
+    def run(before, after, changes="ruling = []\n", options=()):
+```
+
+Old:
+
+```python
+        code = main([*commits, str(rulings), "--repository", str(folder)])
+```
+
+New:
+
+```python
+        code = main([*commits, str(rulings), "--repository", str(folder), *options])
+```
+
+Directly before `def _moved_to`:
+
+```python
+@pytest.fixture
+def library(tmp_path):
+    folder = tmp_path / "library"
+    folder.mkdir()
+    repository = Repository(folder)
+
+    def options(files):
+        return ("--tool-events", str(folder), repository.commit(files))
+
+    return options
+
+
 ```
 
 4. **`process/WORKING_AGREEMENT.md`**, in the row that begins `| What one commit offered and another does not |`. Old:
@@ -404,7 +588,7 @@ Reads both commits from git and compares
 New:
 
 ```
-Reads both commits from git, of this repository or with `--repository` of substrate-ui, whose routes, commands, applications, session tools and session events it reads too, and compares
+Reads both commits from git, of this repository or with `--repository` of substrate-ui, whose routes, commands, applications, session tools and session events it reads too, with `--tool-events` for those the session took from here, and compares
 ```
 
 5. The format: `uv run --locked --extra dev --python 3.12 ruff format scripts/offers.py scripts/compare_offers.py tests/scripts/test_compare_offers.py`.
@@ -420,7 +604,12 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, "scripts")
-from offers import Offer, offers_of, sources_at
+from offers import Offer, offers_of, sources_at, tool_loop_events
+
+borrowed = {one.offer.name: one.default for one in tool_loop_events(sources_at(Path(), "pass1-before-build"))}
+assert len(borrowed) == 26, borrowed
+assert borrowed["session.ToolCall.origin"] == "ToolCallOrigin.REPLY"
+assert borrowed["session.ToolCallOrigin.MCP"] == "'mcp'"
 
 app = offers_of(sources_at(Path("../substrate-ui"), "main"))
 for text in (
@@ -431,6 +620,8 @@ for text in (
     "command session ls",
     "command bundle ls",
     "option daemon --foreground",
+    "option server.py --host",
+    "option server.py --port",
     "tool run_topology",
     "tool delegate",
     "application pair_coding",
@@ -463,12 +654,12 @@ The tests make a small app in two commits, before and after its folders move, an
 ## rules
 
 - 12: the readers use `_calls_of`, `_strings_given` and `_class_declarations` of card 1088, and `tomllib` reads a manifest.
-- 13: four more functions in the table `READERS` (Strategy); the comparison does not change.
+- 13: five more functions in the table `READERS` (Strategy); the comparison does not change. `tool_loop_events` is not in the table, because it reads another repository than the one compared.
 - 14: `server_routes` finds the methods, and `_routes_in` reads the routes of one.
 
 ## done criteria
 
-The program tells of a route, a command, an application, an input, a tool, a session's event or a field that the app had at one commit and lacks at another.
+The program tells of a route, a command, an application, an input, a tool, a session's event, a field or a value that the app had at one commit and lacks at another, and of a default that differs.
 
 ## notes
 
@@ -477,6 +668,12 @@ The program tells of a route, a command, an application, an input, a tool, a ses
 Two groups of commands have an `ls`, so a command of a group is named with its group. The commands of substrate stand in no named group, and keep their names.
 
 The tools of a session that come from the suite, such as `bash`, are read from the packages of substrate. They raise the number of substrate's offers at `pass1-before-build` by 21, and none of them is lost.
+
+On `main` the session imports `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` from `substrate.topologies.tool_loop.events`; since card 393 its own `events.py` declares them. Without `--tool-events` a field lost on the way from one repository to the other would not be told. The five hold 4 Structs, 20 fields and 2 values. A commit of substrate without them ends the command with exit 2, so that a wrong commit does not read as nothing lost.
+
+The default of a field is now compared in substrate too. On 2026-12-20, 16 fields of `pass1-before-build` had one, none differed at HEAD, and no card of pass 5 writes another.
+
+The program compares the names and defaults of fields, and not their types. Card 1123 lists what else it does not read.
 
 The routes `/` and the window's files are no row of the two tables: the server answers them from the built folder, and `tests/backend/runs/test_read_api.py` asks for them.
 
