@@ -17,8 +17,8 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.model_call import Responder, ModelRequest
 from substrate.topology.topology import Initial, Topology
 
-from substrate.topologies.best_of_n import best_of_n_topology
-from substrate.topologies.best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
+from example_topologies.best_of_n import best_of_n_topology
+from example_topologies.best_of_n.events import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
 

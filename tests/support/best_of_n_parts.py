@@ -8,7 +8,7 @@ from typing import Any
 from substrate.topology.topology import Initial, Topology
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
-from substrate.topologies.best_of_n import Candidate, Verdict, best_of_n_topology
+from example_topologies.best_of_n import Candidate, Verdict, best_of_n_topology
 
 
 def draft_factory(good_from_round: int):  # type: ignore[no-untyped-def]

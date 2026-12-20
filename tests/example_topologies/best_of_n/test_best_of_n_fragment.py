@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from substrate.topologies.best_of_n.topology import best_of_n_fragment, best_of_n_topology
+from example_topologies.best_of_n.topology import best_of_n_fragment, best_of_n_topology
 
 
 def test_best_of_n_is_a_part_with_four_producers_and_no_initial_one() -> None:

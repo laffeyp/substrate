@@ -32,9 +32,9 @@ from substrate import (
     threshold_count,
 )
 from substrate_language_models.model_call import ModelUsage, Responder
-from substrate.topologies.best_of_n import best_of_n_topology
-from substrate.topologies.best_of_n.contracts import Exhausted, Solved, Verdict
-from substrate.topologies.best_of_n.topology import VERDICTS
+from example_topologies.best_of_n import best_of_n_topology
+from example_topologies.best_of_n.events import Exhausted, Solved, Verdict
+from example_topologies.best_of_n.topology import VERDICTS
 
 _Factory = Callable[[], Any]
 

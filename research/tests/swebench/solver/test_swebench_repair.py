@@ -12,7 +12,7 @@ from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.topologies.best_of_n import Verdict, best_of_n_topology
+from example_topologies.best_of_n import Verdict, best_of_n_topology
 from research.swebench.solver.records import AppliedPatch
 from research.swebench.solver.repair import (
     repair_drafter_factory,

@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.best_of_n_verified import read_verdict, verify_by_check, verify_by_model
 from example_topologies.prompts import prompt_environment
-from substrate.topologies.best_of_n import Verdict
+from example_topologies.best_of_n import Verdict
 from tests.support.model_call_stubs import USAGE, Raises, Says, drain
 
 CANDIDATE = {"round": 3, "slot": 2, "response": "x"}

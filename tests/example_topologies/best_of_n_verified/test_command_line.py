@@ -5,7 +5,7 @@
 import pytest
 
 from example_topologies.best_of_n_verified.command_line import main
-from substrate.topologies.best_of_n import Candidate, Verdict
+from example_topologies.best_of_n import Candidate, Verdict
 from tests.support.recorded_events import recorded
 
 

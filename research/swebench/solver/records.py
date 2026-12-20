@@ -8,7 +8,7 @@ import enum
 
 from msgspec import Struct
 
-from substrate.topologies.best_of_n.contracts import (
+from example_topologies.best_of_n.events import (
     Candidate,
     Draft,
     Exhausted,

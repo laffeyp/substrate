@@ -8,7 +8,7 @@ from example_topologies.best_of_n_verified import BestOfNVerified, verify_by_che
 from example_topologies.prompts import prompt_environment
 from substrate.event.lifecycle import ProducerCompleted
 from substrate_language_models.model_call import ModelUsage
-from substrate.topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
+from example_topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
 from tests.support.echoing_model import Echoes
 from tests.support.model_call_stubs import Raises, Says
 from tests.support.recorded_events import recorded

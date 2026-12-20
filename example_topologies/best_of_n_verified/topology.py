@@ -11,7 +11,7 @@ from msgspec import convert
 
 from substrate import Initial, Topology, any_of, on_failure, quiescence, threshold_count
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from substrate.topologies.best_of_n import Candidate, Draft, Verdict, best_of_n_topology
+from example_topologies.best_of_n import Candidate, Draft, Verdict, best_of_n_topology
 
 from .verification import Verify
 

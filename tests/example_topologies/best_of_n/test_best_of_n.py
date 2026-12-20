@@ -9,7 +9,7 @@ from msgspec import Struct
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topologies.best_of_n import Verdict
+from example_topologies.best_of_n import Verdict
 from tests.support.best_of_n_parts import draft_factory, topology, validate_factory
 
 

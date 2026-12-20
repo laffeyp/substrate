@@ -117,7 +117,6 @@ src/substrate/
   testing_support/
   tools/
   topologies/
-    best_of_n/topology.py
     code_review/topology.py
 ```
 
@@ -335,6 +334,10 @@ example_topologies/
     topology.py
     records/
     templates/
+  best_of_n/
+    __init__.py
+    events.py
+    topology.py
   best_of_n_verified/
     __init__.py
     __main__.py

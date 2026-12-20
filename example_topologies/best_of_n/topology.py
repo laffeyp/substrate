@@ -9,13 +9,13 @@ from enum import StrEnum
 from typing import Any
 
 from substrate_language_models.model_call import ModelUsage
-from ...predicate.predicate import Predicate
-from ...producer.producer import Producer
-from ...topology.join import Join
-from ...topology.topology import Topology
-from ...trigger import Ctx, PerEvent, Trigger
-from ...view.standard import kind_buffer
-from .contracts import Candidate, Draft, Exhausted, Solved, Verdict
+from substrate.predicate.predicate import Predicate
+from substrate.producer.producer import Producer
+from substrate.topology.join import Join
+from substrate.topology.topology import Topology
+from substrate.trigger import Ctx, PerEvent, Trigger
+from substrate.view.standard import kind_buffer
+from .events import Candidate, Draft, Exhausted, Solved, Verdict
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 

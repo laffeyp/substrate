@@ -4,6 +4,7 @@
 
 __all__ = [
     "adversarial_pair",
+    "best_of_n",
     "best_of_n_verified",
     "ci_configurations",
     "code_evolution",

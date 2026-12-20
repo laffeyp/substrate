@@ -13,7 +13,7 @@ from msgspec import convert
 
 from substrate import on_failure
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from substrate.topologies.best_of_n import Candidate, Verdict
+from example_topologies.best_of_n import Candidate, Verdict
 
 type Check = Callable[[str], tuple[bool, str]]
 type Validate = Callable[[dict[str, object]], AsyncIterator[Verdict | ModelUsage]]
