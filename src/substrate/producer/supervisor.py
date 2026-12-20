@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import AsyncIterable, Iterable, Mapping
+from collections.abc import AsyncGenerator, AsyncIterable, Iterable, Mapping
+from contextlib import AbstractAsyncContextManager, aclosing, nullcontext
 from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Any
@@ -123,7 +124,8 @@ class ProducerSupervisor:
         try:
             async with wall_timer:
                 emissions = self._bodies[producer.kind](given)
-                await self._submit_all(producer, emissions, budget.event_counts or {})
+                async with _closing(emissions):
+                    await self._submit_all(producer, emissions, budget.event_counts or {})
             self._bus.put(ProducerCompleted(producer=producer))
         except asyncio.CancelledError:
             self._bus.put(instance.cancellation)
@@ -148,6 +150,10 @@ class ProducerSupervisor:
                 if emitted[kind] > cap.limit:
                     raise EventCapExceededError(kind, cap.limit, cap.reason)
             await self._bus.submit(producer, emission)
+
+
+def _closing(emissions: AsyncIterable[object]) -> AbstractAsyncContextManager[object]:
+    return aclosing(emissions) if isinstance(emissions, AsyncGenerator) else nullcontext()
 
 
 def _subject_of(event: Event) -> str | None:
