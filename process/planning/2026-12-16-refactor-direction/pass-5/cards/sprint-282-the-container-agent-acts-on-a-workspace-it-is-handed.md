@@ -40,6 +40,7 @@ pass_kind: architecture
 - The prompt is the same, letter for letter, and so is every line of the log.
 - The actions are `read_file`, `edit_file`, `bash` and `done`, in any case of letters.
 - After two reads without an edit the prompt demands an edit.
+- An edit whose note holds the word `applied` opens its file and sets the count of reads to 0, also where the word stands in the path of an edit that failed.
 
 ## artifact contract
 
@@ -163,15 +164,19 @@ class ContainerAgent:
         if named is None or edit is None:
             return "edit_file: malformed (need PATH + a SEARCH/REPLACE block)"
         path = named.group(1)
-        search, replace = edit.groups()
+        note = self._replace_in(path, *edit.groups())
+        if "applied" in note:
+            self._view = (path, self._workspace.read_file(path))
+            self._reads_since_edit = 0
+        return note
+
+    def _replace_in(self, path: str, search: str, replace: str) -> str:
         content = self._workspace.read_file(path)
         if not content:
             return f"edit_file {path}: file not found or empty"
         if search not in content:
             return f"edit_file {path}: SEARCH text not found (copy the exact current lines)"
         self._workspace.write_file(path, content.replace(search, replace, 1))
-        self._view = (path, self._workspace.read_file(path))
-        self._reads_since_edit = 0
         return f"edit_file {path}: applied"
 
     def _bash(self, reply: str) -> str:
@@ -297,6 +302,14 @@ def test_an_edit_that_does_not_fit_is_told_and_writes_nothing(reply, told):
     assert files.files == {"a.py": _SOURCE}
 
 
+def test_a_failed_edit_shows_its_file_when_the_path_holds_the_word_applied():
+    failed = _edit("applied.py", "nonexistent", "x")
+
+    assert _SOURCE in _agent(_Files(applied_py=_SOURCE), failed).prompt()
+    other = _edit("a.py", "nonexistent", "x")
+    assert _SOURCE not in _agent(_Files(a_py=_SOURCE), other).prompt()
+
+
 def test_a_read_file_is_shown_and_logged():
     agent = _agent(_Files(a_py=_SOURCE), "ACTION: read_file\nPATH: a.py")
 
@@ -365,7 +378,7 @@ Every action of the agent is tested without a container.
 
 ## notes
 
-The old loop asked whether the word `applied` stood in the note of an edit, so a failed edit of a file named `applied.py` counted as done. The step itself knows now.
+An edit counts as done when its note holds the word `applied`, as today. So a failed edit of a file whose path holds that word opens the file and sets the count of reads to 0. The card keeps this, a test shows it, and the deck reports it.
 
 `ACTON` stands in the log today, and the model reads it, so it stays.
 

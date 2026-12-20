@@ -37,6 +37,7 @@ The tests that need `swebench` and `datasets` ask for them with `pytest.importor
 ### Invariants
 
 - The two tests that run the harness keep their marker, and are skipped without Docker, `swebench` or `datasets`. The test of the constants is skipped without `swebench`.
+- Only the test of the gold patch loads the dataset. The test of the empty patch asks whether the three are there and needs no network, as today.
 - Every assertion stays.
 
 ## artifact contract
@@ -62,6 +63,7 @@ The tests that need `swebench` and `datasets` ask for them with `pytest.importor
 from __future__ import annotations
 
 import shutil
+from types import ModuleType
 
 import pytest
 
@@ -78,11 +80,15 @@ _DATASET = "princeton-nlp/SWE-bench_Lite"
 
 
 @pytest.fixture
-def anchor() -> dict:
+def datasets() -> ModuleType:
     if shutil.which("docker") is None:
         pytest.skip("docker not on PATH — the harness runs each instance in Docker")
     pytest.importorskip("swebench", reason="the official harness is not installed")
-    datasets = pytest.importorskip("datasets", reason="needed to load the instance")
+    return pytest.importorskip("datasets", reason="needed to load the instance")
+
+
+@pytest.fixture
+def anchor(datasets: ModuleType) -> dict:
     rows = datasets.load_dataset(_DATASET, split="test")
     return next(row for row in rows if row["instance_id"] == _ANCHOR_INSTANCE)
 
@@ -113,7 +119,8 @@ def test_gold_patch_grades_resolved(tmp_path, anchor) -> None:
 
 
 @pytest.mark.swebench_harness
-def test_empty_patch_does_not_grade_resolved(tmp_path, anchor) -> None:
+@pytest.mark.usefixtures("datasets")
+def test_empty_patch_does_not_grade_resolved(tmp_path) -> None:
     resolved = grade_patch(_ANCHOR_INSTANCE, "", report_root=tmp_path, dataset_name=_DATASET)
 
     assert resolved is False, "empty patch grading True is a binding failure"

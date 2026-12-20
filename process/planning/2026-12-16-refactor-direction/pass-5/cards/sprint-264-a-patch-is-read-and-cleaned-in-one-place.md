@@ -99,10 +99,10 @@ def filter_diff(diff: str, *, drop_files: frozenset[str] = frozenset()) -> str:
     return "".join(kept)
 
 
-def staged_diff(repo_dir: str, *, base_ref: str = "HEAD") -> str:
+def staged_diff(repo_dir: str, *, base_reference: str = "HEAD") -> str:
     subprocess.run(["git", "-C", repo_dir, "add", "-A"], capture_output=True, check=False)
     return subprocess.run(
-        ["git", "-C", repo_dir, "diff", "--cached", base_ref],
+        ["git", "-C", repo_dir, "diff", "--cached", base_reference],
         capture_output=True,
         text=True,
         check=False,
@@ -112,7 +112,7 @@ def staged_diff(repo_dir: str, *, base_ref: str = "HEAD") -> str:
 def workspace_diff(
     repo_dir: str, *, base_ref: str = "HEAD", drop_files: frozenset[str] = frozenset()
 ) -> str:
-    return filter_diff(staged_diff(repo_dir, base_ref=base_ref), drop_files=drop_files)
+    return filter_diff(staged_diff(repo_dir, base_reference=base_ref), drop_files=drop_files)
 
 
 def host_clone(source: str, base_commit: str) -> str:
@@ -211,6 +211,7 @@ def patch_touched_files(model_patch: str) -> set[str]:
 
 - `sh -c 'test "$(git grep -nF "\"--- a/\"" -- research/swebench | wc -l)" -eq 1'`
 - `grep -q "def without_graded_tests" research/swebench/workspace.py`
+- `sh -c 'test "$(grep -c "base_ref: str" research/swebench/workspace.py)" -eq 1'`
 
 ### Command exit codes
 
@@ -236,7 +237,7 @@ One function reads the files a patch touches.
 
 `graded_test_files` and `patch_touched_files` stay, each with its own name: one is asked of the benchmark's patch, the other of a model's. Scripts and tests import them.
 
-`staged_diff` serves the applier in card 266, which runs the same two commands today.
+`staged_diff` serves the applier in card 266, which runs the same two commands today. Its parameter is `base_reference`, and not `base_ref` as in `workspace_diff`: the app's `scripts/baselines/names.json` allows this file one abbreviated name, and its hook refuses a second.
 
 ## self-review checklist
 

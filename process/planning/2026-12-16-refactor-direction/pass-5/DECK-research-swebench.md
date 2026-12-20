@@ -83,7 +83,7 @@ No topology of the group is deprecated.
 | `assemble.py`, `repair.py`, `grade_producer.py` | fifteen fields read with a default no Trigger leaves out | 272, 274, 276 |
 | `applier.py:30`, `confirmatory.py:194`, `container_agent.py:70`, `harness.py:155` | functions of 40 to 160 lines | 266, 281, 282, 268 |
 | `container_agent.py:25`, `host.py:17` | the type of a model, declared again | 282, 283 |
-| `container_agent.py:110` | an edit counts as done if its note holds the word `applied`, also in a file's name | 282 |
+| `container_agent.py:110` | an edit counts as done if its note holds the word `applied`, also in a file's path | 282 keeps it; see "To report" |
 | seven tests | a git repository made by hand; three readers of events | 262 |
 | `test_container_events.py:98`, `test_harness_events.py:52` | a test reads the source for the names of events | 267, 268 |
 | `test_repo_clone_events.py:31,52` | a private constant replaced by its name in a string, which `SLF001` does not see | 280 |
@@ -220,6 +220,7 @@ For the groups beside and after:
 
 ## To report
 
+- **A failed edit counts as done when the file's path holds the word `applied`.** The container agent looks for that word in the note of an edit, and the note names the path. So a failed edit of `src/applied.py` opens the file and sets the count of reads since the last edit to 0, where a failed edit of another file does neither. Card 282 keeps this as it is today, and a test shows it.
 - **Four texts of a refusal.** `host.py` and `container_agent.py` refuse a leaking instance with a `ValueError` and their own words, `matrix.py` and `assemble.py` with `FirewallViolationError`. The words reach the record and the class of the report's reason, so the cards keep both.
 - **`timeout_for_instance` never finds `scikit-learn/scikit-learn`.** It takes the name of the repository up to the first hyphen, as today. The table gives that repository 3600 seconds, which is the default, so nothing differs.
 - **Two tests read the source of the confirmatory script** and ask for words in it. The script imports `datasets` at its top, which is not installed where the tests run, so it cannot be called there.
@@ -232,7 +233,10 @@ The 58 files were read whole with Read, and so were the standard and its templat
 Probes, all in the scratch folder `swebench/`. Scripts lifted the cards' code blocks there and changed no card. A loader gave today's packages the names the earlier cards leave.
 
 - The final modules: ruff finds the three imports of an extra and nothing else, the format holds, and mypy takes the 24 files in strict mode.
-- The tests of the group on those modules: 258 passed, and the four that need Docker or the extra were skipped.
+- The tests of the group on those modules: 259 passed, and the four that need Docker or the extra were skipped.
+- The old loop of the container agent and the new one, given the same 2,000 runs of random replies, send the same prompts, leave the same files and run the same commands. In 210 of the runs an edit of a path that holds `applied` fails.
+- The test of the empty patch passes with stand-ins for Docker and both packages and a dataset that cannot be loaded.
+- No file of the group holds more abbreviated names than `scripts/baselines/names.json` of substrate-ui allows it, before card 290 and after it.
 - 105 of today's tests, unchanged, pass on the new modules.
 - Old and new code agree on 1,518 inputs: the arms and parameters of each mode, the reasons of an error, the firewall over every form of a test's id, the grades of each oracle, and 60 random edits on real checkouts, file for file.
 - The repair, run on the new class, gives its committed record with no divergence.

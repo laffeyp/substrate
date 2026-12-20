@@ -135,6 +135,8 @@ For the groups that follow:
 - **Cards 309 and 310 carry the comparison themselves:** the old script and the new one over both repositories' files, before the commit. Cards 302 and 303 cannot do so, because the inputs of the two lexicons are in neither repository.
 - **`agent_arena.py --help`** prints its description with its lines as written, where argparse ran them together. No other text of a script's output changes, but for one heading of `ci_local.sh`, which loses the number of a sprint.
 - **The rows of the probe's CSV** are put in order by the time each call ended, in whole milliseconds. Two calls that end in the same millisecond may stand the other way round.
+- **The review mended four cards** (`reviewer-04.md`, findings 1, 2, 4 and 7). 305: the verdict `PASS` carries the ignore of `S105`. 309: a body of two strings on one line stops the script with an error, as today, and the card's comparison tries it. 315: the tests of `__all__` ask what the old test asked. 325: it counts the scripts and the tests of substrate alone, and its note on the two gates says what each card does to them.
+- **The app's lines for `research/`** are tightened by no card. They may hold more than is left, and the gates pass.
 - **An arena run's `SOFT` and `CRASH`** still rest on the words `FinalAnswer:`, `ProducerFailed` and `PredicateQuarantined` in the output, as before.
 
 ## How it was read, and the probes

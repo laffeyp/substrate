@@ -34,7 +34,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- For every file, the text that is left is the same.
+- For every file, the text that is left is the same, and a file the script stops at with an error, it still stops at.
 - `strip_comments.py FILE...` and `strip_comments.py --check [FILE...]` stay, with their lines and exit codes. Both repositories' hooks run the script by this path.
 - `LEFT_ALONE`, `DIRECTIVE`, `LICENCE` and the block that opens with `NOTE:` stay.
 
@@ -191,9 +191,9 @@ def strip_python(source: str) -> str:
     for node, fills_its_block in removable_texts(tree):
         gone.update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
         if fills_its_block:
+            gone.discard(node.lineno)
             passed.add(node.lineno)
             lines[node.lineno - 1] = lines[node.lineno - 1][: node.col_offset] + "pass"
-    gone -= passed
     for comment in removable_comments(source, kept):
         number, column = comment.start
         code = comment.line[:column].rstrip()
@@ -308,6 +308,9 @@ for root in (Path("."), Path("../substrate-ui")):
     texts += [(root / name).read_text(encoding="utf-8") for name in listed.stdout.split(chr(0)) if name and (root / name).is_file()]
 pieces = ["#!/bin/env python", "# SPDX-License-Identifier: X", "# a note", "", "\"\"\"Text.\"\"\"", "import os", "X = 1  # why", "# NOTE: kept", "def f():\n    \"\"\"Says.\"\"\""]
 texts += ["\n".join(chosen) + "\n" for size in range(1, 5) for chosen in itertools.product(pieces, repeat=size)]
+two_on_a_line = "def f():\n    \"a\"; \"b\"\n"
+assert "IndentationError" in tried(before, two_on_a_line)
+texts.append(two_on_a_line)
 different = [text for text in texts if tried(before, text) != tried(after, text)]
 assert len(texts) > 7380 and not different, different[:1]
 '
@@ -342,6 +345,8 @@ Each rule on what is kept at the top of a file is one named line of `top_comment
 Three details of the old loop are kept. A run counts as a description of the code under it only when no blank line stands between them, and only when that code is neither an import nor a text. A `#!` line counts as licence for itself, and as a description for the runs after it. Where a docstring was the whole of a body and `pass` took its place, a comment after it leaves the `pass` alone.
 
 `passed` holds the lines that became `pass`, where the old code asked whether a line reads `pass` and nothing more. Only a line that had become `pass` could read so and hold a comment, so both questions pick the same lines.
+
+The line that becomes `pass` is taken out of `gone` at once, as today, and not after the loop. Where a body is two strings on one line, the second puts the line back, nothing is left of the body, and the script stops with the error it gives today. The first assertion tries that text.
 
 The functions not named here were read and break no rule.
 

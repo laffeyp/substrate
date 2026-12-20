@@ -195,7 +195,7 @@ def apply_candidate(text: str, repo_dir: str, *, base_ref: str = "HEAD") -> Appl
         return ApplyResult(applied=False, error=str(refusal))
     for new_file in new_files:
         _write(new_file)
-    model_patch = staged_diff(repo_dir, base_ref=base_ref)
+    model_patch = staged_diff(repo_dir, base_reference=base_ref)
     if not model_patch.strip():
         return ApplyResult(applied=False, error="no-op: candidate produced an empty diff")
     return ApplyResult(
@@ -400,9 +400,9 @@ def test_parse_rejects_a_block_that_is_not_whole(text, refusal):
 
 ### Command exit codes
 
-- `uv run --locked --extra dev --python 3.12 ruff check research/swebench/solver/applier.py research/tests/swebench/solver/test_swebench_applier.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check research/swebench/solver/applier.py research/tests/swebench/solver/test_swebench_applier.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/swebench/solver/applier.py research/tests/swebench/solver/test_swebench_applier.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check research/swebench/errors.py research/swebench/solver/applier.py research/tests/swebench/solver/test_swebench_applier.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff format --check research/swebench/errors.py research/swebench/solver/applier.py research/tests/swebench/solver/test_swebench_applier.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/swebench/errors.py research/swebench/solver/applier.py research/tests/swebench/solver/test_swebench_applier.py` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest research/tests/swebench` returns 0
 
 ## observation contract

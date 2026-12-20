@@ -77,7 +77,7 @@ REFUSAL = re.compile(r"can'?t|cannot|unable to|none of the tools|don'?t have a t
 
 
 class Verdict(StrEnum):
-    PASS = "PASS"
+    PASS = "PASS"  # noqa: S105 — a verdict word, not a credential
     WEAK = "WEAK"
     REFUSED = "REFUSED"
     FAIL = "FAIL"

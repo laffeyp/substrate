@@ -114,11 +114,22 @@ def _is_submodule(face: Path, name: str) -> bool:
     ).is_file()
 
 
-def _stated_names(face: Path) -> list[str] | None:
+def _lists_only_submodules(face: Path) -> bool:
     for node in _parsed(face).body:
         if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "__all__":
-            return list(ast.literal_eval(node.value))
-    return None
+            names = ast.literal_eval(node.value)
+            return bool(names) and all(_is_submodule(face, name) for name in names)
+    return False
+
+
+def _assigned_names(face: Path) -> set[str]:
+    return {
+        target.id
+        for node in _parsed(face).body
+        if isinstance(node, ast.Assign | ast.AnnAssign)
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(target, ast.Name)
+    }
 
 
 def _imports(face: Path) -> list[ast.Import | ast.ImportFrom]:
@@ -148,13 +159,12 @@ def test_the_description_of_a_module_cites_no_history(module: Path) -> None:
 
 @pytest.mark.parametrize("face", FACES, ids=_from_root)
 def test_a_package_states_its_names(face: Path) -> None:
-    assert _stated_names(face)
+    assert "__all__" in _assigned_names(face)
 
 
 @pytest.mark.parametrize("face", FACES, ids=_from_root)
 def test_a_package_imports_its_names_unless_each_is_a_module_of_its_own(face: Path) -> None:
-    stated = _stated_names(face) or []
-    assert _imports(face) or all(_is_submodule(face, name) for name in stated)
+    assert _imports(face) or _lists_only_submodules(face)
 
 
 @pytest.mark.parametrize("face", FACES, ids=_from_root)
@@ -173,7 +183,22 @@ Last, the format: `uv run --locked --extra dev --python 3.12 ruff format tests/t
 
 ### Content assertions
 
-- `sh -c '! grep -n "test_module_follows_the_rules\|_lists_only_submodules" tests/test_structure.py'`
+- `sh -c '! grep -n "test_module_follows_the_rules" tests/test_structure.py'`
+- A face with a type beside its `__all__`, and one whose `__all__` is empty, pass as they do today when they import something:
+
+```
+uv run --locked --extra dev --python 3.12 python -c '
+import tempfile
+from pathlib import Path
+import tests.test_structure as structure
+for stated in ("__all__: list[str] = [\"b\"]", "__all__ = []", "__all__ = [*a.__all__]"):
+    face = Path(tempfile.mkdtemp()) / "__init__.py"
+    face.write_text(f"import a\n\n{stated}\n")
+    structure.test_a_package_states_its_names(face)
+    structure.test_a_package_imports_its_names_unless_each_is_a_module_of_its_own(face)
+'
+```
+
 - Each test still fails for what it forbids:
 
 ```
@@ -219,7 +244,7 @@ None; the tests are the check.
 ## rules
 
 - 12: `cache` keeps one tree for each module, which eight tests now read.
-- 14: `_stated_names`, `_imports` and `_is_submodule` each answer one question.
+- 14: `_assigned_names`, `_lists_only_submodules`, `_imports` and `_is_submodule` each answer one question.
 - 21: the old test held seven rules under one name, and stopped at the first that failed.
 
 ## done criteria
@@ -228,7 +253,7 @@ A module that breaks two rules gives two failures, each named for its rule.
 
 ## notes
 
-The old test took an `__all__` with a type beside it, `__all__: list[str] = [...]`, for a statement of the names, and asked nothing of an `__all__` that is empty but imports something. The new one wants a plain assignment that lists at least one name. Every face in `src/` and `example_topologies/` has one.
+The two tests of `__all__` ask what the old one asked: that the name is assigned, with a type beside it or without, and that a face which imports nothing lists its own modules, at least one, in a plain assignment. What stands in the `__all__` of a face that imports something is not read.
 
 The other tests of the file each check one thing, and stay.
 
