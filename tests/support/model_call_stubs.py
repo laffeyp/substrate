@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Stub model Responders that raise or answer one text, and a helper that drains a body."""
+"""Stub model Responders that raise, answer or keep what they are asked, and a body's drain."""
 
 from __future__ import annotations
 
@@ -23,6 +23,16 @@ class Says:
 
     async def respond(self, request: ModelRequest) -> ModelResponse:
         return ModelResponse(text=self._text, usage=USAGE)
+
+
+class Remembers(Says):
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.requests: list[ModelRequest] = []
+
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        self.requests.append(request)
+        return await super().respond(request)
 
 
 def drain(body: Any, inp: dict[str, Any]) -> list[Any]:
