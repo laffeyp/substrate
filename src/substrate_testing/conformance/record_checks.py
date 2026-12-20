@@ -7,7 +7,6 @@ from __future__ import annotations
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
 
 from substrate.event.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
 from substrate.exceptions import BusLockedError, ProducerNotFoundError
@@ -15,216 +14,184 @@ from substrate.producer.producer import Producer
 from substrate.record import locking
 from substrate.record.projections.divergence import first_divergence
 from substrate.record.projections.provenance import trace_ancestry, view_at
-from substrate.record.record_reader import read_record
+from substrate.record.record_reader import hot_segment, read_record
 from substrate.record.replay import replay
 from substrate.termination.policy import quiescence
 from substrate.termination.recipes import threshold_count
 from substrate.topology.topology import Initial, Topology
-from substrate.trigger import PerEvent, Trigger
+from substrate.trigger import Ctx, PerEvent, Trigger
 from substrate.view.standard import kind_count
+
 from .performance import measure_append_rate
-from .result import CheckResult, Status
-from .run_checks import BASIC, COUNTER, CountReached
+from .result import Check, CheckResult
+from .run_checks import (
+    BASIC,
+    COUNTER,
+    DOUBLER,
+    CountReached,
+    frames_of_kind,
+    recorded_frames,
+)
+
+PERFORMANCE_FLOOR = Check(15, "Performance floor (N-PERF-1)")
+_LOCKING = Check(10, "Persistent-bus locking")
+_PROVENANCE = Check(11, "Provenance closure")
+_VIEW_AT = Check(12, "View-at fidelity")
+_DIVERGENCE = Check(13, "Divergence localization")
+_DIAGNOSTIC_INVARIANCE = Check(14, "Diagnostic invariance")
+_TORN_TAIL = Check(16, "Torn-tail recovery")
+_INPUT_BUILD_FAILED = Check(17, "InputBuildFailed visibility")
+
+_FLOOR_PER_SECOND = 40_000
+_TORN_BYTES = 5
 
 
 async def check_10_locking(root: Path) -> CheckResult:
-    persist = root.parent / "c10-persist"
-    fd = locking.acquire_lock(persist, start_time=time.time())
+    locked_root = root.parent / "c10-persist"
+    lock = locking.acquire_lock(locked_root, start_time=time.time())
     try:
-        await BASIC.run(persist, persistent=True)
+        await BASIC.run(locked_root, persistent=True)
     except BusLockedError:
-        return CheckResult(
-            10,
-            "Persistent-bus locking",
-            Status.PASS,
-            "second runtime failed fast (BusLockedError)",
-        )
+        return _LOCKING.passed("second runtime failed fast (BusLockedError)")
     finally:
-        locking.release_lock(fd)
-    return CheckResult(
-        10, "Persistent-bus locking", Status.FAIL, "second runtime did not fail fast"
-    )
+        locking.release_lock(lock)
+    return _LOCKING.failed("second runtime did not fail fast")
 
 
 async def check_11_provenance(root: Path) -> CheckResult:
-    async def doubler(inp: Any) -> AsyncIterator[CountReached]:
-        yield CountReached(n=inp["n"] * 2)
-
-    doubler_p: Producer[Any, CountReached] = Producer(doubler, (CountReached,))
-    cascade: Trigger[CountReached, Any] = Trigger(
+    cascade: Trigger[CountReached, CountReached] = Trigger(
         on=CountReached,
-        start=doubler_p,
-        input=lambda c: {"n": c.event.n},
+        start=DOUBLER,
+        input=lambda context: context.event,
         policy=PerEvent(),
     )
-    topo = Topology(
-        producers=(COUNTER, doubler_p),
+    topology = Topology(
+        producers=(COUNTER, DOUBLER),
         triggers=(cascade,),
         initial=(Initial(COUNTER, None),),
         termination=quiescence(),
     )
-    await topo.run(root)
-    envs = list(read_record(root))
-    started = [e for e in envs if e["kind"] == PRODUCER_STARTED]
+    started = frames_of_kind(await recorded_frames(topology, root), PRODUCER_STARTED)
+    instances = [frame["payload"]["producer"]["instance"] for frame in started]
     try:
-        for st in started:
-            inst = st["payload"]["producer"]["instance"]
-            chain = trace_ancestry(root, inst)
-            if chain[-1].cause != "RunStarted":
-                return CheckResult(
-                    11, "Provenance closure", Status.FAIL, f"{inst} does not trace to RunStarted"
-                )
-    except ProducerNotFoundError as exc:
-        return CheckResult(11, "Provenance closure", Status.FAIL, f"dangling producer: {exc}")
-    return CheckResult(
-        11, "Provenance closure", Status.PASS, f"all {len(started)} producers trace to RunStarted"
-    )
+        untraced = next((name for name in instances if not _begins_with_the_run(root, name)), None)
+    except ProducerNotFoundError as error:
+        return _PROVENANCE.failed(f"dangling producer: {error}")
+    if untraced is not None:
+        return _PROVENANCE.failed(f"{untraced} does not trace to RunStarted")
+    return _PROVENANCE.passed(f"all {len(started)} producers trace to RunStarted")
+
+
+def _begins_with_the_run(root: Path, instance: str) -> bool:
+    return trace_ancestry(root, instance)[-1].cause == "RunStarted"
 
 
 async def check_12_view_at(root: Path) -> CheckResult:
-    await BASIC.run(root)
-    envs = list(read_record(root))
-    cr_seqs = [e["seq"] for e in envs if e["kind"] == "CountReached"]
+    frames = await recorded_frames(BASIC, root)
+    second_count = frames_of_kind(frames, CountReached.__name__)[1]
     counts = kind_count(CountReached)
-    at_2 = view_at(root, cr_seqs[1], counts)
-    at_last = view_at(root, max(e["seq"] for e in envs), counts)
-    if at_2 == 2 and at_last == 3:
-        return CheckResult(
-            12, "View-at fidelity", Status.PASS, "view_at folds match observed counts"
-        )
-    return CheckResult(
-        12, "View-at fidelity", Status.FAIL, f"view_at(2)={at_2} view_at(last)={at_last}"
+    at_second = view_at(root, second_count["seq"], counts)
+    at_last = view_at(root, max(frame["seq"] for frame in frames), counts)
+    if (at_second, at_last) != (2, 3):
+        return _VIEW_AT.failed(f"view_at(2)={at_second} view_at(last)={at_last}")
+    return _VIEW_AT.passed("view_at folds match observed counts")
+
+
+async def _given_counts(values: list[int]) -> AsyncIterator[CountReached]:
+    for n in values:
+        yield CountReached(n=n)
+
+
+def _counting(values: list[int]) -> Topology:
+    given_counts: Producer[list[int], CountReached] = Producer(_given_counts, (CountReached,))
+    return Topology(
+        producers=(given_counts,),
+        initial=(Initial(given_counts, values),),
+        termination=threshold_count(PRODUCER_COMPLETED, 1),
     )
 
 
 async def check_13_divergence(root: Path) -> CheckResult:
-    async def from_list(inp: Any) -> AsyncIterator[CountReached]:
-        for n in inp["values"]:
-            yield CountReached(n=n)
-
-    def built(values: list[int]) -> Topology:
-        c: Producer[Any, CountReached] = Producer(from_list, (CountReached,))
-        return Topology(
-            producers=(c,),
-            initial=(Initial(c, {"values": values}),),
-            termination=threshold_count(PRODUCER_COMPLETED, 1),
-        )
-
-    b_root = root.parent / "c13-b"
-    await built([1, 2, 3]).run(root)
-    await built([1, 2, 99]).run(b_root)
-    div = first_divergence(root, b_root)
-    if div is not None and div.hash_a != div.hash_b:
-        return CheckResult(
-            13,
-            "Divergence localization",
-            Status.PASS,
-            f"localized at index {div.index} (seq {div.seq})",
-        )
-    return CheckResult(
-        13, "Divergence localization", Status.FAIL, "perturbed decision not localized"
-    )
+    perturbed_root = root.parent / "c13-b"
+    await _counting([1, 2, 3]).run(root)
+    await _counting([1, 2, 99]).run(perturbed_root)
+    divergence = first_divergence(root, perturbed_root)
+    if divergence is None or divergence.hash_a == divergence.hash_b:
+        return _DIVERGENCE.failed("perturbed decision not localized")
+    return _DIVERGENCE.passed(f"localized at index {divergence.index} (seq {divergence.seq})")
 
 
 async def check_14_diagnostic_invariance(root: Path) -> CheckResult:
-    on_root = root.parent / "c14-on"
+    diagnosed_root = root.parent / "c14-on"
     await BASIC.run(root)
-    await BASIC.run(on_root, diagnostics=True)
-    if first_divergence(root, on_root) is None:
-        return CheckResult(
-            14, "Diagnostic invariance", Status.PASS, "bus D-8-identical with diagnostics on/off"
-        )
-    return CheckResult(14, "Diagnostic invariance", Status.FAIL, "diagnostics perturbed the bus")
+    await BASIC.run(diagnosed_root, diagnostics=True)
+    if first_divergence(root, diagnosed_root) is not None:
+        return _DIAGNOSTIC_INVARIANCE.failed("diagnostics perturbed the bus")
+    return _DIAGNOSTIC_INVARIANCE.passed("bus D-8-identical with diagnostics on/off")
 
 
 async def check_15_perf(root: Path) -> CheckResult:
-    rate, n = await measure_append_rate(root)
-    floor = 40_000
-    if rate >= floor:
-        return CheckResult(
-            15,
-            "Performance floor (N-PERF-1)",
-            Status.PASS,
-            f"{rate:,.0f} appends/sec (n={n}, floor {floor:,})",
+    rate, appended = await measure_append_rate(root)
+    if not rate >= _FLOOR_PER_SECOND:
+        return PERFORMANCE_FLOOR.failed(
+            f"{rate:,.0f} appends/sec < floor {_FLOOR_PER_SECOND:,} on this hardware "
+            f"(n={appended}) — measured, not fudged"
         )
-    return CheckResult(
-        15,
-        "Performance floor (N-PERF-1)",
-        Status.FAIL,
-        f"{rate:,.0f} appends/sec < floor {floor:,} on this hardware (n={n}) — measured, not fudged",
+    return PERFORMANCE_FLOOR.passed(
+        f"{rate:,.0f} appends/sec (n={appended}, floor {_FLOOR_PER_SECOND:,})"
     )
+
+
+def _tear_the_tail(segment: Path, lines: list[bytes]) -> None:
+    torn = b"".join(lines[:-1]) + lines[-1][:-_TORN_BYTES]
+    segment.write_bytes(torn)
 
 
 async def check_16_torn_tail(root: Path) -> CheckResult:
     await BASIC.run(root)
-    hot = next(p for p in root.glob("events-*.jsonl"))
-    data = hot.read_bytes()
-    lines = data.splitlines(keepends=True)
-    torn = b"".join(lines[:-1]) + lines[-1][:-5]
-    hot.write_bytes(torn)
+    hot = hot_segment(root)
+    if hot is None:
+        raise FileNotFoundError(f"the record at {root} has no segment")
+    lines = hot.read_bytes().splitlines(keepends=True)
+    complete = len(lines) - 1
+    _tear_the_tail(hot, lines)
     recovered = list(read_record(root))
-    r1 = replay(recovered, level="1")
-    r2 = replay(recovered, level="2")
-    recovered_exactly = r1.frame_count == len(recovered) and len(recovered) == len(lines) - 1
-    levels_ok = r1.frame_count == len(recovered) and not r2.mismatches
-    if recovered_exactly and levels_ok:
-        return CheckResult(
-            16,
-            "Torn-tail recovery",
-            Status.PASS,
-            f"recovered to last complete frame ({len(recovered)}); replay Levels 1+2 succeed",
-        )
-    return CheckResult(
-        16,
-        "Torn-tail recovery",
-        Status.FAIL,
-        "did not recover to last complete frame / replay failed",
+    replayed = replay(recovered, level="1").frame_count
+    mismatches = replay(recovered, level="2").mismatches
+    if not len(recovered) == complete == replayed or mismatches:
+        return _TORN_TAIL.failed("did not recover to last complete frame / replay failed")
+    return _TORN_TAIL.passed(
+        f"recovered to last complete frame ({len(recovered)}); replay Levels 1+2 succeed"
     )
+
+
+async def _one_count(_input: object) -> AsyncIterator[CountReached]:
+    yield CountReached(n=1)
+
+
+def _refuse_to_build(_context: Ctx[CountReached]) -> None:
+    raise ValueError("input builder boom")
 
 
 async def check_17_input_build_failed(root: Path) -> CheckResult:
-    async def producer_ok(_input: Any) -> AsyncIterator[CountReached]:
-        yield CountReached(n=1)
-
-    def _raise(c: Any) -> Any:
-        raise ValueError("input builder boom")
-
-    a_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="a")
-    c_p: Producer[Any, CountReached] = Producer(producer_ok, (CountReached,), key="c")
-    build_fails: Trigger[CountReached, Any] = Trigger(
-        on=CountReached,
-        start=c_p,
-        input=_raise,
-        policy=PerEvent(),
+    first: Producer[None, CountReached] = Producer(_one_count, (CountReached,), key="a")
+    never_started: Producer[None, CountReached] = Producer(_one_count, (CountReached,), key="c")
+    build_fails: Trigger[CountReached, None] = Trigger(
+        on=CountReached, start=never_started, input=_refuse_to_build, policy=PerEvent()
     )
-    topo = Topology(
-        producers=(a_p, c_p),
+    topology = Topology(
+        producers=(first, never_started),
         triggers=(build_fails,),
-        initial=(Initial(a_p, None),),
+        initial=(Initial(first, None),),
         termination=quiescence(),
     )
-    await topo.run(root)
-    envs = list(read_record(root))
-    ibf = [
-        e
-        for e in envs
-        if e["kind"] == INPUT_BUILD_FAILED and e["payload"].get("trigger_id") == build_fails.id
+    frames = await recorded_frames(topology, root)
+    failed = [
+        frame["payload"].get("trigger_id") for frame in frames_of_kind(frames, INPUT_BUILD_FAILED)
     ]
-    started_c = [
-        e
-        for e in envs
-        if e["kind"] == PRODUCER_STARTED and e["payload"]["producer"]["kind"] == c_p.kind
+    started = [
+        frame["payload"]["producer"]["kind"] for frame in frames_of_kind(frames, PRODUCER_STARTED)
     ]
-    if ibf and not started_c:
-        return CheckResult(
-            17,
-            "InputBuildFailed visibility",
-            Status.PASS,
-            "input_builder raise -> sequenced event; no Producer started",
-        )
-    return CheckResult(
-        17,
-        "InputBuildFailed visibility",
-        Status.FAIL,
-        "InputBuildFailed not recorded or Producer started",
-    )
+    if build_fails.id not in failed or never_started.kind in started:
+        return _INPUT_BUILD_FAILED.failed("InputBuildFailed not recorded or Producer started")
+    return _INPUT_BUILD_FAILED.passed("input_builder raise -> sequenced event; no Producer started")
