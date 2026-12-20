@@ -135,7 +135,7 @@ The tree above changes only in the commit that changes the code.
 Each line is changed by the card that makes the change.
 
 - Added: `producer/error_to_event.py`, which holds `on_failure`. `producer/failure.py` becomes its old path, until pass 6. In `pyproject.toml` the new name takes the place of the old in the layers and in the `forbidden` contracts, because two modules of one layer may not import each other.
-- Removed: `examples/conversation/instruments/exceptions.py`. Of `src/substrate/examples/` there remain `__init__.py`, `best_of_n_verified.py`, `fanout_review.py`, `research_sweep.py`, `manifests/` and `templates/`, unchanged but for the face, until pass 5.
+- Removed: `examples/conversation/instruments/exceptions.py`. Of `src/substrate/examples/` there remain `__init__.py`, `best_of_n_verified.py`, `fanout_review.py`, `research_sweep.py`, `manifests/` and `templates/`, until pass 5. They are unchanged but for the face and for two faults of `fanout_review.py`, which card 263 mends (direction 29).
 
 ## The examples
 
@@ -191,6 +191,7 @@ conversation/
   __init__.py
   events.py              Turn and the engine's other events, which the instruments also read
   topology.py
+  responders.py          the two sides' Responders: the stand-ins, or one model for both
   score.py
   templates/             the turn templates the four share
   instruments/
@@ -204,7 +205,7 @@ conversation/
 
 - `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`; for the four conversation examples it reads `conversation/templates/` as well.
 - An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
-- Files, programs and the choice of a model stay at the edge (rule 18): in `command_line.py`, `ci_configuration.py`, `responders.py`, `prompts.py` and `conversation/score.py`. A `topology.py` is handed what it needs. One Producer runs a program, because that is its work: the evaluator of `code_evolution/`, which runs the gate.
+- Files, programs and the choice of a model stay at the edge (rule 18): in `command_line.py`, `ci_configuration.py`, `responders.py`, `prompts.py`, `conversation/responders.py` and `conversation/score.py`. A `topology.py` is handed what it needs. One Producer runs a program, because that is its work: the evaluator of `code_evolution/`, which runs the gate.
 - Jinja2 is in the optional extra `examples`, as the plan says, and in `dev`, which every check installs.
 - `examples/` is checked as the library is: ruff, mypy, the import contracts, the structure test and the commit hook all read it, and the source distribution holds it.
 - The tests are `tests/examples/<name>/test_<what>.py`.
