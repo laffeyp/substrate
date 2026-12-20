@@ -1,10 +1,12 @@
-"""Checks the library and the examples against the form file and the rules of python-form.md."""
+"""Checks the installed packages against the form file and the rules of python-form.md."""
 
 from __future__ import annotations
 
 import ast
 import builtins
 import re
+from collections.abc import Iterable
+from itertools import takewhile
 from pathlib import Path
 
 import pytest
@@ -28,9 +30,11 @@ OUTSIDE_LIBRARY: frozenset[str] = frozenset(
 
 PACKAGE_DIR = ROOT / "src" / PACKAGE
 EXAMPLES_DIR = ROOT / "examples"
-PACKAGES = (PACKAGE_DIR, EXAMPLES_DIR)
+IN_SOURCE = sorted(path for path in ROOT.glob("src/*/") if any(path.rglob("*.py")))
+BESIDE_THE_CORE = [path for path in IN_SOURCE if path != PACKAGE_DIR]
+PACKAGES = (PACKAGE_DIR, *BESIDE_THE_CORE, EXAMPLES_DIR)
 TESTS_DIR = ROOT / "tests"
-DATA_FOLDERS = {"records", "templates"}
+DATA_FOLDERS = {"records", "templates", "tokenizers", "harness_streams"}
 OTHER_TEST_FOLDERS = {"support", "scripts"}
 CATCH_ALLS = {"names", "limits", "constants", "common", "misc", "support"}
 ERROR_MODULES = {"exceptions.py", "exc.py"}
@@ -59,15 +63,31 @@ def _modules(package: Path) -> list[Path]:
     return [p for p in _files(package) if p.suffix == ".py"]
 
 
+def _files_but_data(package: Path) -> set[str]:
+    files = (Path(_relative(path)) for path in _files(package))
+    return {file.as_posix() for file in files if DATA_FOLDERS.isdisjoint(file.parts)}
+
+
 def _area(relative: str) -> str:
     return relative.split("/", 1)[0]
 
 
 def _target_tree(heading: str) -> set[str]:
     section = FORM_FILE.read_text(encoding="utf-8").split(f"\n{heading}\n", 1)[1]
+    return _listed_files(section.split("```", 2)[1].splitlines()[2:])
+
+
+def _tree_beside_the_core(package: str) -> set[str]:
+    form = FORM_FILE.read_text(encoding="utf-8")
+    section = form.split("\n### The packages that leave\n", 1)[1]
+    _, _, tree = section.partition(f"\n{package}/\n")
+    return _listed_files(takewhile(lambda line: line.startswith(" "), tree.splitlines()))
+
+
+def _listed_files(lines: Iterable[str]) -> set[str]:
     files: set[str] = set()
     folders: list[str] = []
-    for line in section.split("```", 2)[1].splitlines()[2:]:
+    for line in lines:
         if not line.strip():
             continue
         depth = (len(line) - len(line.lstrip())) // 2 - 1
@@ -120,13 +140,17 @@ def test_library_tree_is_the_target_tree() -> None:
 
 
 def test_examples_tree_is_the_target_tree() -> None:
-    files = (Path(_relative(path)) for path in _files(EXAMPLES_DIR))
-    actual = {file.as_posix() for file in files if DATA_FOLDERS.isdisjoint(file.parts)}
-    assert actual == _target_tree("## The examples")
+    assert _files_but_data(EXAMPLES_DIR) == _target_tree("## The examples")
+
+
+@pytest.mark.parametrize("package", BESIDE_THE_CORE, ids=_from_root)
+def test_tree_beside_the_core_is_the_target_tree(package: Path) -> None:
+    assert _files_but_data(package) == _tree_beside_the_core(package.name)
 
 
 def test_test_folders_mirror_the_packages() -> None:
-    areas = {path.name for path in PACKAGE_DIR.iterdir() if path.is_dir()} | {EXAMPLES_DIR.name}
+    parts = {path.name for path in PACKAGE_DIR.iterdir() if path.is_dir()}
+    areas = parts | {package.name for package in PACKAGES}
     folders = {path.relative_to(TESTS_DIR).parts[0] for path in TESTS_DIR.glob("*/**/test_*.py")}
     assert sorted(folders - areas - OTHER_TEST_FOLDERS) == []
 
