@@ -291,7 +291,7 @@ def test_a_module_at_the_root_imports_public_names_alone(path: Path) -> None:
     assert [module for module in sorted(imported_modules(path)) if is_closed(module)] == []
 ```
 
-5. **`WORKING_AGREEMENT.md`**. The row of the daemon's modules. Old:
+5. **`WORKING_AGREEMENT.md`**. These seven prose blocks are inline substrings of their paragraphs. Replace each once, excluding the closing fence's preceding newline, and keep the rest of the paragraph unchanged. The row of the daemon's modules. Old:
 
 ```
 top-level modules such as `server.py` and `substrate_boundary.py` are not in grimp's graph, so that contract does not see them;
