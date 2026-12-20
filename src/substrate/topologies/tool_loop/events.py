@@ -4,15 +4,9 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
-
-
-class ToolCallOrigin(StrEnum):
-    REPLY = "reply"
-    MCP = "mcp"
 
 
 class ToolCall(Struct, frozen=True):
@@ -20,7 +14,6 @@ class ToolCall(Struct, frozen=True):
     tool: str
     args: list[Any]
     step: int
-    origin: str = ToolCallOrigin.REPLY
 
 
 class ToolResult(Struct, frozen=True):
@@ -30,7 +23,6 @@ class ToolResult(Struct, frozen=True):
     step: int
     ok: bool = True
     error: str = ""
-    origin: str = ToolCallOrigin.REPLY
 
 
 class FinalAnswer(Struct, frozen=True):
@@ -45,9 +37,6 @@ class ToolProgress(Struct, frozen=True):
     chunk: str
     offset: int
     eof: bool = False
-
-
-INJECTED_EVENT_KINDS: tuple[type[Struct], ...] = (ToolProgress,)
 
 
 FINAL_ANSWER: str = FinalAnswer.__name__
