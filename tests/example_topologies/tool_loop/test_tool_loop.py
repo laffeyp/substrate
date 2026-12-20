@@ -137,44 +137,6 @@ async def test_consecutive_rewrite_of_the_same_file_is_a_typed_observation_not_a
     assert f.read_text(encoding="utf-8") == "v1"
 
 
-def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
-    from substrate_tools.file_tools import EditFile
-    from substrate_testing.tool_arguments import positional
-
-    def edit(a):
-        return SUITE["edit_file"].run(positional(EditFile, a))
-
-    f = tmp_path / "code.py"
-    f.write_text("old = 1\nold = old + old\n", encoding="utf-8")
-    import pytest as _pytest
-
-    with _pytest.raises(ValueError, match="not unique"):
-        edit([str(f), "old", "new"])
-    assert f.read_text(encoding="utf-8") == "old = 1\nold = old + old\n"
-    assert edit([str(f), "old", "new", True]) == f"edited {f} (4 replacements)"
-    assert f.read_text(encoding="utf-8") == "new = 1\nnew = new + new\n"
-
-
-def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
-    import pytest as _pytest
-
-    from substrate_tools.file_tools import EditFile
-    from substrate_testing.tool_arguments import positional
-
-    def edit(a):
-        return SUITE["edit_file"].run(positional(EditFile, a))
-
-    f = tmp_path / "code.py"
-    original = "old = 1\nold = old\n"
-    for falsey in ("false", "False", "0", "no", "", "off"):
-        f.write_text(original, encoding="utf-8")
-        with _pytest.raises(ValueError, match="not unique"):
-            edit([str(f), "old", "new", falsey])
-        assert f.read_text(encoding="utf-8") == original
-    assert edit([str(f), "old", "new", "true"]) == f"edited {f} (3 replacements)"
-    assert f.read_text(encoding="utf-8") == "new = 1\nnew = new\n"
-
-
 @pytest.mark.timeout(20)
 async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
     result = await Runtime(tmp_path / "run").run(

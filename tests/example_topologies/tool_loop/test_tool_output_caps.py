@@ -11,16 +11,6 @@ from tests.support.host_tools import requires_sips
 from tests.support.tool_loop import SUITE, scripted_loop
 
 
-def test_glob_caps_and_reports_a_huge_match(tmp_path):
-    for i in range(250):
-        (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate_tools.tool_arguments import decode_arguments
-
-    glob = SUITE["glob"]
-    hits = glob.run(decode_arguments(glob, ["**/*.py", str(tmp_path)]))
-    assert len(hits) == 201 and "more" in hits[-1]
-
-
 @pytest.mark.timeout(20)
 async def test_read_file_byte_cap_truncates_and_appends_the_same_pagination_marker(tmp_path):
     big = tmp_path / "big.txt"

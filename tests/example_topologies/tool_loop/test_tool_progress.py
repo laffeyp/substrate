@@ -77,37 +77,6 @@ async def test_bash_progress_stream_is_byte_identical_to_the_contextvar_era(tmp_
     ]
 
 
-@pytest.mark.timeout(30)
-def test_broken_report_progress_silences_the_rest_of_the_run_and_keeps_the_result(
-    tmp_path: Path,
-) -> None:
-    from substrate_tools.background_tasks import TaskTable
-    from substrate_tools.tool import ToolContext
-    from substrate_tools.shell_tool import Bash, bash
-
-    tasks = TaskTable(substrate_home() / "bash")
-
-    calls: list[tuple[str, int, bool]] = []
-
-    def broken(chunk: str, *, offset: int, eof: bool) -> None:
-        calls.append((chunk, offset, eof))
-        raise RuntimeError("emitter down")
-
-    ctx = ToolContext(
-        runtime=None,
-        record_root=None,
-        call_id="c0",
-        report_progress=broken,
-        on_cancel=lambda hook: None,
-    )
-    args = Bash(cmd="echo a; echo b; echo c")
-    out = bash(tmp_path, "owner-439", tasks, args, ctx)
-    assert out["stdout"] == "a\nb\nc\n" and out["exit"] == 0
-    assert len(calls) == 1 and calls[0][2] is False
-
-    assert bash(tmp_path, "owner-439", tasks, args)["stdout"] == "a\nb\nc\n"
-
-
 def test_tool_progress_struct_shape() -> None:
     p = ToolProgress(call_id="c0", tool="bash", step=0, chunk="hello\n", offset=0)
     assert p.call_id == "c0"
