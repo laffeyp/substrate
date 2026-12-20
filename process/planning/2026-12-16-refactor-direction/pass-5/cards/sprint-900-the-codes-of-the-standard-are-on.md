@@ -17,7 +17,7 @@ pass_kind: architecture
 
 - 401–618, 626–645 (bring the app's Python to the codes)
 - every card of `writer-app-scripts-a` that changes Python, 851 and after
-- 876–887, 889, 890
+- 876–887, 889–895
 
 ## context_files
 
@@ -176,7 +176,7 @@ Measured at `c8944615` with the standard's codes: `tests/` has 556 findings unde
 
 If `ruff check .` names a file outside `harness/` and `tests/`, the card of that file's group left a finding. The builder stops there, as checklist E4 says, and adds no ignore.
 
-The card takes the last number of its block because it runs last of the group. 888 and 891 to 899 are unused.
+The card takes the last number of its block because it runs last of the group. 888 and 896 to 899 are unused.
 
 ## self-review checklist
 

@@ -1,8 +1,8 @@
-# Deck: app-scripts, writer b, cards 876–887, 889, 890 and 900
+# Deck: app-scripts, writer b, cards 876–887, 889–895 and 900
 
-The group is the part of `app-scripts` that goes to `scripts/checks/` and `scripts/generate/`, but for `gen_demo_records.py`: 22 files, all in substrate-ui. `writer-app-scripts-a` has the rest and the moves, cards 851 to 875, and its card 857 also has `demo_topologies.py`, one of the 22, because the two demo files change together. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it, 851 and 852 the last of them. Numbers 888 and 891–899 are unused, and no row is left unwritten.
+The group is the part of `app-scripts` that goes to `scripts/checks/` and `scripts/generate/`, but for `gen_demo_records.py`: 22 files, all in substrate-ui. `writer-app-scripts-a` has the rest and the moves, cards 851 to 875, and its card 857 also has `demo_topologies.py`, one of the 22, because the two demo files change together. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it, 851 and 852 the last of them. Numbers 888 and 896–899 are unused, and no row is left unwritten.
 
-All cards are committed in substrate-ui. They run after 852, in the order of their numbers. 900 runs last of the whole group: after 890 and after every card of `writer-app-scripts-a` that changes Python.
+All cards are committed in substrate-ui. They run after 852, in the order of their numbers. 900 runs last of the whole group: after 895 and after every card of `writer-app-scripts-a` that changes Python.
 
 ## Concerns
 
@@ -11,6 +11,7 @@ All cards are committed in substrate-ui. They run after 852, in the order of the
 3. `gen_kinds.py` imports at its top.
 4. Every code of the standard is on, and what is set aside names its folder, its reason and the group that closes it.
 5. Every check finds what it finds today, and every generator writes the same bytes.
+6. A check fails, naming the place, when a place it is set to read is gone or gives it no file (the form, "What a move takes with it"; the supervisor's ruling on this deck). `check_complexity.py` reads `scripts/` at any depth (the same ruling).
 
 ## Searches
 
@@ -67,27 +68,46 @@ The other 15 are `writer-app-scripts-a`'s.
 | 887 | the-committed-records-come-from-a-topologys-own-run | finish | `gen_ci_records.py`, `gen_parked_session_record.py` | 446, 452, 453, 851 |
 | 889 | the-icon-and-the-syllables-are-made-in-named-steps | finish | `make_icon.py`, `build_syllables_cmudict.py` | 851 |
 | 890 | two-tools-run-by-hand-say-what-they-do | docstring | `mutate_changed.sh`, `render_design_frames.ts` | 416, 821, 851, 852 |
-| 900 | the-codes-of-the-standard-are-on | finish | `ruff.toml` | 401–618, 626–645, 851 and after of writer a, 876–887, 889, 890 |
+| 891 | a-repository-that-gives-no-file-fails-its-checks | add | `source_files.py`, one line of `check_private_imports.py`; their test | 851, 878, 879 |
+| 892 | the-complexity-check-reads-every-script | finish | `check_complexity.py`, its test | 854, 880, 891 |
+| 893 | the-dead-code-check-fails-on-an-empty-folder | finish | `check_dead_code.py`, its test | 691, 821, 881, 891 |
+| 894 | two-more-checks-fail-on-an-empty-folder | finish | `check_gate_index.py`, `check_server_refs.py`; a test and a new one | 883, 891 |
+| 895 | the-vocabulary-check-fails-on-an-empty-folder | finish | `check_vocabulary_parity.ts` | 884 |
+| 900 | the-codes-of-the-standard-are-on | finish | `ruff.toml` | 401–618, 626–645, 851 and after of writer a, 876–887, 889–895 |
 
-`baselines/entries.py` is changed by 877 and 878; `names.json` by 876, 882 and 883, one line each after the fold, and by 855 to 857 of the other writer.
+Changed by two cards, in the order of the numbers: `check_private_imports.py` (878, 891), `check_complexity.py` (880, 892), `check_dead_code.py` (881, 893), `check_gate_index.py` and `check_server_refs.py` (883, 894), `check_vocabulary_parity.ts` (884, 895). 876 to 890 were taken before the ruling, and stay as they were. `baselines/entries.py` is changed by 877 and 878; `names.json` by 876, 882 and 883, one line each after the fold, and by 855 to 857 of the other writer.
 
 ## Coverage of the 22 files
 
 | Files | Card |
 | --- | --- |
 | `scripts/baselines/entries.py`, `fold_entries.py` | 877, 878 |
-| `check_private_imports.py`, `check_names.py`, `check_file_size.py` | 878, 879 |
-| `check_complexity.py`, `check_dead_code.py`, `check_code_unchanged.py` | 880, 881, 882 |
-| `check_gate_index.py`, `check_server_refs.py`, `check_vocabulary_parity.ts` | 883, 884 |
+| `check_private_imports.py`, `check_names.py`, `check_file_size.py` | 878, 879, 891 |
+| `check_complexity.py`, `check_dead_code.py`, `check_code_unchanged.py` | 880 and 892, 881 and 893, 882 |
+| `check_gate_index.py`, `check_server_refs.py`, `check_vocabulary_parity.ts` | 883 and 894, 884 and 895 |
 | `mutate_changed.sh`, `render_design_frames.ts` | 890 |
-| `source_files.py` | no change: one function lists, one skips, one resolves a path, and its description is one sentence |
+| `source_files.py` | 891 |
 | `smallest_test_set.ts` | no change: read against rules 8 and 11 to 21; its description says what it does, and each choice of tests has its function. 851 gives it the new folders |
 | `gen_kinds.py`, `gen_signals.py` | 885, 886 |
 | `gen_ci_records.py`, `gen_parked_session_record.py` | 887 |
 | `demo_topologies.py` | 857, of `writer-app-scripts-a` |
 | `make_icon.py`, `build_syllables_cmudict.py` | 889 |
 
-No test goes, and none changes.
+No test goes. Two of `test_check_complexity.py` are written again, because they expected a pass where folders were missing (892); every assertion they made about ruff's command stands. Nine lines of `test_check_baseline_gates.py` (891) and the fixture of `test_check_dead_code.py` (893) give the checks the files they now ask for.
+
+## What each check asks of the tree
+
+| Check | Fails by name when one of these gives nothing | Card |
+| --- | --- | --- |
+| `check_file_size.py`, `check_names.py` | substrate-ui, substrate: Python or TypeScript | 891 |
+| `check_private_imports.py` | substrate-ui, substrate: Python | 891 |
+| `check_complexity.py` | `backend`, `topologies`, `command_line`, `scripts`, and each module at the root | 892 |
+| `check_dead_code.py` | `src`, `harness` for knip; the four Python folders for vulture | 893 |
+| `check_gate_index.py`, `check_server_refs.py` | `harness`; `backend` | 894 |
+| `check_vocabulary_parity.ts` | each path of `SCAN_PATHS` | 895 |
+| `check_code_unchanged.py` | nothing: it reads the files that differ from a revision, and an empty list is its pass | — |
+
+`smallest_test_set.ts` and `mutate_changed.sh` also start from a list of changes, and judge nothing. No hook of these checks is given the staged files: each sets `pass_filenames: false`.
 
 ## Old against new
 
@@ -110,6 +130,8 @@ Each card that rewrites a check or a generator runs both forms before its commit
 
 - **A file that is there and cannot be read** stops `check_vocabulary_parity.ts` with Node's error; it was passed over without a word (rule 19). git gives no such file.
 - **A record that holds a kind whose name merely contains `SessionEnded`** would no longer be refused by `gen_parked_session_record.py`. The session has no such kind.
+- **A place that gives a check no file** fails it, where it passed (891–895).
+- **`check_complexity.py` reads more:** `scripts/checks/baselines/entries.py` and the modules of `scripts/release/sync_kernel/` (892). No entry is added for them.
 - Nothing else: options, words, order, streams, exit codes and generated bytes are as today.
 
 ## Gaps in the plan that were filled
@@ -121,20 +143,21 @@ Each card that rewrites a check or a generator runs both forms before its commit
 | Where the shared form of a baseline stands | `baselines/entries.py` | the module that applies an entry over a baseline already |
 | The types of `gen_signals.py` | `NamedTuple` | a code fact: the script runs under a plain `python3`, so no msgspec; direction 27 bars `@dataclass` |
 | The codes set aside for `tests/` and `harness/` | one line for each folder, with the codes found there today | the standard, "Tooling" |
+| Where the helper for an empty place stands | `require_files` in `source_files.py` | the checks stand beside that module, and it lists files for three of them already |
+| A module at the root that is gone | fails `check_complexity.py` like a folder | a code fact: ruff warns and passes; vulture refuses such a path itself |
+| The helper for the TypeScript check | the same words, in the check | a Python function cannot serve it |
 | Names of private steps and types | chosen by the cards | a name inside a part is left to the writer |
 
 ## Cross-package
 
 - **`harness`** takes `PLC0415` and `ANN401` out of the line `harness/**` of `ruff.toml`. The frozen files keep their own line for good. A card that needs an entry under `scripts/checks/baselines/entries/` makes the folder, and folds it before the pass closes.
-- **`app-tests-daemon`** and **`app-tests-session`** take the codes from `S110` on out of the line `tests/**`; the later of the two leaves `INP001`, `S101`, `S102`, `S108` and `S310`. The tests of these checks name private things of the modules they test: `cc.run_ruff`, `BASELINE`, `REPOSITORIES`. The cards here keep every such name, so those groups may change both together. `check_code_unchanged.py` and `check_gate_index.py` have no test.
+- **`app-tests-daemon`** and **`app-tests-session`** take the codes from `S110` on out of the line `tests/**`; the later of the two leaves `INP001`, `S101`, `S102`, `S108` and `S310`. The tests of these checks name private things of the modules they test: `cc.run_ruff`, `BASELINE`, `REPOSITORIES`. The cards here keep every such name, so those groups may change both together. `check_code_unchanged.py` has no test. 894 writes the first one of `check_gate_index.py`, in `tests/scripts/`.
 - **`writer-app-scripts-a`** was told by message that 876 folds the entries, that its Python comes before 900, and to send any code a file must keep for a lasting reason. It was first told, wrongly, that `gen_demo_records.py` resumes the demo; a second message took that back. A card 888 for `demo_topologies.py` was written here and withdrawn, because 857 does the same and changes both demo files at once.
-- **`closing`**: the comments of `.pre-commit-config.yaml` and CI still tell of sprints, and `.pre-commit-config.yaml` says why these checks exist.
+- **`closing`**: the comments of `.pre-commit-config.yaml` and CI still tell of sprints, and `.pre-commit-config.yaml` says why these checks exist. The hook `eslint-directive-reasons` is a `grep` written in that file. By its text it passes when a folder it names is gone, because only what `grep` prints is judged; it is no check of `scripts/checks/`, so no card here changes it. The structure test of substrate-ui is the closing group's, by the supervisor's ruling.
 
 ## To report
 
-1. **A check that finds none of its files.** The form says, under "What a move takes with it", that such a check fails. The brief says no check becomes stricter. Today `check_server_refs.py`, `check_complexity.py`, `check_names.py` and the two beside it pass when a folder they read is empty or gone, and `test_check_complexity.py` asks that of one of them. The cards leave it so. The supervisor's word is needed if the form's sentence is meant for these checks.
-2. **The structure test of substrate-ui.** The form says it runs in the commit hook and CI. `tests/test_structure.py` does not exist in substrate-ui at `c8944615`, and no card on disk makes it. It belongs to neither writer of this group.
-3. **`scripts/release/sync_kernel/`**, which card 854 makes, stands one folder deeper than `check_complexity.py` reads. The Python in it was text inside a shell script before, which the check did not read either, so nothing is lost; the modules are not held to the limit.
+Nothing is open. The three points first reported here were answered: a check that finds no file fails (891–895), `check_complexity.py` reads `scripts/` at any depth (892), and the structure test is `closing`'s. No function in the text of cards 854 to 857 is over the limit, so none went back to `writer-app-scripts-a`; 892 is the first run over the files as built.
 
 ## How it was read, and the probes
 
@@ -152,6 +175,8 @@ Probes, in the scratch folder `app-scripts-b/`:
 - A typed topology of two stages with an input Producer: it pauses, resumes through `Topology.resume`, and a refused approval starts nothing.
 - The word each tag and field gives under the old `pascal` and `str.capitalize`: the same for every one.
 - `Path.glob` on a folder that is not there gives nothing.
+- ruff over a module that is gone warns and exits 0; vulture over a path that is gone exits 1, and over an empty folder 0.
+- A script sent each block of Python in cards 854 to 857 through ruff's `C901` at 10, and changed none: no finding.
 - A script read the cards and changed none. It sent each block of Python through ruff, the TypeScript of 884 through Prettier, and each shell comparison through `bash -n`, and looked up each old block in the tree. It found two lines laid out otherwise, mended by hand. The one old block not in the tree is text that 877 writes.
 
 No card was applied to any copy of the tree. The new code of the checks and generators has not been run, and neither have the comparisons the cards carry: the build is their first run.
