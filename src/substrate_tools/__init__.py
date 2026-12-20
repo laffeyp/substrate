@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Exports the `Tool` type, the suite and inspect builders, the task table and argument helpers."""
+"""The tools a model can call, the runner that runs them, and what reads a model's call."""
 
 from substrate_tools.background_tasks import Task, TaskStatus, TaskTable
 from substrate_tools.calculator import CALCULATOR
 from substrate_tools.exceptions import ToolCancelled, ToolCancelledError
 from substrate_tools.record_tools import make_inspect_record
+from substrate_tools.runner import ToolOutcome, ToolOutput, ToolRunner
 from substrate_tools.shell_tool import kill_process_group
 from substrate_tools.suite import file_and_shell_suite
 from substrate_tools.tool import (
@@ -48,6 +49,9 @@ __all__ = [
     "ToolCancelled",
     "ToolCancelledError",
     "ToolContext",
+    "ToolOutcome",
+    "ToolOutput",
+    "ToolRunner",
     "arguments_schema",
     "decode_arguments",
     "describe_suite",
