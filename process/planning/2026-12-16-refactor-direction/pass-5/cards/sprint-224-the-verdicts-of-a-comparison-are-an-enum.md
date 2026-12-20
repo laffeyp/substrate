@@ -310,7 +310,11 @@ def _cases(count, trials):
     [(3, 3, 3, 1.0), (0, 3, 1, 0.0), (2, 3, 3, 0.0), (2, 3, 1, 2 / 3), (2, 4, 2, 1 / 6)],
 )
 def test_pass_hat_k_counts_the_subsets_that_pass(passes, trials, k, expected):
-    assert pass_hat_k(passes, trials, k) == pytest.approx(expected)
+    result = pass_hat_k(passes, trials, k)
+    if expected in (0.0, 1.0):
+        assert result == expected
+    else:
+        assert result == pytest.approx(expected)
 
 
 @pytest.mark.parametrize(("passes", "trials", "k"), [(5, 3, 2), (2, 3, 0)])
@@ -352,13 +356,20 @@ def test_a_smaller_margin_needs_more_pairs(margin, floor):
     assert equivalence_power_floor(margin) == floor
 
 
+def test_the_power_floor_increases_when_the_margin_is_halved():
+    assert equivalence_power_floor(0.20) < equivalence_power_floor(0.10)
+
+
 def test_bootstrap_delta_is_repeatable():
-    arm, control = _cases(8, [True, False, True]), _cases(8, [False, False, True])
+    arm, control = _cases(8, [True, True, True]), _cases(8, [False, False, False])
 
     first = bootstrap_delta_pass_k(arm, control, k=1, margin=MARGIN, n_boot=2000, seed=0)
     second = bootstrap_delta_pass_k(arm, control, k=1, margin=MARGIN, n_boot=2000, seed=0)
 
     assert first == second
+    assert first.delta == pytest.approx(1.0)
+    assert first.ci_low > 0
+    assert first.verdict is Equivalence.SUPERIOR
 
 
 def test_bootstrap_draws_the_numbers_it_drew_when_the_reports_were_written():
@@ -388,6 +399,7 @@ def test_equal_arms_are_not_called_equivalent_on_few_cases():
 
     assert delta.delta == pytest.approx(0.0, abs=1e-9)
     assert delta.verdict in (Equivalence.UNDERPOWERED, Equivalence.INCONCLUSIVE)
+    assert delta.verdict not in (Equivalence.SUPERIOR, Equivalence.EQUIVALENT)
 
 
 def test_an_interval_of_no_width_is_inconclusive():
@@ -523,6 +535,8 @@ The tests run the statistics on trials they give. One holds the bootstrap to the
 The verdicts have one home and a type.
 
 ## notes
+
+E5 correction, 2026-12-20: retain the explicit power-floor ordering assertion alongside the three value cases. The replacement also keeps exact equality for the original zero/one pass rates, the eight-case three-trial directional bootstrap setup and its positive lower-bound assertions, and the explicit exclusions for equal arms. These preserve the original test checks rather than relying on implications from other cases.
 
 The module is called `statistics`, as the one of the standard library. An import without a dot finds the library's, because the folder `research/assay/` is never on the path by itself.
 
