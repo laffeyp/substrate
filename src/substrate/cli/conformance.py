@@ -10,53 +10,57 @@ import sys
 import click
 
 from substrate.conformance.report import run_conformance
-from . import main
-from .utils import (
-    EXIT_FAILED,
-    EXIT_OK,
-    _err,
-)
+from substrate.conformance.result import CheckResult, ConformanceReport, Status
+
+from .utils import EXIT_FAILED, EXIT_OK, console
+
+_PERFORMANCE_CHECK = 15
+
+_LABELS: dict[Status, str] = {
+    Status.PASS: "PASS",
+    Status.FAIL: "FAIL",
+    Status.DEFERRED: "DEFERRED (spec-amended A1.1)",
+    Status.SKIPPED: "SKIPPED (--no-perf; not spec-amended)",
+}
 
 
-@main.command()
-@click.option("--no-perf", is_flag=True, help="skip the perf-floor probe (check 15)")
-def conformance(no_perf: bool) -> None:
-    """Run the 17-check conformance suite — the v1.0 release gate (F-CLI-4, product §7).
+def _print_result(result: CheckResult, total: int) -> None:
+    click.echo(f"  [{result.number:02d}/{total}] {result.name:<32} ... {_LABELS[result.status]}")
+    if result.status is not Status.PASS or result.number == _PERFORMANCE_CHECK:
+        console.print(f"         {result.detail}")
 
-    Each check prints PASS / FAIL / DEFERRED / SKIPPED, four DISTINCT states. DEFERRED
-    (check 6, Level-3b byte-identity — spec amendment A1.1) is a ruled "not shippable in
-    v1.0"; SKIPPED is a run-time skip (e.g. check 15 under --no-perf) and is NOT spec-amended.
-    Neither prints green; neither is a pass. Exit: 0 iff no check FAILED, 1 if any FAILED.
-    Run WITHOUT --no-perf in CI so the N-PERF-1 floor miss cannot be masked."""
-    report = asyncio.run(run_conformance(include_perf=not no_perf))
-    n = len(report.results)
-    _err.print(f"Running {n} conformance checks (product §7)...")
-    tags = {
-        "PASS": "PASS",
-        "FAIL": "FAIL",
-        "DEFERRED": "DEFERRED (spec-amended A1.1)",
-        "SKIPPED": "SKIPPED (--no-perf; not spec-amended)",
-    }
-    for r in report.results:
-        click.echo(f"  [{r.number:02d}/17] {r.name:<32} ... {tags[r.status.value]}")
-        if r.status.value != "PASS" or r.number == 15:
-            _err.print(f"         {r.detail}")
+
+def _print_verdict(report: ConformanceReport) -> None:
     summary = (
         f"{report.passed} passed, {report.failed} failed, "
         f"{report.deferred} deferred, {report.skipped} skipped"
     )
-    if report.all_non_failing:
-        click.echo(f"\n{summary}. No check FAILED.")
-        if report.deferred:
-            _err.print(
-                f"NOTE: {report.deferred} check(s) DEFERRED (spec-amended, A1.1) — distinct "
-                f"from pass; v1.0 ships with these deferred. NOT a green pass."
-            )
-        if report.skipped:
-            _err.print(
-                f"NOTE: {report.skipped} check(s) SKIPPED on this invocation (e.g. --no-perf) "
-                f"— run the default `substrate conformance` (no flags) to exercise them."
-            )
-        sys.exit(EXIT_OK)
-    click.echo(f"\n{summary}. {report.failed} FAILED — release gate not met.")
-    sys.exit(EXIT_FAILED)
+    if report.failed:
+        click.echo(f"\n{summary}. {report.failed} FAILED — release gate not met.")
+        return
+    click.echo(f"\n{summary}. No check FAILED.")
+    if report.deferred:
+        console.print(
+            f"NOTE: {report.deferred} check(s) DEFERRED (spec-amended, A1.1) — distinct "
+            f"from pass; v1.0 ships with these deferred. NOT a green pass."
+        )
+    if report.skipped:
+        console.print(
+            f"NOTE: {report.skipped} check(s) SKIPPED on this invocation (e.g. --no-perf) "
+            f"— run the default `substrate conformance` (no flags) to exercise them."
+        )
+
+
+@click.command()
+@click.option("--no-perf", is_flag=True, help="skip the perf-floor probe (check 15)")
+def conformance(*, no_perf: bool) -> None:
+    """Run the conformance checks, the gate of a release.
+
+    Each check passes, fails, is deferred by the spec, or is skipped on this call. A deferred
+    or skipped check is not a pass. Exit: 0 no check failed, 1 one did."""
+    report = asyncio.run(run_conformance(include_perf=not no_perf))
+    console.print(f"Running {len(report.results)} conformance checks (product §7)...")
+    for result in report.results:
+        _print_result(result, len(report.results))
+    _print_verdict(report)
+    sys.exit(EXIT_OK if report.all_non_failing else EXIT_FAILED)
