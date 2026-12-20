@@ -11,7 +11,7 @@ from typing import Any
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
 from ...utils import describe_error
-from ...producer.failure import on_failure
+from ...producer.error_to_event import on_failure
 from ...models.deterministic_responder import DeterministicResponder
 from ...models.ollama.responder import OllamaResponder
 from ...models.model_call import Responder, ModelRequest
