@@ -32,6 +32,8 @@ On GitHub each pass is the branch `refactor/pass-N` of both repositories: passes
 
 G's replacement chain 1146–1148 has passed independent review and runs after 226, before 228. The reserved 1149–1150 are unused. Builders execute every numbered action, fenced command and inline assertion in written order; extracting only one form of command is not execution of the card.
 
+Current repair hold: H is clean at `e1bde645` after 338; 339's broader tests exposed a follower thread left running by `tests/record/test_record_runs.py`. A controlled probe showed that thread opening its old record during the next test. `writer_record_follower` is preparing 1151 for that one file, followed by independent review, before 339 resumes. The reader's one-open assertion is not weakened. G and J continue independently.
+
 ## What to read, in order, each in full
 
 Everything here is in this folder unless a path says otherwise. `<root>` is `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration`.
