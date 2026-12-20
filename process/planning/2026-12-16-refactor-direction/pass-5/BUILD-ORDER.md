@@ -72,7 +72,7 @@ Each group quotes files as the group before it leaves them.
 - the keys the server reads from a query and from a body, and the fields of its answers;
 - the environment variables that any part of either repository reads;
 - the keys of `config.toml`;
-- the slash commands of the terminal and of the window, with their other names, and the commands of the app's menu and keys;
+- the slash commands of the terminal and of the window, with their other names, the commands of the app's menu and keys, and the native channels between its processes;
 - the scripts of `package.json`, and the arguments and options of every script;
 - the projections of a record;
 - the fixed words of the session outside `events.py`;
