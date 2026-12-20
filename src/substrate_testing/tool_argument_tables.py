@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -17,7 +17,7 @@ def _table(folder: Path, name: str) -> dict[str, Any]:
     return table
 
 
-def pair(value: Any) -> tuple[Any, ...] | None:
+def pair(value: Iterable[object] | None) -> tuple[object, ...] | None:
     return None if value is None else tuple(value)
 
 
