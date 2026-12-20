@@ -9,30 +9,26 @@ from typing import Any
 
 import msgspec
 import pytest
+
 from substrate.testing_support.tool_arguments import (
     assert_schema_matches_literal,
+    at_root,
     golden_tool_schema,
+    mask_root,
+    observe,
     outcome,
+    positional,
 )
-from substrate.testing_support.tool_arguments import at_root, mask_root
-from tests.support.tool_schemas import GOLDEN_SCHEMAS
-from substrate.testing_support.tool_arguments import observe
-
-from substrate_tools.tool import Tool
-from substrate_tools.file_tools import MAX_READ_LINES, ReadFile
-from substrate_tools.tool_arguments import (
-    ARGUMENT_ERROR_KEY,
-    arguments_schema,
-    decode_arguments,
-    parse_tool_call,
+from substrate_tools.calculator import Add, Mul
+from substrate_tools.file_tools import (
+    MAX_READ_LINES,
+    EditFile,
+    Glob,
+    Grep,
+    ListDir,
+    ReadFile,
+    WriteFile,
 )
-from substrate_tools.background_tasks import TaskTable
-from substrate.utils import substrate_home
-from substrate_tools.suite import file_and_shell_suite
-from tests.support.shell_exclusions import SHELL_EXCLUSIONS
-from substrate.testing_support.tool_arguments import positional
-from substrate.testing_support.calculator import CALCULATOR, Add, Mul
-from substrate_tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
 from substrate_tools.image_tools import FetchUrlImage, ReadImage
 from substrate_tools.shell_tool import (
     BASH_DEFAULT_TIMEOUT_S,
@@ -41,9 +37,17 @@ from substrate_tools.shell_tool import (
     BashStop,
     BashTasks,
 )
-from substrate_tools.tool_arguments import required_parameters
+from substrate_tools.tool import Tool
+from substrate_tools.tool_arguments import (
+    ARGUMENT_ERROR_KEY,
+    arguments_schema,
+    decode_arguments,
+    parse_tool_call,
+    required_parameters,
+)
 from substrate_tools.web_tools import WebFetch
-from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
+from tests.support.tool_argument_suite import every_tool, file_and_shell_tools
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
 
 
 _READ_FILE_CASES = [
@@ -111,116 +115,95 @@ _READ_FILE_CASES = [
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _READ_FILE_CASES, ids=[c[0] for c in _READ_FILE_CASES]
+    ("label", "named", "args", "result"),
+    _READ_FILE_CASES,
+    ids=[case[0] for case in _READ_FILE_CASES],
 )
-def test_recorded_args_and_pinned_result(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_a_read_gives_its_recorded_arguments_and_result(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
     (tmp_path / "f.txt").write_text("".join(f"line{i}\n" for i in range(1, 8)), encoding="utf-8")
-    suite = file_and_shell_suite(
-        tmp_path,
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )
-    assert suite["read_file"].args_type is ReadFile
-    assert mask_root(observe(suite, "read_file", at_root(named, tmp_path)), tmp_path) == (
-        args,
-        result,
-    )
+
+    observed = observe(file_and_shell_tools(tmp_path), "read_file", at_root(named, tmp_path))
+
+    assert mask_root(observed, tmp_path) == (args, result)
 
 
-def test_offset_zero_error_text_is_positive_ints(tmp_path: Path) -> None:
-    f = tmp_path / "f.txt"
-    f.write_text("a\nb\n", encoding="utf-8")
-    tool = file_and_shell_suite(
-        tmp_path,
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )["read_file"]
-    kind, text = outcome(lambda a: tool.run(decode_arguments(tool, a)), [str(f), 0])
-    assert (kind, text) == ("ValueError", "offset must be >= 1 (got 0); omit it for 1")
+def test_a_read_from_offset_zero_is_refused_in_words_a_model_can_follow(tmp_path: Path) -> None:
+    file = tmp_path / "f.txt"
+    file.write_text("a\nb\n", encoding="utf-8")
+    tool = file_and_shell_tools(tmp_path)["read_file"]
+
+    refused = outcome(lambda args: tool.run(decode_arguments(tool, args), None), [str(file), 0])
+
+    assert refused == ("ValueError", "offset must be >= 1 (got 0); omit it for 1")
 
 
-def test_unknown_key_stays_the_recorded_arg_error(tmp_path: Path) -> None:
-    suite = file_and_shell_suite(
-        tmp_path,
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )
-    kind, (name, args) = parse_tool_call(
-        {
-            "tool_calls": [
-                {"function": {"name": "read_file", "arguments": {"path": "x", "bogus": 1}}}
-            ]
-        },
-        suite,
-    )
-    assert kind == "tool" and name == "read_file"
+def test_an_unknown_argument_stays_the_recorded_error(tmp_path: Path) -> None:
+    suite = file_and_shell_tools(tmp_path)
+    function = {"name": "read_file", "arguments": {"path": "x", "bogus": 1}}
+
+    kind, (name, args) = parse_tool_call({"tool_calls": [{"function": function}]}, suite)
+
+    assert (kind, name) == ("tool", "read_file")
     assert list(args[0]) == [ARGUMENT_ERROR_KEY] and len(args) == 1
     assert decode_arguments(suite["read_file"], args) is args
 
 
-def test_none_skips_only_optional_fields() -> None:
-    tool = file_and_shell_suite(
-        Path("."),
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )["read_file"]
+def test_a_null_gives_the_default_of_an_optional_argument_only(tmp_path: Path) -> None:
+    tool = file_and_shell_tools(tmp_path)["read_file"]
+
     assert decode_arguments(tool, ["p", None, None]) == ReadFile("p")
     assert decode_arguments(tool, [None]) == ReadFile(None)  # type: ignore[arg-type]
-    expected = ReadFile("p", "2", 3)  # type: ignore[arg-type]
-    assert decode_arguments(tool, ["p", "2", 3, "extra"]) == expected
 
 
-def test_unmigrated_tool_gets_the_list_unchanged() -> None:
+def test_an_argument_past_the_last_is_left_out(tmp_path: Path) -> None:
+    tool = file_and_shell_tools(tmp_path)["read_file"]
+
+    decoded = decode_arguments(tool, ["p", "2", 3, "extra"])
+
+    assert decoded == ReadFile("p", "2", 3)  # type: ignore[arg-type]
+
+
+def test_a_tool_without_args_type_gets_the_list_unchanged() -> None:
     args = [1, 2]
-    t = Tool("x", "x", True, lambda a, ctx=None: a)
-    assert t.args_type is None
-    assert decode_arguments(t, args) is args
+    tool = Tool("x", "x", True, lambda given, ctx=None: given)
+
+    assert decode_arguments(tool, args) is args
 
 
-def test_passthrough_dict_goes_to_msgspec_convert() -> None:
-    class Opts(msgspec.Struct, frozen=True):
+def test_a_tool_that_takes_names_gets_them_as_its_struct() -> None:
+    class Options(msgspec.Struct, frozen=True):
         model: str = "m"
         timeout_seconds: int = 5
 
-    t = Tool(
-        "x", "x", True, lambda a, ctx=None: a, schema={"x-args-passthrough": True}, args_type=Opts
+    tool = Tool(
+        "x",
+        "x",
+        True,
+        lambda given, ctx=None: given,
+        schema={"x-args-passthrough": True},
+        args_type=Options,
     )
-    assert decode_arguments(t, [{"timeout_seconds": 9}]) == Opts(timeout_seconds=9)
+
+    assert decode_arguments(tool, [{"timeout_seconds": 9}]) == Options(timeout_seconds=9)
 
 
-def test_read_file_schema_matches_the_literal_and_is_dereferenced() -> None:
+def test_the_schema_of_read_file_is_the_recorded_one_in_the_order_of_its_fields() -> None:
     derived = arguments_schema(ReadFile)
+
     assert derived == golden_tool_schema(GOLDEN_SCHEMAS, "read_file")
     assert list(derived["properties"]) == ["path", "offset", "limit"]
-    assert_schema_matches_literal(
-        GOLDEN_SCHEMAS,
-        file_and_shell_suite(
-            Path("."),
-            owner="test",
-            tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SHELL_EXCLUSIONS,
-        ),
-        "read_file",
-    )
 
 
-@pytest.mark.parametrize("default", [1])
-def test_read_file_defaults_are_offset_one_and_the_read_cap(default: int) -> None:
-    assert ReadFile("p").offset == default
-    assert ReadFile("p").limit == MAX_READ_LINES
+def test_a_read_begins_at_line_one_and_stops_at_the_cap() -> None:
+    assert ReadFile("p") == ReadFile("p", offset=1, limit=MAX_READ_LINES)
 
 
-def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
-    suite = file_and_shell_suite(
-        Path("."), owner="test", tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
-    )
-    assert {n: t.args_type for n, t in suite.items() if t.args_type is not None} == {
+def test_every_tool_carries_its_own_struct(tmp_path: Path) -> None:
+    assert {name: tool.args_type for name, tool in every_tool(tmp_path).items()} == {
+        "add": Add,
+        "mul": Mul,
         "read_file": ReadFile,
         "read_image": ReadImage,
         "fetch_url_image": FetchUrlImage,
@@ -235,12 +218,12 @@ def test_migrated_tools_carry_their_structs_and_no_other_tool_does() -> None:
         "bash_stop": BashStop,
         "bash_tasks": BashTasks,
     }
-    assert CALCULATOR["add"].args_type is Add and CALCULATOR["mul"].args_type is Mul
 
 
 @pytest.mark.parametrize(
     "name",
     [
+        "read_file",
         "edit_file",
         "write_file",
         "web_fetch",
@@ -254,44 +237,53 @@ def test_schema_matches_the_literal(tmp_path: Path, name: str) -> None:
     assert_schema_matches_literal(GOLDEN_SCHEMAS, file_and_shell_tools(tmp_path), name)
 
 
-def test_decode_builds_each_struct_by_field_order() -> None:
-    assert positional(Add, [2, 3]) == Add(2, 3)
-    assert positional(Mul, ["2", "3"]) == Mul("2", "3")  # type: ignore[arg-type]
-    assert positional(WebFetch, ["http://x"]) == WebFetch("http://x")
-    assert positional(EditFile, ["p", "s", "r"]) == EditFile("p", "s", "r", False)
-    assert positional(EditFile, ["p", "s", "r", None]) == EditFile("p", "s", "r", False)
-    assert positional(EditFile, ["p", "s", "r", "false"]) == EditFile("p", "s", "r", "false")  # type: ignore[arg-type]
-    assert positional(WriteFile, ["p", "t"]) == WriteFile("p", "t")
-    assert positional(Bash, ["c"]) == Bash("c", 120.0, False)
-    assert positional(Bash, ["c", None, True]) == Bash("c", 120.0, True)
-    assert positional(Bash, ["c", 0]) == Bash("c", 0, False)
-    assert positional(BashOutput, ["t"]) == BashOutput("t", 0, 0)
-    assert positional(BashOutput, ["t", None, 7]) == BashOutput("t", 0, 7)
-    assert positional(BashStop, ["t"]) == BashStop("t")
-    assert positional(BashTasks, []) == BashTasks()
-    assert Bash("c").timeout_s == BASH_DEFAULT_TIMEOUT_S
+@pytest.mark.parametrize(
+    ("args", "decoded"),
+    [
+        ([2, 3], Add(2, 3)),
+        (["2", "3"], Mul("2", "3")),  # type: ignore[arg-type]
+        (["http://x"], WebFetch("http://x")),
+        (["p", "s", "r"], EditFile("p", "s", "r", False)),
+        (["p", "s", "r", None], EditFile("p", "s", "r", False)),
+        (["p", "s", "r", "false"], EditFile("p", "s", "r", "false")),  # type: ignore[arg-type]
+        (["p", "t"], WriteFile("p", "t")),
+        (["c"], Bash("c", BASH_DEFAULT_TIMEOUT_S, False)),
+        (["c", None, True], Bash("c", BASH_DEFAULT_TIMEOUT_S, True)),
+        (["c", 0], Bash("c", 0, False)),
+        (["t"], BashOutput("t", 0, 0)),
+        (["t", None, 7], BashOutput("t", 0, 7)),
+        (["t"], BashStop("t")),
+        ([], BashTasks()),
+    ],
+)
+def test_each_struct_is_built_by_the_order_of_its_fields(
+    args: list[Any], decoded: msgspec.Struct
+) -> None:
+    assert positional(type(decoded), args) == decoded
 
 
-def test_underspecified_calls_are_stopped_before_any_body_runs(tmp_path: Path) -> None:
-    suite = {
-        **CALCULATOR,
-        **file_and_shell_suite(
-            tmp_path, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
-        ),
-    }
-    underspecified = {
-        "edit_file": {"path": "p", "search": "s"},
-        "write_file": {"path": "p"},
-        "bash_stop": {},
-        "web_fetch": {},
-        "add": {"a": 1},
-        "mul": {},
-    }
-    for name, named in underspecified.items():
-        kind, (_, args) = parse_tool_call(
-            {"tool_calls": [{"function": {"name": name, "arguments": named}}]}, suite
-        )
-        assert kind == "tool", name
-        if len(args) == 1 and isinstance(args[0], dict) and ARGUMENT_ERROR_KEY in args[0]:
-            continue
-        assert required_parameters(name, suite)[len(args) :], name
+def test_a_command_has_two_minutes_unless_it_is_given_a_time() -> None:
+    assert Bash("c").timeout_s == BASH_DEFAULT_TIMEOUT_S == 120.0
+
+
+@pytest.mark.parametrize(
+    ("name", "named"),
+    [
+        ("edit_file", {"path": "p", "search": "s"}),
+        ("write_file", {"path": "p"}),
+        ("bash_stop", {}),
+        ("web_fetch", {}),
+        ("add", {"a": 1}),
+        ("mul", {}),
+    ],
+)
+def test_a_call_without_a_required_argument_is_seen_before_the_tool_runs(
+    tmp_path: Path, name: str, named: dict[str, Any]
+) -> None:
+    suite = every_tool(tmp_path)
+    function = {"name": name, "arguments": named}
+
+    kind, (called, args) = parse_tool_call({"tool_calls": [{"function": function}]}, suite)
+
+    assert (kind, called) == ("tool", name)
+    assert required_parameters(name, suite)[len(args) :]
