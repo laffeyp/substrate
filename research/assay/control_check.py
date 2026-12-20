@@ -10,9 +10,9 @@ from pathlib import Path
 
 from research.assay.run import CaseResult
 from research.assay.suite import Suite
-from substrate import read_record
+from substrate import SubstrateError, read_record
+from substrate.event.kinds import RUN_FINALISED
 
-RUN_FINALISED = "substrate.RunFinalised"
 PASS = "pass"  # noqa: S105 — a verdict word, not a credential
 FAIL = "fail"
 NO_CONTROL = "no-control-ran"
@@ -20,8 +20,8 @@ NO_CONTROL = "no-control-ran"
 
 def _has_committed_record(root: str) -> bool:
     try:
-        return any(e["kind"] == RUN_FINALISED for e in read_record(Path(root)))
-    except Exception:  # noqa: BLE001 - any unreadable/absent record means "did not run"
+        return any(event["kind"] == RUN_FINALISED for event in read_record(Path(root)))
+    except (OSError, SubstrateError):
         return False
 
 
