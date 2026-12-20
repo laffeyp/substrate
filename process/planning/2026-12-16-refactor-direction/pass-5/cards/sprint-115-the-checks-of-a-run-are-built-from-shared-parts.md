@@ -175,7 +175,7 @@ def frames_of_kind(frames: list[dict[str, Any]], kind: str) -> list[dict[str, An
 
 def _firings_of(frames: list[dict[str, Any]], trigger: Trigger[Any, Any]) -> list[dict[str, Any]]:
     fired = frames_of_kind(frames, TRIGGER_FIRED)
-    return [frame for frame in fired if frame["payload"]["trigger_id"] == trigger.id]
+    return [frame for frame in fired if frame["payload"].get("trigger_id") == trigger.id]
 
 
 async def check_1_retry_enrichment(root: Path) -> CheckResult:
@@ -198,9 +198,9 @@ async def check_1_retry_enrichment(root: Path) -> CheckResult:
     firings = _firings_of(frames, retry_on_failure)
     if not failures or not firings:
         return _RETRY_ENRICHMENT.failed("no retry firing on ProducerFailed")
-    reason = failures[0]["payload"]["error"]
-    resolved = firings[0]["payload"].get("resolved_input", {})
-    if not reason or resolved != {"reason": reason}:
+    reason = failures[0]["payload"].get("error", "")
+    resolved = firings[0]["payload"].get("resolved_input") or {}
+    if not isinstance(resolved, dict) or resolved.get("reason") != reason or not reason:
         return _RETRY_ENRICHMENT.failed(f"firing did not carry the failure reason: {resolved!r}")
     return _RETRY_ENRICHMENT.passed(
         "retry firing's resolved input carried the failure reason from the same event"
@@ -365,10 +365,11 @@ async def check_8_quarantine(root: Path) -> CheckResult:
     frames = await recorded_frames(topology, root)
     quarantines = frames_of_kind(frames, PREDICATE_QUARANTINED)
     matches = frames_of_kind(frames, TERMINATION_MATCHED)
-    is_quarantined = bool(quarantines) and (
-        quarantines[0]["payload"]["reason"],
-        quarantines[0]["payload"]["k"],
-    ) == ("budget", 3)
+    is_quarantined = (
+        bool(quarantines)
+        and quarantines[0]["payload"]["reason"] == "budget"
+        and quarantines[0]["payload"]["k"] == 3
+    )
     is_escalated = bool(quarantines and matches) and matches[0]["seq"] > quarantines[0]["seq"]
     if not is_quarantined or not is_escalated:
         return _QUARANTINE.failed(f"quarantine_ok={is_quarantined} escalated={is_escalated}")
@@ -416,6 +417,8 @@ async def check_9_determinism(root: Path) -> CheckResult:
 No verdict of the module writes a number or a name, and no Producer takes `Any`.
 
 ## notes
+
+Build correction (E5, 2026-12-20): check 1 keeps the existing dictionary-field comparison, which accepts extra fields, and its defaults for a missing error or a false-valued resolved input. The firing lookup keeps its `get` of `trigger_id`. Check 8 keeps the existing short-circuit order, so it does not read `k` when the reason is not `budget`. These preserve the checks and their failure details rather than tightening them.
 
 The Producer that yields what it does not declare keeps `Any` as its output type, because the type checker would refuse it otherwise, and refusing it at run time is what check 4 asks.
 
