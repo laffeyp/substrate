@@ -2,7 +2,9 @@
 
 The `tool_loop` topology (`src/substrate/topologies/tool_loop/`) is the classic agent loop —
 a model that calls tools, reads results, and calls again until it answers — expressed as a
-Substrate topology. It ships, with a committed CI record (`substrate tail examples/tool_loop/records/ci_mode.record`).
+Substrate topology. The example `examples/tool_loop/` runs it with a calculator:
+`python -m examples.tool_loop`, and `--model` for a live model. Its committed record is read with
+`substrate tail examples/tool_loop/records/ci_mode.record`.
 
 The reason it is worth writing down where it goes: in Substrate the loop, the history, the
 error handling, and the replay are the runtime's job, not the topology's. A hand-written agent
@@ -14,8 +16,8 @@ for each. It marks what ships today versus what is a sketch; nothing here is hid
 
 For the shape the loop already has — `ToolCall` → `tool` Producer → `ToolResult` re-fires the
 `model`, bounded by a step budget that always ends on a `FinalAnswer`, with failed tools
-surfacing as typed `ToolResult(ok=False, error=...)` observations rather than crashes — read the
-module docstring. The patterns below build on that.
+surfacing as typed `ToolResult(ok=False, error=...)` observations rather than crashes — read
+[the guide to the tool loop](tool-loop-agent.md). The patterns below build on that.
 
 ---
 
@@ -62,7 +64,7 @@ cancels the siblings (this is exactly what `code_review` does when the judge fir
 
 ## 2. Human-in-the-loop approval before irreversible tools
 
-**Status: sketch. Mechanism: `pause_await_input` (the R-2 reference topology already does this).**
+**Status: sketch. Mechanism: `pause_await_input`, which `examples/pipeline/` uses.**
 
 The standard guidance for agents that take real actions — delete data, send money, push code —
 is a checkpoint: pause for human review before the irreversible step. In Substrate a pause is a
@@ -84,10 +86,12 @@ termination = any_of(
 # later: await topology.resume(record_root, Initial(approvals, ApprovalGranted(call_id=...)))
 ```
 
-This is the same mechanism R-2 uses to pause on `RetryExhausted` and resume on an operator
-override — read `docs/walkthroughs/records/r2` to see a pause-and-resume on one continuous seq
-sequence across a process boundary. The approval, the pause, and the resumed action are all on
-the record: an auditable trail of who approved what, when, and what ran as a result.
+This is the same mechanism the pipeline uses to pause on `RetryExhausted` and resume on an
+operator's override. `examples/pipeline/records/ci_mode.record` shows a pause and a resumption on one
+continuous seq sequence. `python -m examples.pipeline --root runs/pipeline` runs to the pause, and the
+same command with `--override 2` resumes that record in a second process. The approval, the pause, and
+the resumed action are all on the record: an auditable trail of who approved what, when, and what ran
+as a result.
 
 ---
 
@@ -103,8 +107,8 @@ the log); it just is not byte-identical re-execution. Truth about what the tool 
 record either way.
 
 The `model` is the `Responder` seam, so it is model-agnostic. The same loop runs on a local
-open-source model (`OllamaResponder`), or — via a `CliResponder` over a coding-agent CLI (Claude
-Code, Codex, Gemini; see the CLI-backed-models research) — a *heterogeneous* agent whose model is
+open-source model (`OllamaResponder`), or — via a `CommandLineResponder` over a coding-agent CLI
+(Claude Code, Codex, Gemini) — a *heterogeneous* agent whose model is
 whichever provider you point each instantiation at. Different providers on the same loop, each
 call replayable, is a research instrument as much as a product.
 
@@ -112,16 +116,16 @@ call replayable, is a research instrument as much as a product.
 
 ## 4. Sub-agents: a tool whose execution is another agent
 
-**Status: sketch. Mechanism: embedded composition (R-3) or a recursive Trigger (recursive_decomposition).**
+**Status: sketch. Mechanism: a Topology inside a Producer (`topology_producer`) or a recursive Trigger.**
 
 A tool does not have to be a leaf. A `delegate` tool can start a *sub-topology* — its own
 tool-loop with its own model and tools — and return that sub-run's `FinalAnswer` as the
-`ToolResult`. R-3 already runs an inner pipeline as an embedded substrate that exports only its
-mapped result onto the outer run, with no inner kinds leaking across the boundary; a sub-agent is
+`ToolResult`. `examples/code_synthesis/` already runs an inner topology inside a Producer and exports
+only its result onto the outer run, with no inner kinds leaking across the boundary; a sub-agent is
 that pattern with a tool-loop inside.
 
 If instead the delegation is recursive — an agent that spawns agents that spawn agents — it is
-`recursive_decomposition`'s one-recursive-Trigger property: the spawn tree falls out of a single
+the one recursive Trigger of `examples/recursive_decomposition/`: the spawn tree falls out of a single
 Trigger and a depth budget, with no per-depth wiring. Either way the sub-agent's full trace is on
 a record, parented to the call that spawned it (`trace_ancestry` walks the lineage).
 
@@ -160,13 +164,14 @@ No separate eval harness is required; the thing that ran the agent already wrote
 
 ## 7. Error-recovery policies: compose the loop with the cascade
 
-**Status: sketch. Mechanism: R-2's retry / escalate / pause patterns over `ToolResult(ok=False)`.**
+**Status: sketch. Mechanism: the retry, the escalation and the pause of `examples/pipeline/`, over `ToolResult(ok=False)`.**
 
-Today a failed tool ends the loop with a reported failure. The richer behavior is R-2's
-error-cascade applied to tool failures: a retry Trigger re-fires the tool with the failure reason
-routed into its next input; escalate after N attempts to a different tool or a stronger model;
-pause for a human (§2) when it cannot recover. These are not new primitives — they are R-2's
-Triggers, Routes, and pause policy pointed at `ToolResult(ok=False)` instead of a transform fault.
+Today the model reads a failed call as a result and may try again, and three failures in a row end
+the loop with a reported failure. The richer behavior is the pipeline's error cascade applied to tool
+failures: a retry Trigger re-fires the tool with the failure reason routed into its next input;
+escalate after N attempts to a different tool or a stronger model; pause for a human (§2) when it
+cannot recover. These are not new primitives — they are the pipeline's Triggers, Route, and pause
+policy pointed at `ToolResult(ok=False)` instead of a refused row.
 Errors-as-observations (already shipped) is the precondition; the policy is the composition.
 
 ---
