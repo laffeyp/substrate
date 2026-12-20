@@ -12,7 +12,6 @@ from .producer.exceptions import (
 from .producer.error_to_event import on_failure
 from .producer.input_producer import input_producer
 from .producer.topology_producer import Export, topology_producer
-from .installation.home import substrate_home
 from .topology.join import Join
 from .bus import Bus
 from .bus.exceptions import ReentrantAppendError
@@ -43,7 +42,7 @@ from .record.exceptions import (
     UnsupportedFrameVersion,
     UnsupportedFrameVersionError,
 )
-from .utils import describe_error
+from .utils import describe_error, substrate_home
 from .runtime.external_event import ExternalEvent, append_at_rest
 from .event.kinds import (
     LIFECYCLE_KINDS,
