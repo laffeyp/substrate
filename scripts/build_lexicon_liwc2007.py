@@ -55,61 +55,70 @@ LSM = [
 ]
 
 
-def read(path: Path) -> dict[str, list[str]]:
-    text = path.read_bytes().decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")
-    _, header, body = text.split("%", 2)
-    number = {}
+DESCRIPTION = "LIWC2007 categories: function words and the nine language-style-matching categories, persons, tentative and certainty words, positive emotion, and informal markers."
+SOURCE = "Pennebaker, Booth & Francis (2007), LIWC2007, English dictionary (4,487 entries, 64 categories); categories used for LSM: Ireland, Slatcher, Eastwick, Scissors, Finkel & Pennebaker (2011), Psychological Science 22(1), 39-44, Table 1"
+LICENCE = "LIWC2007 dictionary, Pennebaker Conglomerates; entries used as published"
+CONSTRUCTION = "Each category is copied from the dictionary entry by entry, case-folded, with the LIWC category names mapped to the names here (funct -> function_words, preps -> prepositions, adverb -> high_frequency_adverbs, ...). A word may sit in several categories, as in LIWC."
+NOTES = "An entry ending in * matches every token that starts with the part before it (LIWC convention). LIWC lists some contractions both with and without the apostrophe (dont, don't); both are kept."
+FORMULA = "per category: 1 - |p1 - p2| / (p1 + p2 + 0.0001), p = the category percentage of all word tokens; LSM = the mean over the nine categories"
+
+
+def words_by_category(dictionary: str) -> dict[str, set[str]]:
+    _, header, body = dictionary.split("%", 2)
+    names = {}
     for line in header.strip().splitlines():
-        num, name = line.split("\t")
-        number[num.strip()] = name.strip()
-    out: dict[str, list[str]] = {name: [] for name in number.values()}
+        number, name = line.split("\t")
+        names[number.strip()] = name.strip()
+    words: dict[str, set[str]] = {name: set() for name in names.values()}
     for line in body.strip().splitlines():
-        if not line.strip():
-            continue
-        word, *cats = line.split("\t")
-        for c in cats:
-            if c.strip():
-                out[number[c.strip()]].append(word.strip().casefold())
-    return out
+        word, *numbers = line.split("\t")
+        for number in numbers:
+            if number.strip():
+                words[names[number.strip()]].add(word.strip().casefold())
+    return words
 
 
-def main(argv: list[str]) -> int:
-    src, out = Path(argv[1]), Path(argv[2])
-    digest = hashlib.sha256(src.read_bytes()).hexdigest()
-    if digest != SHA256:
-        print(f"{src}: SHA-256 {digest}, expected {SHA256}", file=sys.stderr)
-        return 1
-    cats = read(src)
-    q = json.dumps
+def _lexicon(words: dict[str, set[str]]) -> str:
     lines = [
         "[lexicon]",
         'name = "liwc2007"',
         "version = 1",
         'preprocessing = "substrate-text-1"',
         'kind = "word-categories"',
-        f"description = {q('LIWC2007 categories: function words and the nine language-style-matching categories, persons, tentative and certainty words, positive emotion, and informal markers.')}",
-        f"source = {q('Pennebaker, Booth & Francis (2007), LIWC2007, English dictionary (4,487 entries, 64 categories); categories used for LSM: Ireland, Slatcher, Eastwick, Scissors, Finkel & Pennebaker (2011), Psychological Science 22(1), 39-44, Table 1')}",
-        f"data = {q(f'LIWC2007_English.dic, {COPY}, SHA-256 {SHA256}')}",
-        f"licence = {q('LIWC2007 dictionary, Pennebaker Conglomerates; entries used as published')}",
+        f"description = {json.dumps(DESCRIPTION)}",
+        f"source = {json.dumps(SOURCE)}",
+        f"data = {json.dumps(f'LIWC2007_English.dic, {COPY}, SHA-256 {SHA256}')}",
+        f"licence = {json.dumps(LICENCE)}",
         'built_by = "scripts/build_lexicon_liwc2007.py"',
-        f"construction = {q('Each category is copied from the dictionary entry by entry, case-folded, with the LIWC category names mapped to the names here (funct -> function_words, preps -> prepositions, adverb -> high_frequency_adverbs, ...). A word may sit in several categories, as in LIWC.')}",
+        f"construction = {json.dumps(CONSTRUCTION)}",
         'wildcard = "*"',
-        f"notes = {q('An entry ending in * matches every token that starts with the part before it (LIWC convention). LIWC lists some contractions both with and without the apostrophe (dont, don’t); both are kept.'.replace(chr(8217), chr(39)))}",
+        f"notes = {json.dumps(NOTES)}",
         "",
         "[lsm]",
-        "categories = [" + ", ".join(q(c) for c in LSM) + "]",
-        f"formula = {q('per category: 1 - |p1 - p2| / (p1 + p2 + 0.0001), p = the category percentage of all word tokens; LSM = the mean over the nine categories')}",
+        f"categories = {json.dumps(LSM)}",
+        f"formula = {json.dumps(FORMULA)}",
         'source = "Ireland et al. (2011), p. 40"',
         "",
         "[categories]",
     ]
-    for liwc, name in WANTED.items():
-        words = sorted(set(cats[liwc]))
-        lines.append(f"{name} = [")
-        lines += [f"  {q(w)}," for w in words]
-        lines.append("]")
-    (out / "liwc2007.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("liwc2007: " + ", ".join(f"{n} {len(set(cats[c]))}" for c, n in WANTED.items()))
+    for category, name in WANTED.items():
+        entries = [f"  {json.dumps(word)}," for word in sorted(words[category])]
+        lines += [f"{name} = [", *entries, "]"]
+    return "\n".join(lines) + "\n"
+
+
+def main(arguments: list[str]) -> int:
+    dictionary, folder = Path(arguments[1]), Path(arguments[2])
+    held = dictionary.read_bytes()
+    digest = hashlib.sha256(held).hexdigest()
+    if digest != SHA256:
+        print(f"{dictionary}: SHA-256 {digest}, expected {SHA256}", file=sys.stderr)
+        return 1
+    text = held.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")
+    words = words_by_category(text)
+    (folder / "liwc2007.toml").write_text(_lexicon(words), encoding="utf-8")
+    counted = (f"{name} {len(words[category])}" for category, name in WANTED.items())
+    print("liwc2007: " + ", ".join(counted))
     return 0
 
 
