@@ -24,7 +24,7 @@ In `prompt_assembly/session_prompt_producer.py` what the Producer writes when a 
 - `../sdd-kit-3/AGENTS.md`
 - `topologies/session/prompt_assembly/session_prompt_producer.py`
 - `topologies/session/triggers/inputs.py`, `change_input`
-- `topologies/session/topology_definition.py`, the `Initial` of the Producer
+- `topologies/session/topology.py`, the `Initial` of the Producer
 - `tests/orchestration/prompts/test_continued_session_source.py`, `test_fragment_source_failure.py`, `test_changes_reach_next_prompt.py`
 
 ## signal contract
