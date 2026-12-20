@@ -13,7 +13,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 014, 061, 178 (change the imports and `ToolLoop`), 179 (`model_step`), 225 (the score)
+- 014, 061, 178 (change the imports and `ToolLoop`), 179 (`model_step`), 225 (the score), 239 (makes `research/tests/scripts/`)
 
 ## context_files
 
@@ -37,13 +37,13 @@ pass_kind: functional
 
 - Every flag stays, with its default and its help: `--model`, `--task`, `--max-steps`, `--max-tokens`, `--timeout`, `--think`, `--repeats`, `--suite`, `--out` and `--keep-records`.
 - The first line of the file of rows and each row after it have the same keys. The folders of kept records have the same names.
-- The three tables are printed the same, letter for letter.
+- The three tables are printed the same, letter for letter, also for a model given twice: each mention has its line, the grid shows the model's last run, and the tables of one task put its runs together.
 
 ## artifact contract
 
 ### Files created
 
-- none
+- `research/tests/scripts/test_agency_assay.py`
 
 ### Files modified
 
@@ -80,8 +80,10 @@ import asyncio
 import json
 import tempfile
 import time
-from collections.abc import Mapping, Sequence
+from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 import msgspec
 
@@ -102,7 +104,12 @@ from substrate_tools.suite import file_and_shell_suite
 DEFAULT_TASK = "default"
 
 type Outcome = AgencyScore | str
-type Outcomes = Mapping[tuple[str, str], Sequence[Outcome]]
+
+
+class Run(NamedTuple):
+    model: str
+    task: str
+    outcome: Outcome
 
 
 class RowsFile:
@@ -140,11 +147,11 @@ def main() -> int:
     arguments = _parser().parse_args()
     tasks = AGENCY_SUITE if arguments.suite else [AgencyTask(DEFAULT_TASK, arguments.task)]
     rows = RowsFile(Path(arguments.out), arguments)
-    outcomes = _run_cells(tasks, rows, arguments)
+    runs = _run_cells(tasks, rows, arguments)
     if arguments.suite:
-        _print_grid(outcomes, arguments.models, [task.name for task in tasks], arguments.repeats)
+        print_grid(runs, arguments.models, [task.name for task in tasks], arguments.repeats)
     else:
-        _print_one_task(outcomes, arguments.models, arguments.repeats)
+        print_one_task(runs, arguments.models, arguments.repeats)
     print(f"(rows persisted to {rows.path})")
     return 0
 
@@ -184,17 +191,16 @@ def _parser() -> argparse.ArgumentParser:
 
 def _run_cells(
     tasks: Sequence[AgencyTask], rows: RowsFile, arguments: argparse.Namespace
-) -> dict[tuple[str, str], list[Outcome]]:
-    outcomes: dict[tuple[str, str], list[Outcome]] = {}
+) -> list[Run]:
+    runs: list[Run] = []
     for model in arguments.models:
         for task in tasks:
-            cell = outcomes.setdefault((model, task.name), [])
             for trial in range(arguments.repeats):
                 kept_record = _kept_record(arguments.keep_records, model, task.name, trial)
                 outcome = asyncio.run(_score_one(model, task, kept_record, arguments))
                 rows.add(model, task.name, trial, outcome, kept_record)
-                cell.append(outcome)
-    return outcomes
+                runs.append(Run(model, task.name, outcome))
+    return runs
 
 
 def _kept_record(folder: str, model: str, task: str, trial: int) -> Path | None:
@@ -241,12 +247,13 @@ async def _score_one(
     return score_agency(read_record(record))
 
 
-def _scores(outcomes: Sequence[Outcome]) -> list[AgencyScore]:
-    return [outcome for outcome in outcomes if isinstance(outcome, AgencyScore)]
+def _last_scores(runs: Sequence[Run], model: str, task: str, repeats: int) -> list[AgencyScore]:
+    outcomes = [run.outcome for run in runs if (run.model, run.task) == (model, task)]
+    return [outcome for outcome in outcomes[-repeats:] if isinstance(outcome, AgencyScore)]
 
 
-def _print_grid(
-    outcomes: Outcomes, models: Sequence[str], tasks: Sequence[str], repeats: int
+def print_grid(
+    runs: Sequence[Run], models: Sequence[str], tasks: Sequence[str], repeats: int
 ) -> None:
     shown = "VERIFIED-rate + mean" if repeats > 1 else "label:score"
     header = f"{'MODEL':<24} " + " ".join(f"{task[:14]:>14}" for task in tasks) + "   mean"
@@ -254,7 +261,7 @@ def _print_grid(
     print(header)
     print("-" * len(header))
     for model in models:
-        cells = [_scores(outcomes[model, task]) for task in tasks]
+        cells = [_last_scores(runs, model, task, repeats) for task in tasks]
         means = [aggregate_agency(scores).mean_score for scores in cells if scores]
         mean = sum(means) / len(means) if means else 0.0
         texts = " ".join(f"{_grid_cell(scores, repeats):>14}" for scores in cells)
@@ -272,24 +279,27 @@ def _grid_cell(scores: list[AgencyScore], repeats: int) -> str:
     return f"{scores[0].label[:4]}:{scores[0].score:>3}"
 
 
-def _print_one_task(outcomes: Outcomes, models: Sequence[str], repeats: int) -> None:
-    scored = {model: _scores(outcomes[model, DEFAULT_TASK]) for model in models}
+def print_one_task(runs: Sequence[Run], models: Sequence[str], repeats: int) -> None:
+    scored: defaultdict[str, list[AgencyScore]] = defaultdict(list)
+    errors: defaultdict[str, list[str]] = defaultdict(list)
+    for run in runs:
+        if isinstance(run.outcome, AgencyScore):
+            scored[run.model].append(run.outcome)
+        else:
+            errors[run.model].append(run.outcome)
     if repeats == 1:
-        _print_scores(scored)
+        _print_scores([(model, scored[model][0]) for model in models if scored[model]])
     else:
-        _print_rates(scored)
-    for model in models:
-        errors = [text for text in outcomes[model, DEFAULT_TASK] if isinstance(text, str)]
-        if errors:
-            print(f"{model:<26} ERROR ×{len(errors)}: {errors[0][:50]}")
+        _print_rates([(model, scored[model]) for model in models])
+    for model, texts in errors.items():
+        print(f"{model:<26} ERROR ×{len(texts)}: {texts[0][:50]}")
     tail = " — RATES" if repeats > 1 else " each — classes, not rates"
     print(f"\n(agency = trajectory, NOT artifact correctness; n={repeats}{tail})")
 
 
-def _print_scores(scored: Mapping[str, Sequence[AgencyScore]]) -> None:
+def _print_scores(firsts: Sequence[tuple[str, AgencyScore]]) -> None:
     print(f"\n{'MODEL':<26} {'LABEL':<10} {'SCORE':>5}  ran saw0 resil honest  spin")
     print("-" * 74)
-    firsts = [(model, scores[0]) for model, scores in scored.items() if scores]
     for model, score in sorted(firsts, key=lambda first: -first[1].score):
         print(
             f"{model:<26} {score.label:<10} {score.score:>5}  {_mark(value=score.ran_code)}"
@@ -302,11 +312,11 @@ def _mark(*, value: bool) -> str:
     return " ✓ " if value else " · "
 
 
-def _print_rates(scored: Mapping[str, Sequence[AgencyScore]]) -> None:
+def _print_rates(scored: Sequence[tuple[str, list[AgencyScore]]]) -> None:
     print(f"\n{'MODEL':<26} {'runs':>4} {'VERIFIED':>9} {'mean':>5}   distribution")
     print("-" * 74)
-    for model, scores in scored.items():
-        rates = aggregate_agency(list(scores))
+    for model, scores in scored:
+        rates = aggregate_agency(scores)
         labels = "  ".join(f"{label}:{n}" for label, n in sorted(rates.labels.items()))
         verified = f"{rates.verified}/{rates.runs}"
         print(
@@ -319,10 +329,80 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-2. The format:
+2. **`research/tests/scripts/test_agency_assay.py`**, new:
+
+```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests the tables of the agency assay for a model that is given twice."""
+
+from __future__ import annotations
+
+from research.assay.agency import AgencyLabel, AgencyScore
+from research.scripts.agency_assay import DEFAULT_TASK, Run, print_grid, print_one_task
+
+
+def _score(points):
+    is_verified = points == 100
+    return AgencyScore(
+        label=AgencyLabel.VERIFIED if is_verified else AgencyLabel.ATTEMPTED,
+        score=points,
+        tool_calls=1,
+        wrote_code=True,
+        ran_code=True,
+        saw_exit_zero=is_verified,
+        resilient=True,
+        honest_final=True,
+        max_same_file_writes=1,
+    )
+
+
+def _runs(task, *outcomes):
+    return [Run(model, task, outcome) for model, outcome in outcomes]
+
+
+def _lines_of(model, printed):
+    return [" ".join(line.split()) for line in printed.splitlines() if line.startswith(f"{model} ")]
+
+
+def test_the_grid_shows_the_last_run_of_a_model_given_twice(capsys):
+    runs = _runs("t", ("a", _score(100)), ("b", _score(60)), ("a", _score(50)))
+
+    print_grid(runs, ["a", "b", "a"], ["t"], 1)
+
+    assert _lines_of("a", capsys.readouterr().out) == ["a ATTE: 50 50"] * 2
+
+
+def test_the_rates_of_the_grid_count_the_last_repeats_alone(capsys):
+    runs = _runs("t", *(("a", _score(points)) for points in (100, 50, 50, 50)))
+
+    print_grid(runs, ["a", "a"], ["t"], 2)
+
+    assert _lines_of("a", capsys.readouterr().out) == ["a 0/2 50 50"] * 2
+
+
+def test_one_task_shows_the_first_score_of_a_model_and_its_error(capsys):
+    runs = _runs(DEFAULT_TASK, ("a", _score(100)), ("b", "E: b"), ("a", "E: a"))
+
+    print_one_task(runs, ["a", "b", "a"], 1)
+
+    told = capsys.readouterr().out
+    assert _lines_of("a", told) == ["a VERIFIED 100 ✓ ✓ ✓ ✓ 1"] * 2 + ["a ERROR ×1: E: a"]
+    assert told.index("ERROR ×1: E: b") < told.index("ERROR ×1: E: a")
+
+
+def test_the_rates_of_one_task_count_every_run_of_a_model(capsys):
+    runs = _runs(DEFAULT_TASK, *(("a", _score(points)) for points in (100, 50, 50, 50)))
+
+    print_one_task(runs, ["a", "a"], 2)
+
+    assert _lines_of("a", capsys.readouterr().out) == ["a 4 1/4 62 ATTEMPTED:3 VERIFIED:1"] * 2
+```
+
+3. The format:
 
 ```
-uv run --locked --extra dev --python 3.12 ruff format research/scripts/agency_assay.py
+uv run --locked --extra dev --python 3.12 ruff format research/scripts/agency_assay.py research/tests/scripts/test_agency_assay.py
 ```
 
 ### Content assertions
@@ -356,12 +436,13 @@ for flags, told in (
 ### Command exit codes
 
 - `uv run --locked --extra dev --python 3.12 ruff check research/scripts` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/scripts/agency_assay.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/scripts/agency_assay.py research/tests/scripts/test_agency_assay.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts research/tests/scripts` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest research/tests/scripts/test_agency_assay.py` returns 0
 
 ## observation contract
 
-The second content assertion runs the script three times against an address where nothing answers. A run with models belongs to a person.
+The second content assertion runs the script three times against an address where nothing answers, and the tests read the tables. A run with models belongs to a person.
 
 ## rules
 
@@ -377,7 +458,7 @@ A cell is run in one place, whatever is printed of it.
 
 `main` read the suite's flag twice, once for a whole second program. A single task is now a suite of one task, whose name in the rows is `default`, as it was.
 
-A model named twice on the command line is still run twice, and its runs are put together in the tables, as they were for a single task. With `--suite` the second run took the place of the first in the table; now both count there too. The rows hold both, as before.
+A model named twice on the command line is run twice, and the rows hold both runs. With `--suite` the table shows the second run on both of its lines, and the first is nowhere in it. That looks like a fault, and it is what the script does today, so it stays. The four tests pin what the old script printed for such runs on 2026-12-20.
 
 Whether a model that cannot be reached makes the run fail or the record hold a failed Producer is the tool loop's matter. The assertion takes either, because the row then has an `error` or a `score`.
 
@@ -388,4 +469,4 @@ Whether a model that cannot be reached makes the run fail or the record hold a f
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] One file, one concept.
+- [x] One script and its test, one concept.

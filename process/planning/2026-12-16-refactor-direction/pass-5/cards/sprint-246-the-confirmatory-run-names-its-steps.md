@@ -46,7 +46,7 @@ pass_kind: functional
 
 ### Files created
 
-- none
+- `research/tests/scripts/test_confirmatory.py`
 
 ### Files modified
 
@@ -76,7 +76,13 @@ from datasets import load_dataset
 
 from research.assay.cells import write_report_file
 from research.assay.preregistration import fingerprint, guard
-from research.assay.run import CellOutcome, PerCellBudget, cell_name, run_suite_with_salvage
+from research.assay.run import (
+    CellOutcome,
+    PerCellBudget,
+    cell_name,
+    first_failure,
+    run_suite_with_salvage,
+)
 from research.assay.suite import Arm, Case, Suite
 from research.scripts.utils import (
     Instance,
@@ -207,8 +213,8 @@ async def _run(settings: Settings) -> int:
 
     instances = _instances(settings)
     if settings.is_image_pulled_first:
-        await _prepull_images(instances, settings.concurrency)
-    cases = await _prepared_cases(instances, settings)
+        await prepull_images(instances, settings.concurrency)
+    cases = await prepare_cases(instances, settings)
     write_cases_sidecar(cases, settings.cells)
     suite = _suite([case for case, _ in cases], arms, control, settings)
     await _sweep(suite, done, settings, config_fp=config_fp, run_id=run_id)
@@ -306,17 +312,20 @@ def _instances(settings: Settings) -> list[Instance]:
     return taken
 
 
-async def _prepull_images(instances: Sequence[Instance], concurrency: int) -> None:
+async def prepull_images(instances: Sequence[Instance], concurrency: int) -> None:
     images = sorted({instance_image(instance["instance_id"]) for instance in instances})
     print(f"pre-pulling {len(images)} unique instance images...", flush=True)
     gate = asyncio.Semaphore(min(concurrency, 4))
 
     async def pull(image: str) -> str:
-        async with gate:
-            try:
-                return await asyncio.to_thread(_pull_image, image)
-            except (OSError, subprocess.SubprocessError) as error:
-                return f"  pull error: {error!r}"
+        requested = time.monotonic()
+        _emit_stderr_event("image_pull", "ImageRequested", {"image": image})
+        try:
+            async with gate:
+                pulled = await asyncio.to_thread(_docker_pull, image)
+        except Exception as error:  # noqa: BLE001 — one image's boundary: a failed pull is told, and the rest go on
+            return f"  pull error: {error!r}"
+        return _tell_pull(image, pulled, wall_ms=int((time.monotonic() - requested) * 1000))
 
     async with asyncio.TaskGroup() as group:
         pulls = [group.create_task(pull(image)) for image in images]
@@ -324,19 +333,17 @@ async def _prepull_images(instances: Sequence[Instance], concurrency: int) -> No
         print(finished.result(), flush=True)
 
 
-def _pull_image(image: str) -> str:
-    started = time.monotonic()
-    _emit_stderr_event("image_pull", "ImageRequested", {"image": image})
-    pulled = subprocess.run(
+def _docker_pull(image: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
         ["docker", "pull", "--platform", "linux/amd64", image],
         capture_output=True,
         text=True,
         timeout=1800,
     )
-    told: dict[str, object] = {
-        "image": image,
-        "wall_ms": int((time.monotonic() - started) * 1000),
-    }
+
+
+def _tell_pull(image: str, pulled: subprocess.CompletedProcess[str], *, wall_ms: int) -> str:
+    told: dict[str, object] = {"image": image, "wall_ms": wall_ms}
     if pulled.returncode == 0:
         _emit_stderr_event("image_pull", "ImagePulled", told)
     else:
@@ -352,7 +359,7 @@ def _emit_stderr_event(boundary: str, kind: str, payload: Mapping[str, object]) 
     print(line, file=sys.stderr, flush=True)
 
 
-async def _prepared_cases(
+async def prepare_cases(
     instances: Sequence[Instance], settings: Settings
 ) -> list[PreparedCase]:
     print(
@@ -361,22 +368,23 @@ async def _prepared_cases(
         flush=True,
     )
     gate = asyncio.Semaphore(settings.concurrency)
-    n_prepared = 0
+    prepared: dict[int, PreparedCase] = {}
 
-    async def prepare(instance: Instance) -> PreparedCase:
-        nonlocal n_prepared
+    async def prepare(place: int, instance: Instance) -> None:
         async with gate:
             case = await asyncio.to_thread(
                 prepare_swebench_case, instance, skip_base_pytest=settings.is_base_pytest_skipped
             )
-        n_prepared += 1
-        if n_prepared % 20 == 0 or n_prepared == len(instances):
-            print(f"[{n_prepared}/{len(instances)}] prepared", flush=True)
-        return case, instance
+        prepared[place] = (case, instance)
+        if len(prepared) % 20 == 0 or len(prepared) == len(instances):
+            print(f"[{len(prepared)}/{len(instances)}] prepared", flush=True)
 
-    async with asyncio.TaskGroup() as group:
-        prepared = [group.create_task(prepare(instance)) for instance in instances]
-    cases = [finished.result() for finished in prepared]
+    failure = await first_failure(
+        prepare(place, instance) for place, instance in enumerate(instances)
+    )
+    if failure is not None:
+        raise failure
+    cases = [prepared[place] for place in range(len(instances))]
     print(f"prepared {len(cases)} cases", flush=True)
     return cases
 
@@ -521,10 +529,80 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-2. The format:
+2. **`research/tests/scripts/test_confirmatory.py`**, new:
+
+```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests what the confirmatory run tells of its image pulls, and how a failed case ends it."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from importlib import import_module
+from types import SimpleNamespace
+
+import pytest
+
+
+@pytest.fixture
+def confirmatory(monkeypatch):
+    monkeypatch.setitem(sys.modules, "datasets", SimpleNamespace(load_dataset=None))
+    return import_module("research.scripts.assay_swebench_confirmatory")
+
+
+def _instances(*names):
+    return [{"instance_id": name} for name in names]
+
+
+async def test_each_image_is_requested_at_once_and_its_time_holds_the_wait(
+    confirmatory, monkeypatch, capsys
+):
+    def pull_slowly(command, **_options):
+        time.sleep(0.1)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", pull_slowly)
+
+    await confirmatory.prepull_images(_instances("a__1", "b__2", "c__3"), concurrency=1)
+
+    events = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    assert [event["kind"] for event in events] == ["ImageRequested"] * 3 + ["ImagePulled"] * 3
+    assert events[-1]["payload"]["wall_ms"] >= 300
+
+
+async def test_a_pull_that_fails_is_told_and_the_others_go_on(confirmatory, monkeypatch, capsys):
+    def refuse_one(command, **_options):
+        if "a_1776_1" in command[-1]:
+            raise ValueError("odd output")
+        return subprocess.CompletedProcess(command, 1, stdout="", stderr="no such image")
+
+    monkeypatch.setattr(subprocess, "run", refuse_one)
+
+    await confirmatory.prepull_images(_instances("a__1", "b__2"), concurrency=2)
+
+    told = capsys.readouterr()
+    assert "  pull error: ValueError('odd output')\n" in told.out
+    missing = json.loads(told.err.splitlines()[-1])
+    assert missing["kind"] == "ImageMissing"
+    assert missing["payload"]["returncode"] == 1
+    assert missing["payload"]["stderr_tail"] == "no such image"
+
+
+async def test_a_case_that_cannot_be_prepared_ends_the_run_with_its_own_error(confirmatory):
+    settings = confirmatory.Settings.from_environment({})
+
+    with pytest.raises(KeyError, match="repo"):
+        await confirmatory.prepare_cases(_instances("a__1", "b__2"), settings)
+```
+
+3. The format:
 
 ```
-uv run --locked --extra dev --python 3.12 ruff format research/scripts/assay_swebench_confirmatory.py
+uv run --locked --extra dev --python 3.12 ruff format research/scripts/assay_swebench_confirmatory.py research/tests/scripts/test_confirmatory.py
 ```
 
 ### Content assertions
@@ -568,13 +646,13 @@ assert json.loads(printed.getvalue()) == stored == json.loads((place / "report.j
 ### Command exit codes
 
 - `uv run --locked --extra dev --python 3.12 ruff check research/scripts` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/scripts/assay_swebench_confirmatory.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/scripts/assay_swebench_confirmatory.py research/tests/scripts/test_confirmatory.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest research/tests/swebench/test_image_pull_events.py research/tests/swebench/test_per_cell_timeout.py research/tests/swebench/test_confirmatory_runner_exception_scope.py research/tests/scripts` returns 0
 
 ## observation contract
 
-The second and third content assertions run the script as far as it goes without the network and Docker. A whole run needs both and belongs to a person.
+The second and third content assertions run the script as far as it goes without the network and Docker, and the tests put a stand-in in the place of `docker pull`. A whole run needs both and belongs to a person.
 
 ## rules
 
@@ -591,9 +669,11 @@ The second and third content assertions run the script as far as it goes without
 
 Three tests of `research/swebench/` read this file as text. They ask for `timeout_for_instance(`, `budget_for_cell=_budget_for_cell`, `min(`, `RUN_TIMEOUT`, `"image_pull"`, `wall_ms` and the names of three events, so `_budget_for_cell` keeps its name and its place beside the call.
 
-The time of a pull is counted from its start, where it was counted from the moment it was asked for, and `ImageRequested` is told then too. With more than four images the old `wall_ms` held the wait for a free place.
+`ImageRequested` is told for every image at once, and `wall_ms` counts from there, so it holds the wait for one of the four places. It looks like the time of the pull and is more, and it stays, because runs are compared by it. Any error of a pull is told on its line, as `gather` with `return_exceptions` told it.
 
-A case that cannot be prepared now ends the run with an `ExceptionGroup` around its error, which Python prints whole. `gather` gave the error alone and left the other preparations running.
+A case that cannot be prepared ends the run with its own error, as before. `first_failure` gives it out of the `TaskGroup`, as it does for a cell that halts.
+
+The test of a failed case gives instances without a `repo`, which `prepare_swebench_case` reads first, before it clones anything.
 
 `SWEBENCH_REPRO_K` is still accepted and still changes nothing, as the usage says.
 
@@ -604,4 +684,4 @@ A case that cannot be prepared now ends the run with an `ExceptionGroup` around 
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] One file, one concept.
+- [x] One script and its test, one concept.

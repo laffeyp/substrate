@@ -248,7 +248,7 @@ async def run_suite_with_salvage(
                 raise outcome.exception
 
     wanted = [cell for cell in _cells(suite, trials) if skip is None or not skip(*cell)]
-    failure = await _first_failure(settle(cell) for cell in wanted)
+    failure = await first_failure(settle(cell) for cell in wanted)
     if failure is not None:
         raise failure
     return outcomes
@@ -262,7 +262,7 @@ def _halt_on_any_error(_error: BaseException) -> tuple[str, bool]:
     return ("unclassified_error", True)
 
 
-async def _first_failure(work: Iterable[Coroutine[None, None, None]]) -> Exception | None:
+async def first_failure(work: Iterable[Coroutine[None, None, None]]) -> Exception | None:
     try:
         async with asyncio.TaskGroup() as group:
             for piece in work:
@@ -376,7 +376,7 @@ No function of the module is longer than `run_suite_with_salvage` itself, which 
 
 ## notes
 
-A `TaskGroup` raises an `ExceptionGroup`. Every caller, and two tests, catch the cell's own error, so `_first_failure` gives it back and the function raises it outside the handler, which leaves its cause as it was.
+A `TaskGroup` raises an `ExceptionGroup`. Every caller, and two tests, catch the cell's own error, so `first_failure` gives it back and the function raises it outside the handler, which leaves its cause as it was. The name is public because card 246 prepares the cases of a run with it.
 
 A test of `research/swebench/` reads this file and asks for at least two handlers of `Exception` and none of `BaseException`.
 

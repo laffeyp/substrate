@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`research/scripts/utils.py` holds what several scripts write for themselves: the choice of instances across repositories (four times), the loop that solves and grades each (twice), the reading of a cells file that is continued (twice), and the call of the confirmatory run from a smoke script (twice). Cards 240 to 248 move the scripts to it.
+`research/scripts/utils.py` holds what several scripts write for themselves: the choice of instances across repositories (four times), the loop that solves and grades each (twice), the reading of a cells file that is continued (twice), the call of the confirmatory run from a smoke script (twice), and the reading of a segment of a cell's record there (twice). Cards 240 to 248 move the scripts to it.
 
 ## prerequisites
 
@@ -153,6 +153,11 @@ def rows_by_cell(cells: Path) -> dict[CellKey, dict[str, Any]]:
     }
 
 
+def one_segment(record: Path) -> list[dict[str, Any]]:
+    segments = list(record.glob("events*.jsonl"))
+    return read_rows(segments[0]) if segments else []
+
+
 def foreign_fingerprints(rows: Iterable[Mapping[str, Any]], fingerprint: str) -> set[str]:
     return {str(row["config_fp"]) for row in rows if row.get("config_fp")} - {fingerprint}
 
@@ -204,6 +209,7 @@ from research.scripts.utils import (
     across_repos,
     append_row,
     foreign_fingerprints,
+    one_segment,
     pace,
     print_score,
     rows_by_cell,
@@ -274,6 +280,14 @@ def test_a_cells_file_is_read_back_by_cell(tmp_path):
 
 def test_a_cells_file_that_is_not_there_has_no_rows():
     assert rows_by_cell(Path("no-such-cells.jsonl")) == {}
+
+
+def test_one_segment_of_a_record_is_read_and_no_other(tmp_path):
+    for number in (1, 2):
+        (tmp_path / f"events-00000{number}.jsonl").write_text('{"kind": "SelectedPatch"}\n')
+
+    assert one_segment(tmp_path) == [{"kind": "SelectedPatch"}]
+    assert one_segment(tmp_path / "absent") == []
 
 
 def test_the_pace_tells_the_time_that_is_left():

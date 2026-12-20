@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-`smoke_container_arm_n5.py` and `smoke_shim_under_load.py` start the confirmatory run with `run_confirmatory`, count with `Counter`, and read a cell's events with `read_record`, where each read the lines of its first segment. Each step of a script becomes a function.
+`smoke_container_arm_n5.py` and `smoke_shim_under_load.py` start the confirmatory run with `run_confirmatory`, count with `Counter`, and read a cell's events with `one_segment`. Each step of a script becomes a function.
 
 ## prerequisites
 
@@ -65,8 +65,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from research.scripts.utils import LITE, run_confirmatory, say
-from substrate import read_record
+from research.scripts.utils import LITE, one_segment, run_confirmatory, say
 from substrate_assays.assay_format import Verdict, read_rows
 
 ARM = "tool_loop_container"
@@ -140,7 +139,7 @@ def _report(rows: Sequence[dict[str, Any]]) -> None:
 
 
 def _has_selected_patch(root: Path) -> bool:
-    return any(event["kind"] == "SelectedPatch" for event in read_record(root))
+    return any(event.get("kind") == "SelectedPatch" for event in one_segment(root))
 
 
 if __name__ == "__main__":
@@ -160,8 +159,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from research.scripts.utils import LITE, run_confirmatory, say
-from substrate import read_record
+from research.scripts.utils import LITE, one_segment, run_confirmatory, say
 from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
 from substrate_assays.assay_format import REASON_RATE_LIMITED, Verdict, read_rows
 
@@ -227,7 +225,7 @@ def _cell_line(row: Mapping[str, Any]) -> str:
     case_id, root = row.get("case_id", "?"), Path(str(row.get("root", "")))
     if not root.exists():
         return f"  {case_id}: root absent"
-    events = list(read_record(root))
+    events = one_segment(root)
     if not events:
         return f"  {case_id}: no segments in {root}"
     kinds = Counter(event["kind"] for event in events)
@@ -314,17 +312,17 @@ The content assertion runs both scripts on a committed record. A whole run needs
 
 ## rules
 
-- 12: `read_record`, `read_rows`, `Counter` and the shared `run_confirmatory` do what each script did by hand. `_env` had a refusal for a variable without a default, and each was given one.
+- 12: `one_segment`, `read_rows`, `Counter` and the shared `run_confirmatory` do what each script did by hand. `_env` had a refusal for a variable without a default, and each was given one.
 - 14: starting the run, reporting it and the line of a cell are each one function.
 - 18: the environment is read in `main`, where it was read when the module loaded.
 
 ## done criteria
 
-Neither script opens a segment of a record.
+Neither script opens a file of a record by itself.
 
 ## notes
 
-A record of more than one segment was read as far as its first one, so a `SelectedPatch` in a later one was not counted. `read_record` reads all of them. A record that is damaged now ends the script with the error that names the damage; before, a line that was no JSON ended it.
+A record of more than one segment is read in one of them alone, whichever the folder names first, so what stands in another is not counted. That looks like a fault, and it is what both scripts do today, so it stays; `read_record` would read them all.
 
 The texts of the two findings about rate limits cite a sprint. They are what the script prints, not a description of the module, and they stay.
 

@@ -110,9 +110,9 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | 241 | the-matrix-and-the-solver-run-name-their-steps | finish | `assay_matrix_run.py`, `assay_swebench_run.py` | 014, 227, 228, 239 |
 | 242 | two-checks-of-a-workspace-import-at-the-top | finish | `assay_container_smoke.py`, `assay_workspace_gate.py` | 239 |
 | 243 | two-solves-of-one-instance-name-their-steps | finish | `solve_instance.py`, `flask_solve.py` | 014, 163, 164, 239 |
-| 244 | the-agency-assay-runs-its-cells-in-one-loop | finish | `agency_assay.py` | 014, 061, 178, 179, 225 |
+| 244 | the-agency-assay-runs-its-cells-in-one-loop | finish | `agency_assay.py`, its test | 014, 061, 178, 179, 225, 239 |
 | 245 | the-coding-bench-runs-through-the-sweep | finish | `bench_coding.py` | 013, 223, 224, 227, 228, 239 |
-| 246 | the-confirmatory-run-names-its-steps | finish | `assay_swebench_confirmatory.py` | 013, 221, 227–229, 239 |
+| 246 | the-confirmatory-run-names-its-steps | finish | `assay_swebench_confirmatory.py`, its test | 013, 221, 227–229, 239 |
 | 247 | the-watchdog-and-the-summary-read-a-sweep-by-parts | finish | `assay_watchdog.py`, `summarize_wire_check.py` | 013 |
 | 248 | two-smoke-runs-read-their-cells-from-the-record | finish | `smoke_container_arm_n5.py`, `smoke_shim_under_load.py` | 239, 246 |
 | 249 | the-power-simulation-names-its-scenarios | finish | `power_sim.py` | 224 |
@@ -135,7 +135,7 @@ No test goes without its assertions. Each card that joins or splits tests names 
 
 ## Cross-package
 
-Files outside the group that a card changes: `pyproject.toml` (250). New files: `assay/exceptions.py`, `scripts/utils.py`, `tests/assay/demo_suite.py`, `tests/scripts/test_utils.py`.
+Files outside the group that a card changes: `pyproject.toml` (250). New files: `assay/exceptions.py`, `scripts/utils.py`, `tests/assay/demo_suite.py`, and `test_utils.py`, `test_agency_assay.py` and `test_confirmatory.py` in `tests/scripts/`.
 
 Lines of the group that import what another group changes, after it runs:
 
@@ -152,19 +152,22 @@ The plan and the forms give `research/` no tree. Where a file had to stand somew
 | Where helpers of several scripts stand, and their test | `scripts/utils.py`, `tests/scripts/test_utils.py` | rules 7 and 10 |
 | The line of twelve scripts that puts the repository on the path | it goes | rule 9; `uv run` installs the project in place and puts the root on the path, which 239 asserts from the folder `/` |
 | How `bench_coding.py` keeps its own test of a folder fit to be graded again | `run_suite_with_salvage` takes `is_salvageable`, whose default is what it did | rule 13; a refactor never removes functionality |
-| How a halting cell's own error comes out of a `TaskGroup` | the first error of the group is raised outside the handler | its callers catch the error itself |
+| How the error of a halting cell, or of a case that cannot be prepared, comes out of a `TaskGroup` | `first_failure` of `assay/run.py` gives it back, and the caller raises it outside the handler (227, 246) | a run ends with the error itself, as today |
 | How the scripts read their arguments | `argparse`, with the same places and defaults | rule 12 |
 | The roles of an arm, the classes of an oracle and the states of the control check | they stay strings | `research/swebench/` imports them by name, and its cards quote its files as they are |
 | Names of private steps and of tests | chosen by the cards | a name inside a part is left to the writer |
 
 ## What differs for a person at a terminal
 
-- Six scripts that read `sys.argv` by place now have `--help`, and refuse a word that is no number, or one too many, with the usage (240, 241, 243).
-- A case the confirmatory run cannot prepare ends it with an `ExceptionGroup` around the error. `ImageRequested` is told when a pull begins, and `wall_ms` no longer holds the wait for a free place (246).
-- A model given twice to `agency_assay.py --suite` counts with both its runs in the table (244).
+- Five scripts that read `sys.argv` by place now have `--help`, and refuse a word that is no number where one is asked for, or one word too many, with the usage (240, 241, 243).
+
+Read side by side with the old scripts, nothing that one measures, counts or records differs. The build and its tests are the proof.
 
 ## To report
 
+- **`wall_ms` of an image pull holds the wait for a free place**, because it counts from `ImageRequested`, which is told for every image at once. Kept, with a test (246).
+- **A model given twice to `agency_assay.py --suite` shows its second run on both of its lines**, and its first nowhere. Kept, with a test (244).
+- **The two smoke scripts read one segment of a record**, whichever the folder names first. Kept, with a test in 239 (248).
 - **`graded_rate` counts a cell that never ran among the graded ones.** Only cells without a verdict are taken away. The committed reports were written so, and the cards keep it (228).
 - **`flask_solve.py` prints the paths it touches two characters short**, `c/flask/blueprints.py`. Kept (243).
 - **The watchdog does not find a run that a smoke script started**, because they start it as a module. Kept (247).
@@ -182,7 +185,7 @@ Probes, each on lines typed by the writer in the scratch folder, against today's
 - The resampling of card 224 gives the interval of today's in 60 bootstraps, its list of rejections in 400, and its verdict of the score test in 10,926.
 - A `TaskGroup` gives back the first error with its cause and cancels the rest; a run of a Topology that is cancelled ends its Producer's body first; a damaged record raises a `SubstrateError`, and an absent one reads as empty.
 - `across_repos` takes the instances the four scripts took, in 500 random lists.
-- The numbers the cards pin were measured on today's code: the four of the bootstrap's test (224), the fingerprint of the confirmatory defaults (246), the summary's hash and the watchdog's line (247), and the three rates (249).
+- The numbers the cards pin were measured on today's code: the four of the bootstrap's test (224), the fingerprint of the confirmatory defaults (246), the summary's hash and the watchdog's line (247), the three rates (249), the tables for a model given twice (244), and the order of the events and the `wall_ms` of three pulls with one place (246).
 
 Two scripts read the cards' code blocks, gave each whole module to ruff on standard input, parsed the 23 inline assertions, and looked each old block up in today's file under its new names. They wrote nothing.
 
