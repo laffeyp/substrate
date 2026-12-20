@@ -2,7 +2,7 @@
 
 The files are the rows of "Files that need a change of their own" in `DECK-app-tests-repeated.md` that stand under `tests/topologies/session/` of substrate-ui. The cards are written against substrate-ui `c8944615` and take each file at the place cards 941 to 957 give it, as cards 961 to 973 leave it. `t/s` stands for `topologies/session`. Numbers 1019 to 1040 are unused.
 
-All are committed in substrate-ui and run in the order of their numbers, after the cards 986–1010 of `writer-app-tests-backend`.
+All are committed in substrate-ui and run in the order of their numbers, after the cards 986–1005 of `writer-app-tests-backend`.
 
 **What is done and what is not.** Every row has its card, but for two helpers shared with the other writer, listed under "Not done". No card has been applied, so the tests have not run on the new code.
 
@@ -49,14 +49,14 @@ Run from the root of substrate-ui at `c8944615`.
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 1011 | a-session-test-sees-a-run-from-outside | finish | eight tests and one `conftest.py` | 425, 504, 604, 607, 941–957, 961, 965, 966, 971, 986–1010 |
+| 1011 | a-session-test-sees-a-run-from-outside | finish | eight tests and one `conftest.py` | 425, 504, 604, 607, 941–957, 961, 965, 966, 971, 986–1005 |
 | 1012 | a-stand-in-of-the-session-tests-is-written-once | fold | three new modules, `session_turns.py`; ten tests | 408, 453, 604, 607, 941–957, 961–971 |
 | 1013 | a-helper-of-the-session-tests-is-written-once | fold | four new modules, two of `tests/support/`, `conftest.py`; seventeen tests | 383, 390, 463, 467, 941–957, 961–971, 1011, 1012 |
 | 1014 | what-a-session-test-takes-and-gives-has-a-type | finish | 28 tests, annotations | 425, 448, 450, 453, 501, 504, 517, 565, 566, 574, 576, 604, 986, 1011–1013 |
 | 1015 | a-session-test-stands-where-the-code-it-checks-is | move | sixteen tests cut; eighteen new files, four of them in `tests/support/` | 435, 436, 501, 559, 576, 691, 821, 961–972, 1011–1014 |
 | 1016 | a-long-session-test-names-its-steps | finish | four tests | 453, 467, 961–971, 1012–1014 |
 | 1017 | the-session-tests-use-the-shared-stand-ins | retarget | four tests | 989, 961–971, 1012, 1014 |
-| 1018 | every-code-of-the-standard-is-on-for-the-tests | finish | `ruff.toml`; four comments | 973, 986–1010, 1011–1017 |
+| 1018 | every-code-of-the-standard-is-on-for-the-tests | finish | `ruff.toml`; four comments | 973, 986–1006, 1011–1017 |
 
 Each card is one kind of change over many files (C3). 1011 to 1014 and 1016 change each file by hand, because no two changes are equal.
 

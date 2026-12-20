@@ -163,7 +163,7 @@ Each of the two helpers stands once, and no file of these five folders breaks `S
 
 ## notes
 
-Cards 1011, 1012, 1013 and 1015 ask for 986 to 1010 before them. This card is the exception, because it changes files that 1012, 1013 and 1014 change. It comes before 1018, which asks for 986 to 1010 too.
+Cards 1011, 1012, 1013 and 1015 ask for 986 to 1005 before them. This card comes after them, because it changes files that 1012, 1013 and 1014 change, and before 1018, which asks for it.
 
 `build_workspace_of_repositories` of `tests/fixtures/workspace_builder.py` makes another folder: a repository with a commit and a change. The two tests need one that only looks like a repository, and they name what stands in it.
 

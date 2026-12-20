@@ -18,7 +18,7 @@ Each stand-in that two test files of the session write again stands once: the dr
 - 408, 453, 604, 607 (the names the tests import, and the signature of `start`)
 - 941–957 (the places of the files)
 - 961, 962, 965, 966, 969, 971 (change the files)
-- 986–1010 (may change `tests/support/session_turns.py`)
+- 986–1005 (may change `tests/support/session_turns.py`)
 
 ## context_files
 

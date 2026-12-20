@@ -18,7 +18,7 @@ Each helper or fixture that two or more test files of the session write again st
 - 383, 390, 463, 467 (change the files)
 - 941–957 (the places of the files)
 - 961, 962, 965, 971 (change the files; 965 gives `tests/support/record_frames.py` its readers)
-- 986–1010 (may change `tests/support/registry_build.py` and `tests/support/record_frames.py`)
+- 986–1005 (may change `tests/support/registry_build.py` and `tests/support/record_frames.py`)
 - 1011, 1012
 
 ## context_files

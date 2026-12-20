@@ -16,7 +16,7 @@ The line `tests/**` of `ruff.toml` no longer sets aside `S110`, `BLE001`, `N806`
 ## prerequisites
 
 - 973 (leaves the line as it is quoted here)
-- 986–1010 (mend the tests of the server, the command line and the scripts)
+- 986–1006 (mend the tests of the server, the command line and the scripts)
 - 1011–1017 (mend the tests of the session)
 
 ## context_files

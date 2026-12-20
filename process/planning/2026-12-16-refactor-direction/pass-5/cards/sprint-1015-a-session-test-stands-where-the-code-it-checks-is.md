@@ -18,7 +18,8 @@ Sixteen files of the session's tests held two subjects. Each test of the second 
 - 435, 436, 501, 559, 576, 691, 821 (change the files)
 - 941–957 (the folders)
 - 961, 962, 965, 967, 969, 971, 972 (change the files)
-- 986–1010 (may change `tests/command_line/test_bundle_wizard.py`)
+- 613, 618 (the counts of a stop are attributes; an app has its sessions once it is made)
+- 986–1005 (may change `tests/command_line/test_bundle_wizard.py`)
 - 1011, 1012, 1013, 1014
 
 ## context_files

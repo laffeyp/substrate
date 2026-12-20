@@ -18,7 +18,7 @@ Five tests of the session, and the cleanup of a sixth file, no longer read or re
 - 425, 504, 604, 607 (change the code these tests call, and the tests)
 - 941–957 (the places of the files)
 - 961, 965, 966, 971 (change the imports, the fixtures and the types of the files)
-- 986–1010 (run before this card)
+- 986–1005 (run before this card)
 
 ## context_files
 
