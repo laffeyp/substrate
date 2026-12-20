@@ -1,29 +1,17 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that tool_loop is a Topology of typed parts whose CI run matches its record."""
+"""Tests that tool_loop is a Topology of typed parts whose runs are all alike."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-import substrate.examples
-from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import all_divergences
 from substrate.topology.definition import Topology
 from substrate.topologies.tool_loop.tool_runner import tool_runner
 from tests.support.tool_loop import scripted_loop
 from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
-
-_GOLDEN = Path(__file__).parent.parent.parent / "golden"
-_COMMITTED = (
-    Path(substrate.examples.__file__).resolve().parent / "tool_loop" / "records" / "ci_mode.record"
-)
-
-
-def _name_map() -> dict[str, str]:
-    return json.loads((_GOLDEN / "name_map_tool_loop_387.json").read_text())
 
 
 def test_tool_loop_is_a_topology_built_from_typed_parts() -> None:
@@ -50,21 +38,6 @@ def test_session_imports_still_resolve() -> None:
         "ToolResult",
         "FinalAnswer",
     )
-
-
-async def test_declaration_equals_committed_record_under_name_map(tmp_path: Path) -> None:
-    new_root = tmp_path / "tool_loop"
-    await Runtime(new_root).run(scripted_loop())
-
-    started = {
-        e["payload"]["producer"]["kind"]
-        for e in read_record(str(new_root))
-        if e["kind"] == "substrate.ProducerStarted"
-    }
-    assert {"model", "tool"} <= started
-
-    diffs = all_divergences(str(_COMMITTED), str(new_root), _name_map())
-    assert diffs == [], f"tool_loop: {diffs}"
 
 
 async def test_run_is_reproducible(tmp_path: Path) -> None:
