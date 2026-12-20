@@ -321,6 +321,18 @@ New:
         '[tool.hatch.build.targets.wheel]\npackages = ["src/substrate", "example_topologies"]\n'
 ```
 
+The fixture interpreter creation. Old:
+
+```python
+    venv.create(venv_root, with_pip=False)
+```
+
+New:
+
+```python
+    venv.create(venv_root, with_pip=False, symlinks=True)
+```
+
 Line 194. Old:
 
 ```python
@@ -467,6 +479,8 @@ The content assertion runs the script on the real wheel. The test runs it on a s
 No package of the wheel can be stale in the app's environment without the script naming it.
 
 ## notes
+
+E5 correction, 2026-12-20: the fixture copied the managed Python executable without its relative shared library, aborting before the verifier ran. The installed stdlib `venv.create` supports `symlinks=True`; a separate temporary-environment probe reproduced exit -6 with the default copy and exit 0 with that option on the worktree's Python 3.14.4. The fixture now links its interpreter while retaining its own environment and all verifier assertions. Card 1003 carries the same option when it later extracts the fixture.
 
 The form of the app says that the scripts "name every package of the wheel". They name them by reading the list, so `closing` takes `examples` out of `pyproject.toml` and this script follows.
 

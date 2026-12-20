@@ -305,7 +305,7 @@ class DisposableCheckout:
         self._script = self._ui / "scripts" / "release" / REFRESH.name
         self._write_checkout()
         self._write_app()
-        venv.create(self._environment, with_pip=False)
+        venv.create(self._environment, with_pip=False, symlinks=True)
         self._site = self._site_folder()
         self.metadata = self._site / INFO
         self._install()
@@ -542,6 +542,8 @@ The program is started in an interpreter without site-packages, runs a topology 
 No file under `tests/` is both a test and the program that the test starts.
 
 ## notes
+
+The fixture retains card 401's interpreter symlink: copying the managed macOS Python executable alone loses its relative shared library. Its environment remains separate; no verification assertion changes.
 
 The program imports substrate before it compares the installed files with the checkout. An install so old that a name is missing stops at that import, and no longer with the line that names the refresh script. The test fails in both cases.
 
