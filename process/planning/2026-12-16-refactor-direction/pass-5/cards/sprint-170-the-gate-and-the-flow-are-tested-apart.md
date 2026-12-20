@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-The tests of the gate stand in `test_gate.py`, those of the flow in `test_coding_flow.py`, and the one that needs live models in `test_real_model.py`. The five old files become these three, beside `test_drafter.py` and `test_command_line.py`.
+The tests of the gate stand in `test_gate.py`, those of the flow in `test_coding_flow.py`, and the one that needs live models in `test_real_model.py`. The four remaining old files become these three, beside `test_drafter.py` and `test_command_line.py`.
 
 ## prerequisites
 
@@ -91,7 +91,9 @@ ANY_FILE = {"a.txt": "x"}
 
 def _sleepers(command):
     listed = subprocess.run(["ps", "-axo", "command="], capture_output=True, text=True, check=True)
-    return [line for line in listed.stdout.splitlines() if command in line]
+    return [
+        line for line in listed.stdout.splitlines() if command in line and "ps -axo" not in line
+    ]
 
 
 def test_each_named_block_of_a_reply_is_a_file():
@@ -161,6 +163,7 @@ def test_a_gate_that_runs_too_long_leaves_no_process_behind(gate):
     deadline = time.monotonic() + 3
     while _sleepers(f"sleep 8.{tag}") and time.monotonic() < deadline:
         time.sleep(0.05)
+    assert not result.passed
     assert result.summary == "gate timed out after 1s"
     assert _sleepers(f"sleep 8.{tag}") == []
 
@@ -174,7 +177,10 @@ def test_a_group_that_ended_before_it_was_killed_is_still_a_time_out(monkeypatch
 
     monkeypatch.setattr(os, "killpg", kill_then_refuse)
 
-    assert run_gate(ANY_FILE, "sleep 8", timeout=0.5).summary == "gate timed out after 0.5s"
+    result = run_gate(ANY_FILE, "sleep 8", timeout=0.5)
+
+    assert not result.passed
+    assert result.summary == "gate timed out after 0.5s"
 
 
 def test_the_gate_gets_the_python_home_back(released):
@@ -201,12 +207,17 @@ def test_the_gate_gets_no_python_home_where_there_was_none(monkeypatch):
 from example_topologies.best_of_n import Candidate, Draft, Exhausted, Solved, Verdict
 from example_topologies.coding_flow import CodingFlow, CodingTask, kvstore_task
 from example_topologies.coding_flow.ci_configuration import ci_responders
+from substrate import Topology, read_record
 from substrate.event.lifecycle import ProducerFailed
 from substrate_testing.exception_repr_sites import sites_writing_a_repr
 from tests.support.model_call_stubs import Raises, Remembers, Says
 from tests.support.recorded_events import recorded
 
 TASK = kvstore_task()
+
+
+def _outcome(events):
+    return next((event for event in events if event["kind"] in ("Solved", "Exhausted")), None)
 
 
 class MendsWhatFailed(Remembers):
@@ -218,36 +229,60 @@ class MendsWhatFailed(Remembers):
 async def test_every_draft_is_tested_and_the_one_that_passes_wins(tmp_path):
     await CodingFlow(TASK, responders=ci_responders(TASK, 3), n=3).run(tmp_path)
 
-    passed = {verdict.slot: verdict.passed for verdict in recorded(tmp_path, Verdict)}
+    verdicts = recorded(tmp_path, Verdict)
+    assert len(verdicts) == 3
+    assert sum(verdict.passed for verdict in verdicts) == 1
+    passed = {verdict.slot: verdict.passed for verdict in verdicts}
     assert passed == {0: False, 1: False, 2: True}
     assert recorded(tmp_path, Solved) == [Solved(round=1, slot=2)]
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved"
+    assert any(
+        verdict.slot == outcome["payload"]["slot"] and verdict.passed for verdict in verdicts
+    )
 
 
 async def test_a_failed_round_is_mended_with_what_the_gate_said(tmp_path):
-    writer = MendsWhatFailed(TASK.ci_bad)
+    writers = [MendsWhatFailed(TASK.ci_bad) for _ in range(3)]
 
-    await CodingFlow(TASK, responders=[writer], n=1, max_rounds=2).run(tmp_path)
+    await CodingFlow(TASK, responders=writers, n=3, max_rounds=2).run(tmp_path)
 
-    _, told = [draft.context for draft in recorded(tmp_path, Draft)]
-    assert told.startswith("[candidate 0] gate exit 1\n")
-    assert writer.requests[1].prompt == (
-        f"{TASK.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
-        f"The gate output was:\n{told}"
-    )
+    told = [draft.context for draft in recorded(tmp_path, Draft) if draft.round == 2]
+    assert len(told) == 3
+    for writer, failures in zip(writers, told, strict=True):
+        assert failures.startswith("[candidate 0] gate exit 1\n")
+        assert writer.requests[1].prompt == (
+            f"{TASK.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
+            f"The gate output was:\n{failures}"
+        )
     assert recorded(tmp_path, Solved) == [Solved(round=2, slot=0)]
+    assert len(recorded(tmp_path, Verdict)) == 6
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved"
+    assert outcome["payload"]["round"] == 2
 
 
 async def test_the_flow_gives_up_after_its_last_round(tmp_path):
-    await CodingFlow(TASK, responders=[Says(TASK.ci_bad)], n=2, max_rounds=1).run(tmp_path)
+    await CodingFlow(
+        TASK,
+        responders=[MendsWhatFailed(TASK.ci_bad) for _ in range(3)],
+        n=3,
+        max_rounds=1,
+    ).run(tmp_path)
 
-    assert [verdict.passed for verdict in recorded(tmp_path, Verdict)] == [False, False]
+    assert [verdict.passed for verdict in recorded(tmp_path, Verdict)] == [False, False, False]
     assert recorded(tmp_path, Exhausted) == [Exhausted(rounds=1)]
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Exhausted"
+    assert outcome["payload"]["rounds"] == 1
 
 
 async def test_a_model_that_fails_ends_the_flow_and_no_producer_fails(tmp_path):
     await CodingFlow(TASK, responders=[Raises()], n=2, max_rounds=1).run(tmp_path)
 
-    assert len(recorded(tmp_path, Candidate)) == 2
+    candidates = recorded(tmp_path, Candidate)
+    assert len(candidates) == 2
+    assert all("model call failed" in candidate.response for candidate in candidates)
     assert recorded(tmp_path, Exhausted) == [Exhausted(rounds=1)]
     assert recorded(tmp_path, ProducerFailed) == []
 
@@ -271,6 +306,7 @@ async def test_the_files_of_the_task_stand_against_a_draft_that_writes_them_too(
 def test_the_flow_includes_the_engine_and_starts_its_seeder():
     flow = CodingFlow(responders=[Says("files")])
 
+    assert isinstance(flow, Topology)
     assert [producer.kind for producer in flow.producers] == [
         "seeder",
         "drafter",
@@ -352,6 +388,8 @@ The tests run real gates and read real records. With Ollama and the two models o
 The folder has one file of tests for the gate, one for the flow, one for the drafter, one for the command and one for live models.
 
 ## notes
+
+Build correction (E5, 2026-12-20): the winner still has exactly three verdicts, and the correction still uses three responders and two rounds with six verdicts. The original first-terminal-event checks remain for winning, correction and exhaustion. Both timeout cases still assert failure, the failed-drafter case checks every candidate's failure text, and the declaration still checks `isinstance(flow, Topology)`. The process-list helper retains its exclusion of its own `ps` command. The exhaustion case retains the original three-candidate setup.
 
 Where the old tests are now. In `test_gate.py`: the two that run the gate on a good and a bad program, the named blocks, no artifacts, the path outside, the given environment, the two of the time limit and the two of the Python home. In `test_coding_flow.py`: the draft that wins, the round that is mended, giving up, the model that fails, the fixtures that win, the declaration and the repr. `test_fixtures_win_over_a_colliding_candidate_file` joined the files by itself; the new test has the flow do it. The walkthrough chose among six models whichever were there; like every other example topology's, it now names its models and skips when one is missing.
 
