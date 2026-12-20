@@ -5,11 +5,10 @@
 Usage:
     uv run python scripts/gen_topology_records.py [NAME ...]
 
-NAME is a topology: `examples.debate` is the one in the folder `examples/debate/`, and `debate`,
-without the prefix, the one in `substrate.examples`. The others are `code_review` and
-`swebench_repair`. With no NAME all are run. Each run starts from the topology's CI configuration,
-and the new records take the place of those in its `records/` folder. The wall-clock `t`, the run
-id and the instance ids differ on each run; the event sequence is stable.
+NAME is a topology: `examples.debate` is the one in the folder `examples/debate/`. The others are
+`code_review` and `swebench_repair`. With no NAME all are run. Each run starts from the topology's
+CI configuration, and the new records take the place of those in its `records/` folder. The
+wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is stable.
 """
 
 from __future__ import annotations
@@ -66,17 +65,13 @@ def example_sources(package: Path) -> dict[str, RecordSource]:
 
 
 def record_sources() -> dict[str, RecordSource]:
-    from substrate.examples.ci_configurations import CI_CONFIGURATIONS, record_path
     from research.swebench.solver.ci_configuration import swebench_repair_ci
     from substrate.topologies.code_review.ci_configuration import RECORD, ci_configuration
 
-    sources = {
-        name: _topology_source(factory, record_path(name))
-        for name, factory in CI_CONFIGURATIONS.items()
-    }
-    sources["code_review"] = _topology_source(ci_configuration, RECORD)
-    sources["swebench_repair"] = _topology_source(swebench_repair_ci, SWEBENCH_REPAIR_RECORD)
-    return dict(sorted(sources.items())) | example_sources(REPO / "examples")
+    return {
+        "code_review": _topology_source(ci_configuration, RECORD),
+        "swebench_repair": _topology_source(swebench_repair_ci, SWEBENCH_REPAIR_RECORD),
+    } | example_sources(REPO / "examples")
 
 
 def chosen_sources(names: Sequence[str]) -> dict[str, RecordSource]:

@@ -62,6 +62,11 @@ def test_a_topology_that_is_not_named_is_refused() -> None:
         load_topology(None)
 
 
+def test_a_reference_without_an_attribute_is_refused() -> None:
+    with pytest.raises(click.ClickException, match="expected path/to/module.py:attribute"):
+        load_topology("debate")
+
+
 def test_an_event_line_gives_its_seq_its_kind_its_producer_and_its_fields() -> None:
     event = Event(
         seq=4,

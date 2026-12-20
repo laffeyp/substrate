@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests that every example runs with `python -m`, and that the command line reads its records."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+import examples
+from substrate.cli import main
+from substrate.cli.utils import EXIT_OK
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
+
+EXAMPLES = Path(examples.__file__).parent
+RUNNABLE = sorted(path.parent.name for path in EXAMPLES.glob("*/__main__.py"))
+RECORDS = sorted(EXAMPLES.glob("*/records/*.record"))
+FLAGS = {
+    "code_evolution": ["--generations", "1", "--candidates", "1"],
+    "fanout_review": ["--ref", "HEAD"],
+}
+PAUSED = 2
+
+
+def _name(record):
+    return f"{record.parent.parent.name}-{record.stem}"
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.parametrize("name", RUNNABLE)
+def test_an_example_runs_with_python_m(name, tmp_path, repository_root):
+    root = tmp_path / name
+    command = [sys.executable, "-m", f"examples.{name}", "--root", str(root), *FLAGS.get(name, [])]
+
+    finished = subprocess.run(
+        command, cwd=repository_root, capture_output=True, text=True, check=False
+    )
+
+    assert finished.returncode == (PAUSED if name == "pipeline" else 0), finished.stderr
+    assert finished.stdout == f"{root}\n"
+
+
+@pytest.mark.parametrize("record", RECORDS, ids=_name)
+def test_tail_shows_a_committed_record_from_its_start_to_its_end(record):
+    result = CliRunner().invoke(main, ["tail", str(record)])
+
+    assert result.exit_code == EXIT_OK, result.output
+    assert RUN_STARTED in result.output
+    assert RUN_FINALISED in result.output
+
+
+@pytest.mark.parametrize("record", RECORDS, ids=_name)
+def test_replay_verifies_the_decisions_of_a_committed_record(record):
+    result = CliRunner().invoke(main, ["replay", str(record), "--level", "2"])
+
+    assert result.exit_code == EXIT_OK, result.output
+    assert "[OK] Level 2 replay successful." in result.output

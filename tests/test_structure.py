@@ -1,4 +1,4 @@
-"""Checks the shape of a package against its form file and the rules of python-form.md."""
+"""Checks the library and the examples against the form file and the rules of python-form.md."""
 
 from __future__ import annotations
 
@@ -28,7 +28,10 @@ OUTSIDE_LIBRARY: frozenset[str] = frozenset(
 )
 
 PACKAGE_DIR = ROOT / "src" / PACKAGE
+EXAMPLES_DIR = ROOT / "examples"
+PACKAGES = (PACKAGE_DIR, EXAMPLES_DIR)
 TESTS_DIR = ROOT / "tests"
+DATA_FOLDERS = {"records", "templates"}
 OTHER_TEST_FOLDERS = {"support", "scripts"}
 CATCH_ALLS = {"names", "limits", "constants", "common", "misc", "support"}
 ERROR_MODULES = {"exceptions.py", "exc.py"}
@@ -40,24 +43,29 @@ HISTORY = re.compile(
 
 
 def _relative(path: Path) -> str:
-    return path.relative_to(PACKAGE_DIR).as_posix()
+    package = next(package for package in PACKAGES if path.is_relative_to(package))
+    return path.relative_to(package).as_posix()
 
 
-def _files() -> list[Path]:
-    found = (p for p in PACKAGE_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+def _from_root(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix()
+
+
+def _files(package: Path) -> list[Path]:
+    found = (p for p in package.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     return sorted(found)
 
 
-def _modules() -> list[Path]:
-    return [p for p in _files() if p.suffix == ".py"]
+def _modules(package: Path) -> list[Path]:
+    return [p for p in _files(package) if p.suffix == ".py"]
 
 
 def _area(relative: str) -> str:
     return relative.split("/", 1)[0]
 
 
-def _target_tree() -> set[str]:
-    section = FORM_FILE.read_text(encoding="utf-8").split("## The target tree", 1)[1]
+def _target_tree(heading: str) -> set[str]:
+    section = FORM_FILE.read_text(encoding="utf-8").split(f"\n{heading}\n", 1)[1]
     files: set[str] = set()
     folders: list[str] = []
     for line in section.split("```", 2)[1].splitlines()[2:]:
@@ -77,10 +85,10 @@ def _base_names(node: ast.ClassDef) -> set[str]:
     return {b.id if isinstance(b, ast.Name) else getattr(b, "attr", "") for b in node.bases}
 
 
-def _classes() -> list[tuple[str, ast.ClassDef]]:
+def _classes(package: Path) -> list[tuple[str, ast.ClassDef]]:
     return [
         (_relative(path), node)
-        for path in _modules()
+        for path in _modules(package)
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.ClassDef)
     ]
@@ -103,8 +111,8 @@ BUILTIN_ERRORS = {
 
 
 def test_library_tree_is_the_target_tree() -> None:
-    target = _target_tree()
-    actual = {_relative(path) for path in _files()}
+    target = _target_tree("## The target tree")
+    actual = {_relative(path) for path in _files(PACKAGE_DIR)}
     expected = {f for f in target if _area(f) not in OUTSIDE_LIBRARY}
     library = {f for f in actual if _area(f) not in OUTSIDE_LIBRARY}
     missing = sorted((expected - library) | (target - expected - actual))
@@ -112,19 +120,33 @@ def test_library_tree_is_the_target_tree() -> None:
     assert not library - expected, f"not in the form: {sorted(library - expected)}"
 
 
-def test_test_folders_mirror_the_package() -> None:
-    areas = {path.name for path in PACKAGE_DIR.iterdir() if path.is_dir()}
+def test_examples_tree_is_the_target_tree() -> None:
+    files = (Path(_relative(path)) for path in _files(EXAMPLES_DIR))
+    actual = {file.as_posix() for file in files if DATA_FOLDERS.isdisjoint(file.parts)}
+    assert actual == _target_tree("## The examples")
+
+
+def test_test_folders_mirror_the_packages() -> None:
+    areas = {path.name for path in PACKAGE_DIR.iterdir() if path.is_dir()} | {EXAMPLES_DIR.name}
     folders = {path.relative_to(TESTS_DIR).parts[0] for path in TESTS_DIR.glob("*/**/test_*.py")}
     assert sorted(folders - areas - OTHER_TEST_FOLDERS) == []
 
 
-def test_no_file_is_empty() -> None:
-    empty = [_relative(p) for p in _files() if not p.stat().st_size]
+def test_the_tests_of_an_example_are_in_the_folder_of_its_name() -> None:
+    examples = {path.name for path in EXAMPLES_DIR.iterdir() if path.is_dir()}
+    folders = {path.parent.name for path in (TESTS_DIR / "examples").glob("*/test_*.py")}
+    assert sorted(folders - examples) == []
+
+
+@pytest.mark.parametrize("package", PACKAGES, ids=_from_root)
+def test_no_file_is_empty(package: Path) -> None:
+    empty = [_relative(p) for p in _files(package) if not p.stat().st_size]
     assert [f for f in empty if f not in EMPTY_BY_STANDARD] == []
 
 
-def test_errors_live_in_errors_modules() -> None:
-    classes = _classes()
+@pytest.mark.parametrize("package", PACKAGES, ids=_from_root)
+def test_errors_live_in_errors_modules(package: Path) -> None:
+    classes = _classes(package)
     errors = _descendants(classes, BUILTIN_ERRORS)
     stray = [
         f"{where}: {node.name}"
@@ -135,7 +157,7 @@ def test_errors_live_in_errors_modules() -> None:
 
 
 def test_library_errors_share_the_base_class() -> None:
-    classes = _classes()
+    classes = _classes(PACKAGE_DIR)
     errors = _descendants(classes, BUILTIN_ERRORS)
     based = _descendants(classes, {ERROR_BASE})
     unbased = [
@@ -158,7 +180,9 @@ def _lists_only_submodules(init: Path, tree: ast.Module) -> bool:
     return False
 
 
-@pytest.mark.parametrize("module", _modules(), ids=_relative)
+@pytest.mark.parametrize(
+    "module", [module for package in PACKAGES for module in _modules(package)], ids=_from_root
+)
 def test_module_follows_the_rules(module: Path) -> None:
     for part in Path(_relative(module)).parts:
         name = part.removesuffix(".py")
