@@ -15,6 +15,7 @@ pass_kind: docs
 
 - 224, 230, 237 (the records)
 - 042, 049, 050 (what `tail`, `inspect` and `replay` print)
+- 260, 322 (the walkthroughs page and the examples' guide, which the page links to)
 
 ## context_files
 
@@ -180,12 +181,13 @@ substrate tail   examples/code_synthesis/records/ci_mode_inner.record
 substrate replay examples/code_synthesis/records/ci_mode_inner.record --level 2
 ```
 
-One Producer writes two functions in chunks of 30 characters, so that each function is split between
-chunks. As soon as a function is whole it is announced and checked, while the rest is being written.
+One Producer writes two functions, a few characters at a time, so that each function is split between
+chunks. The first one is announced and checked while the second is still being written: its
+`DeclarationChecked` has a lower number than the last `CodeChunk`.
 
-- Three `CodeChunk` events hold the text. The last one says so.
-- `announce-has-new-declarations-on-code-chunk` fires for a chunk that completes a function, and
-  `Declaration` holds the function's source.
+- The `CodeChunk` events hold the text. The last one says that it is the last.
+- `announce-has-new-declarations-on-code-chunk` fires for a chunk that shows a function to be whole:
+  the one in which the next function begins, or the last. `Declaration` holds the function's source.
 - `check-on-declaration` fires for each one, and `DeclarationChecked` says whether it is valid
   Python.
 - `ArtifactReady` comes once, when the code is whole and every function in it is valid. It counts
@@ -268,6 +270,16 @@ sh -c 'for n in adjudicate-ready-on-candidate transform-may-retry-on-producer-em
 grep -rqF "\"$n\"" examples/ensemble/records examples/pipeline/records examples/code_synthesis/records || { echo "$n"; exit 1; }; done'
 ```
 
+- The first check is recorded before the last chunk, as the page says:
+
+```
+uv run --locked --extra dev --python 3.12 python -c '
+from substrate import read_record
+kinds = [frame["kind"] for frame in read_record("examples/code_synthesis/records/ci_mode_inner.record")]
+assert kinds.index("DeclarationChecked") < len(kinds) - 1 - kinds[::-1].index("CodeChunk")
+'
+```
+
 - `sh -c 'uv run --locked --extra dev --python 3.12 bash demo.sh | grep -c "Level 2 replay successful" | grep -qx 3'`
 
 ### Command exit codes
@@ -296,6 +308,8 @@ The demo runs from a checkout, and the page names only what its output holds.
 ## notes
 
 The old page quoted about 60 lines of the old records with their numbers and ids. Those records are gone with card 262, and a quoted line goes out of date whenever a record is written again. So the page gives the command and names the kinds and the Triggers, which the third assertion looks up in the records.
+
+The page gives no number of chunks and no size of one, which are card 235's to choose. It says that the first check comes before the last chunk, and the fourth assertion holds the record to that.
 
 Card 262 waits for this card.
 

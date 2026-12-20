@@ -71,13 +71,13 @@ The committed walkthrough run records at `docs/walkthroughs/records/` regenerate
 New:
 
 ```markdown
-Each example has its committed run records in `examples/<name>/records/`. `uv run python scripts/gen_topology_records.py examples.<name>` writes them again, and `uv run python scripts/diff_regenerated_records.py` proves that fresh runs still match every committed record.
+Each example has its committed run records in `examples/<name>/records/`. `uv run python scripts/gen_topology_records.py examples.<name>` writes them again, and `uv run python scripts/diff_regenerated_records.py` proves that fresh runs still match the committed records of every example, of `code_review` and of `swebench_repair`. The records in `tests/fixtures/records/` are written by `scripts/gen_fixture_records.py`.
 ```
 
 ### Content assertions
 
 - `sh -c '! grep -nE "walkthroughs/records|gen_walkthrough|substrate-r6" CONTRIBUTING.md'`
-- `sh -c 'test -f RUNBOOK-2026-12-19-substrate-r7.md && test -f scripts/gen_topology_records.py && test -f scripts/diff_regenerated_records.py'`
+- `sh -c 'test -f RUNBOOK-2026-12-19-substrate-r7.md && test -f scripts/gen_topology_records.py && test -f scripts/diff_regenerated_records.py && test -f scripts/gen_fixture_records.py && test -d tests/fixtures/records'`
 
 ### Command exit codes
 

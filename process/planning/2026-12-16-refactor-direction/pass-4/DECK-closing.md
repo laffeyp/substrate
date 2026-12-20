@@ -1,6 +1,6 @@
-# Deck: closing, cards 321–363
+# Deck: closing, cards 321–364
 
-The group is the old package `src/substrate/examples/`, the record script, and the tests and documents that span the examples: the files `CHUNKS.md` lists under "closing". The cards are written against `2a33cd0b` of substrate and `c74168a0` of substrate-ui. Cards 364–380 are unused.
+The group is the old package `src/substrate/examples/`, the record script, and the tests and documents that span the examples: the files `CHUNKS.md` lists under "closing". The cards are written against `2a33cd0b` of substrate and `c74168a0` of substrate-ui. Cards 365–380 are unused. The cards were corrected after the review, against `27931d79`; no source file differs between the two commits.
 
 Every card here is built after all cards of the other groups but one, card 262. Where an earlier card changes a file, the card quotes it as that card leaves it: `examples/__init__.py` (010), `scripts/gen_topology_records.py` (014), `pyproject.toml` (001, 004, 012) and `tests/cli/test_utils.py` (043).
 
@@ -39,7 +39,7 @@ tests/examples/: are_declarations, through_the_command_line, golden_master, real
 
 ### S2. The examples named without a path
 
-`git grep -nE '…_topology|walkthrough=True|game_of_life_glider|natural_conversation_bare|codesynth|r3_codesynth|BUNDLED|R-[123]\b'`, the same files left out, adds `docs/research/topology-research-directions.md:24,27,361`, `docs/design/substrate-as-a-tool.md:44,59` and `docs/tutorial.md:164,243`. `docs/benchmarking/` and `docs/cradle-x-substrate/` are dated designs and proposals that name older states on purpose; they have no card.
+`git grep -nE '…_topology|walkthrough=True|game_of_life_glider|natural_conversation_bare|codesynth|r3_codesynth|BUNDLED|R-[123]\b'`, the same files left out, adds `docs/research/topology-research-directions.md:24,27,361`, `docs/design/substrate-as-a-tool.md:44,59` and `docs/tutorial.md:164,243`. `git grep -niE 'bundled (topolog|catalog)' -- docs` adds `docs/design/interactive-agent.md:40` and `docs/design/output-conformance-design.md:185` (364), `docs/research/topology-research-directions.md:5,467,474,483` (344), and `docs/design/ui-design-handoff.md:193,243,354` (344 changes the last; the other two describe a control of the design). `docs/benchmarking/`, `docs/cradle-x-substrate/` and `docs/swebench/` are dated designs and proposals that name older states on purpose; they have no card.
 
 ### S3. The codes on what stays
 
@@ -97,6 +97,7 @@ A script read each document of the group, took the words between backticks, and 
 | 30 | `process/WORKING_AGREEMENT.md` | 361 |
 | 31 | the two baselines of substrate-ui | 362 |
 | 32 | the line of substrate-ui's runbook | 363 |
+| 33 | `docs/design/interactive-agent.md`, `docs/design/output-conformance-design.md` | 364 |
 
 ## Cards
 
@@ -104,7 +105,7 @@ A script read each document of the group, took the words between backticks, and 
 | --- | --- | --- | --- | --- |
 | 321 | the-examples-are-listed | finish | `examples/__init__.py` | 010, every example |
 | 322 | the-examples-have-their-guide | add | `examples/README.md` | every command, 110 |
-| 323 | the-form-lists-the-modules-of-the-examples | finish | `FORM-substrate.md` | 321, 322 |
+| 323 | the-form-lists-the-modules-of-the-examples | finish | `FORM-substrate.md` | 145, 321, 322 |
 | 324 | the-structure-test-reads-the-examples | finish | `tests/test_structure.py` | 261, 321–323 |
 | 325 | a-fresh-run-writes-the-committed-records | add | `test_committed_records.py`; `test_golden_master.py` goes | 014, every record |
 | 326 | a-reference-names-an-attribute | add | `tests/cli/test_utils.py` | 043 |
@@ -114,21 +115,21 @@ A script read each document of the group, took the words between backticks, and 
 | 330 | the-tests-of-three-topologies-at-once-go | remove | `test_topology_pressure.py`, `test_topology_replay.py` | 175, 182, 327, 329 |
 | 331 | a-live-model-reviews-code | add | `test_code_review_real_model.py`; `test_real_model_demos.py` goes | 016, 101, the other live tests |
 | 332 | the-wheel-is-tested-without-the-old-examples | finish | `tests/test_installed_public_examples.py` | none |
-| 333 | the-record-script-leaves-the-old-examples | finish | `scripts/gen_topology_records.py` | 014, 325 |
+| 333 | the-record-script-leaves-the-old-examples | finish | `scripts/gen_topology_records.py` | 014, 015, 325 |
 | 334 | the-runbook-has-its-seventh-round | add | `RUNBOOK-2026-12-19-substrate-r7.md` | 120, 322 |
 | 335 | the-readme-runs-an-example | finish | `README.md`, `docs/README.md` | 260, 322, 334 |
 | 336 | the-guide-for-contributors-names-the-records | finish | `CONTRIBUTING.md` | 333, 334 |
 | 337 | round-six-of-the-runbook-is-archived | move | the old runbook | 334–336 |
 | 338 | the-topology-guide-adds-an-example | finish | `docs/adding-a-topology.md` | 322, 333 |
-| 339 | the-catalogue-names-the-examples | finish | `docs/application-catalogue.md` | 321 |
+| 339 | the-catalogue-names-the-examples | finish | `docs/application-catalogue.md` | 140, 321, 322 |
 | 340 | the-architecture-pages-place-the-examples | finish | two pages of `docs/architecture/` | 321, 322 |
-| 341 | the-demo-reads-the-records-of-the-examples | finish | `demo.sh`, `docs/demo.md` | 224, 230, 237 |
+| 341 | the-demo-reads-the-records-of-the-examples | finish | `demo.sh`, `docs/demo.md` | 224, 230, 237, 260, 322 |
 | 342 | a-topology-as-a-tool-in-todays-forms | finish | `docs/design/substrate-as-a-tool.md` | 177, 197, 237 |
 | 343 | the-tool-loop-page-names-the-examples | finish | `docs/tool-loop/tool-loop-futures.md` | 199, 230, 237 |
-| 344 | two-design-pages-name-the-examples | finish | two documents | 110, 321 |
+| 344 | two-design-pages-name-the-examples | finish | two documents | 110, 321, 322 |
 | 345 | the-tutorial-points-to-the-examples | finish | `docs/tutorial.md` | 260, 322, 338 |
 | 346 | the-old-package-lists-what-stays | finish | the old `__init__.py`; the old `README.md` goes | 322, 334, 335, 337 |
-| 347 | the-old-ci-configurations-go | remove | `ci_configurations.py` | 325–339 that named it |
+| 347 | the-old-ci-configurations-go | remove | `ci_configurations.py` | 325–339 that named it, 346 |
 | 348 | the-old-adversarial-pair-goes | remove | module and record | 331, 347 |
 | 349 | the-old-pair-coding-goes | remove | module and record | 330, 331, 347 |
 | 350 | the-old-recursive-decomposition-goes | remove | module and record | 330, 331, 347 |
@@ -138,15 +139,16 @@ A script read each document of the group, took the words between backticks, and 
 | 354 | the-old-fusion-cell-goes | remove | module and record | 132, 331, 347 |
 | 355 | the-old-dilemma-goes | remove | module and record | 125, 331, 347 |
 | 356 | the-old-natural-conversation-goes | remove | module and two records | 139, 331, 339, 344, 347 |
-| 357 | the-old-conversation-engine-goes | remove | package; one line of `FORM-substrate.md` | 353–356 |
+| 357 | the-old-conversation-engine-goes | remove | package; one line of `FORM-substrate.md` | 323, 324, 353–356 |
 | 358 | the-old-game-of-life-goes | remove | module and two records | 344, 347 |
 | 359 | the-old-reference-topologies-go | remove | package | **262**, 346–358 |
 | 360 | the-codes-are-on-for-the-command-line | finish | `pyproject.toml` | 012, 055, 359 |
-| 361 | the-registry-names-the-homes-of-the-examples | finish | `process/WORKING_AGREEMENT.md` and its archived copy | 346–360 |
+| 361 | the-registry-names-the-homes-of-the-examples | finish | `process/WORKING_AGREEMENT.md` and its archived copy | 018, 145, 346–360 |
 | 362 | the-apps-baselines-follow-the-examples | finish | two baselines, **in substrate-ui** | 262, 346–359 |
-| 363 | the-apps-runbook-names-round-seven | finish | the runbook, **in substrate-ui** | 337, 362 |
+| 363 | the-apps-runbook-names-round-seven | finish | the runbook and its archived copy, **in substrate-ui** | 337, 362 |
+| 364 | two-dated-designs-name-no-bundled-catalogue | finish | two documents | 321 |
 
-Build order: 321 to 358, then 262 of the references group, then 359 to 363. Card 262 waits for 336, 341, 342 and 343. Card 359 waits for 262, because `scripts/gen_walkthrough_records.py` imports `spec_references`.
+Build order: 321 to 358, then 262 of the references group, then 359 to 364. Card 262 waits for 336, 341, 342 and 343. Card 359 waits for 262, because `scripts/gen_walkthrough_records.py` imports `spec_references`.
 
 Cards 362 and 363 are committed in substrate-ui, on its branch `pass4`. From the first removal until card 362 that repository's hook refuses a commit, because its baselines name files that are gone; no card commits there in between.
 
@@ -156,13 +158,42 @@ A record is one folder that a script wrote, and a package is one thing when it i
 
 | The plan's gate | What makes it true |
 | --- | --- |
-| Every example runs with `python -m` and its own flags | `test_an_example_runs_with_python_m`, card 327, starts all 18. The flags are tested in each `test_command_line.py`: 121, 128, 135, 143, 169, 176, 183, 194, 202, 227, 233, 240, 247, 252, 259, 288, 293, 300 |
+| Every example runs with `python -m` and its own flags | `test_an_example_runs_with_python_m`, card 327, starts all 18. An assertion of card 322 looks each flag up in the example's `--help`. Each `test_command_line.py` runs `main()`, and with some of the flags: 121, 128, 135, 143, 169, 176, 183, 194, 202, 227, 233, 240, 247, 252, 259, 288, 293, 300. See "Flags without a test of their own" |
 | and has a committed CI-mode record | `test_an_example_has_a_committed_record` and `test_a_fresh_run_writes_the_committed_records`, card 325; `scripts/diff_regenerated_records.py`, 20 of 20, card 333 |
 | Every example that calls a model also has a real-model walkthrough | 15 `test_real_model.py`: 122, 129, 136, 144, 169, 176, 184, 195, 202, 227, 233, 240, 247, 252, 259. The third assertion of card 331 asks for each |
-| No example uses a deprecated form | the search under "Probes" over the quoted examples finds none; it is run again at the close (G2): `git grep -nE 'KindBuffer\|BufferView\|KindCount\|PerKindLatest\|Fragment\|ExternalEvent\|external=\|Embedded\|TopologyBuilder\|\bRuntime\b\|baseline=\|[.]definition import\|substrate[.]runtime\|testing_support\|producer[.]failure' -- examples` prints nothing |
+| No example uses a deprecated form | the two commands under "The search for deprecated forms". Over the quoted examples they find none, and they are run again at the close (G2) |
 | `ANN401`, `SLF001` and `FBT001` are on for the examples and the command line and find nothing | card 360: no ignore names `cli/` or the top-level `examples/`, and `ruff check .` passes |
 
 What stays in `src/substrate/examples/` is not judged by the gate, as the plan says, and keeps its ignore of `ANN401`.
+
+### The search for deprecated forms
+
+From the root of substrate. `-P` and not `-E`, because `git grep -E` does not read `\b` on this machine. The first prints nothing and exits 1; the second prints `none`.
+
+```
+git grep -nP 'KindBuffer|BufferView|KindCount|PerKindLatest|StartedCompletedCounts|Fragment|ExternalEvent|external=|Embedded|TopologyBuilder|\bRuntime\b|baseline=|\.definition import|substrate\.runtime|testing_support|producer\.failure|when=lambda' -- examples
+
+python3 - <<'END'
+import ast
+from pathlib import Path
+found = []
+for path in sorted(Path("examples").rglob("*.py")):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    functions = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.keyword) and node.arg == "when":
+            rule = node.value
+            if isinstance(rule, ast.Lambda) or (isinstance(rule, ast.Name) and rule.id in functions):
+                found.append(f"{path}:{rule.lineno}")
+print("\n".join(found) or "none")
+END
+```
+
+The second finds a bare function as a Trigger's `when`, also one that has a name, which `docs/api.md` calls deprecated. It found two before cards 283 and 289 were corrected.
+
+### Flags without a test of their own
+
+Eight flags are not in their example's `test_command_line.py`: `--task` of `best_of_n_verified`, `code_synthesis`, `pair_coding`, `recursive_decomposition` and `tool_loop`; `--question` of `ensemble`; `--elite-size` and `--patience` of `code_evolution`. Each goes to the parameter of the class that has its name or its meaning. The gate asks that the example run with its flags, which the assertion of card 322 and card 327 show.
 
 ## The lines the other decks leave to this group
 
@@ -182,9 +213,23 @@ What stays in `src/substrate/examples/` is not judged by the gate, as the plan s
 | loops | a place for the replay checks of `test_topology_replay.py` | 327 and 329; Level 3b and the count of decisions are in `tests/record/test_replay.py` |
 | loops | four documents, the registry, the baselines | 339, 342, 343, 345; 361; 362 |
 | references | the five documents that name the old records | 336, 341, 342, 343 |
+| references | the check while the code is being written | 341; its fourth assertion finds the first `DeclarationChecked` before the last `CodeChunk` |
 | references | the Producer that `demo.sh` names by its instance | 341 finds it in the record |
 | references | `adding-a-topology.md`, `README.md`, `test_installed_public_examples.py`, the registry | 338, 335, 332, 361 |
 | no model | the old module and records; `examples/README.md`; the research directions | 358; 322; 344 |
+
+## Comment 29, its substrate half
+
+The plan gives the substrate half of comment 29 to this pass. The comment stands in `../substrate-ui/topologies/session/__init__.py`. What it asks of substrate's examples, and who carries it out:
+
+| What the comment asks | Cards |
+| --- | --- |
+| the dilemma played "with any model that you want" | 127, with a live test in 129; `--model` for every example that calls a model, 010 |
+| templates for prompts and for turns, not "written all over and over again" | 008 and 108, and the templates of each example: 116, 117, 123, 124, 130, 131, 138, 162–164, 171, 178, 189, 222, 228, 234, 241, 253, 254 |
+| "a couple examples that have nothing to do with models" | 289–300, the word count and k-means; 281–288, the Game of Life |
+| "standards for organization on both sides": the examples' side | 323 and 324, one layout that a test holds; 338 says how an example is added |
+
+The text of the comment stays for now. It also speaks of the session's own topologies, which are pass 5's, and goes in that pass with the file it stands in.
 
 ## Gaps in the plan that were filled
 
@@ -212,7 +257,7 @@ No card puts a module where the form does not.
 
 ## Cross-package
 
-Files outside the group's list that a card changes or creates: `tests/cli/test_utils.py` (326); `docs/README.md` (335); `FORM-substrate.md` (323 and one line in 357); `tests/topologies/code_review/`, two new files (329, 331); `process/archive/`, two files (337, 361); `../substrate-ui/RUNBOOK-2026-12-18-project-r13.md` (363).
+Files outside the group's list that a card changes or creates: `tests/cli/test_utils.py` (326); `docs/README.md` (335); `FORM-substrate.md` (323 and one line in 357); `tests/topologies/code_review/`, two new files (329, 331); `process/archive/`, two files (337, 361); `../substrate-ui/RUNBOOK-2026-12-18-project-r13.md` and its archived copy (363); two dated designs in `docs/design/` (364).
 
 For pass 5: the three modules, `manifests/`, `templates/`, `tests/examples/fanout_review/test_old_fanout_review_module.py` and the ignore of `src/substrate/examples/` go together. `tests/test_structure.py` names `examples` itself, so the tests stay where they are.
 
@@ -220,15 +265,18 @@ For pass 5: the three modules, `manifests/`, `templates/`, `tests/examples/fanou
 
 Each in the scratchpad, outside any copy of the tree (K3). Programs read the cards and wrote to none.
 
-- The new files that cards 001 to 263 quote were copied into an empty folder. Over them: the search for deprecated forms finds nothing; the three codes of the pass find nothing; the contract of card 012 without its setting is kept by import-linter, 131 files; the two checks of substrate-ui find the word `ref` in two modules and no private import.
-- `tests/test_structure.py` as card 324 leaves it, with the tree of card 323, ran over that folder: the 114 checks of `examples/` pass. `examples/README.md` was a stand-in of one line.
-- ruff's lint and format pass on the new and changed Python of cards 321, 324 to 327, 329, 331, 332 and 333, put together from the cards.
+- The new files that the cards of the other groups quote, as corrected after the review, were copied into an empty folder, and the texts of this group's cards with them. The library they ran on is today's, `src/substrate/` at `27931d79`. Over them: the two searches for deprecated forms find nothing; the three codes of the pass find nothing; the contract of card 012 without its setting is kept by import-linter, 134 files; the check of names of substrate-ui finds the word `ref` in two modules.
+- The CI configurations of the 18 examples ran and wrote their records. Then `test_committed_records.py` passes, 36 tests; `test_examples_as_commands.py`, 60; and `demo.sh` ends with exit code 0 and three replays verified.
+- The tests of the single examples pass, without the live ones. Five of the eight cases of `test_old_fanout_review_module.py` fail on the module as it stands, and all eight pass on it as card 263 mends it.
+- `tests/test_structure.py` as card 324 leaves it, with the tree of card 323: the 115 checks of `examples/` pass. Its checks of `src/substrate/` were not judged, because the folder held only part of the package.
+- `tests/cli/test_utils.py` as cards 041 to 043 and 326 leave it passes on their `utils.py`, 13 tests.
+- ruff's lint and format pass on all of this Python.
 - Every old block of the cards that change a file stands once, in the tree or in the earlier card the card names.
-- The shell of 199 assertions and commands parses.
-- The first assertion of cards 347 to 359 was run on today's tree, and each file it names is in a prerequisite.
+- The shell of 191 assertions and commands parses.
+- The first assertions of cards 262 and 346 to 359 were run on today's tree. Each file they name is changed or removed by a prerequisite, but for one: `.substrate/memory/project-assay-roadmap.md`, a dated note, which card 357 leaves out of its search. No other of these searches finds anything in `.substrate/`.
 - `substrate conformance --no-perf` ran, for the line `docs/demo.md` quotes.
 
-Not run: the tests in the cards other than the structure test above, the record scripts, any example, `demo.sh`, the build of the wheel, and the live tests. The build is their test (direction 25). What a record of a new example holds is taken from the code the cards quote, not from a run.
+Not run by this group: the two record scripts, the build of the wheel, mypy, and the live tests. The build is their test (direction 25).
 
 ## Files read
 
@@ -236,4 +284,6 @@ Every file of the group was read in full before its card was written: the old fa
 
 The old modules that cards 348 to 359 remove, and the three that stay, were read in full after those cards were written. The reading changed no card: the three that stay import none of the others. The old records were not read; no card quotes them.
 
-Of the other groups' cards, read in full: 001, 012, 013, 014, 137, 260, 262 and 263. Of the rest, the edits were read of the cards that give each example its `topology.py`, `ci_configuration.py` and `command_line.py`, and of 006, 008, 010, 015, 016, 101, 110, 203 and 204; of 041 to 055 the tests' names, and the parts of 042, 043, 050 and 055 that these cards quote or rely on. Of `../substrate-ui/scripts/baselines/names.json`, the lines a search gave.
+Of the two designs of card 364, the lines the search gave and those around them were read.
+
+Of the other groups' cards, read in full: 001, 012, 013, 014, 018, 137, 145, 260, 262 and 263. Of the rest, the edits were read of the cards that give each example its `topology.py`, `ci_configuration.py` and `command_line.py`, and of 006, 008, 010, 015, 016, 101, 110, 203 and 204; of 041 to 055 the tests' names, and the parts of 042, 043, 050 and 055 that these cards quote or rely on. Of `../substrate-ui/scripts/baselines/names.json`, the lines a search gave.

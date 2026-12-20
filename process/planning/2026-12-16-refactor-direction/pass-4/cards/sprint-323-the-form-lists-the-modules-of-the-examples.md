@@ -15,7 +15,7 @@ In `FORM-substrate.md`, "The examples" has one tree that names every folder and 
 
 - 321 and every card it names (create the folders)
 - 322 (creates `examples/README.md`)
-- the cards that create the modules the tree names: 110, 185, 187, 235, 242, 281 and 294, with the `ci_configuration.py`, `command_line.py` and `__main__.py` of each example
+- the cards that create the modules the tree names: 110, 145, 185, 187, 235, 242, 281 and 294, with the `ci_configuration.py`, `command_line.py` and `__main__.py` of each example
 
 ## context_files
 
@@ -138,6 +138,7 @@ examples/
   conversation/
     __init__.py
     events.py
+    responders.py
     score.py
     topology.py
     instruments/
@@ -284,6 +285,7 @@ conversation/
   __init__.py
   events.py              Turn and the engine's other events, which the instruments also read
   topology.py
+  responders.py          the two sides' Responders: the stand-ins, or one model for both
   score.py
   templates/             the turn templates the four share
   instruments/
@@ -299,7 +301,7 @@ conversation/
 New:
 
 ````markdown
-`conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record, `score.py`. Its `events.py` holds `Turn` and the engine's other events, which the instruments also read, and its `templates/` the turn templates the four share.
+`conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record, `score.py`. Its `events.py` holds `Turn` and the View of every Turn, which the instruments also read, its `responders.py` the two sides' Responders, the stand-ins or one model for both, and its `templates/` the turn templates the four share.
 ````
 
 ### Content assertions

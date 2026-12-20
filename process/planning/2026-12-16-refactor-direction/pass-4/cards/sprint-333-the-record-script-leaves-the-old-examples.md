@@ -14,6 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 014 (leaves the script as it is quoted here)
+- 015 (creates the script's test)
 - 325 (every new example has its record)
 
 ## context_files

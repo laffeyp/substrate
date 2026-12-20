@@ -14,6 +14,7 @@ The package `src/substrate/examples/conversation/` is removed: the engine, the s
 ## prerequisites
 
 - 109, 110, 111, 112, 113, 114, 115 (the new engine, its score and its tests)
+- 323, 324 (change the form before this card, and the test that reads it)
 - 332, 344 (the last files that named the old package)
 - 353, 354, 355, 356 (the four old examples that import it)
 
@@ -70,7 +71,7 @@ New:
 
 ### Content assertions
 
-- Run before the removal: `sh -c '! git grep -nE "substrate[.]examples[.]conversation|substrate/examples/conversation|conversation_topology" -- ":!process" ":!docs/specs" ":!CHANGELOG.md" ":!src/substrate/examples/conversation"'`
+- Run before the removal: `sh -c '! git grep -nE "substrate[.]examples[.]conversation|substrate/examples/conversation|conversation_topology" -- ":!process" ":!docs/specs" ":!CHANGELOG.md" ":!.substrate" ":!src/substrate/examples/conversation"'`
 - `sh -c 'test -z "$(git ls-files src/substrate/examples/conversation)"'`
 
 ### Command exit codes
@@ -94,6 +95,8 @@ The old package is gone, nothing named it, and the form's tree does not ask for 
 ## notes
 
 Checklist F4: the card that removes a module the tree names changes the line in the same commit. The structure test asks for every file of the tree, so the removal without the line would be refused by the hook.
+
+The first assertion leaves out `.substrate/`, whose notes are a dated record. One of them, `memory/project-assay-roadmap.md`, names the old test `test_conversation_topology`.
 
 If the first assertion fails, stop and report the file it names (E4).
 

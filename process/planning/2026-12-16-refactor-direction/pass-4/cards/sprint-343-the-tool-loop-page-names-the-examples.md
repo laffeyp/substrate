@@ -109,9 +109,10 @@ New:
 ```markdown
 This is the same mechanism the pipeline uses to pause on `RetryExhausted` and resume on an
 operator's override. `examples/pipeline/records/ci_mode.record` shows a pause and a resumption on one
-continuous seq sequence, and `python -m examples.pipeline --override 2` resumes in a second process.
-The approval, the pause, and the resumed action are all on the record: an auditable trail of who
-approved what, when, and what ran as a result.
+continuous seq sequence. `python -m examples.pipeline --root runs/pipeline` runs to the pause, and the
+same command with `--override 2` resumes that record in a second process. The approval, the pause, and
+the resumed action are all on the record: an auditable trail of who approved what, when, and what ran
+as a result.
 ```
 
 **`docs/tool-loop/tool-loop-futures.md`**, the last paragraph of section 3. Old:

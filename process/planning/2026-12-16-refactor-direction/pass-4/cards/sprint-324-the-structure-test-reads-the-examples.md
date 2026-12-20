@@ -279,7 +279,7 @@ The library's error base is not asked of the examples: the form says that of "th
 
 `test_test_folders_mirror_the_packages` names `examples` itself, because pass 5 deletes `src/substrate/examples/` and `tests/examples/` stays.
 
-The test was typed in the scratchpad and run there over the files the cards quote, with the tree of card 323: the 114 checks of `examples/` pass.
+The test was typed in the scratchpad and run there over the files the cards quote, with the tree of card 323: the 115 checks of `examples/` pass.
 
 ## self-review checklist
 

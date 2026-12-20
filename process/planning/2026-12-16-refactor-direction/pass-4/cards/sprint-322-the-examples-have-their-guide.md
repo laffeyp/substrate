@@ -68,14 +68,16 @@ uv run substrate replay /tmp/debate --level 2
 ```
 
 A run prints the place of its record. Without `--root` that is a new folder under `runs/`. The exit
-code is 0 for a run that finalised, 1 for one that failed and 2 for one that paused.
-`python -m examples.<name> --help` lists the arguments of an example.
+code is 0 for a run that finalised, 1 for one that failed and 2 for one that paused. An argument that
+is refused also gives 2, with a message and no record. `python -m examples.<name> --help` lists the
+arguments of an example.
 
 ## With a model
 
-Without `--model` an example runs on stand-ins that call no model, and gives the same events each
-time. With it, a model on this machine answers. That needs [Ollama](https://ollama.com), at
-`http://localhost:11434` or at the address in `OLLAMA_BASE_URL`, and one more extra:
+Without `--model` an example runs on stand-ins that call no model. The run in its
+`ci_configuration.py` gives the same events each time. With `--model` a model on this machine
+answers. That needs [Ollama](https://ollama.com), at `http://localhost:11434` or at the address in
+`OLLAMA_BASE_URL`, and one more extra:
 
 ```
 uv sync --extra examples --extra openai-compat
@@ -107,6 +109,9 @@ uv run python -m examples.debate --model llama3.2:1b --topic "Cities should ban 
 | `word_count` | the words of many files are counted as a map, a shuffle and a reduce | the files, `--partitions` |
 
 `game_of_life`, `k_means` and `word_count` call no model and have no `--model`.
+
+The gate of `code_evolution` runs ruff, mypy and pytest on each program. They are in the extra `dev`,
+so this example needs `uv sync --extra dev`. Without them every program fails the gate.
 
 `conversation/` is the engine of `debate`, `intel_asymmetry`, `natural_conversation` and
 `prisoners_dilemma`. It is not run by itself, but for the score of a record whose conversation ran
@@ -184,7 +189,9 @@ Every example has a row, and every record and argument the guide names exists.
 
 The old guide gave the commands of `ci_configurations.py` and of `walkthrough=True`, and named `src/substrate/agents/patterns/`, which has been gone since the first pass. Its table's descriptions are kept where they are still true.
 
-`uv sync --extra examples` installs Jinja2, which the examples with prompts need also when they call no model.
+`uv sync --extra examples` installs Jinja2, which the examples with prompts need also when they call no model. `dev` holds Jinja2 too (card 004), and the three tools that the gate of `code_evolution` runs, `ruff check . && mypy --strict . && python -m pytest -q`.
+
+The guide claims equal events only for the CI configurations. `code_evolution` by its defaults runs four gates at once, whose order varies, and `fanout_review` reads the repository as it stands.
 
 ## self-review checklist
 

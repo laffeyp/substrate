@@ -16,6 +16,7 @@ pass_kind: architecture
 - 325, 327, 328, 330, 332 (the tests that imported it)
 - 333 (the record script)
 - 334, 335, 337, 338, 339 (the documents that named it)
+- 346 (the old guide and the old face, which named it)
 
 ## context_files
 

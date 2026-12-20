@@ -15,6 +15,7 @@ pass_kind: docs
 
 - 321 (every example exists)
 - 140 (the two records of the natural conversation)
+- 322 (the examples' guide, which the page links to)
 
 ## context_files
 

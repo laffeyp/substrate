@@ -14,7 +14,7 @@ pass_kind: docs
 ## prerequisites
 
 - 110 (the score command)
-- 321 (every example exists)
+- 321, 322 (every example, and their guide)
 
 ## context_files
 
@@ -80,6 +80,54 @@ New:
 ```markdown
 - `python -m examples.conversation.score RECORD`, from a checkout — score the grades that the
   natural conversation's grader left on a record.
+```
+
+**`docs/research/topology-research-directions.md`**, line 5, a part of the line. Old:
+
+```markdown
+*The bundled catalogue as of 2026-08 covers about half
+```
+
+New:
+
+```markdown
+*The examples and the ready-made topologies as of 2026-08 cover about half
+```
+
+**`docs/research/topology-research-directions.md`**, line 467, a part of the line. Old:
+
+```markdown
+all in categories the bundled catalogue does not yet cover,
+```
+
+New:
+
+```markdown
+all in categories the examples do not yet cover,
+```
+
+**`docs/research/topology-research-directions.md`**, line 474, a part of the line. Old:
+
+```markdown
+no bundled topology exercises them.
+```
+
+New:
+
+```markdown
+no example exercises them.
+```
+
+**`docs/research/topology-research-directions.md`**, line 483, a part of the line. Old:
+
+```markdown
+The bundled catalogue as of 2026-08 covers about half of what substrate is architecturally capable of expressing; the other half is here.
+```
+
+New:
+
+```markdown
+The examples and the ready-made topologies as of 2026-08 cover about half of what substrate is architecturally capable of expressing; the other half is here.
 ```
 
 **`docs/research/topology-research-directions.md`**, lines 23–28. Old:
@@ -183,6 +231,8 @@ New:
 
 - `sh -c '! grep -nE "substrate[.]examples|game_of_life_glider|natural_conversation_bare|embedded_substrate|adapters/ensemble|swebench_solver" docs/design/ui-design-handoff.md docs/research/topology-research-directions.md'`
 - `sh -c 'for n in ensemble debate adversarial_pair fanout_review pair_coding natural_conversation research_sweep code_synthesis recursive_decomposition code_evolution best_of_n_verified pipeline prisoners_dilemma intel_asymmetry game_of_life word_count k_means; do test -d "examples/$n" || exit 1; done; for n in best_of_n code_review coding_flow tool_loop; do test -d "src/substrate/topologies/$n" || exit 1; done; test -d research/swebench/solver'`
+
+- `sh -c '! grep -n "bundled" docs/research/topology-research-directions.md'`
 
 ### Command exit codes
 

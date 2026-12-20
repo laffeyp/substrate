@@ -110,7 +110,7 @@ The third line of the pass's gate holds, and no ignore hides a finding of it.
 
 ruff over the three modules that stay finds 13 `ANN401` and none of the other three codes. The modules are the deprecated form and go in pass 5; the plan keeps their ignore until then.
 
-Card 012 set `unmatched_ignore_imports_alerting` to `none` because no example existed yet. Its default is `error`. A probe ran import-linter 2.11 over the example modules the cards quote, 131 files, without the setting: the contract is kept, so each of the five imports is made.
+Card 012 set `unmatched_ignore_imports_alerting` to `none` because no example existed yet. Its default is `error`. A probe ran import-linter 2.11 over the example modules the cards quote, 134 files, without the setting: the contract is kept, so each of the five imports is made.
 
 The other contracts name `substrate.examples`, which stays until pass 5, so they do not change. `ruff check .` runs on the whole tree because the card changes what it reports.
 
