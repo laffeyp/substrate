@@ -74,6 +74,10 @@ class Note(Struct, frozen=True):
     text: str
 
 
+def _outcome(events):
+    return next((event for event in events if event["kind"] in ("Solved", "Exhausted")), None)
+
+
 def _good_from(first_good_round):
     async def draft(given):
         asked = convert(given, Draft)
@@ -116,19 +120,26 @@ async def test_the_candidate_that_passes_wins(tmp_path):
 
     assert sorted(verdict.passed for verdict in recorded(tmp_path, Verdict)) == [False, False, True]
     assert recorded(tmp_path, Solved) == [Solved(round=1, slot=2)]
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved" and outcome["payload"]["slot"] == 2
 
 
 async def test_a_failed_round_is_told_to_the_next_one(tmp_path):
-    solving = _solving(n=2, max_rounds=2, draft_body=_good_from(2), validate_body=_accepting(0, 1))
+    solving = _solving(
+        n=3, max_rounds=2, draft_body=_good_from(2), validate_body=_accepting(0, 1, 2)
+    )
 
     await solving.run(tmp_path)
 
     told = [draft.context for draft in recorded(tmp_path, Draft) if draft.round == 2]
     failures = "\n\n".join(
-        f"[candidate {slot}] validation failed (rc 1)\nbad answer" for slot in (0, 1)
+        f"[candidate {slot}] validation failed (rc 1)\nbad answer" for slot in (0, 1, 2)
     )
-    assert told == [failures, failures]
+    assert told == [failures, failures, failures]
     assert [solved.round for solved in recorded(tmp_path, Solved)] == [2]
+    assert len(recorded(tmp_path, Verdict)) == 6
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved" and outcome["payload"]["round"] == 2
 
 
 async def test_the_last_round_that_fails_exhausts_the_task(tmp_path):
@@ -147,15 +158,22 @@ async def test_the_judge_reads_every_verdict_of_a_round_once(tmp_path):
 
     await solving.run(tmp_path)
 
-    judged = [
-        firing["payload"]["resolved_input"]
-        for firing in firings(list(read_record(tmp_path)), "judge")
-    ]
-    verdicts = [
-        (verdict["round"], verdict["slot"]) for given in judged for verdict in given["verdicts"]
-    ]
-    assert [given["round"] for given in judged] == [1, 2]
-    assert verdicts == [(number, slot) for number in (1, 2) for slot in (0, 1, 2)]
+    events = list(read_record(tmp_path))
+    verdict_sequences = {1: [], 2: []}
+    for event in events:
+        if event["kind"] == "Verdict":
+            verdict_sequences[event["payload"]["round"]].append(event["seq"])
+    judged = firings(events, "judge")
+    assert len(judged) == 2
+    for number, firing in zip((1, 2), judged, strict=True):
+        sequences = verdict_sequences[number]
+        assert len(sequences) == 3
+        assert sequences[-1] < firing["seq"]
+        assert not any(sequence > firing["seq"] for sequence in sequences)
+        given = firing["payload"]["resolved_input"]
+        assert set(given) == {"round", "verdicts"} and given["round"] == number
+        assert [verdict["slot"] for verdict in given["verdicts"]] == [0, 1, 2]
+        assert all(verdict["round"] == number for verdict in given["verdicts"])
 
 
 async def test_a_validator_may_record_an_event_of_its_own(tmp_path):
@@ -176,6 +194,8 @@ async def test_a_validator_may_record_an_event_of_its_own(tmp_path):
 
     assert recorded(tmp_path, Note) == [Note(slot=0, text="read twice")]
     assert len(recorded(tmp_path, Solved)) == 1
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved"
 
 
 async def test_a_drafter_is_given_what_the_caller_adds(tmp_path):
@@ -246,7 +266,9 @@ The folder has two files of tests, one for the declaration and one for the round
 
 ## notes
 
-Where the old tests are now. `test_selects_the_passing_candidate` is `test_the_candidate_that_passes_wins`. `test_correction_then_pass` is `test_a_failed_round_is_told_to_the_next_one`, which also reads what is told. `test_exhausted_when_all_fail` is `test_the_last_round_that_fails_exhausts_the_task`. `test_validator_extra_schema_reaches_the_record` is `test_a_validator_may_record_an_event_of_its_own`. `test_judge_fires_once_per_round_at_the_nth_verdict` is `test_the_judge_reads_every_verdict_of_a_round_once`: the judge is started twice, and each time with the three verdicts of its round, so it cannot have been started before the last.
+Where the old tests are now. `test_selects_the_passing_candidate` is `test_the_candidate_that_passes_wins`. `test_correction_then_pass` is `test_a_failed_round_is_told_to_the_next_one`, which keeps three candidates and six verdicts across two rounds and also reads what is told. `test_exhausted_when_all_fail` is `test_the_last_round_that_fails_exhausts_the_task`. `test_validator_extra_schema_reaches_the_record` is `test_a_validator_may_record_an_event_of_its_own`. `test_judge_fires_once_per_round_at_the_nth_verdict` is `test_the_judge_reads_every_verdict_of_a_round_once`, with the original record-sequence, per-round count and exact input-key checks retained.
+
+Build correction (E5, 2026-12-20): the judge test explicitly checks that each round's last verdict precedes its firing and no verdict follows it. Resolved inputs alone do not prove record order. The original first-terminal-event checks are retained through `_outcome`, and the correction case retains its original three-candidate setting and six-verdict assertion.
 
 Two parameters had no test, `draft_input_extra` and `judge_body`. Each has one now.
 
