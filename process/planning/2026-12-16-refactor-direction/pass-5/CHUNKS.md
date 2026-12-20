@@ -532,7 +532,7 @@ topologies/session/views/turn_state.py
 
 ## app-imports
 
-Every file of substrate-ui that imports a package leaving `substrate`, or one of the two root modules that go, 252 files. A move that tools make whole rewrites the imports; the writer reads in full only the files a card changes by hand:
+Every file of substrate-ui that imports a package leaving `substrate`, or one of the two root modules that go, 252 files, and `scripts/fetch-python-runtime.sh` and `scripts/sync-kernel.sh`, which import `substrate.models.token_count` in text a shell runs. A move that tools make whole rewrites the imports; the writer reads in full only the files a card changes by hand:
 
 ```
 command_line/builder.py

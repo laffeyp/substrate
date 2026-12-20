@@ -158,6 +158,88 @@ src/
 | `__main__.py` | stays | `python -m substrate` is a documented command; the file calls the command line and holds nothing else, and is the one line of the core that imports a package above it |
 | `topologies/`, `examples/` | `example_topologies/` | below |
 
+Their modules. The structure test compares each package with its tree from the card that makes it on; `tokenizers/`, `harness_streams/` and other folders of data are not listed:
+
+```
+substrate_assays/
+  __init__.py
+  py.typed
+  assay_format.py
+substrate_command_line/
+  __init__.py
+  py.typed
+  conformance.py
+  inspect.py
+  install.py
+  interpreter.py
+  narrate.py
+  replay.py
+  resume.py
+  run.py
+  stats.py
+  tail.py
+  utils.py
+  validate.py
+substrate_language_models/
+  __init__.py
+  py.typed
+  deterministic_responder.py
+  ensemble_responder.py
+  exceptions.py
+  model_call.py
+  model_capabilities.py
+  rate_limit.py
+  token_count.py
+  command_line/
+    __init__.py
+    exceptions.py
+    responder.py
+    stream_parsers.py
+  ollama/
+    __init__.py
+    connection.py
+    exceptions.py
+    introspection.py
+    responder.py
+substrate_testing/
+  __init__.py
+  py.typed
+  assertions.py
+  background_task_start.py
+  claude_harness_lines.py
+  claude_token_texts.py
+  exception_repr_sites.py
+  harness_stream_replay.py
+  responders.py
+  runtime_faults.py
+  time_budget.py
+  tool_argument_tables.py
+  tool_arguments.py
+  conformance/
+    __init__.py
+    performance.py
+    record_checks.py
+    report.py
+    result.py
+    run_checks.py
+substrate_tools/
+  __init__.py
+  py.typed
+  background_tasks.py
+  calculator.py
+  exceptions.py
+  file_tools.py
+  image_tools.py
+  record_tools.py
+  runner.py
+  shell_tool.py
+  suite.py
+  tool.py
+  tool_arguments.py
+  utils.py
+  web_tools.py
+```
+
 What each may import, from the top; none imports one above it, and the core imports none of them, but for `__main__.py`:
 
 1. `substrate_command_line`, `example_topologies`, `research`
