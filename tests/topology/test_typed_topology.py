@@ -276,9 +276,9 @@ def test_pinned_name_has_no_author_string_at_the_site() -> None:
     class Role(StrEnum):
         ADJUDICATE = "adjudicate"
 
-    pinned = adjudicator("q", _judge(), True)
+    pinned = adjudicator("q", _judge(), deterministic=True)
     assert pinned.kind == "adjudicate"
     repinned = dataclasses.replace(pinned, name=Role.ADJUDICATE)
     assert repinned.kind == "adjudicate"
-    assert member("m0", "q", _judge(), True).kind == "answer-m0"
+    assert member("m0", "q", _judge(), deterministic=True).kind == "answer-m0"
     assert Verdict.__name__ == "Verdict" and Candidate.__name__ == "Candidate"
