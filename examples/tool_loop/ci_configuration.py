@@ -12,7 +12,10 @@ from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.ensemble_responder import EnsembleResponder
 from substrate.models.model_call import Responder
 from substrate.topology.runtime import RunOptions
+from substrate.tools.calculator import CALCULATOR
+from substrate.topologies.tool_loop.model_step import model_step
 
+from .script import scripted_step
 from .topology import ToolLoop
 
 RECORDS = Path(__file__).parent / "records"
@@ -30,8 +33,12 @@ def scripted_model() -> Responder:
 
 
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    loop = ToolLoop(TASK, model=scripted_model(), deterministic=True)
+    loop = ToolLoop(model_step(scripted_model(), CALCULATOR, TASK), deterministic=True)
     return await loop.run(record_root, **options)
 
 
-RUNS = {"ci_mode": ci_mode}
+async def scripted(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    return await ToolLoop(scripted_step(), deterministic=True).run(record_root, **options)
+
+
+RUNS = {"ci_mode": ci_mode, "scripted": scripted}

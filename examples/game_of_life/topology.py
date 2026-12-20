@@ -28,7 +28,7 @@ from substrate import (
     threshold_count,
 )
 
-from .grid import Grid, is_rectangular, next_state, patch_around
+from .grid import BLINKER, Grid, is_rectangular, next_state, patch_around
 
 
 class Generation(Struct, frozen=True):
@@ -80,14 +80,16 @@ def _grid_of(cells: Iterable[CellNext]) -> Grid:
 
 
 class GameOfLife(Topology):
-    def __init__(self, first: Grid, generations: int) -> None:
+    def __init__(
+        self, first: Grid = BLINKER, generations: int = 2, *, deterministic: bool = True
+    ) -> None:
         if not is_rectangular(first):
             raise ValueError("the first grid must be rectangular and hold at least one cell")
         if generations < 0:
             raise ValueError(f"the number of generations cannot be negative: {generations}")
         cell_count = len(first) * len(first[0])
-        the_world = Producer(world, (Generation, CellTick), deterministic=True)
-        one_cell = Producer(cell, (CellNext,), deterministic=True)
+        the_world = Producer(world, (Generation, CellTick), deterministic=deterministic)
+        one_cell = Producer(cell, (CellNext,), deterministic=deterministic)
         grid = View(ViewName("grid"), tuple, tuple, on=Generation, fold=_grid_in)
         computed = kind_buffer(CellNext)
         computed_count = kind_count(CellNext)

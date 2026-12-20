@@ -15,7 +15,12 @@ from substrate.topologies.code_review import code_review_topology
 
 class ReviewSubject(Struct, frozen=True):
     ref: str
+    chars: int
     content: str
+
+    @classmethod
+    def of(cls, ref: str, content: str) -> ReviewSubject:
+        return cls(ref=ref, chars=len(content), content=content)
 
 
 SUBJECT = input_producer(ReviewSubject)
@@ -28,15 +33,21 @@ class FanoutReview(Topology):
         *,
         reviewers: Mapping[str, Responder],
         judge: Responder,
+        roles: tuple[str, ...] | None = None,
         quorum: int = 3,
+        slow_roles: frozenset[str] = frozenset(),
+        linger_seconds: float = 0.0,
         deterministic: bool = False,
     ) -> None:
+        reviewing = tuple(reviewers) if roles is None else roles
         panel = code_review_topology(
             subject.content,
             responders=reviewers,
             judge=judge,
-            roles=tuple(reviewers),
-            quorum=min(quorum, len(reviewers)),
+            roles=reviewing,
+            quorum=min(quorum, len(reviewing)),
+            slow_roles=slow_roles,
+            linger_seconds=linger_seconds,
             deterministic=deterministic,
         )
         super().__init__(

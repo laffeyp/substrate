@@ -2,6 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """Two speakers on one topic, with or without the instruments that listen to them."""
 
-from .topology import INSTRUMENTS, NaturalConversation
+from .topology import NaturalConversation, three_instruments
 
-__all__ = ["INSTRUMENTS", "NaturalConversation"]
+__all__ = ["NaturalConversation", "three_instruments"]

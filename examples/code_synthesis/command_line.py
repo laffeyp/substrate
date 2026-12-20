@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from argparse import ArgumentParser
 from collections.abc import Sequence
+from functools import partial
+from pathlib import Path
 
 from jinja2 import Environment
 
@@ -15,7 +17,9 @@ from examples.responders import model_responder
 from substrate.models.model_call import Responder
 
 from .ci_configuration import TASK, stand_in_writer
+from .report import report
 from .topology import CodeSynthesis
+from .writing import model_writing
 
 MAX_TOKENS = 1024
 
@@ -30,6 +34,11 @@ def _parser() -> ArgumentParser:
         parents=[model_flags()],
     )
     parser.add_argument("--task", default=TASK, help="what to write; %(default)s")
+    parser.add_argument(
+        "--inner-root",
+        type=Path,
+        help="the folder of the inner record; the name of --root with _inner if left out",
+    )
     return parser
 
 
@@ -42,11 +51,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = _parser().parse_args(argv)
     model, root = arguments.model, arguments.root
     prompts = prompt_environment("examples.code_synthesis")
-    synthesis = CodeSynthesis(
+    inner = arguments.inner_root or root.with_name(f"{root.name}_inner")
+    writing = model_writing(
         arguments.task,
         writer=stand_in_writer() if model is None else _model_writer(model, prompts),
         prompts=prompts,
-        inner_record=root.with_name(f"{root.name}_inner"),
         deterministic=model is None,
     )
-    return run_example(synthesis.run(root))
+    synthesis = CodeSynthesis(writing, inner_record=inner)
+    return run_example(synthesis.run(root), partial(report, inner_record=inner))

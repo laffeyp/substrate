@@ -25,6 +25,7 @@ from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 
 _ARTIFACT_LENGTH = 200
 _ISSUE_LENGTH = 120
+_SEVERITIES = 3
 
 
 class Artifact(Struct, frozen=True):
@@ -34,6 +35,7 @@ class Artifact(Struct, frozen=True):
 
 class Challenge(Struct, frozen=True):
     issue: str
+    severity: int
     version: int
 
 
@@ -127,7 +129,8 @@ def _finder(
         prompt = prompts.get_template("find.j2").render(artifact=artifact.text)
         reply = await responder.respond(ModelRequest(prompt=prompt))
         yield reply.usage
-        yield Challenge(issue=_named_issue(reply.text), version=artifact.version)
+        issue = _named_issue(reply.text)
+        yield Challenge(issue=issue, severity=_severity(issue), version=artifact.version)
 
     return find
 
@@ -135,3 +138,7 @@ def _finder(
 def _named_issue(reply: str) -> str:
     lines = reply.strip().splitlines()
     return lines[0][:_ISSUE_LENGTH] if lines else "no flaw found"
+
+
+def _severity(issue: str) -> int:
+    return sum(issue.encode()) % _SEVERITIES + 1

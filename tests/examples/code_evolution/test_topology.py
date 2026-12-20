@@ -2,15 +2,21 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that each generation breeds once, from programs that passed the gate, to the cheapest."""
 
+import os
+
+import msgspec
+import pytest
+
 from examples.code_evolution import CodeEvolution, Evolved, Exhausted, Fitness, Genome
-from examples.code_evolution.cost import syntax_cost
+from examples.code_evolution.cost import NO_COST, syntax_cost
 from examples.code_evolution.selection import Selection
 from examples.prompts import prompt_environment
 from substrate.event.lifecycle import ProducerFailed, ProducerStarted
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.model_call import ModelUsage
 from substrate.testing_support.time_budget import run_as_recorded
-from substrate.topologies.coding_flow.task import CodingTask
+from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
+from tests.support.model_call_stubs import Remembers
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
@@ -29,14 +35,15 @@ _TASK = CodingTask(
 )
 
 
-def _evolution(*replies, generations):
+def _evolution(*replies, generations, task=_TASK, **options):
     return CodeEvolution(
-        _TASK,
+        task,
         responders=[DeterministicResponder(menu=[reply]) for reply in replies],
         prompts=prompt_environment("examples.code_evolution"),
         selection=Selection(max_generations=generations, patience=5),
         candidates=len(replies),
         deterministic=True,
+        **options,
     )
 
 
@@ -74,7 +81,7 @@ async def test_a_program_that_fails_the_gate_is_no_parent(tmp_path):
     await run_as_recorded(tmp_path, lambda: _evolution(_WRONG, _GOOD, generations=2))
 
     genomes = recorded(tmp_path, Genome)
-    assert Fitness(gen=1, slot=0, cost=None) in recorded(tmp_path, Fitness)
+    assert Fitness(gen=1, slot=0, correct=False, cost=NO_COST) in recorded(tmp_path, Fitness)
     assert [genome.parent_ids for genome in genomes if genome.gen == 1] == [(), ()]
     assert [genome.parent_ids for genome in genomes if genome.gen == 2] == [((1, 1),), ((1, 1),)]
 
@@ -82,8 +89,65 @@ async def test_a_program_that_fails_the_gate_is_no_parent(tmp_path):
 async def test_a_search_in_which_nothing_passes_is_exhausted(tmp_path):
     await run_as_recorded(tmp_path, lambda: _evolution("No code.", generations=2))
 
-    assert recorded(tmp_path, Exhausted) == [Exhausted(gens=2)]
+    assert recorded(tmp_path, Exhausted) == [Exhausted(gens=2, best_cost=NO_COST)]
     assert recorded(tmp_path, Evolved) == []
+
+
+async def test_the_cost_is_the_one_the_caller_measures(tmp_path):
+    def length(files):
+        return sum(map(len, files.values()))
+
+    await run_as_recorded(tmp_path, lambda: _evolution(_GOOD, generations=1, cost=length))
+
+    (scored,) = recorded(tmp_path, Fitness)
+    assert scored.cost == length({"inc.py": _PROGRAM})
+
+
+async def test_a_program_that_passes_and_has_no_cost_is_still_the_answer(tmp_path):
+    unmeasured = _evolution(_GOOD, generations=1, cost=lambda files: NO_COST)
+
+    await run_as_recorded(tmp_path, lambda: unmeasured)
+
+    assert recorded(tmp_path, Fitness) == [Fitness(gen=1, slot=0, correct=True, cost=NO_COST)]
+    assert recorded(tmp_path, Evolved) == [Evolved(gen=1, slot=0, cost=NO_COST)]
+
+
+@pytest.mark.parametrize(("seconds", "passes"), [(0.2, False), (60.0, True)])
+async def test_a_gate_that_takes_too_long_fails(tmp_path, seconds, passes):
+    slow = msgspec.structs.replace(_TASK, gate="sleep 1")
+
+    await run_as_recorded(
+        tmp_path, lambda: _evolution(_GOOD, generations=1, task=slow, timeout=seconds)
+    )
+
+    assert [scored.correct for scored in recorded(tmp_path, Fitness)] == [passes]
+
+
+@pytest.mark.parametrize(("word", "passes"), [("yes", True), ("no", False)])
+async def test_the_gate_runs_in_the_environment_it_is_given(tmp_path, word, passes):
+    asks = msgspec.structs.replace(_TASK, gate='test "$ANSWER" = yes')
+    environment = {**os.environ, "ANSWER": word}
+
+    await run_as_recorded(
+        tmp_path,
+        lambda: _evolution(_GOOD, generations=1, task=asks, environment=environment),
+    )
+
+    assert [scored.correct for scored in recorded(tmp_path, Fitness)] == [passes]
+
+
+async def test_without_a_task_it_evolves_the_key_value_store(tmp_path):
+    model = Remembers("No code.")
+    evolution = CodeEvolution(
+        responders=[model],
+        prompts=prompt_environment("examples.code_evolution"),
+        selection=Selection(max_generations=1),
+        candidates=1,
+    )
+
+    await run_as_recorded(tmp_path, lambda: evolution)
+
+    assert model.requests[0].prompt == kvstore_task().spec
 
 
 async def test_a_generation_breeds_once_after_its_last_fitness(tmp_path):

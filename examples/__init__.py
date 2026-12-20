@@ -20,6 +20,7 @@ __all__ = [
     "pipeline",
     "prisoners_dilemma",
     "prompts",
+    "recorded_events",
     "recursive_decomposition",
     "research_sweep",
     "responders",

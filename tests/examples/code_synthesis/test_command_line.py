@@ -14,3 +14,15 @@ def test_the_command_leaves_two_records_side_by_side(tmp_path):
     written = recorded(tmp_path / "run_inner", CodeChunk)
     assert "".join(chunk.text for chunk in written) == CODE
     assert recorded(tmp_path / "run", OuterArtifact) == [OuterArtifact(declarations=2)]
+
+
+def test_the_inner_record_is_where_the_flag_puts_it(tmp_path, capsys):
+    inner = tmp_path / "elsewhere" / "writing"
+
+    main(["--root", str(tmp_path / "run"), "--inner-root", str(inner)])
+
+    told = capsys.readouterr().err
+    assert recorded(inner, CodeChunk)
+    assert f"2 declarations in {inner}" in told
+    assert "1 artifact left the inner run" in told
+    assert "inner events in the outer record: none" in told

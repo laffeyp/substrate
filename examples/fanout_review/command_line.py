@@ -13,10 +13,13 @@ from pathlib import Path
 from examples.command_line import model_flags, run_example
 from examples.responders import model_responder
 
+from substrate.topologies.code_review import DEFAULT_ROLES
+
 from .ci_configuration import stand_in_judge, stand_in_reviewers
 from .topology import FanoutReview, ReviewSubject
 
 MAX_DIFF_CHARS = 24_000
+DEFAULT_REF = "HEAD~1"
 
 
 def _new_files(repository: Path) -> list[str]:
@@ -39,7 +42,7 @@ def _new_file_diff(repository: Path, name: str) -> str:
     ).stdout
 
 
-def changed_files(repository: Path, ref: str) -> str:
+def changed_files(repository: Path, ref: str = DEFAULT_REF) -> str:
     diffs = [_diff(repository, ref)]
     diffs += [_new_file_diff(repository, name) for name in _new_files(repository)]
     changes = "\n".join(diff for diff in diffs if diff).strip()
@@ -61,7 +64,29 @@ def _parser() -> ArgumentParser:
         "--repository", type=Path, default=Path(), help="the git repository; this folder"
     )
     parser.add_argument(
-        "--ref", default="HEAD~1", help="the commit the working tree is compared with; %(default)s"
+        "--ref",
+        default=DEFAULT_REF,
+        help="the commit the working tree is compared with; %(default)s",
+    )
+    parser.add_argument(
+        "--roles",
+        nargs="+",
+        choices=DEFAULT_ROLES,
+        default=DEFAULT_ROLES,
+        help="who reviews; all five if left out",
+    )
+    parser.add_argument(
+        "--slow-roles",
+        nargs="+",
+        choices=DEFAULT_ROLES,
+        default=(),
+        help="the reviewers that wait before they read",
+    )
+    parser.add_argument(
+        "--linger",
+        type=float,
+        default=0.0,
+        help="seconds the slow reviewers wait; %(default)s",
     )
     parser.add_argument(
         "--quorum",
@@ -80,10 +105,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         reviewers = {role: model_responder(arguments.model) for role in reviewers}
         judge = model_responder(arguments.model)
     review = FanoutReview(
-        ReviewSubject(ref=arguments.ref, content=changes),
+        ReviewSubject.of(arguments.ref, changes),
         reviewers=reviewers,
         judge=judge,
+        roles=tuple(arguments.roles),
         quorum=arguments.quorum,
+        slow_roles=frozenset(arguments.slow_roles),
+        linger_seconds=arguments.linger,
         deterministic=arguments.model is None,
     )
     return run_example(review.run(arguments.root))

@@ -11,8 +11,8 @@ from examples.command_line import model_flags, run_example
 from examples.conversation.responders import speaker_responders
 from substrate import RegistrationError
 
-from .ci_configuration import PROMPTS, STAND_INS
-from .topology import INSTRUMENTS, ROUNDS, TOPIC, NaturalConversation
+from .ci_configuration import INSTRUMENT_STAND_IN, PROMPTS, STAND_INS
+from .topology import ROUNDS, TOPIC, NaturalConversation, three_instruments
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -21,21 +21,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--rounds", type=int, default=ROUNDS, help="the turns each speaker takes")
     parser.add_argument(
         "--bare",
-        dest="instruments",
-        action="store_const",
-        const=(),
-        default=INSTRUMENTS,
+        action="store_true",
         help="run without the common ground, the repair cue and the grader",
     )
     arguments = parser.parse_args(argv)
+    is_stand_in = arguments.model is None
+    instruments = three_instruments(INSTRUMENT_STAND_IN, prompts=PROMPTS, deterministic=is_stand_in)
     try:
         conversation = NaturalConversation(
             *speaker_responders(arguments.model, STAND_INS),
             prompts=PROMPTS,
             topic=arguments.topic,
             rounds=arguments.rounds,
-            deterministic=arguments.model is None,
-            instruments=arguments.instruments,
+            deterministic=is_stand_in,
+            instruments=() if arguments.bare else instruments,
         )
     except RegistrationError as error:
         parser.error(str(error))

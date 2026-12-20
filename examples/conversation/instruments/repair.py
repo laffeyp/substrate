@@ -1,17 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The instrument that calls for repair after each Turn of an even round: a cue, not a judgment."""
+"""The instrument that says after each Turn whether the conversation needs repair: a set cue."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 
+from jinja2 import Environment
 from msgspec import Struct
 
-from substrate import Producer, Route, Slot, Topology, Trigger
+from substrate import Route, Slot
+from substrate.models.model_call import ModelRequest, Responder
 
 from ..events import Turn
+from .instrument import Instrument, InstrumentName
 
 MISALIGNMENT_NOTE = "deterministic misalignment cue (round parity)"
 
@@ -30,18 +33,41 @@ class Repair(Struct, frozen=True):
 REPAIR = Slot(of=Repair)
 
 
-async def detect_misalignment(turn: Turn) -> AsyncIterator[Repair]:
-    if turn.round % 2 == 0:
-        yield Repair(status=RepairStatus.MISALIGNED, note=MISALIGNMENT_NOTE, round=turn.round)
-    else:
-        yield Repair(status=RepairStatus.OK, note="", round=turn.round)
+def always(status: RepairStatus) -> Callable[[int], RepairStatus]:
+    return lambda _round: status
 
 
-class RepairDetector(Topology):
-    def __init__(self) -> None:
-        detector = Producer(detect_misalignment, (Repair,), deterministic=True)
+def misaligned_in_even_rounds(round: int) -> RepairStatus:
+    return RepairStatus.MISALIGNED if round % 2 == 0 else RepairStatus.OK
+
+
+class RepairDetector(Instrument):
+    def __init__(
+        self,
+        responder: Responder,
+        *,
+        prompts: Environment,
+        status_in: Callable[[int], RepairStatus] = always(RepairStatus.OK),
+        deterministic: bool = False,
+    ) -> None:
         super().__init__(
-            producers=(detector,),
-            triggers=(Trigger(on=Turn, start=detector, input=lambda context: context.event),),
+            InstrumentName.REPAIR,
+            _detector(responder, prompts, status_in),
+            emits=(Repair,),
+            input=lambda context: context.event,
             routes=(Route(on=Repair, into=REPAIR, transform=lambda repair: repair),),
+            deterministic=deterministic,
         )
+
+
+def _detector(
+    responder: Responder, prompts: Environment, status_in: Callable[[int], RepairStatus]
+) -> Callable[[Turn], AsyncIterator[Repair]]:
+
+    async def detect_misalignment(turn: Turn) -> AsyncIterator[Repair]:
+        await responder.respond(ModelRequest(prompt=prompts.get_template("repair.j2").render()))
+        status = status_in(turn.round)
+        note = "" if status is RepairStatus.OK else MISALIGNMENT_NOTE
+        yield Repair(status=status, note=note, round=turn.round)
+
+    return detect_misalignment

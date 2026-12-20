@@ -9,10 +9,10 @@ from collections.abc import Sequence
 
 from examples.command_line import run_example, run_flags
 
-from .grid import BLINKER, GLIDER
+from .grid import blinker, glider
 from .topology import GameOfLife
 
-PATTERNS = {"blinker": BLINKER, "glider": GLIDER}
+PATTERNS = {"blinker": blinker, "glider": glider}
 
 
 def _parser() -> ArgumentParser:
@@ -23,6 +23,14 @@ def _parser() -> ArgumentParser:
     )
     parser.add_argument(
         "--pattern", choices=PATTERNS, default="blinker", help="the first grid; %(default)s"
+    )
+    parser.add_argument(
+        "--size",
+        nargs=2,
+        type=int,
+        default=(),
+        metavar=("ROWS", "COLS"),
+        help="the size of the grid; 5 5 for the blinker and 7 7 for the glider if left out",
     )
     parser.add_argument(
         "--generations",
@@ -37,7 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
     try:
-        game = GameOfLife(PATTERNS[arguments.pattern], arguments.generations)
+        game = GameOfLife(PATTERNS[arguments.pattern](*arguments.size), arguments.generations)
     except ValueError as error:
         parser.error(str(error))
     return run_example(game.run(arguments.root))

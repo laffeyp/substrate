@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """The turn-based conversation that four of the examples configure."""
 
-from .events import Turn
+from .events import Converged, Turn
 from .topology import Conversation, Outcome, Speaker
 
-__all__ = ["Conversation", "Outcome", "Speaker", "Turn"]
+__all__ = ["Converged", "Conversation", "Outcome", "Speaker", "Turn"]

@@ -15,6 +15,7 @@ from examples.responders import model_responder
 from substrate.models.model_call import Responder
 
 from .ci_configuration import QUESTION, stand_in_adjudicator, stand_in_members
+from .report import report
 from .topology import Ensemble
 
 MAX_TOKENS = 64
@@ -26,6 +27,10 @@ def _parser() -> ArgumentParser:
         prog="python -m examples.ensemble",
         description="Asks five members one question and lets an adjudicator pick an answer.",
         parents=[model_flags()],
+    )
+    parser.add_argument(
+        "--adjudicator-model",
+        help="the Ollama model that picks an answer; the one --model names if left out",
     )
     parser.add_argument("--question", default=QUESTION, help="what is asked; %(default)s")
     parser.add_argument(
@@ -58,7 +63,10 @@ def _ensemble(arguments: Namespace) -> Ensemble:
     members, adjudicator = stand_in_members(), stand_in_adjudicator()
     if arguments.model is not None:
         members = _model_members(arguments.model, prompts)
-        adjudicator = model_responder(arguments.model, max_tokens=MAX_TOKENS)
+    judge = arguments.adjudicator_model or arguments.model
+    if judge is not None:
+        system = prompts.get_template("adjudicator_system.j2").render()
+        adjudicator = model_responder(judge, system=system, max_tokens=MAX_TOKENS)
     return Ensemble(
         arguments.question,
         members=members,
@@ -67,7 +75,7 @@ def _ensemble(arguments: Namespace) -> Ensemble:
         quorum=arguments.quorum,
         slow_members=frozenset(list(members)[-2:]),
         linger_seconds=arguments.linger,
-        deterministic=arguments.model is None,
+        deterministic=judge is None,
     )
 
 
@@ -78,4 +86,4 @@ def main(argv: Sequence[str] | None = None) -> int:
         ensemble = _ensemble(arguments)
     except ValueError as error:
         parser.error(str(error))
-    return run_example(ensemble.run(arguments.root))
+    return run_example(ensemble.run(arguments.root), report)

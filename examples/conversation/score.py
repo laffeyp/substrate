@@ -6,6 +6,7 @@ Usage:
     python -m examples.conversation.score RECORD [--rule brier|log_loss|spherical]
 
 RECORD is the folder of a conversation that ran with its grader. `--rule` is `brier` if left out.
+The exit code is 64 for an unknown rule and for a record that cannot be scored.
 """
 
 from __future__ import annotations
@@ -21,12 +22,14 @@ import msgspec
 from substrate import read_record
 
 from .instruments import (
+    SCORING_RULES,
     Grade,
     ScoringError,
-    ScoringRule,
     losses_by_speaker,
     select_scoring_rule,
 )
+
+EXIT_CONFIG = 64
 
 
 def recorded_grades(record: Path) -> list[Grade]:
@@ -44,14 +47,14 @@ def recorded_grades(record: Path) -> list[Grade]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = ArgumentParser(prog="python -m examples.conversation.score")
     parser.add_argument("record", type=Path, help="the folder of the run record")
-    parser.add_argument("--rule", default=ScoringRule.BRIER.value, help=", ".join(ScoringRule))
+    parser.add_argument("--rule", default="brier", help=", ".join(SCORING_RULES))
     arguments = parser.parse_args(argv)
     try:
         rule = select_scoring_rule(arguments.rule)
         losses = losses_by_speaker(recorded_grades(arguments.record), rule)
     except ScoringError as error:
-        parser.error(str(error))
-    print(f"calibration loss ({rule}, lower is better):")
+        parser.exit(EXIT_CONFIG, f"{parser.prog}: error: {error}\n")
+    print(f"calibration loss ({rule.name}, lower is better):")
     for speaker, speaker_losses in sorted(losses.items()):
         print(f"  S{speaker}: mean={fmean(speaker_losses):.4f}  n={len(speaker_losses)}")
     return 0

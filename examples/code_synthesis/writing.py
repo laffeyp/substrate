@@ -7,7 +7,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import tokenize
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator, Sequence
 from io import StringIO
 
 from jinja2 import Environment
@@ -150,19 +150,33 @@ async def publish(artifact: ArtifactReady, /) -> AsyncIterator[ArtifactReady]:
     yield artifact
 
 
-def _writer(
-    task: str, responder: Responder, prompts: Environment, *, deterministic: bool
+def model_writing(
+    task: str, *, writer: Responder, prompts: Environment, deterministic: bool = False
 ) -> Producer[None, CodeChunk | ModelUsage]:
     async def write(_: None, /) -> AsyncIterator[CodeChunk | ModelUsage]:
         prompt = prompts.get_template("write.j2").render(task=task)
-        reply = await responder.respond(ModelRequest(prompt=prompt))
+        reply = await writer.respond(ModelRequest(prompt=prompt))
         yield reply.usage
-        for start in range(0, len(reply.text), CHUNK_CHARS):
-            end = start + CHUNK_CHARS
-            yield CodeChunk(text=reply.text[start:end], is_last=end >= len(reply.text))
+        starts = range(0, len(reply.text), CHUNK_CHARS)
+        for chunk in _chunks([reply.text[start : start + CHUNK_CHARS] for start in starts]):
+            yield chunk
             await asyncio.sleep(0)
 
     return Producer(write, (CodeChunk, ModelUsage), deterministic=deterministic)
+
+
+def given_writing(chunks: Sequence[str]) -> Producer[None, CodeChunk | ModelUsage]:
+    async def write(_: None, /) -> AsyncIterator[CodeChunk | ModelUsage]:
+        for chunk in _chunks(chunks):
+            yield chunk
+            await asyncio.sleep(0)
+
+    return Producer(write, (CodeChunk, ModelUsage), deterministic=True)
+
+
+def _chunks(texts: Sequence[str]) -> Iterator[CodeChunk]:
+    for number, text in enumerate(texts, start=1):
+        yield CodeChunk(text=text, is_last=number == len(texts))
 
 
 ANNOUNCER = Producer(announce, (Declaration,), deterministic=True)
@@ -189,15 +203,7 @@ def is_whole_and_valid(context: Ctx[DeclarationChecked]) -> bool:
 
 
 class CheckedWriting(Topology):
-    def __init__(
-        self,
-        task: str,
-        *,
-        writer: Responder,
-        prompts: Environment,
-        deterministic: bool = False,
-    ) -> None:
-        writing = _writer(task, writer, prompts, deterministic=deterministic)
+    def __init__(self, writing: Producer[None, CodeChunk | ModelUsage]) -> None:
         super().__init__(
             producers=(writing, ANNOUNCER, CHECKER, PUBLISHER),
             views=(CODE, CHECKS),

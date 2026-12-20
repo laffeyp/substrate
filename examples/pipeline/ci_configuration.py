@@ -12,12 +12,12 @@ from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.models.model_call import Responder
 from substrate.topology.runtime import RunOptions
 
-from .topology import OPERATOR, Faults, OperatorOverride, Pipeline
+from .topology import OPERATOR, Faults, Pipeline, operator_override
 
 RECORDS = Path(__file__).parent / "records"
 ROWS = ("alpha", "beta", "gamma", "delta")
 FAULTS = Faults(once=1, always=2, malformed=3)
-OVERRIDE = OperatorOverride(row=2, note="operator approved manual recovery")
+OVERRIDE = operator_override(row=2)
 
 
 def stand_in_transformer() -> Responder:

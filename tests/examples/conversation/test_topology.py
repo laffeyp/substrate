@@ -5,7 +5,7 @@
 import pytest
 from msgspec import Struct
 
-from examples.conversation import Conversation, Outcome, Speaker, Turn
+from examples.conversation import Conversation, Converged, Outcome, Speaker, Turn
 from examples.prompts import prompt_environment
 from substrate import RegistrationError, RunStatus, assert_replayable, first_divergence
 from substrate.models.deterministic_responder import DeterministicResponder
@@ -49,6 +49,14 @@ async def test_three_speakers_take_turns_in_order(tmp_path):
     await _conversation(3, rounds=2).run(tmp_path)
 
     assert _order(tmp_path) == [(1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2)]
+
+
+async def test_the_conversation_ends_at_the_turn_in_which_a_speaker_converges(tmp_path):
+    result = await _conversation(rounds=5, converge_at=(1, 2)).run(tmp_path)
+
+    assert _order(tmp_path) == [(1, 1), (2, 1)]
+    assert recorded(tmp_path, Converged) == [Converged(by=1)]
+    assert result.status is RunStatus.FINALISED
 
 
 def test_one_speaker_is_no_conversation():

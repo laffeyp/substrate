@@ -10,6 +10,8 @@ from examples.code_synthesis import (
     Declaration,
     DeclarationChecked,
     OuterArtifact,
+    given_writing,
+    model_writing,
 )
 from examples.code_synthesis.ci_configuration import CODE, TASK
 from examples.prompts import prompt_environment
@@ -21,13 +23,12 @@ from tests.support.recorded_events import recorded
 
 
 async def _run(tmp_path, code=CODE):
-    synthesis = CodeSynthesis(
+    writing = model_writing(
         TASK,
         writer=DeterministicResponder(menu=[code]),
         prompts=prompt_environment("examples.code_synthesis"),
-        inner_record=tmp_path / "inner",
     )
-    return await synthesis.run(tmp_path / "outer")
+    return await CodeSynthesis(writing, inner_record=tmp_path / "inner").run(tmp_path / "outer")
 
 
 async def test_only_the_artifact_leaves_the_inner_run(tmp_path):
@@ -117,3 +118,13 @@ async def test_code_that_does_not_parse_is_refused_and_gives_no_artifact(tmp_pat
     checks = recorded(tmp_path / "inner", DeclarationChecked)
     assert [checked.is_valid for checked in checks] == [True, False]
     assert recorded(tmp_path / "outer", OuterArtifact) == []
+
+
+async def test_code_that_is_given_in_chunks_is_checked_as_it_comes(tmp_path):
+    chunks = ["def add(a, b):\n", "    return a + b\ndef mul", "(a, b):\n    return a * b\n"]
+    synthesis = CodeSynthesis(given_writing(chunks), inner_record=tmp_path / "inner")
+
+    await synthesis.run(tmp_path / "outer")
+
+    assert [chunk.text for chunk in recorded(tmp_path / "inner", CodeChunk)] == chunks
+    assert recorded(tmp_path / "outer", OuterArtifact) == [OuterArtifact(declarations=2)]

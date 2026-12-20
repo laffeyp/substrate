@@ -68,7 +68,21 @@ async def test_a_finder_that_says_nothing_finds_no_flaw(tmp_path):
 
     await run_as_recorded(tmp_path, lambda: silent)
 
-    assert recorded(tmp_path, Challenge) == [Challenge(issue="no flaw found", version=0)]
+    assert recorded(tmp_path, Challenge) == [
+        Challenge(issue="no flaw found", severity=1, version=0)
+    ]
+
+
+async def test_a_flaw_has_a_severity_from_one_to_three_that_reaches_the_writer(tmp_path):
+    events = await run_as_recorded(tmp_path, lambda: _pair(max_attempts=3))
+
+    found = [challenge.severity for challenge in recorded(tmp_path, Challenge)]
+    given = [
+        firing["payload"]["resolved_input"]["challenge"]["severity"]
+        for firing in firings(events, "refine")
+    ]
+    assert set(found) <= {1, 2, 3}
+    assert given == found[:3]
 
 
 def test_the_revision_prompt_quotes_the_artifact_and_the_flaw():

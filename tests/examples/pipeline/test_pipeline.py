@@ -4,6 +4,8 @@
 
 import asyncio
 
+from msgspec import Struct
+
 from examples.pipeline import (
     OPERATOR,
     Faults,
@@ -11,9 +13,10 @@ from examples.pipeline import (
     Recovered,
     RetryExhausted,
     Transformed,
+    operator_override,
 )
 from examples.pipeline.ci_configuration import FAULTS, OVERRIDE, ROWS
-from substrate import Initial, read_record
+from substrate import Initial, Producer, Topology, read_record
 from substrate.event.lifecycle import (
     InjectionApplied,
     InputBuildFailed,
@@ -105,3 +108,43 @@ async def test_the_operator_recovers_the_row_on_the_same_record(tmp_path):
     assert recorded(tmp_path, Recovered) == [Recovered(row=2, by="operator")]
     positions = [event["seq"] for event in read_record(tmp_path)]
     assert positions == list(range(len(positions)))
+
+
+class Stray(Struct, frozen=True):
+    words: str
+
+
+async def _stray(_):
+    yield Stray(words="no row here")
+
+
+async def test_a_refused_event_that_names_no_row_is_escalated_and_stops_nothing(tmp_path):
+    pipeline, stray = _pipeline(Faults()), Producer(_stray, (Recovered,))
+    both = Topology(
+        producers=(stray,),
+        includes=(pipeline,),
+        initial=(Initial(stray, None), *pipeline.initial),
+        termination=pipeline.termination,
+    )
+
+    result = await both.run(tmp_path, persistent=True)
+
+    (exhausted,) = recorded(tmp_path, RetryExhausted)
+    assert exhausted == RetryExhausted(row=None, reason="unknown_kind", attempts=1)
+    assert [row.row for row in recorded(tmp_path, Transformed)] == [0, 1, 2, 3]
+    assert result.status == "paused"
+
+
+async def test_a_retry_is_handed_the_text_that_was_refused(tmp_path):
+    await _paused(tmp_path)
+
+    retries = firings(list(read_record(tmp_path)), RETRY)
+    given = [retry["payload"]["resolved_input"] for retry in retries]
+    assert [(retry["row"], retry["refused"]) for retry in given] == [
+        (1, "<<invalid>>"),
+        (2, "<<persistently-invalid>>"),
+    ]
+
+
+def test_an_override_names_row_one_unless_told_otherwise():
+    assert (operator_override().row, operator_override(row=2)) == (1, OVERRIDE)

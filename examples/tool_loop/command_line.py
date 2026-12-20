@@ -9,6 +9,8 @@ from collections.abc import Sequence
 
 from examples.command_line import model_flags, run_example
 from examples.responders import model_responder
+from substrate.tools.calculator import CALCULATOR
+from substrate.topologies.tool_loop.model_step import model_step
 
 from .ci_configuration import TASK, scripted_model
 from .topology import ToolLoop
@@ -20,8 +22,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     model = scripted_model() if arguments.model is None else model_responder(arguments.model)
     try:
         loop = ToolLoop(
-            arguments.task,
-            model=model,
+            model_step(model, CALCULATOR, arguments.task),
             max_steps=arguments.max_steps,
             deterministic=arguments.model is None,
         )

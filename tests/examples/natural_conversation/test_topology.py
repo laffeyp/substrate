@@ -6,11 +6,17 @@ import pytest
 
 from examples.conversation import Turn
 from examples.conversation.instruments import CommonGround, Grade, Repair
-from examples.natural_conversation import INSTRUMENTS, NaturalConversation
-from examples.natural_conversation.ci_configuration import PROMPTS, STAND_INS
+from examples.natural_conversation import NaturalConversation, three_instruments
+from examples.natural_conversation.ci_configuration import (
+    INSTRUMENT_STAND_IN,
+    PROMPTS,
+    STAND_INS,
+)
 from substrate import first_divergence, read_record
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
+
+INSTRUMENTS = three_instruments(INSTRUMENT_STAND_IN, prompts=PROMPTS, deterministic=True)
 
 
 def _conversation(instruments):

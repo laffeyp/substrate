@@ -12,16 +12,20 @@ from substrate import RunResult
 from substrate.models.deterministic_responder import DeterministicResponder
 from substrate.topology.runtime import RunOptions
 
-from .topology import INSTRUMENTS, NaturalConversation
+from .topology import NaturalConversation, three_instruments
 
 RECORDS = Path(__file__).parent / "records"
 PROMPTS = prompt_environment("examples.natural_conversation", "examples.conversation")
 STAND_INS = (DeterministicResponder(seed=0), DeterministicResponder(seed=1))
+INSTRUMENT_STAND_IN = DeterministicResponder(seed=999)
 
 
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
     conversation = NaturalConversation(
-        *STAND_INS, prompts=PROMPTS, deterministic=True, instruments=INSTRUMENTS
+        *STAND_INS,
+        prompts=PROMPTS,
+        deterministic=True,
+        instruments=three_instruments(INSTRUMENT_STAND_IN, prompts=PROMPTS, deterministic=True),
     )
     return await conversation.run(record_root, **options)
 

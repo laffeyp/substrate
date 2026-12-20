@@ -14,6 +14,7 @@ from substrate.models.model_call import Responder
 from substrate.topology.runtime import RunOptions
 
 from .topology import CodeSynthesis
+from .writing import model_writing
 
 RECORDS = Path(__file__).parent / "records"
 TASK = "two functions: add(a,b) returning a+b, and mul(a,b) returning a*b"
@@ -26,11 +27,13 @@ def stand_in_writer() -> Responder:
 
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
     synthesis = CodeSynthesis(
-        TASK,
-        writer=stand_in_writer(),
-        prompts=prompt_environment("examples.code_synthesis"),
+        model_writing(
+            TASK,
+            writer=stand_in_writer(),
+            prompts=prompt_environment("examples.code_synthesis"),
+            deterministic=True,
+        ),
         inner_record=record_root.with_name("ci_mode_inner.record"),
-        deterministic=True,
     )
     return await synthesis.run(record_root, **options)
 

@@ -46,7 +46,7 @@ class Transformed(Struct, frozen=True):
 
 
 class RetryExhausted(Struct, frozen=True):
-    row: int
+    row: int | None
     reason: str
     attempts: int
 
@@ -71,8 +71,12 @@ class Faults(Struct, frozen=True):
     always: int | None = None
     malformed: int | None = None
 
-    def refuses(self, given: Transform) -> bool:
-        return given.row == self.always or (given.row == self.once and given.attempt == 1)
+    def junk_for(self, given: Transform) -> str | None:
+        if given.row == self.always:
+            return "<<persistently-invalid>>"
+        if given.row == self.once and given.attempt == 1:
+            return "<<invalid>>"
+        return None
 
 
 class Parse(Struct, frozen=True):
@@ -84,14 +88,13 @@ class Transform(Struct, frozen=True):
     raw: str
     attempt: int
     prior_reason: str = ""
+    refused: str = ""
 
 
 class FailureReason(Struct, frozen=True):
     reason: str
-
-
-class RefusedRow(Struct, frozen=True):
-    row: int
+    raw: str
+    row: int | None
 
 
 async def parse(given: Parse, /) -> AsyncIterator[Row]:
@@ -113,8 +116,9 @@ def _transformer(
     async def transform(
         given: Transform, /
     ) -> AsyncIterator[Transformed | ModelUsage | BadEmission]:
-        if faults.refuses(given):
-            yield BadEmission(row=given.row, junk="<<invalid>>")
+        junk = faults.junk_for(given)
+        if junk is not None:
+            yield BadEmission(row=given.row, junk=junk)
             return
         reply = await responder.respond(ModelRequest(prompt=given.raw))
         yield reply.usage
@@ -123,13 +127,27 @@ def _transformer(
     return Producer(transform, (Transformed, ModelUsage), deterministic=deterministic)
 
 
-def _refused_row(invalid: ProducerEmittedInvalidEvent) -> int:
-    return convert(invalid.raw_payload, RefusedRow).row
+def _refused_row(invalid: ProducerEmittedInvalidEvent) -> int | None:
+    payload = invalid.raw_payload
+    row = payload.get("row") if isinstance(payload, dict) else None
+    return row if isinstance(row, int) else None
 
 
-def _count_refusal(refusals: Counter[int], event: Event) -> Counter[int]:
+def _failure_reason(invalid: ProducerEmittedInvalidEvent) -> FailureReason:
+    payload = invalid.raw_payload
+    junk = payload.get("junk", "") if isinstance(payload, dict) else ""
+    return FailureReason(reason=invalid.reason.value, raw=str(junk), row=_refused_row(invalid))
+
+
+def _count_refusal(refusals: Counter[int | None], event: Event) -> Counter[int | None]:
     refusals[_refused_row(convert(event.payload, ProducerEmittedInvalidEvent))] += 1
     return refusals
+
+
+def operator_override(
+    row: int = 1, *, note: str = "operator approved manual recovery"
+) -> OperatorOverride:
+    return OperatorOverride(row=row, note=note)
 
 
 OPERATOR = input_producer(OperatorOverride)
@@ -138,7 +156,7 @@ ESCALATOR = Producer(escalate, (RetryExhausted,), deterministic=True)
 RECOVERER = Producer(recover, (Recovered,), deterministic=True)
 
 ROWS = kind_buffer(Row)
-REFUSALS: View[Counter[int]] = View(
+REFUSALS: View[Counter[int | None]] = View(
     ViewName("refusals-by-row"),
     Counter,
     Counter,
@@ -149,32 +167,35 @@ FAILURE = Slot(FailureReason)
 
 
 def may_retry(context: Ctx[ProducerEmittedInvalidEvent]) -> bool:
-    return context[REFUSALS][_refused_row(context.event)] <= MAX_RETRIES
+    row = _refused_row(context.event)
+    is_known = row in {known.row for known in context[ROWS]}
+    return is_known and context[REFUSALS][row] <= MAX_RETRIES
 
 
 MAY_RETRY = Predicate(may_retry)
 
 
-def _staged_reason(context: Ctx[ProducerEmittedInvalidEvent]) -> str:
-    failure = context[FAILURE]
-    return "" if failure is None else failure.reason
+def _staged_failure(context: Ctx[ProducerEmittedInvalidEvent]) -> FailureReason:
+    return context[FAILURE] or _failure_reason(context.event)
 
 
 def _next_attempt(context: Ctx[ProducerEmittedInvalidEvent]) -> Transform:
     number = _refused_row(context.event)
-    raw_by_row = {row.row: row.raw for row in context[ROWS]}
+    failure = _staged_failure(context)
+    refused = next(row for row in context[ROWS] if row.row == number)
     return Transform(
-        row=number,
-        raw=raw_by_row[number],
+        row=refused.row,
+        raw=refused.raw,
         attempt=context[REFUSALS][number] + 1,
-        prior_reason=_staged_reason(context),
+        prior_reason=failure.reason,
+        refused=failure.raw,
     )
 
 
 def _exhausted(context: Ctx[ProducerEmittedInvalidEvent]) -> RetryExhausted:
     number = _refused_row(context.event)
     return RetryExhausted(
-        row=number, reason=_staged_reason(context), attempts=context[REFUSALS][number]
+        row=number, reason=_staged_failure(context).reason, attempts=context[REFUSALS][number]
     )
 
 
@@ -210,7 +231,7 @@ class Pipeline(Topology):
                 Route(
                     on=ProducerEmittedInvalidEvent,
                     into=FAILURE,
-                    transform=lambda invalid: FailureReason(reason=invalid.reason.value),
+                    transform=_failure_reason,
                 ),
             ),
             triggers=(

@@ -7,7 +7,7 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from collections.abc import Sequence
 
-from examples.command_line import model_flags, run_example
+from examples.command_line import run_example, run_flags
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
 from substrate.models.model_call import Responder
@@ -20,7 +20,6 @@ from .topology import CodeEvolution
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
-    responder = _responder(arguments.model)
     prompts = prompt_environment("examples.code_evolution")
     try:
         selection = Selection(
@@ -30,10 +29,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         evolution = CodeEvolution(
             TASK,
-            responders=[responder],
+            responders=_responders(arguments.model),
             prompts=prompts,
             selection=selection,
             candidates=arguments.candidates,
+            timeout=arguments.timeout,
             deterministic=arguments.model is None,
         )
     except ValueError as error:
@@ -45,7 +45,15 @@ def _parser() -> ArgumentParser:
     parser = ArgumentParser(
         prog="python -m examples.code_evolution",
         description="A model improves a program over generations; a gate and a cost judge it.",
-        parents=[model_flags()],
+        parents=[run_flags()],
+    )
+    parser.add_argument(
+        "--model",
+        nargs="+",
+        help="the Ollama models that write, each a candidate in turn; a stand-in if left out",
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=60.0, help="the most seconds the gate may take"
     )
     parser.add_argument("--generations", type=int, default=4, help="the most generations there are")
     parser.add_argument("--candidates", type=int, default=4, help="the programs of a generation")
@@ -58,7 +66,7 @@ def _parser() -> ArgumentParser:
     return parser
 
 
-def _responder(model: str | None) -> Responder:
-    if model is None:
-        return MUTATOR
-    return model_responder(model, temperature=0.8, max_tokens=4096)
+def _responders(models: Sequence[str] | None) -> list[Responder]:
+    if models is None:
+        return [MUTATOR]
+    return [model_responder(model, temperature=0.8, max_tokens=4096) for model in models]

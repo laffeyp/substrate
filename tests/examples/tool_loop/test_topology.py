@@ -4,19 +4,22 @@
 
 import msgspec
 
-from examples.tool_loop import ToolLoop
+from examples.tool_loop import ToolLoop, listed, scripted_step
 from examples.tool_loop.ci_configuration import TASK, scripted_model
 from substrate import all_divergences
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import ProducerStarted
 from substrate.testing_support.time_budget import run_as_recorded
+from substrate.tools.calculator import CALCULATOR
 from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
+from substrate.topologies.tool_loop.model_step import model_step
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 
 def _loop(max_steps=4):
-    return ToolLoop(TASK, model=scripted_model(), max_steps=max_steps, deterministic=True)
+    step = model_step(scripted_model(), CALCULATOR, TASK)
+    return ToolLoop(step, max_steps=max_steps, deterministic=True)
 
 
 async def test_the_model_calls_the_tools_and_answers(tmp_path):
@@ -54,3 +57,30 @@ async def test_two_runs_write_the_same_events(tmp_path):
     second = await run_as_recorded(tmp_path / "second", _loop)
 
     assert all_divergences(first, second) == []
+
+
+async def test_the_usual_script_multiplies_what_the_first_tool_gave(tmp_path):
+    await ToolLoop(scripted_step()).run(tmp_path)
+
+    calls = [(call.tool, call.args) for call in recorded(tmp_path, ToolCall)]
+    results = recorded(tmp_path, ToolResult)
+    assert calls == [("add", [2, 3]), ("mul", [results[0].output, 4])]
+    assert recorded(tmp_path, FinalAnswer) == [FinalAnswer(text="20", steps=2)]
+
+
+async def test_the_loop_makes_the_calls_of_the_script_it_is_given(tmp_path):
+    script = listed([("mul", [6, 7]), ("add", [1, 1]), ("add", [2, 2])])
+
+    await ToolLoop(scripted_step(script)).run(tmp_path)
+
+    assert [result.output for result in recorded(tmp_path, ToolResult)] == [42, 2, 4]
+
+
+async def test_a_script_stops_at_a_call_that_fails(tmp_path):
+    script = listed([("divide", [1, 0]), ("add", [1, 1])])
+
+    await ToolLoop(scripted_step(script)).run(tmp_path)
+
+    (answer,) = recorded(tmp_path, FinalAnswer)
+    assert len(recorded(tmp_path, ToolCall)) == 1
+    assert answer.text.startswith("stopped after 1 failed tool call(s)")

@@ -379,6 +379,7 @@ modules = ["examples.*"]
 ignore_imports = [
   "examples.** -> examples.command_line",
   "examples.** -> examples.prompts",
+  "examples.** -> examples.recorded_events",
   "examples.** -> examples.responders",
   "examples.** -> examples.conversation",
   "examples.** -> examples.conversation.**",

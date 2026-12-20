@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.game_of_life.grid import is_rectangular, next_state, patch_around
+from examples.game_of_life.grid import blinker, glider, is_rectangular, next_state, patch_around
 
 
 @pytest.mark.parametrize(
@@ -37,3 +37,15 @@ def test_the_cells_beyond_the_edge_are_dead():
 )
 def test_a_grid_is_rectangular_when_its_rows_are_equally_long(grid, expected):
     assert is_rectangular(grid) is expected
+
+
+@pytest.mark.parametrize("pattern", [blinker, glider])
+def test_a_pattern_has_the_size_it_is_asked_for_and_five_or_three_living_cells(pattern):
+    grid = pattern(rows=6, cols=11)
+
+    assert (len(grid), {len(row) for row in grid}) == (6, {11})
+    assert sum(map(sum, grid)) == {blinker: 3, glider: 5}[pattern]
+
+
+def test_the_blinker_stands_in_the_middle():
+    assert blinker(rows=3, cols=3) == ((0, 1, 0), (0, 1, 0), (0, 1, 0))
