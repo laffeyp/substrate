@@ -159,6 +159,14 @@ def test_a_control_below_the_floor_is_named():
     assert [entry.arm for entry in report.unpublishable] == ["control"]
 
 
+def test_a_floor_given_as_a_whole_number_is_reported_as_a_float():
+    report = _report(_cells("control", passed=10), _cells("solver", passed=5), floor=1)
+
+    (entry,) = report.unpublishable
+    assert isinstance(entry.threshold, float)
+    assert "below pre-registered floor 1.000" in entry.reason
+
+
 def test_the_reason_gives_the_numbers():
     report = _report(_cells("control", passed=10), _cells("solver", passed=6), floor=0.8)
 

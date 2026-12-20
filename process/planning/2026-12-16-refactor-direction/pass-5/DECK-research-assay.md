@@ -89,7 +89,7 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | --- | --- | --- | --- | --- |
 | 221 | the-refusal-of-a-registration-is-an-error | finish | `assay/exceptions.py` (new), `preregistration.py`; a name in its test | 164, 166, 178 |
 | 222 | a-registration-is-tested-with-imports-at-the-top | finish | `test_assay_preregistration.py` | 221 |
-| 223 | a-grader-says-what-it-grades | finish | `oracle.py`, `coding.py` | 013, 113, 162, 163, 166, 168 |
+| 223 | a-grader-says-what-it-grades | finish | `oracle.py`, `coding.py` | 013, 113, 162, 163, 166, 168, 182 |
 | 224 | the-verdicts-of-a-comparison-are-an-enum | finish | `statistics.py`, its test; two lines of `power_sim.py` | 221 |
 | 225 | the-agency-score-names-what-it-looks-for | finish | `agency.py`, its test | 061, 177, 178 |
 | 226 | a-control-without-a-record-did-not-run | finish | `control_check.py` | 221 |
@@ -103,7 +103,7 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | 234 | the-files-of-a-run-are-written-in-one-place | finish | `test_assay_cells.py` | 013, 229, 230 |
 | 235 | two-tests-of-the-control-share-one-demo-suite | finish | `demo_suite.py` (new), two tests | 013, 014, 226, 227 |
 | 236 | a-sweep-is-tested-on-one-echoing-suite | finish | `test_run_suite_with_salvage.py` | 013, 227 |
-| 237 | the-oracles-and-the-live-model-are-tested-by-public-names | finish | two tests | 013, 014, 178, 223 |
+| 237 | the-oracles-and-the-live-model-are-tested-by-public-names | finish | two tests | 013, 014, 182, 223 |
 | 238 | the-coding-firewall-is-tested-attack-by-attack | finish | `test_assay_coding.py` | 013, 162, 221, 223 |
 | 239 | what-the-research-scripts-share-stands-once | add | `scripts/utils.py`, its test | 013, 221–229 |
 | 240 | two-backends-are-scored-by-one-loop | finish | `assay_container_run.py`, `assay_host_run.py` | 014, 239 |
@@ -114,7 +114,7 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | 245 | the-coding-bench-runs-through-the-sweep | finish | `bench_coding.py` | 013, 223, 224, 227, 228, 239 |
 | 246 | the-confirmatory-run-names-its-steps | finish | `assay_swebench_confirmatory.py`, its test | 013, 221, 227–229, 239 |
 | 247 | the-watchdog-and-the-summary-read-a-sweep-by-parts | finish | `assay_watchdog.py`, `summarize_wire_check.py` | 013 |
-| 248 | two-smoke-runs-read-their-cells-from-the-record | finish | `smoke_container_arm_n5.py`, `smoke_shim_under_load.py` | 239, 246 |
+| 248 | two-smoke-runs-read-their-cells-from-the-record | finish | `smoke_container_arm_n5.py`, `smoke_shim_under_load.py`; a test of the second | 239, 246 |
 | 249 | the-power-simulation-names-its-scenarios | finish | `power_sim.py` | 224 |
 | 250 | the-codes-are-on-for-the-assays | finish | `pyproject.toml` | 179, 221–249 |
 
@@ -135,7 +135,7 @@ No test goes without its assertions. Each card that joins or splits tests names 
 
 ## Cross-package
 
-Files outside the group that a card changes: `pyproject.toml` (250). New files: `assay/exceptions.py`, `scripts/utils.py`, `tests/assay/demo_suite.py`, and `test_utils.py`, `test_agency_assay.py` and `test_confirmatory.py` in `tests/scripts/`.
+Files outside the group that a card changes: `pyproject.toml` (250). New files: `assay/exceptions.py`, `scripts/utils.py`, `tests/assay/demo_suite.py`, and `test_utils.py`, `test_agency_assay.py`, `test_confirmatory.py` and `test_smoke_shim.py` in `tests/scripts/`.
 
 Lines of the group that import what another group changes, after it runs:
 
@@ -167,7 +167,8 @@ Read side by side with the old scripts, nothing that one measures, counts or rec
 
 - **`wall_ms` of an image pull holds the wait for a free place**, because it counts from `ImageRequested`, which is told for every image at once. Kept, with a test (246).
 - **A model given twice to `agency_assay.py --suite` shows its second run on both of its lines**, and its first nowhere. Kept, with a test (244).
-- **The two smoke scripts read one segment of a record**, whichever the folder names first. Kept, with a test in 239 (248).
+- **The two smoke scripts read one segment of a record**, whichever the folder names first. A segment without the start of the run is told with `wall=0ms`. Kept, with tests in 239 and 248.
+- **`SWEBENCH_INSTANCE_IDS` that holds a comma and no name takes no instance**, and the run then ends with "a Suite needs at least one Case". Kept, with a test (246).
 - **`graded_rate` counts a cell that never ran among the graded ones.** Only cells without a verdict are taken away. The committed reports were written so, and the cards keep it (228).
 - **`flask_solve.py` prints the paths it touches two characters short**, `c/flask/blueprints.py`. Kept (243).
 - **The watchdog does not find a run that a smoke script started**, because they start it as a module. Kept (247).
@@ -186,6 +187,8 @@ Probes, each on lines typed by the writer in the scratch folder, against today's
 - A `TaskGroup` gives back the first error with its cause and cancels the rest; a run of a Topology that is cancelled ends its Producer's body first; a damaged record raises a `SubstrateError`, and an absent one reads as empty.
 - `across_repos` takes the instances the four scripts took, in 500 random lists.
 - The numbers the cards pin were measured on today's code: the four of the bootstrap's test (224), the fingerprint of the confirmatory defaults (246), the summary's hash and the watchdog's line (247), the three rates (249), the tables for a model given twice (244), and the order of the events and the `wall_ms` of three pulls with one place (246).
+
+After the review, 223, 226, 228, 233, 237, 239, 246 and 248 were corrected by hand. 237 quotes `test_assay_oracle.py` as card 182 leaves it, from the text in `DECK-example-topologies.md`.
 
 Two scripts read the cards' code blocks, gave each whole module to ruff on standard input, parsed the 23 inline assertions, and looked each old block up in today's file under its new names. They wrote nothing.
 

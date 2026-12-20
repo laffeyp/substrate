@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `guidance_bundles/bundles.py` finding a bundle's folder, reading a list of names from its `bundle.toml` and finding the names a folder of bundles holds are one function each. `load_bundle` and `list_bundles` leave the complexity baseline. In `template.py` the pattern of a condition is replaced by the regular-expression module itself. The docstrings of both tell no history.
+In `guidance_bundles/bundles.py` finding a bundle's folder, checking a list in its `bundle.toml` and finding the names a folder of bundles holds are one function each. `load_bundle` and `list_bundles` leave the complexity baseline. In `template.py` the pattern of a condition is replaced by the regular-expression module itself. The docstrings of both tell no history.
 
 ## prerequisites
 
@@ -38,7 +38,7 @@ In `guidance_bundles/bundles.py` finding a bundle's folder, reading a list of na
 ### Invariants
 
 - A user's bundle comes before a shipped one, the session's before an application's, and a bundle that cannot be read is left out of the list, as today.
-- Each refusal keeps its class and its text.
+- Each refusal keeps its class and its text. A bundle with two faults is refused for the one it is refused for today: the schema version, `extends`, the corpus and the tools are checked in that order, and then the prose is read.
 - `_SHIPPED_SESSION_BUNDLES`, `_default_bundles_root` and `files` stay names of the module: a test replaces them.
 
 ## artifact contract
@@ -51,6 +51,7 @@ In `guidance_bundles/bundles.py` finding a bundle's folder, reading a list of na
 
 - `topologies/session/prompt_assembly/guidance_bundles/bundles.py`
 - `topologies/session/prompt_assembly/guidance_bundles/template.py`
+- `tests/orchestration/bundles/test_bundles.py`, three tests more
 - `scripts/complexity_baseline.json`, two entries go
 
 ### Edits
@@ -157,10 +158,10 @@ def _table(raw: dict[str, Any], name: str) -> dict[str, Any]:
     return table if isinstance(table, dict) else {}
 
 
-def _names(value: object, wanted: str, bundle_dir: Path) -> tuple[str, ...]:
+def _checked_list(value: object, wanted: str, bundle_dir: Path) -> list[Any] | tuple[Any, ...]:
     if not isinstance(value, (list, tuple)):
         raise BundleError(f"bundle at {bundle_dir}: {wanted}; got {type(value).__name__}")
-    return tuple(str(name) for name in value)
+    return value
 
 
 def load_bundle(
@@ -177,30 +178,30 @@ def load_bundle(
         raise BundleError(f"bundle at {bundle_dir}: missing bundle.toml")
     raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
     metadata = {**raw, **{key: value for key, value in _table(raw, "bundle").items() if value}}
+    schema_version = int(metadata.get("schema_version") or 1)
+    extends = _checked_list(
+        metadata.get("extends") or (), "`extends` must be a list of bundle names", bundle_dir
+    )
+    corpus = _checked_list(
+        _table(raw, "corpus").get("paths") or (), "`[corpus].paths` must be a list", bundle_dir
+    )
+    corpus_paths = tuple(str(bundle_dir / path) for path in corpus)
     enabled = _table(raw, "tools").get("enabled")
+    tools = _checked_list(
+        () if enabled is None else enabled, "`[tools].enabled` must be a list", bundle_dir
+    )
     retrieval = raw.get("retrieval") or {}
     return Bundle(
         name=str(metadata.get("name") or name),
         description=str(metadata.get("description") or ""),
-        schema_version=int(metadata.get("schema_version") or 1),
-        extends=_names(
-            metadata.get("extends") or (), "`extends` must be a list of bundle names", bundle_dir
-        ),
+        schema_version=schema_version,
+        extends=tuple(str(parent) for parent in extends),
         methodology=_read_prose_slot(bundle_dir, "methodology"),
         style=_read_prose_slot(bundle_dir, "style") or _read_prose_slot(bundle_dir, "personality"),
         per_turn=_read_prose_slot(bundle_dir, "per_turn"),
-        corpus_paths=tuple(
-            str(bundle_dir / path)
-            for path in _names(
-                _table(raw, "corpus").get("paths") or (),
-                "`[corpus].paths` must be a list",
-                bundle_dir,
-            )
-        ),
+        corpus_paths=corpus_paths,
         retrieval_kind=str(retrieval.get("kind") if isinstance(retrieval, dict) else "none"),
-        tools_enabled=_names(
-            () if enabled is None else enabled, "`[tools].enabled` must be a list", bundle_dir
-        ),
+        tools_enabled=tuple(str(tool) for tool in tools),
     )
 ```
 
@@ -315,7 +316,75 @@ def render(template: str, values: dict[str, Any]) -> str:
     return _SLOT_PATTERN.sub(slot_text, template)
 ```
 
-3. The baseline:
+3. **`tests/orchestration/bundles/test_bundles.py`**, an import, as card 427 leaves it. Old:
+
+```python
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleCycleError
+```
+
+New:
+
+```python
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleCycleError
+from topologies.session.prompt_assembly.guidance_bundles.exceptions import BundleError
+```
+
+At its end, three new tests:
+
+```python
+
+
+def _write_bundle_with_two_styles(root: Path, name: str, metadata: str) -> Path:
+    bundle_dir = root / name
+    (bundle_dir / "style").mkdir(parents=True)
+    (bundle_dir / "style.md").write_text("Terse.", encoding="utf-8")
+    (bundle_dir / "bundle.toml").write_text(metadata, encoding="utf-8")
+    return bundle_dir
+
+
+@pytest.mark.parametrize(
+    ("metadata", "refusal"),
+    [
+        (
+            'extends = "a"\n[corpus]\npaths = "p"\n[tools]\nenabled = "t"\n',
+            "`extends` must be a list of bundle names; got str",
+        ),
+        (
+            '[corpus]\npaths = "p"\n[tools]\nenabled = "t"\n',
+            "`[corpus].paths` must be a list; got str",
+        ),
+        ('[tools]\nenabled = "t"\n', "`[tools].enabled` must be a list; got str"),
+    ],
+)
+def test_the_first_wrong_list_is_refused_before_the_prose_is_read(
+    tmp_path: Path, metadata: str, refusal: str
+) -> None:
+    bundle_dir = _write_bundle_with_two_styles(tmp_path, "faulty", metadata)
+
+    with pytest.raises(BundleError) as refused:
+        load_bundle("faulty", bundles_root=tmp_path)
+
+    assert str(refused.value) == f"bundle at {bundle_dir}: {refusal}"
+
+
+def test_a_schema_version_that_is_no_number_fails_before_the_lists_are_checked(
+    tmp_path: Path,
+) -> None:
+    _write_bundle_with_two_styles(tmp_path, "faulty", 'schema_version = "one"\nextends = "a"\n')
+
+    with pytest.raises(ValueError, match="invalid literal for int"):
+        load_bundle("faulty", bundles_root=tmp_path)
+
+
+def test_a_corpus_path_that_is_no_text_fails_before_the_tools_are_checked(tmp_path: Path) -> None:
+    metadata = '[corpus]\npaths = [1]\n[tools]\nenabled = "t"\n'
+    _write_bundle_with_two_styles(tmp_path, "faulty", metadata)
+
+    with pytest.raises(TypeError, match="unsupported operand"):
+        load_bundle("faulty", bundles_root=tmp_path)
+```
+
+4. The baseline:
 
 ```
 uv run --project . python scripts/check_complexity.py --prune
@@ -323,6 +392,7 @@ uv run --project . python scripts/check_complexity.py --prune
 
 ### Content assertions
 
+- The new tests pass on the module as the last card left it. This runs after edit 3 and before edit 1: `uv run --project . python -m pytest tests/orchestration/bundles/test_bundles.py -q -p no:cacheprovider` returns 0
 - `sh -c '! grep -nE "[Ss]print|piece H|tech spec|^ +from " topologies/session/prompt_assembly/guidance_bundles/bundles.py topologies/session/prompt_assembly/guidance_bundles/template.py'`
 - `sh -c '! grep -n "guidance_bundles/bundles.py" scripts/complexity_baseline.json'`
 - Every shipped bundle loads as the last commit loads it. This runs before the commit:
@@ -346,8 +416,8 @@ PY
 
 ### Command exit codes
 
-- `uv run --project . ruff check topologies/session/prompt_assembly` returns 0
-- `uv run --project . ruff format --check topologies/session/prompt_assembly` returns 0
+- `uv run --project . ruff check topologies/session/prompt_assembly tests/orchestration/bundles` returns 0
+- `uv run --project . ruff format --check topologies/session/prompt_assembly tests/orchestration/bundles` returns 0
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,ANN401,N801,N802,N806,E722,BLE001,S110,B904 topologies/session/prompt_assembly/guidance_bundles/bundles.py topologies/session/prompt_assembly/guidance_bundles/template.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check topologies/session/prompt_assembly/guidance_bundles/bundles.py topologies/session/prompt_assembly/guidance_bundles/template.py` returns 0
 - `uv run --project . mypy server.py daemon topologies launch command_line` returns 0
@@ -358,11 +428,11 @@ PY
 
 ## observation contract
 
-None; the card changes no behavior.
+None; the card changes no behavior. The new tests hold the order of the checks. `list_bundles` passes over a `BundleShapeError` and not a `BundleError`, so that order also decides whether the list is given.
 
 ## rules
 
-- 12: `re.sub` takes a function, so the matches are not found, reversed and cut by hand. One function reads a list of names, where three blocks did.
+- 12: `re.sub` takes a function, so the matches are not found, reversed and cut by hand. One function refuses what is no list, where three blocks did.
 - 14: `load_bundle` had 72 lines and `list_bundles` a loop in a loop twice.
 - 19: a bundle the list cannot read is passed over, as today; `load_bundle` says why to whoever asks for it by name.
 
@@ -383,4 +453,4 @@ The metadata of a bundle may stand under `[bundle]` or at the top of the file. A
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] Two files, one concept.
+- [x] Two files and the test of one, one concept.

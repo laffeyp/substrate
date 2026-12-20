@@ -172,6 +172,24 @@ Of the callers in both repositories, no command and no CI configuration leaves o
 - **The license in `WORKING_AGREEMENT.md`** is given as Apache-2.0 in two places, and is PolyForm-Noncommercial-1.0.0. It has been reported to the Architect.
 - **The name of the runbook holds a date.** If card 1085 is built on a later day, the name stays as the card gives it, because other cards and writer b's runbook name it.
 
+## What the review changed
+
+`reviewer-05`, findings 2 to 6:
+
+| Card | Was | Is |
+| --- | --- | --- |
+| 1081 | an assertion with `grep -P`, which this machine's `grep` does not have, so it passed on anything | `grep -nE` |
+| 1081 | the note named `scripts/install-local-substrate.sh` of the app | its place since card 851, in `scripts/release/` |
+| 1082 | the comment, the invariant and the assertion said the source distribution holds three folders | its contents do not change. They say that a pattern without a slash matches in every folder, so `research/tests/` and each `README.md` are in it; the assertion asks for what must be there and for no old folder |
+| 1082 | "six" import packages in two places | seven, as its assertion lists them |
+| 1086 | `git grep -nE` with `\b`, which found nothing | `-nP` |
+| 1086 | line 271 of `string-literal-discipline.md` named a folder that is gone | `topologies/session/session_vocabulary/` of substrate-ui |
+| 1088 | `Offer` and `Declaration` had `__str__`, which the app's gate of names refuses | `to_text`; a ruled parameter that is not there is told as "found nothing", where it was "found None" |
+
+Cards 1121 and 1122 of writer b needed no change. The first cuts the program by two lines that stand as they did, and the second quotes none of the lines that changed. Both were followed on the new text in the scratch folder: the standard's codes, the format, mypy in strict mode and the 30 tests pass, the cut program gives the output of the whole one, and the app's gate of names finds nothing in the three files. The program gives the same output on the real states as before the change.
+
+Every assertion of these cards that begins with `!` was run once on the tree of that day. Seventeen of the eighteen fail there, as they should; 1085's second was run on round 7 of the runbook, because round 8 is not written, and 1086's last on `examples/`. The eighteenth, in 1084, asks that `run_tool_agent.py` imports neither `tests` nor `research`, and that is so already; its pattern finds such an import in `gen_fixture_records.py`. The new assertion of 1082 was tried on the names in today's source distribution, where it fails, on those names as the pass leaves them, where it passes, and with an old folder put back or the tests taken out, where it fails.
+
 ## How it was read, and the probes
 
 Read whole with Read: the standard and its template, the runbook, the directions, the plan, the checklist, both forms, `CHUNKS.md`, `pass-4/CLOSE.md`, `PASS-4.1.md`, the nine decks the brief names, `docs/api.md`, `README.md`, `CONTRIBUTING.md`, the runbook of substrate, `pyproject.toml` and `tests/test_structure.py`, and of the kit the larger files and the first and fourth foundations. Read whole with `cat`: the rest of the kit, the other six of the eight files, the hook, the workflow, the Dockerfile, the two local scripts, and the guides of `docs/` that a card changes, with the tutorial, the demo, the catalogue, the walkthroughs, `adding-a-topology.md`, `replay.md`, `tool-loop-futures.md`, `tool-loop-tool-suite.md` and the user guide. `docs/design/substrate-as-a-tool.md` was read to its line 170. Of the other documents under `docs/benchmarking/`, `docs/design/`, `docs/research/`, `docs/swebench/` and `docs/cradle-x-substrate/` only the first nine lines and the lines S3 finds were read, to tell history from guide. `process/WORKING_AGREEMENT.md` was read to the middle of its hand-author log, in pieces; the rest of that log, which no card changes, was not.

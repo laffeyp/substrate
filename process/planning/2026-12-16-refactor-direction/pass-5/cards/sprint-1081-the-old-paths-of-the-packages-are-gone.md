@@ -319,7 +319,7 @@ New:
 ### Content assertions
 
 - `sh -c 'for name in cli evaluation installation models testing_support tools topologies; do test ! -e "src/substrate/$name" || exit 1; done; test ! -e examples'`
-- `sh -c '! grep -nP "substrate\.(cli|evaluation|installation|models|testing_support|tools|topologies)\b|\"/?examples\"" pyproject.toml'`
+- `sh -c '! grep -nE "substrate\.(cli|evaluation|installation|models|testing_support|tools|topologies)\b|\"/?examples\"" pyproject.toml'`
 - `sh -c '! grep -n "OUTSIDE_LIBRARY\|_area" tests/test_structure.py'`
 - The structure test fails for a folder beside the core's. The command puts the tree back and exits 0 only when pytest exits 1:
 
@@ -360,7 +360,7 @@ The two functions at old paths go with their folders: `tool_loop_topology`, whic
 
 `OPEN_REASON`, which the plan's gate of pass 1 speaks of, left the structure test in that pass.
 
-After this card substrate-ui installs substrate again: `bash scripts/install-local-substrate.sh` there.
+After this card substrate-ui installs substrate again: `bash scripts/release/install-local-substrate.sh` there, where card 851 has moved it.
 
 ## self-review checklist
 

@@ -13,15 +13,15 @@ pass_kind: functional
 
 ## prerequisites
 
-- 013, 014, 178 (change the imports of both and of `scripted_loop`), 223 (the oracles)
+- 013, 014 (change the imports), 182 (builds the loop of `test_assay_oracle.py` from `ToolLoop`), 223 (the oracles)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `research/tests/assay/test_assay_oracle.py`, as card 013 leaves it
+- `research/tests/assay/test_assay_oracle.py`, as card 182 leaves it
 - `research/tests/assay/test_assay_realmodel.py`, as card 014 leaves it
-- `tests/support/tool_loop.py`, as card 178 leaves it
+- `example_topologies/tool_loop/__init__.py`
 
 ## signal contract
 
@@ -56,6 +56,7 @@ pass_kind: functional
 ```python
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
+from example_topologies.tool_loop import ToolLoop, scripted_step
 from research.assay.oracle import (
     EXTERNAL_GRADER,
     LOG_PROJECTION,
@@ -64,7 +65,7 @@ from research.assay.oracle import (
     Result,
 )
 from substrate_assays.assay_format import Verdict
-from tests.support.tool_loop import scripted_loop
+from substrate_tools.calculator import CALCULATOR
 ```
 
 New:
@@ -72,6 +73,7 @@ New:
 ```python
 import pytest
 
+from example_topologies.tool_loop import ToolLoop, scripted_step
 from research.assay.oracle import (
     EXTERNAL_GRADER,
     LOG_PROJECTION,
@@ -81,35 +83,35 @@ from research.assay.oracle import (
 )
 from substrate import read_record
 from substrate_assays.assay_format import Verdict
-from tests.support.tool_loop import scripted_loop
+from substrate_tools.calculator import CALCULATOR
 ```
 
 Old:
 
 ```python
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
-    await Runtime(tmp_path / "run").run(scripted_loop())
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
 ```
 
 New:
 
 ```python
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
-    await scripted_loop().run(tmp_path / "run")
+    await ToolLoop(model_step=scripted_step(), tools=CALCULATOR).run(tmp_path / "run")
 ```
 
 Old:
 
 ```python
 async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
-    await Runtime(tmp_path / "run").run(scripted_loop())
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
 ```
 
 New:
 
 ```python
 async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
-    await scripted_loop().run(tmp_path / "run")
+    await ToolLoop(model_step=scripted_step(), tools=CALCULATOR).run(tmp_path / "run")
 ```
 
 Old:

@@ -14,6 +14,7 @@ An oracle takes the ground truth as an `object`, and the coding grader checks th
 ## prerequisites
 
 - 013 (moves `Verdict`), 113, 162, 163, 166, 168 (the imports of `coding.py`)
+- 182 (gives `test_assay_oracle.py`, which this card runs, a loop of its own)
 
 ## context_files
 
@@ -23,7 +24,7 @@ An oracle takes the ground truth as an `object`, and the coding grader checks th
 - `research/assay/coding.py`, as card 166 leaves it
 - `research/assay/suite.py`
 - `example_topologies/best_of_n/events.py`, `example_topologies/coding_flow/__init__.py`
-- `research/tests/assay/test_assay_coding.py`, `test_assay_oracle.py`
+- `research/tests/assay/test_assay_coding.py`, and `test_assay_oracle.py` as card 182 leaves it
 
 ## signal contract
 

@@ -118,7 +118,7 @@ class Settings(msgspec.Struct, frozen=True):
     models: list[str]
     draft_count: int
     limit: int
-    instance_ids: frozenset[str]
+    instance_ids: frozenset[str] | None
     trials: int
     concurrency: int
     arms_mode: str
@@ -148,11 +148,12 @@ class Settings(msgspec.Struct, frozen=True):
         dataset = text("DATASET", "princeton-nlp/SWE-bench_Verified")
         arm_name = text("ARM_NAME", "swebench_solver")
         salvage = text("SALVAGE", "")
+        asked = text("INSTANCE_IDS", "").strip()
         return cls(
             models=text("MODELS", "llama3.2:1b").split(","),
             draft_count=int(text("N", "3")),
             limit=int(text("LIMIT", "3")),
-            instance_ids=frozenset(_names(text("INSTANCE_IDS", ""))),
+            instance_ids=frozenset(_names(asked)) if asked else None,
             trials=int(text("TRIALS", "1")),
             concurrency=int(text("CONCURRENCY", "8")),
             arms_mode=text("ARMS", "solver"),
@@ -211,7 +212,7 @@ async def _run(settings: Settings) -> int:
         json.dumps({"config_fp": config_fp, "run_id": run_id, **configuration}, indent=2, sort_keys=True)
     )
 
-    instances = _instances(settings)
+    instances = select_instances(settings)
     if settings.is_image_pulled_first:
         await prepull_images(instances, settings.concurrency)
     cases = await prepare_cases(instances, settings)
@@ -299,11 +300,11 @@ def _continued_rows(
     return done
 
 
-def _instances(settings: Settings) -> list[Instance]:
+def select_instances(settings: Settings) -> list[Instance]:
     instances = [
         instance
         for instance in load_dataset(settings.dataset, split=settings.split)
-        if not settings.instance_ids or str(instance["instance_id"]) in settings.instance_ids
+        if settings.instance_ids is None or str(instance["instance_id"]) in settings.instance_ids
     ]
     taken = interleave_by_repo(instances[: settings.limit or None])
     print(
@@ -534,7 +535,7 @@ if __name__ == "__main__":
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests what the confirmatory run tells of its image pulls, and how a failed case ends it."""
+"""Tests which instances a confirmatory run takes, what it tells of pulls, and a failed case."""
 
 from __future__ import annotations
 
@@ -556,6 +557,20 @@ def confirmatory(monkeypatch):
 
 def _instances(*names):
     return [{"instance_id": name} for name in names]
+
+
+@pytest.mark.parametrize(
+    ("asked", "taken"),
+    [("", ["a__1", "b__2"]), (" ", ["a__1", "b__2"]), ("b__2, ", ["b__2"]), (",", [])],
+)
+def test_the_instances_asked_for_are_taken_and_no_others(confirmatory, monkeypatch, asked, taken):
+    dataset = [{"instance_id": "a__1", "repo": "a"}, {"instance_id": "b__2", "repo": "b"}]
+    monkeypatch.setattr(confirmatory, "load_dataset", lambda _name, split: dataset)
+    settings = confirmatory.Settings.from_environment({"SWEBENCH_INSTANCE_IDS": asked})
+
+    instances = confirmatory.select_instances(settings)
+
+    assert [instance["instance_id"] for instance in instances] == taken
 
 
 async def test_each_image_is_requested_at_once_and_its_time_holds_the_wait(
@@ -668,6 +683,8 @@ The second and third content assertions run the script as far as it goes without
 ## notes
 
 Three tests of `research/swebench/` read this file as text. They ask for `timeout_for_instance(`, `budget_for_cell=_budget_for_cell`, `min(`, `RUN_TIMEOUT`, `"image_pull"`, `wall_ms` and the names of three events, so `_budget_for_cell` keeps its name and its place beside the call.
+
+`SWEBENCH_INSTANCE_IDS` that holds a comma and no name takes no instance, as today; only an empty one takes all. So `instance_ids` is `None` when nothing is asked for, and an empty set when no name is.
 
 `ImageRequested` is told for every image at once, and `wall_ms` counts from there, so it holds the wait for one of the four places. It looks like the time of the pull and is more, and it stays, because runs are compared by it. Any error of a pull is told on its line, as `gather` with `return_exceptions` told it.
 

@@ -43,7 +43,7 @@ pass_kind: functional
 
 ### Files created
 
-- none
+- `research/tests/scripts/test_smoke_shim.py`
 
 ### Files modified
 
@@ -139,7 +139,7 @@ def _report(rows: Sequence[dict[str, Any]]) -> None:
 
 
 def _has_selected_patch(root: Path) -> bool:
-    return any(event.get("kind") == "SelectedPatch" for event in one_segment(root))
+    return any(event.get("kind") == "SelectedPatch" for event in one_segment(root) or ())
 
 
 if __name__ == "__main__":
@@ -204,7 +204,7 @@ def main() -> None:
 
 def _report(rows: Sequence[Mapping[str, Any]]) -> None:
     verdicts = Counter(str(row.get("verdict", "")) for row in rows)
-    reasons = Counter(str(row["reason"]) for row in rows if row.get("reason"))
+    reasons = Counter(reason for row in rows if (reason := str(row.get("reason", ""))))
     say(f"\ncells recorded: {len(rows)}")
     say("verdict distribution:")
     for verdict, count in sorted(verdicts.items()):
@@ -215,20 +215,20 @@ def _report(rows: Sequence[Mapping[str, Any]]) -> None:
             say(f"  {reason}: {count}")
     say("\nper-cell record shape:")
     for row in rows:
-        say(_cell_line(row))
+        say(cell_line(row))
     _report_rate_limits(
         reasons[REASON_RATE_LIMITED], n_ungraded=verdicts[Verdict.NO_VERDICT], n_cells=len(rows)
     )
 
 
-def _cell_line(row: Mapping[str, Any]) -> str:
+def cell_line(row: Mapping[str, Any]) -> str:
     case_id, root = row.get("case_id", "?"), Path(str(row.get("root", "")))
     if not root.exists():
         return f"  {case_id}: root absent"
     events = one_segment(root)
-    if not events:
+    if events is None:
         return f"  {case_id}: no segments in {root}"
-    kinds = Counter(event["kind"] for event in events)
+    kinds = Counter(event.get("kind") for event in events)
     return (
         f"  {case_id} verdict={row.get('verdict', '?'):>10s} "
         f"selected={kinds['SelectedPatch']} usage={kinds['ModelUsage']} "
@@ -237,9 +237,15 @@ def _cell_line(row: Mapping[str, Any]) -> str:
 
 
 def _wall_ms(events: Sequence[Mapping[str, Any]]) -> int:
-    times = {event["kind"]: float(event["t"]) for event in reversed(events)}
-    started = times.get(RUN_STARTED, 0.0)
-    return int((times.get(RUN_FINALISED, started) - started) * 1000)
+    started = _time_of(RUN_STARTED, events)
+    finalised = _time_of(RUN_FINALISED, events)
+    if started is None or finalised is None:
+        return 0
+    return int((finalised - started) * 1000)
+
+
+def _time_of(kind: str, events: Sequence[Mapping[str, Any]]) -> float | None:
+    return next((float(event["t"]) for event in events if event.get("kind") == kind), None)
 
 
 def _report_rate_limits(n_limited: int, *, n_ungraded: int, n_cells: int) -> None:
@@ -268,10 +274,59 @@ if __name__ == "__main__":
     main()
 ```
 
-3. The format:
+3. **`research/tests/scripts/test_smoke_shim.py`**, new:
+
+```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests the line a smoke run prints of a cell, for each state its record can be in."""
+
+from __future__ import annotations
+
+import json
+
+from research.scripts.smoke_shim_under_load import cell_line
+
+STARTED = {"kind": "substrate.RunStarted", "t": 1000.0}
+PATCH = {"kind": "SelectedPatch", "t": 1000.5}
+FINALISED = {"kind": "substrate.RunFinalised", "t": 1002.0}
+
+
+def _line(root, *events):
+    (root / "events-000001.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    return cell_line({"case_id": "c1", "verdict": "pass", "root": str(root)})
+
+
+def test_a_cell_is_told_by_its_events_and_the_time_of_its_run(tmp_path):
+    line = _line(tmp_path, STARTED, PATCH, FINALISED)
+
+    assert line == "  c1 verdict=      pass selected=1 usage=0 wall=2000ms"
+
+
+def test_a_segment_without_the_start_of_the_run_has_no_time(tmp_path):
+    line = _line(tmp_path, PATCH, FINALISED)
+
+    assert line == "  c1 verdict=      pass selected=1 usage=0 wall=0ms"
+
+
+def test_an_empty_segment_is_told_as_a_cell_without_events(tmp_path):
+    assert _line(tmp_path) == "  c1 verdict=      pass selected=0 usage=0 wall=0ms"
+
+
+def test_a_folder_without_a_segment_is_told_so(tmp_path):
+    assert cell_line({"case_id": "c1", "root": str(tmp_path)}) == (
+        f"  c1: no segments in {tmp_path}"
+    )
+
+
+def test_a_record_that_is_gone_is_told_so(tmp_path):
+    assert cell_line({"case_id": "c1", "root": str(tmp_path / "gone")}) == "  c1: root absent"
+```
+
+4. The format:
 
 ```
-uv run --locked --extra dev --python 3.12 ruff format research/scripts/smoke_container_arm_n5.py research/scripts/smoke_shim_under_load.py
+uv run --locked --extra dev --python 3.12 ruff format research/scripts/smoke_container_arm_n5.py research/scripts/smoke_shim_under_load.py research/tests/scripts/test_smoke_shim.py
 ```
 
 ### Content assertions
@@ -303,8 +358,9 @@ for name, told in (
 ### Command exit codes
 
 - `uv run --locked --extra dev --python 3.12 ruff check research/scripts` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/scripts/smoke_container_arm_n5.py research/scripts/smoke_shim_under_load.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/scripts/smoke_container_arm_n5.py research/scripts/smoke_shim_under_load.py research/tests/scripts/test_smoke_shim.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff format --check research/scripts research/tests/scripts` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest research/tests/scripts` returns 0
 
 ## observation contract
 
@@ -322,7 +378,9 @@ Neither script opens a file of a record by itself.
 
 ## notes
 
-A record of more than one segment is read in one of them alone, whichever the folder names first, so what stands in another is not counted. That looks like a fault, and it is what both scripts do today, so it stays; `read_record` would read them all.
+A record of more than one segment is read in one of them alone, whichever the folder names first, so what stands in another is not counted. That looks like a fault, and it is what both scripts do today, so it stays; `read_record` would read them all. A segment that does not hold the start of the run gives `wall=0ms`, and an empty one is told as a cell without events, both as today.
+
+A row whose `reason` is null is counted under `None`, as today.
 
 The texts of the two findings about rate limits cite a sprint. They are what the script prints, not a description of the module, and they stay.
 
@@ -333,4 +391,4 @@ The texts of the two findings about rate limits cite a sprint. They are what the
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] Two files, one concept.
+- [x] Two scripts and a test, one concept.

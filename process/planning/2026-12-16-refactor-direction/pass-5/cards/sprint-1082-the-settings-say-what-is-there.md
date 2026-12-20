@@ -38,7 +38,7 @@ pass_kind: architecture
 ### Invariants
 
 - No dependency, extra, marker, time limit, code of ruff or contract goes.
-- The wheel holds the six import packages, and the source distribution holds them with the tests and the project's files.
+- The contents of the wheel and of the source distribution do not change. The wheel holds the seven import packages. The source distribution holds them, the tests, the project's files, `research/tests/` and the `README.md` of every folder that has one.
 
 ## artifact contract
 
@@ -79,9 +79,12 @@ New:
 
 ```toml
 # The source distribution holds the import packages, the example topologies, the tests and the
-# project's files. Without this list hatch packs everything git tracks, the records of process/runs
-# among them: 95 MB compressed, where PyPI's default limit is 100 MB.
+# project's files. A pattern without a slash matches in every folder, so research/tests/ is in it
+# too, and each README.md. Without this list hatch packs everything git tracks, the records of
+# process/runs among them: 95 MB compressed, where PyPI's default limit is 100 MB.
 ```
+
+The list below the comment stays as it is.
 
 3. The marker of the SWE-bench harness; two lines of its comment go:
 
@@ -167,7 +170,7 @@ for name in ("backend", "command_line", "server", "substrate_ui", "topologies"):
 
 - `sh -c '! grep -nE "filterwarnings|with_test_selection|sprint 146a|F-API-6|\"(launch|daemon|orchestration)\"|existing import-linter" pyproject.toml'`
 - `sh -c '! git grep -n "swebench_solver_topology_with_test_selection" -- "*.py" "*.toml"'`
-- The wheel holds the six packages and its own metadata, and the source distribution the same six in their places:
+- The wheel holds the seven packages and its own metadata. The source distribution holds the packages of `src/`, the example topologies and the tests, and no old folder:
 
 ```
 sh -c 'folder="$(mktemp -d)"; uv build --offline --out-dir "$folder" >/dev/null 2>&1 && uv run --locked --extra dev --python 3.12 python -c "
@@ -183,7 +186,11 @@ assert packages == {\"substrate\", \"substrate_assays\", \"substrate_command_lin
 held = [name.split(\"/\")[1:] for name in tarfile.open(source).getnames()]
 assert {parts[1] for parts in held if len(parts) > 1 and parts[0] == \"src\"} == packages - {\"example_topologies\"}
 folders = {parts[0] for parts in held if len(parts) > 1}
-assert folders == {\"src\", \"example_topologies\", \"tests\"}, folders
+assert {\"src\", \"example_topologies\", \"tests\"} <= folders, folders
+assert \"examples\" not in folders, folders
+core = {parts[2] for parts in held if len(parts) > 2 and parts[:2] == [\"src\", \"substrate\"]}
+old = {\"cli\", \"conformance\", \"evaluation\", \"examples\", \"installation\", \"models\", \"testing_support\", \"tools\", \"topologies\"}
+assert not core & old, core & old
 " "$folder"'
 ```
 

@@ -153,9 +153,9 @@ def rows_by_cell(cells: Path) -> dict[CellKey, dict[str, Any]]:
     }
 
 
-def one_segment(record: Path) -> list[dict[str, Any]]:
+def one_segment(record: Path) -> list[dict[str, Any]] | None:
     segments = list(record.glob("events*.jsonl"))
-    return read_rows(segments[0]) if segments else []
+    return read_rows(segments[0]) if segments else None
 
 
 def foreign_fingerprints(rows: Iterable[Mapping[str, Any]], fingerprint: str) -> set[str]:
@@ -287,7 +287,14 @@ def test_one_segment_of_a_record_is_read_and_no_other(tmp_path):
         (tmp_path / f"events-00000{number}.jsonl").write_text('{"kind": "SelectedPatch"}\n')
 
     assert one_segment(tmp_path) == [{"kind": "SelectedPatch"}]
-    assert one_segment(tmp_path / "absent") == []
+
+
+def test_a_record_without_a_segment_is_not_one_with_an_empty_segment(tmp_path):
+    assert one_segment(tmp_path) is None
+
+    (tmp_path / "events-000001.open.jsonl").touch()
+
+    assert one_segment(tmp_path) == []
 
 
 def test_the_pace_tells_the_time_that_is_left():

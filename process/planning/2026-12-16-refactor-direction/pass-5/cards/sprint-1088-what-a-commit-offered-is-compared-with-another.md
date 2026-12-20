@@ -123,7 +123,7 @@ class Offer(NamedTuple):
         kind, _, name = text.partition(" ")
         return cls(Kind(kind), name)
 
-    def __str__(self) -> str:
+    def to_text(self) -> str:
         return f"{self.kind} {self.name}"
 
 
@@ -132,10 +132,10 @@ class Declaration(NamedTuple):
     place: str
     default: str = NO_DEFAULT
 
-    def __str__(self) -> str:
+    def to_text(self) -> str:
         if self.offer.kind in WITH_DEFAULT:
-            return f"{self.offer} ({self.default})"
-        return str(self.offer)
+            return f"{self.offer.to_text()} ({self.default})"
+        return self.offer.to_text()
 
 
 class Located(NamedTuple):
@@ -411,21 +411,24 @@ class Comparison:
         renamed = old.offer if moved is None else next(iter(moved.successors))
         replacement = self._changes.replacement_of(renamed)
         change = replacement or moved
+        gone = old.offer.to_text()
         if change is None:
-            self._refused.append(f"LOST {old.offer}: no line names it")
+            self._refused.append(f"LOST {gone}: no line names it")
         elif missing := change.successors - self._after.keys():
-            self._refused.append(f"LOST {old.offer}: {_listed(missing)} is not there")
+            self._refused.append(f"LOST {gone}: {_listed(missing)} is not there")
         elif replacement is not None:
             successors = [self._after[offer] for offer in sorted(replacement.successors)]
-            self._named[replacement.line].append(f"{old}: {_listed(successors) or 'gone'}")
+            told = f"{old.to_text()}: {_listed(successors) or 'gone'}"
+            self._named[replacement.line].append(told)
         else:
-            self._named[change.line].append(f"{old.offer}: {renamed}")
+            self._named[change.line].append(f"{gone}: {renamed.to_text()}")
             self._compare_default(old, self._after[renamed])
 
     def _compare_default(self, old: Declaration, new: Declaration) -> None:
         if old.default == new.default:
             return
-        told = f"{new.offer}: {old.default} at {old.place}, {new.default} at {new.place}"
+        places = f"{old.default} at {old.place}, {new.default} at {new.place}"
+        told = f"{new.offer.to_text()}: {places}"
         line = self._changes.line_of_default(new)
         if line is None:
             self._refused.append(f"CHANGED {told}")
@@ -434,10 +437,11 @@ class Comparison:
 
     def _check_new(self, offer: Offer, default: str, line: str) -> None:
         declared = self._after.get(offer)
+        found = "nothing" if declared is None else declared.to_text()
         if declared is not None and declared.default == default:
-            self._named[line].append(f"{declared}: new")
+            self._named[line].append(f"{found}: new")
         else:
-            self._refused.append(f"CHANGED {offer}: ruled {default}, found {declared}")
+            self._refused.append(f"CHANGED {offer.to_text()}: ruled {default}, found {found}")
 
     @property
     def is_all_kept(self) -> bool:
@@ -453,7 +457,7 @@ class Comparison:
 
 
 def _listed(told: Iterable[Offer | Declaration]) -> str:
-    return ", ".join(sorted(str(one) for one in told))
+    return ", ".join(sorted(one.to_text() for one in told))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -723,7 +727,7 @@ def test_a_line_names_a_default_by_its_new_value(compare, ruled, expected):
         (
             "tempo=1",
             1,
-            "CHANGED parameter debate.debate_topology.pace: ruled 1, found None",
+            "CHANGED parameter debate.debate_topology.pace: ruled 1, found nothing",
         ),
     ],
 )
@@ -801,6 +805,8 @@ A default is compared as it is written. One that was `3` and is now the name of 
 A flag of click that states no default is `False`, as click 8.4.1 gives it, and the program reads it so.
 
 A ruling for a default gives the new value too, so it does not cover a later change of the same default. The table `new` is for a parameter that did not exist and whose default needs its reason beside it. An offer that is new and stands in no ruling is not told.
+
+`Offer.to_text` is the other half of `Offer.from_text`. It is a method of its own and not `__str__`, because the app's gate of names reads substrate's files too, and `str` is on its list of abbreviations.
 
 `writer-closing-b` may add the readers of the app's routes and of the tools of a session to `READERS`, with a kind for each. A reader gives a `Declaration`: the offer, its place, and its default where it has one.
 

@@ -129,7 +129,7 @@ for root in (str(damaged), str(damaged / "absent")):
 
 ## observation contract
 
-The second content assertion reads a damaged record and an absent one; card 231 makes a test of each.
+The second content assertion reads a damaged record and an absent one; card 235 makes a test of each.
 
 ## rules
 

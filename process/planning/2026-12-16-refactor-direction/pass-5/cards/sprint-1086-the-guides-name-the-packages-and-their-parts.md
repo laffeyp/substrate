@@ -55,7 +55,7 @@ The guides under `docs/` that still describe the models, the tools, the command 
 - `docs/architecture/public-api-migration.md`
 - `docs/tool-loop/tool-loop-agent.md`
 - `docs/swebench/attaching-a-topology-to-swebench.md`
-- `docs/design/string-literal-discipline.md`, two lines
+- `docs/design/string-literal-discipline.md`, three lines
 - `docs/compaction.md`, two lines, and `docs/schema-evolution.md`, one
 
 ### Edits
@@ -327,7 +327,7 @@ New:
   place.
 ```
 
-5. **`docs/design/string-literal-discipline.md`**, lines 139 and 217. Old: ``substrate-ui `launch/catalog.py::SlotKind` `` — new: ``substrate-ui `backend/applications/catalog.py::SlotKind` ``. Old: ``- substrate-ui `launch/catalog.py:_parse_slot_spec` (slot kinds).`` — new: ``- substrate-ui `backend/applications/catalog.py:_parse_slot_spec` (slot kinds).``
+5. **`docs/design/string-literal-discipline.md`**, lines 139, 217 and 271. Old: ``substrate-ui `launch/catalog.py::SlotKind` `` — new: ``substrate-ui `backend/applications/catalog.py::SlotKind` ``. Old: ``- substrate-ui `launch/catalog.py:_parse_slot_spec` (slot kinds).`` — new: ``- substrate-ui `backend/applications/catalog.py:_parse_slot_spec` (slot kinds).`` Old: ``` `src/substrate/topologies/session/vocabulary.py` — the reference for session-topology kind names + PromptSource. ``` — new: ``` substrate-ui `topologies/session/session_vocabulary/kinds.py` and `prompt_sources.py` — the reference for session-topology kind names + PromptSource. ```
 
 6. **`docs/compaction.md`**. Old:
 
@@ -365,7 +365,7 @@ A topology's event kinds are frozen msgspec `Struct`s declared with a
 - No guide names a folder of the core that is gone:
 
 ```
-sh -c '! git grep -nE "src/substrate/(cli|models|tools|topologies|conformance|evaluation|testing_support|installation|examples)\b" -- README.md "docs/*.md" example_topologies ":(exclude)docs/specs" ":(exclude)docs/proof" ":(exclude)docs/cradle-x-substrate" ":(exclude)docs/architecture/public-api-migration.md"'
+sh -c '! git grep -nP "src/substrate/(cli|models|tools|topologies|conformance|evaluation|testing_support|installation|examples)\b" -- README.md "docs/*.md" example_topologies ":(exclude)docs/specs" ":(exclude)docs/proof" ":(exclude)docs/cradle-x-substrate" ":(exclude)docs/architecture/public-api-migration.md"'
 ```
 
 - Every import the page about SWE-bench shows resolves, but for the dataset's, which is an extra:
@@ -421,7 +421,7 @@ A reader of the guides finds each package, function and command they name.
 
 The page about SWE-bench imported `substrate.assay`, gone since the research code left the library, and showed a topology as a function that takes a builder, a form pass 3 replaced.
 
-Not changed, as history: the two papers of `docs/cradle-x-substrate/`, `docs/benchmarking/`, the rounds and drafts of `docs/design/`, the roadmaps and notes of `docs/swebench/`, `tool-loop-tool-suite.md`, `tool-suite-audit-round1.md` and `docs/user-guides/`. Each says its date or its round at its top. `string-literal-discipline.md` is a draft of 2026-09-02; its two lines change because they point into the other repository as it is.
+Not changed, as history: the two papers of `docs/cradle-x-substrate/`, `docs/benchmarking/`, the rounds and drafts of `docs/design/`, the roadmaps and notes of `docs/swebench/`, `tool-loop-tool-suite.md`, `tool-suite-audit-round1.md` and `docs/user-guides/`. Each says its date or its round at its top. `string-literal-discipline.md` is a draft of 2026-09-02; its three lines change because they point into the other repository as it is.
 
 The module paths in the first column of `public-api-migration.md` are the old ones on purpose.
 

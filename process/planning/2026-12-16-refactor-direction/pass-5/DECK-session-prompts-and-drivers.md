@@ -80,10 +80,10 @@ Run from the root of substrate-ui at `c8944615`, without `_deprecated/`, `runs/`
 | 507 | the-interrupt-and-the-baseline-say-what-they-do | finish | `interrupt_fragment.py`, `baseline.py` | 446, 448 |
 | 508 | each-continued-event-has-its-builder | finish | `continued_session.py`, `resource_names.py` | 384 |
 | 509 | a-role-is-looked-up-layer-by-layer | finish | `roles.py`, `fragments.py` | 408 |
-| 510 | a-bundle-is-read-in-named-steps | finish | `bundles.py`, `template.py` | 427, 447, 448, 501 |
+| 510 | a-bundle-is-read-in-named-steps | finish | `bundles.py`, `template.py`; one test | 427, 447, 448, 501 |
 | 511 | a-skill-is-asked-for-by-its-name | finish | `skills.py` | 408, 502 |
 | 512 | an-opening-and-a-change-are-two-runs | finish | `session_prompt_producer.py` | 408, 510 |
-| 513 | the-listing-tools-read-one-folder-at-a-time | finish | `listings.py` | 408, 512 |
+| 513 | the-listing-tools-read-one-folder-at-a-time | finish | `listings.py`; one test | 408, 512 |
 | 514 | the-prompt-and-its-window-tell-no-history | docstring | `model_prompt.py`, `history_window.py` | 384, 407 |
 | 515 | a-delegated-task-says-what-it-is-given | finish | `child_session.py`, `delegate_tool.py` | 408, 425, 429, 447 |
 | 516 | the-prompts-and-the-drivers-have-faces | finish | six `__init__.py` | 427, 454, 455, 501 |
@@ -120,7 +120,7 @@ Changed by more than one card, in the order of the numbers: `ollama_probe.py` (5
 
 ## Cross-package
 
-Files outside the group that a card changes: `daemon/drivers/login.py`, `daemon/drivers/routes.py` and `daemon/sessions/routes_turn.py` (501), `topologies/session/producers/lifecycle.py`, one call (506), fifteen tests, `.importlinter`, the baselines and `WORKING_AGREEMENT.md`.
+Files outside the group that a card changes: `daemon/drivers/login.py`, `daemon/drivers/routes.py` and `daemon/sessions/routes_turn.py` (501), `topologies/session/producers/lifecycle.py`, one call (506), the tests the cards name, `.importlinter`, the baselines and `WORKING_AGREEMENT.md`.
 
 - **`session-forms`**: card 506 changes `McpChannels.deliver` to `deliver(session_id, call_id, output, *, ok)` and the one call of it. Its writer was told by message. No card of 441 to 468 names `deliver`. Cards 517 and 518 keep every name that 460, 461 and 463 import, with its parameters in their order.
 - **`session-records-and-language`**: cards 551 to 553 quote two rows of `WORKING_AGREEMENT.md` on faces. Card 516 adds a row of its own and leaves those alone. No name its files use changes. Card 576 gives the slice of a record a named tuple; `prefix_context_slice` unpacks it as before, and 519 does not touch that function.
@@ -154,6 +154,20 @@ Left as they are, because other cards hold them: `DriverAnswer` is built empty a
 1. **`list_command` and the sign-in commands are checked to be argv lists in three places, against a type that already says so.** `test_start_refuses_a_cli_it_cannot_spawn` pins the answer 500, and a check may not become looser, so card 501 keeps them.
 2. **A bundle that says nothing of retrieval has `retrieval_kind` `"None"`.** It is so today and nothing reads it. Card 510 keeps it.
 3. **An MCP call can be left without an answer for an hour.** `harness_stream` moves each call from the channel to a queue of its own. If the program's stream ends with a call still in that queue, the step ends, and the channel, as it closes, answers only the calls it still holds. The thread that asked then waits out `_CALL_WAIT_SECONDS`, 3600. It was found by reading and not made to happen; a program would have to end its stream while a call is on its way. Card 517 keeps it, since a refactor changes no behavior.
+4. **One session whose `manifest.json` holds `null` makes `list_records` fail for every session.** Today's answer is `AttributeError: 'NoneType' object has no attribute 'get'`, and a manifest that holds a list or a number fails in the same way. One that is torn, or is no JSON, is left out of the list. Card 513 keeps both answers and has a test for each.
+
+## What the review corrected
+
+The review found three faults in two cards; a fourth was found while the first was mended. Each is back to what today's code does, and each has a case in the card's tests, which also pass on today's code.
+
+| Card | Fault | Correction |
+| --- | --- | --- |
+| 510 | the lists of the corpus and of the tools were checked after the prose was read, so a bundle with two faults was refused for the other one, and `list_bundles` left it out where it fails today | the schema version, `extends`, the corpus and the tools are worked out in that order above `return Bundle(…)` |
+| 510 | a path of the corpus that is a number was made text before it was joined to the folder, and so accepted; today it raises `TypeError`. Not in the review | the path is joined as it came |
+| 513 | the time of a row was read before its status was asked, so a row of another status could fail the call | the status is asked first |
+| 513 | a manifest that holds `null` was taken for one that cannot be read | the errors of reading are caught where the folder is passed over, and `null` fails as today |
+
+No later card quotes a line that changed. 602 changes another function of `bundles.py`; 951 and 952 move the two test files, and 972 replaces the docstring of one.
 
 ## How it was read, and the probes
 
@@ -183,8 +197,10 @@ A script read the cards and changed none. It looked up each quoted old block in 
 - The new test files of 517 and 519, with the import names of today put back: 17 tests, all pass. So they pin what the old code does.
 - The script of 518, on the archive of `c8944615` and on the working tree, which hold the same code: 9,888 lines each, equal. Of 9,074 plans among them, 6,266 have outputs cleared and 812 drop turns.
 
-The new code of 517, 518 and 519 was not run.
+The new code of 517, 518 and 519 was not run by the writer.
+
+**The corrected text of 510 and 513 was run in memory, as the review asked.** The review's probe `r07/odd.py` gives the same five lines on today's code and on the cards' text. The two test files with their six new tests pass on both, 26 cases each. With the modules loaded from the cards, 335 tests pass, those two files and the standing tests of the bundles, the tools, the wizard and the memory. mypy passes on the two modules, and no function is over the limit of complexity.
 
 **One check came near the rule against applying a card.** The text of two new files of card 501, `driver.py` and `cli_catalog.py`, was evaluated in memory and the catalog compared with the committed dict: equal, with 20, 8 and 5 pinned models. Nothing was written and no tree was copied.
 
-No card was applied to any copy of the tree. mypy, `lint-imports` and the tests have not seen the new code: the build is their first run.
+No card was applied to any copy of the tree. But for what is said here of 510 and 513, the writer ran no new code through mypy or the tests, and `lint-imports` has seen none: the build is its first run.

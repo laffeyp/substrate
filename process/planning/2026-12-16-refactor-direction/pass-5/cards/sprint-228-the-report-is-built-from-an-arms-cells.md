@@ -254,6 +254,7 @@ def build_report(
     split_id: str = "",
     graded_rate_floor: float | None = None,
 ) -> Report:
+    floor = None if graded_rate_floor is None else float(graded_rate_floor)
     check = check_control_ran(results, suite)
     case_ids = [case.case_id for case in suite.cases]
     cells = {
@@ -261,7 +262,7 @@ def build_report(
         for arm in suite.arms
     }
     comparisons = (
-        _comparisons(suite, cells, floor=1.0 if graded_rate_floor is None else graded_rate_floor)
+        _comparisons(suite, cells, floor=1.0 if floor is None else floor)
         if check.state == PASS
         else {}
     )
@@ -285,7 +286,7 @@ def build_report(
         null_rule=suite.null_rule,
         control_check=check,
         arms=arms,
-        unpublishable=() if graded_rate_floor is None else _below_floor(arms, graded_rate_floor),
+        unpublishable=() if floor is None else _below_floor(arms, floor),
     )
 
 
@@ -456,6 +457,8 @@ The second content assertion builds the reports of eight real runs, two of them 
 `cell_passed`, `arm_trial_bools`, `extract_reason` and `Mid` were steps of `build_report`, and nothing else called them.
 
 The delta is `(arm_only - control_only) / n_paired`: a pair on which both agree adds the same to each side.
+
+The floor is made a float once, because a meta file may hold a whole number, and the report writes it as a float. Card 233 tests it.
 
 `graded_rate` counts a cell that never ran among the graded ones, because only `NO_VERDICT` is taken away. It does so today, and the reports that are kept were written so.
 
