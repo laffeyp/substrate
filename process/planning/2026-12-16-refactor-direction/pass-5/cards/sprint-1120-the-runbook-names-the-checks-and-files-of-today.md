@@ -215,6 +215,8 @@ One new line, directly below the line that begins ``| `import-layers` |``:
 
 **8A.4.** In the line that begins ``- **The tar advisories in `audit-ci.jsonc` ``, old: `The file lists 18 ids, all fixed only in tar 8` — new: `The file lists 21 ids, all fixed only in tar 8`.
 
+**8A.4.** In the line that begins `- **The Electron checklist review is redone when`, old: ``when `src/main/index.ts` or `src/preload/index.ts` changes.`` — new: ``when a file of `src/main/` or `src/preload/` changes.``
+
 **9 Working with the Architect.** In the line that begins `- Each ask is written into the roadmap`, old: ``(`WORKING_AGREEMENT.md` line 162)`` — new: ``(`WORKING_AGREEMENT.md`, "Working with the Architect")``.
 
 **10 Troubleshooting.** In the line that begins ``| `fetch-python-runtime.sh`: `VERIFICATION BUILD` |``, old:
@@ -279,6 +281,7 @@ assert rows == hooks, (rows, hooks)
 PY
 ```
 
+- The review of Electron's checklist covers both folders: ``grep -qF 'is redone when a file of `src/main/` or `src/preload/` changes.' RUNBOOK-2026-12-18-project-r13.md``
 - The number of advisories is the file's: `sh -c 'test "$(grep -cE "^ *\"GHSA-" audit-ci.jsonc)" -eq 21'`
 - Nothing points to a line by its number, and nothing old is left: `sh -c '! grep -nE "lines [0-9]+ —|md. line [0-9]+|2026-12-19-substrate-r7|known four|21 hooks|18 tar|18 ids|launch/|(^|[^.-])\belectron/|daemon/" RUNBOOK-2026-12-18-project-r13.md'`
 - What was run on a date did not change:
@@ -310,7 +313,7 @@ The convention in chapter 13 said that this runbook is never edited in place, wh
 
 The fourth assertion names what a search finds in the runbook today. If it prints a line that is right as it stands, such as a path below `node_modules/electron/`, the builder stops and reports it (E4).
 
-The rule that the review of Electron's checklist is made again when `src/main/index.ts` or `src/preload/index.ts` changes is left as card 691 gives it. It was written when one file held all of main, and the windows it speaks of are made in `src/main/windows/` now. Widening it would be a new rule, so the deck reports it.
+The rule that the review of Electron's checklist is made again when main or the preload script changes was written when one file held all of main. The windows it speaks of are made in `src/main/windows/` now, so it names the two folders (approved with the build, 2026-12-20).
 
 ## self-review checklist
 
