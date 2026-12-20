@@ -6,171 +6,127 @@ from __future__ import annotations
 
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Final
+from typing import Any
 
-import msgspec
 import pytest
-from substrate.testing_support.tool_arguments import positional
-from substrate.testing_support.tool_arguments import at_root, mask_root
-from substrate.testing_support.tool_arguments import observe
 
-from substrate_tools.shell_tool import Bash, bash
-from substrate_tools.suite import file_and_shell_suite
-from tests.support.shell_exclusions import SHELL_EXCLUSIONS
-
-from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
+from substrate.testing_support.background_task_start import start_background_task
 from substrate.testing_support.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_arguments import at_root, mask_root, observe
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
+from tests.support.tool_argument_suite import OWNER, TABLE_FOLDER, TASKS, file_and_shell_tools
 
-
-TASKS_OWNER: Final[str] = "test:tool_args_433:tasks"
-_VOLATILE: Final[frozenset[str]] = frozenset(
+_CHANGING = frozenset(
     {"task_id", "pid", "stdout_file", "stderr_file", "background_task_id", "runtime_s"}
 )
+_NOT_FOUND = re.compile(r"^(/bin/sh): (?:\d+: )?(\S+): (?:command )?not found$", re.MULTILINE)
+_PLACEHOLDER = "TID"
 
 
-@pytest.fixture(autouse=True)
-def _stop_tasks() -> Any:
-    yield
+@pytest.fixture
+def workspace(tmp_path: Path) -> Iterator[Path]:
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    yield workspace
     TASKS.stop_owner(OWNER, "test teardown")
-    TASKS.stop_owner(TASKS_OWNER, "test teardown")
 
 
-def _norm(value: Any) -> Any:
+def _settled(value: object) -> object:
     if isinstance(value, str):
-        return re.sub(r"bg_[0-9a-f]{8}", "bg_<n>", value)
+        return _NOT_FOUND.sub(r"\1: \2: not found", re.sub(r"bg_[0-9a-f]{8}", "bg_<n>", value))
     if isinstance(value, dict):
-        return {k: ("<n>" if k in _VOLATILE else _norm(v)) for k, v in value.items()}
+        return {key: "<n>" if key in _CHANGING else _settled(v) for key, v in value.items()}
     if isinstance(value, list):
-        return [_norm(v) for v in value]
+        return [_settled(item) for item in value]
     return value
 
 
-_NOT_FOUND = re.compile(r"^(/bin/sh): (?:\d+: )?(\S+): (?:command )?not found$", re.MULTILINE)
+def _observed(workspace: Path, name: str, named: dict[str, Any]) -> tuple[list[Any], object]:
+    suite = file_and_shell_tools(workspace)
+    args, result = observe(suite, name, at_root(named, workspace))
+    if result is not None and result[0] == "ok":
+        result = ("ok", _settled(result[1]))
+    return mask_root((args, result), workspace)
 
 
-def _one_shell(result: Any) -> Any:
-    if isinstance(result, dict) and isinstance(result.get("stderr"), str):
-        return {**result, "stderr": _NOT_FOUND.sub(r"\1: \2: not found", result["stderr"])}
-    return result
-
-
-def _fresh_task(ws: Path, owner: str = OWNER) -> str:
-    r = bash(ws, owner, TASKS, positional(Bash, ["echo hello; sleep 30", None, True]))
-    task = TASKS.get(owner, r["task_id"])
-    end = time.monotonic() + 5
-    while time.monotonic() < end and task.stdout_file.stat().st_size == 0:
+def _start_a_task_that_has_spoken(suite: dict[str, Tool]) -> str:
+    task_id = start_background_task(suite, "echo hello; sleep 30")
+    output = TASKS.get(OWNER, task_id).stdout_file
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline and output.stat().st_size == 0:
         time.sleep(0.02)
-    return str(r["task_id"])
+    return task_id
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
-_BASH_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_cases", result=pair)
+def _rows(key: str) -> list[tuple[Any, ...]]:
+    return table_rows(TABLE_FOLDER, "rest_of_suite", key, result=pair)
 
 
-@pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _BASH_CASES, ids=[c[0] for c in _BASH_CASES]
-)
-def test_bash_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
-) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    base = file_and_shell_suite(
-        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
-    )["bash"]
-    suite = file_and_shell_tools(ws, wrap={"bash": lambda s: _one_shell(_norm(base.run(s)))})
-    assert mask_root(observe(suite, "bash", at_root(named, ws)), ws) == (args, result)
-
-
-def test_bash_runs_in_the_workspace(tmp_path: Path) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    observe(file_and_shell_tools(ws), "bash", {"cmd": "touch flag"})
-    assert (ws / "flag").exists()
-
-
-def _with_task(
-    ws: Path, call: Callable[[Any], Any], put: Callable[[Any, str], Any]
-) -> Callable[[Any], Any]:
-
-    def run(a: Any) -> Any:
-        tid = _fresh_task(ws)
-        try:
-            return _norm(call(put(a, tid)))
-        finally:
-            TASKS.stop_owner(OWNER, "case over")
-
-    return run
-
-
-def _put_struct(a: Any, tid: str) -> Any:
-    return msgspec.structs.replace(a, task_id=tid) if a.task_id == "TID" else a
-
-
-_BASH_OUTPUT_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_output_cases", result=pair)
+_BASH_CASES = _rows("bash_cases")
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"),
-    _BASH_OUTPUT_CASES,
-    ids=[c[0] for c in _BASH_OUTPUT_CASES],
+    ("label", "named", "args", "result"), _BASH_CASES, ids=[case[0] for case in _BASH_CASES]
 )
-def test_bash_output_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_a_command_gives_its_recorded_answer(
+    workspace: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    new_tool = file_and_shell_suite(
-        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
-    )["bash_output"]
-    suite = file_and_shell_tools(
-        ws, wrap={"bash_output": _with_task(ws, new_tool.run, _put_struct)}
-    )
-    assert mask_root(observe(suite, "bash_output", at_root(named, ws)), ws) == (args, result)
+    assert _observed(workspace, "bash", named) == (args, result)
 
 
-_BASH_STOP_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_stop_cases", result=pair)
+def test_a_command_runs_in_the_workspace(workspace: Path) -> None:
+    observe(file_and_shell_tools(workspace), "bash", {"cmd": "touch flag"})
+
+    assert (workspace / "flag").exists()
 
 
-@pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _BASH_STOP_CASES, ids=[c[0] for c in _BASH_STOP_CASES]
-)
-def test_bash_stop_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+_TASK_CASES = [
+    pytest.param(name, named, args, result, id=f"{name} {label}")
+    for name in ("bash_output", "bash_stop")
+    for label, named, args, result in _rows(f"{name}_cases")
+]
+
+
+@pytest.mark.parametrize(("name", "named", "args", "result"), _TASK_CASES)
+def test_a_task_is_read_and_stopped_as_recorded(
+    workspace: Path, name: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    new_tool = file_and_shell_suite(
-        ws, owner=OWNER, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
-    )["bash_stop"]
-    suite = file_and_shell_tools(ws, wrap={"bash_stop": _with_task(ws, new_tool.run, _put_struct)})
-    assert mask_root(observe(suite, "bash_stop", at_root(named, ws)), ws) == (args, result)
+    task_id = _start_a_task_that_has_spoken(file_and_shell_tools(workspace))
+    if named.get("task_id") == _PLACEHOLDER:
+        named = {**named, "task_id": task_id}
+
+    recorded, observed = _observed(workspace, name, named)
+
+    assert [_PLACEHOLDER if arg == task_id else arg for arg in recorded] == args
+    assert observed == result
 
 
-_BASH_TASKS_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "bash_tasks_cases", result=pair)
+_BASH_TASKS_CASES = _rows("bash_tasks_cases")
 
 
 @pytest.mark.parametrize(
     ("label", "named", "args", "started", "result"),
     _BASH_TASKS_CASES,
-    ids=[c[0] for c in _BASH_TASKS_CASES],
+    ids=[case[0] for case in _BASH_TASKS_CASES],
 )
-def test_bash_tasks_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], started: int, result: Any
+def test_the_tasks_of_an_owner_are_listed_as_recorded(
+    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], started: int, result: object
 ) -> None:
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    owner = f"{TASKS_OWNER}:{tmp_path.name}"
-    base = file_and_shell_suite(
-        ws, owner=owner, tasks=TASKS, environment_exclusions=SHELL_EXCLUSIONS
-    )["bash_tasks"]
-    suite = file_and_shell_tools(ws, wrap={"bash_tasks": lambda s: _norm(base.run(s))})
+    tasks = TaskTable(tmp_path / "bash")
+    suite = file_and_shell_suite(
+        tmp_path, owner=OWNER, tasks=tasks, environment_exclusions=frozenset()
+    )
+    for _ in range(started):
+        start_background_task(suite, "echo hello; sleep 30")
     try:
-        for _ in range(started):
-            _fresh_task(ws, owner)
-        assert observe(suite, "bash_tasks", named) == (args, result)
-        assert len(TASKS.tasks_of(owner)) == started
+        recorded, observed = observe(suite, "bash_tasks", named)
     finally:
-        TASKS.stop_owner(owner, "case over")
+        stopped = tasks.stop_all("test teardown")
+
+    assert observed is not None
+    assert (recorded, (observed[0], _settled(observed[1]))) == (args, result)
+    assert stopped == started
