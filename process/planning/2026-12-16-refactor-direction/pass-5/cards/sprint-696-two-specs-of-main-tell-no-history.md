@@ -11,11 +11,11 @@ pass_kind: docs
 
 ## scope
 
-The opening text of `src/main/__tests__/build_commits.spec.ts` says what the spec checks, without the sprint and without a path that has been gone since the file became TypeScript. The name of one test in `src/main/__tests__/invariants_t4.spec.ts` loses its sprint. No assertion changes.
+The opening text of `src/main/__tests__/build_commits.spec.ts` says what the spec checks, without the sprint. The name of one test in `src/main/__tests__/invariants_t4.spec.ts` loses its sprint. No assertion changes.
 
 ## prerequisites
 
-- 691 (puts both files where they are)
+- 691 (puts both files where they are, and gives the path in the first text its new form)
 
 ## context_files
 
@@ -51,10 +51,10 @@ The opening text of `src/main/__tests__/build_commits.spec.ts` says what the spe
 
 ### Edits
 
-1. **`src/main/__tests__/build_commits.spec.ts`**. Old:
+1. **`src/main/__tests__/build_commits.spec.ts`**, as card 691 leaves it. Old:
 
 ```ts
-// The commits a packaged build reports on APP_BOOTED (electron/build_commits.js, sprint 354), read
+// The commits a packaged build reports on APP_BOOTED (src/main/build_commits.ts, sprint 354), read
 // from Info.plist fixtures: a kernel built from committed source, one built from uncommitted
 // changes (fetch-python-runtime.sh marks it not releasable), and a plist without the keys.
 ```
@@ -81,7 +81,7 @@ test("T4: rows the window leaves undrawn break nothing while the latest row is d
 
 ### Content assertions
 
-- `sh -c '! grep -nE "[Ss]print|build_commits\.js" src/main/__tests__/build_commits.spec.ts src/main/__tests__/invariants_t4.spec.ts'`
+- `sh -c '! grep -nE "[Ss]print" src/main/__tests__/build_commits.spec.ts src/main/__tests__/invariants_t4.spec.ts'`
 - `sh -c 'for spec in build_commits invariants_t4; do test "$(grep -c "^test(" "src/main/__tests__/$spec.spec.ts")" -eq 3 || exit 1; done'`
 
 ### Command exit codes

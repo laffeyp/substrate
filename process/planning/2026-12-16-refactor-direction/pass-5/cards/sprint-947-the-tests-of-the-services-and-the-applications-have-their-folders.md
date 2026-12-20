@@ -16,7 +16,8 @@ The nine files that test `backend/application_services/` go to `tests/backend/ap
 ## prerequisites
 
 - 941, 942, 943
-- 613, 618, 619 (leave the three files as step 5 takes them)
+- 608 (leaves the README as step 3 quotes it)
+- 613, 617–619 (leave the three files as step 5 takes them)
 
 ## context_files
 
@@ -52,8 +53,8 @@ The nine files that test `backend/application_services/` go to `tests/backend/ap
 
 ### Files modified
 
-- by hand: `test_program_stop.py`, `test_work_refused_while_stopping.py`, `test_program_owners.py`
-- by commands: `test_quit_clocks.py`, `scripts/checks/baselines/names.json`, `backend/applications/README.md`, `WORKING_AGREEMENT.md`
+- by hand: `test_program_stop.py`, `test_work_refused_while_stopping.py`, `test_program_owners.py`, one line of `backend/applications/README.md`
+- by commands: `test_quit_clocks.py`, `scripts/checks/baselines/names.json`, `WORKING_AGREEMENT.md`
 
 ### Edits
 
@@ -100,6 +101,18 @@ git grep -Ilz 'test' -- "${LIVE[@]}" | xargs -0 perl -pi -e '
   s{(?<![\w./-])((?:substrate-ui/)?)($paths)(?![\w/])}{$1$path{$2}}g;
   s{(?<![\w./-])($files)(?![\w/])}{$file{$1}}g if $files;
 '
+```
+
+**`backend/applications/README.md`**, as card 608 leaves it, names the folder and no file, so the command passes over it. Under "Tests". Old:
+
+```
+`tests/orchestration/applications/` builds each of the three topologies
+```
+
+New:
+
+```
+`tests/backend/applications/` builds each of the three topologies
 ```
 
 4. The root of the repository, for the module of main that the test reads:
@@ -168,6 +181,7 @@ PY
 
 - `test "$(git ls-files 'tests/backend/application_services/*.py' | wc -l)" -eq 9 && test "$(git ls-files 'tests/backend/applications/*.py' | wc -l)" -eq 4`
 - `test "$(git ls-files tests/orchestration/applications tests/orchestration/stopping | tr '\n' ' ')" = "tests/orchestration/applications/test_golden_master.py tests/orchestration/stopping/test_runs_in_their_windows.py "`
+- The README names the folder where it is: `grep -qF '`tests/backend/applications/` builds' backend/applications/README.md && test -z "$(grep 'tests/orchestration' backend/applications/README.md)"`
 - `grep -qF 'Path(__file__).resolve().parents[3] / "src" / "main"' tests/backend/application_services/test_quit_clocks.py`
 - `sh -c '! git grep -nE "tests/(test_(quit_|shutdown_|server_)|orchestration/applications/test_(app|bui|one|shi))" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)handoffs" ":(exclude)harness/fixtures" ":(exclude)src/renderer/vocabulary/signals" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'`
 - `test -z "$(git ls-files 'tests/*.py' | xargs -n1 basename | grep -v '^conftest\.py$' | sort | uniq -d | grep -v '^test_catalog\.py$')"`

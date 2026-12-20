@@ -56,7 +56,7 @@ electron/  14 files, in their opening texts
 | `application.ts` 44–55 | two variables of the module, set during the start and read later | 694 |
 | `window_host_isolation.ts` 152–174 | the planted fault names a file and a line that the code left; with `HOST_PLANT` set the gate stops before it launches | 694 |
 | `preload.ts` 4–7 | calls itself a placeholder | 695 |
-| `build_commits.spec.ts` 3 | names `electron/build_commits.js`, gone since it became TypeScript | 696 |
+| `build_commits.spec.ts` 3 | names `electron/build_commits.js`, gone since it became TypeScript; the searches of S1 to S3 do not ask for it | 691 gives the path its new form, 696 takes the line's history out |
 
 ## Cards
 
@@ -139,6 +139,14 @@ Neither the plan nor the form asks for these, and no card changes them:
 - `noteServiceReport` writes a record for any window number it is given. The older plan asks for a check against the window table; it would be a stricter one.
 - The modules of main keep their state in variables of the module (`trace.ts`, `quit.ts`, `window_table.ts` and others), each with its one writer named in `WORKING_AGREEMENT.md`.
 
+## Corrected after the review
+
+Findings 5, 6 and 7 of the review, all in card 691:
+
+- Step 10 quotes `electronFiles` as step 6 leaves it, `["src/**/*.ts"]`.
+- The check for the old folder passes over `node_modules/electron/`, which stays.
+- Step 4 gives `electron/build_commits.js`, in `build_commits.spec.ts`, its new path. Card 696 quotes the line as 691 leaves it, and no longer speaks of a path that is gone.
+
 ## How it was read, and the probes
 
 Read whole with Read: the standard, first, in one Read, and its template; the runbook, the directions, the plan, the checklist, the app's form, `CHUNKS.md`; the five decks the brief names; cards 601 and 602; of the kit its seven documents at the top, `grammar/`, `foundations/`, `templates/`, `handoffs/`, `lib/sdd.py`, and `example/`, printed to one file and read there; the 54 files of the group; `package.json`, `vite.config.ts`, `eslint.config.mjs`, `electron-builder.config.js`, `knip.jsonc`, `.dependency-cruiser.cjs`, `.pre-commit-config.yaml`; `main_import_clean.ts`, `menu_commands_agree.ts`, `planted_host.ts`, `health_nav_characterization.ts`, `window_host_isolation.ts`, `packaged_app_smoke.ts`, `smallest_test_set.ts`, `check_vocabulary_parity.ts`; cards 404, 660, 677, 679 and 681.
@@ -154,6 +162,7 @@ Probes, in the scratch folder `electron-main/`:
 - ESLint's `Linter` on five typed lines: the selector of card 694 passes `startApplication();` and refuses another call, an assignment, a method's call and a string.
 - The path command of 691 on one typed line with each form it must take or leave.
 - The search patterns, with `git grep`, which changes nothing.
+- After the review, the 31 `perl` commands and nine hand edits of 691, read from the card and followed in order on the text of the 1,407 live files at `c8944615`, held in memory by a script that writes no file. Every file a command names is there, and every command changes something. Each old block of 691, and each of 696 after it, stands once. The check "No live file names the old folder" finds no line. It passes over five: `.dependency-cruiser.cjs:160`, `WORKING_AGREEMENT.md:513` and `relaunch.sh:18`, which name the package in `node_modules/`; `relaunch.sh:39`, its `electron/cli.js`; and `read_trace.py:35`, the logs of a `SUBSTRATE_HOME`. The text did not hold the earlier cards of the pass; a search of cards 401 to 681 and 731 to 799 finds no other form of an old path in what they write. The formatters of step 12 were not followed.
 
 `check_names.py` and `check_file_size.py` exit 0 at `c8944615`.
 

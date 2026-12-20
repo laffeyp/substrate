@@ -610,6 +610,18 @@ Run from the root of substrate-ui at `c8944615`.
 
 **S6. What names `tests/` alone, and does not change.** `package.json`, `.github/workflows/ci.yml`, `.coveragerc`, `ruff.toml`, `.importlinter`, `.pre-commit-config.yaml`, `scripts/release/release.sh`. `setup.cfg`, `mypy.ini`, `vulture_whitelist.py` and `mutate_changed.sh` name no test. Substrate's commit hook reads `*.py`, `scripts` and the window of the app, and no test.
 
+**S5a. What names a folder of the old tests and no file.** A command that rewrites the paths of moved files passes over these. `git grep -nP 'tests/(orchestration|language)(?!/[\w/.-]*\.py)|"orchestration"'` over the app at `c8944615` without history, and the same names in every card before 941, read for what a card writes into a file:
+
+| Where | Card |
+| --- | --- |
+| `backend/applications/README.md`, "Tests", as card 608 writes it | 947, by hand |
+| `tests/orchestration/fixtures/…` in three rows of `WORKING_AGREEMENT.md` and in docstrings, and the two generators as 887 leaves them | 942 |
+| `tests/orchestration/` in the row of the escape guard | 943 |
+| `smallest_test_set.ts` | 941, 942, 955 |
+| `"orchestration"` in `tests/conftest.py` and `tests/test_server.py` | 942; the word that 943 writes, 957 |
+
+`launch/README.md` names `tests/orchestration/delegation` today; card 608 writes the file anew without it. In the other cards before 941 such a name stands in a command, a list of files or a probe, and goes into no file. The last assertion of 957 refuses any that is left.
+
 **S7. Documents that stay.** Five files of `docs/language/` name `tests/test_language_…` of substrate, from before the module came to the app.
 
 ## Cards
@@ -622,7 +634,7 @@ Run from the root of substrate-ui at `c8944615`.
 | 944 | the-tests-of-the-workspace-routes-have-their-folder | 28 | 941, 943 |
 | 945 | the-tests-of-the-session-routes-have-their-folder | 55 | 941–943 |
 | 946 | the-tests-of-the-server-its-drivers-and-its-runs-have-their-folders | 25 | 941–943 |
-| 947 | the-tests-of-the-services-and-the-applications-have-their-folders | 13 | 613, 618, 941–943 |
+| 947 | the-tests-of-the-services-and-the-applications-have-their-folders | 13 | 608, 613, 617–619, 941–943 |
 | 948 | the-tests-of-the-command-line-have-their-folder | 13 | 435–440, 941–943 |
 | 949 | the-tests-of-the-harness-and-the-scripts-have-their-folders | 19 | 851–865, 876–895, 900, 901–939, 941–943 |
 | 950 | the-tests-of-the-language-analysis-have-their-folders | 14 | 555, 941–943 |

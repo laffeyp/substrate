@@ -94,9 +94,10 @@ git grep -lzP '(?<![\w.@-])electron/(preload|menu_commands|signals\.gen|identity
   xargs -0 perl -pi -e 'next if /^\| 20\d\d-/; s{(?<![\w.@-])electron/preload(\\*)\.ts\b}{src/preload/index$1.ts}g; s{(?<![\w.@-])electron/(menu_commands|signals\.gen)\b}{src/shared/$1}g; s{(?<![\w.@-])electron/identity\.json\b}{src/main/identity.json}g; s{(?<![\w.@-])electron/tsconfig\b}{src/tsconfig}g; s{(?<![\w.@-])electron/(main|window_host|service_host)(?=[/`])}{src/$1}g'
 ```
 
-4. The texts that name `electron/main.ts`. Most tell of code that had left it for a module of its own, so each names that module:
+4. The texts that name `electron/main.ts`. Most tell of code that had left it for a module of its own, so each names that module. The first line is for a spec that names the module it loads by a path older still:
 
 ```
+perl -pi -e 's{electron/build_commits\.js}{src/main/build_commits.ts}' src/main/__tests__/build_commits.spec.ts
 perl -pi -e 's{electron/main\.ts}{src/main/trace/trace.ts}' scripts/read_trace.py harness/shakeout/trace_files.ts
 perl -pi -e 's{electron/main\.ts:145-171}{src/main/trace/trace.ts}; s{ \(:339-354\)}{}' harness/shakeout/main_free.ts
 perl -pi -e 's{electron/main\.ts:[^)]*}{src/main/trace/server_record_follower.ts}' harness/measurements/connection_baselines.ts
@@ -218,7 +219,7 @@ New:
 10. **`eslint.config.mjs`**, as steps 3 and 6 leave it. The folders are named one by one, because the window's code comes to `src/renderer/` later and has rules of its own. Old:
 
 ```js
-const electronFiles = ["electron/**/*.ts"];
+const electronFiles = ["src/**/*.ts"];
 ```
 
 New:
@@ -266,10 +267,10 @@ git add -A src
 
 - `test ! -e electron`
 - `sh -c 'test "$(git ls-files src | wc -l)" -eq "$(git ls-tree -r --name-only HEAD electron | wc -l)"'`
-- No live file names the old folder. What is left names the package, or the folder of a `SUBSTRATE_HOME`:
+- No live file names the old folder. The pattern passes over the package in `node_modules/`, its `electron/cli.js`, which `relaunch.sh` looks for among the processes, and the folder of a `SUBSTRATE_HOME` that holds the logs:
 
 ```
-sh -c '! git grep -nP "(?<![\w@-])electron/(?!electron\.d\.ts|dist/|cli\.js|logs/)" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)handoffs" ":(exclude)harness/fixtures" ":(exclude)web/vocabulary/signals" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" ":(exclude)gitleaks-baseline.json" ":(exclude)package-lock.json" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'
+sh -c '! git grep -nP "(?<![\w@-])(?<!node_modules/)electron/(?!cli\.js|logs/)" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)handoffs" ":(exclude)harness/fixtures" ":(exclude)web/vocabulary/signals" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" ":(exclude)gitleaks-baseline.json" ":(exclude)package-lock.json" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'
 ```
 
 - `sh -c '! git grep -nE "tsc -p electron|\"electron\" / \"(main|signals)|REPO_ROOT, \"electron\"" -- . ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process" ":(exclude)captures" ":(exclude)harness/fixtures" ":(exclude)BLACKBOARD.md" ":(exclude)KIT_DIARY.md" | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'`
