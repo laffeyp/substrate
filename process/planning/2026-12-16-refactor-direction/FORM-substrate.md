@@ -326,6 +326,7 @@ The top-level `examples/` folder of the repository: a package that the wheel ins
 examples/
   README.md
   __init__.py
+  py.typed
   ci_configurations.py
   command_line.py
   prompts.py
@@ -562,5 +563,5 @@ git grep -hoP '^\s*(from|import) \Ksubstrate\b[\w.]*' -- '*.py' ':(exclude)_depr
 
 - The codes of the standard are in `pyproject.toml` and run in the commit hook and CI. `[tool.ruff.lint.per-file-ignores]` names each folder where a code is still off. The pass that mends a folder takes its ignore out: `cli/` in pass 4, every other in pass 5.
 - `tests/test_structure.py` runs in the commit hook. Until pass 5 it does not ask the packages that leave for an error base, nor for a top level that holds only the library.
-- `src/substrate/py.typed` is empty by PEP 561, and is the one file allowed to be.
+- `py.typed` is empty by PEP 561, in each import package the distribution installs, and is the one file allowed to be.
 - `PLC0415` has one lasting ignore, `models/ollama/connection.py`: `httpx` is an optional extra.
