@@ -16,6 +16,7 @@
 | A single writer ran out of context after 44 of 131 cards | S1, S2 |
 | Pass 1 was reported built when only its first half was carded (2026-12-17) | S0, G0 |
 | A card written in parallel quoted a line another card had already changed (card 211) | S4, E5 |
+| One change repeated over many files was counted as 60 cards, two files each (2026-12-20) | C3, B3 |
 | Pass 3 was closed on the Python suites; the app's own tests then found two live tools missing, an app that would not start after a crash, and compaction that lost a message (2026-12-19) | G1, G1a |
 
 ## Who does what
@@ -73,7 +74,7 @@
 
 - [ ] **B1.** Write every card by hand, one at a time.
 - [ ] **B2.** Give every instance exactly one card, and, once the new homes exist, every file exactly one card: a `finish` card makes every change the file needs (imports, package face, docstring, errors, constants), so no later card quotes a file an earlier one changed.
-- [ ] **B3.** Where a change touches more than two files, cut it into a chain so the code works after every card:
+- [ ] **B3.** Where a change differs from file to file and touches more than two, cut it into a chain so the code works after every card. The same change repeated is not cut (C3):
 
 | Kind | What it does | Files |
 | --- | --- | --- |
@@ -94,7 +95,7 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 
 - [ ] **C1.** The scope names one change and one property that can be checked.
 - [ ] **C2.** Every template section is filled. A behavior-preserving card's signal contract reads "none — behavior-preserving".
-- [ ] **C3.** At most two files change, and one concept.
+- [ ] **C3.** One concept, and at most two files whose code the card changes by hand. The same change repeated over many files is one card, however many they are: a move, a rename, an import, a repeated function that goes to one home. The card gives the command or the program that makes it, the list of files it changes, and the assertion that nothing is left (direction 25).
 - [ ] **C4.** The card gives every fact the builder needs: paths, names, line numbers, exact old and new lines.
 - [ ] **C5.** No created path collides with the tree as it will stand when the card runs.
 - [ ] **C6.** Every file, test and command named exists when the card runs, or a prerequisite creates it.
@@ -120,7 +121,7 @@ The direction is fixed: no other design, no change of wording that is not a corr
 - [ ] **R1. References.** Every path, symbol, line number, test, command and card number exists and is what the card says, in the tree as earlier cards leave it.
 - [ ] **R2. Missed instances.** Rerun every inventory search; search independently; every instance has a card.
 - [ ] **R3. Double coverage.** No instance has two cards.
-- [ ] **R4. Size.** At most two files and one concept per card.
+- [ ] **R4. Size.** One concept per card, and its files as C3 says. A repeated change cut into many cards is a finding too.
 - [ ] **R5. Chains.** Prerequisites leave the tree each card expects; no card edits a file not yet there, removes an import still used, or creates a colliding path; new text imports without a cycle.
 - [ ] **R6. Contracts.** Every assertion and command runs as written, tests what it claims, passes only on exit 0; no test removed except under C12.
 - [ ] **R7.** A reviewer that finds nothing says so.
