@@ -13,7 +13,7 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 1 | core-and-models | 49 | 2 | 001–060 | at once | `models/` to `substrate_language_models`, `evaluation/` to `substrate_assays`, `substrate_home` to `utils.py`; `append_input` and what `start_producer` returns; the settings every later move uses |
 | 1 | tools | 29 | 1 | 061–110 | after core-and-models | `tools/` to `substrate_tools`, with `runner.py` |
 | 1 | testing-and-commands | 48 | 2 | 111–160 | after tools | `substrate_testing` and `substrate_command_line` |
-| 2 | session-events | 20 | 1 | 381–400 | after testing-and-commands | the session declares its five tool events and runs its tools through `ToolRunner`; it imports nothing of the tool loop. The old `tool_runner.py` and `origin` stay until then, and go in example-topologies |
+| 2 | session-events | 20 | 1 | 381–400 | after testing-and-commands | the session declares its five tool events and runs its tools through `ToolRunner`; it imports nothing of the tool loop. `scripts/gen_kinds.py` and `substrate_boundary.py` stop naming `INJECTED_EVENT_KINDS`. The old `tool_runner.py` and `origin` stay until then, and go in example-topologies. The old function `tool_loop_topology` stays until app-imports has moved `demo_topologies.py` off it, and goes there |
 | 2 | example-topologies | 76 | 3 | 161–220 | after session-events | `examples/` becomes `example_topologies/`; the four come in as classes |
 | 2 | research-assay | 51 | 2 | 221–260 | after example-topologies | the new imports; rules 11 to 21; every code on |
 | 2 | research-swebench | 57 | 2 | 261–300 | after example-topologies | the same |
@@ -1949,5 +1949,5 @@ They move with their folder, or only a path or an import in them changes, by the
 
 Each is changed by the card that moves what it names, and `closing` reads every one against the tree as it then stands.
 
-- **substrate:** `pyproject.toml`, `uv.lock`, `.githooks/pre-commit`, `.github/workflows/`, `scripts/ci_local.sh`.
+- **substrate:** `pyproject.toml`, `uv.lock`, `.githooks/pre-commit`, `.github/workflows/`, `scripts/ci_local.sh`, and `Dockerfile.arena`, which copies `src` and `scripts` and runs the tool loop: the card that moves the loop makes it copy `example_topologies/` too.
 - **substrate-ui:** `pyproject.toml`, `uv.lock`, `.importlinter`, `.pre-commit-config.yaml`, `.github/workflows/`, `package.json`, the `tsconfig.json` files, `vite.config.ts`, `electron-builder.config.js`, `eslint.config.mjs`, `eslint-suppressions.json`, `.dependency-cruiser.cjs`, `.dependency-cruiser-known-violations.json`, `knip.jsonc`, `.jscpd.json`, `.nycrc.json`, `stryker.config.json`, `mypy.ini`, `ruff.toml`, `setup.cfg`, `.coveragerc`, `pytest.ini`, `vulture_whitelist.py`, `scripts/baselines/`, `scripts/dead_code_baseline.json`, `scripts/complexity_baseline.json`, `harness/library/product_imports.json`, `WORKING_AGREEMENT.md`.

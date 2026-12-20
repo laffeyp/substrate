@@ -166,7 +166,7 @@ One wheel, `substrate-kernel`, which `scripts/release/fetch-python-runtime.sh` b
 | `turn_execution/` | `SessionEndedMidTurnError`, `SessionBusyError`, `FreshSessionRequiresUserMessageError`, `TornRecordOnResumeError` |
 | `workspace_access/` | `WorkspaceEscapeError` |
 
-  A fault's text begins with the name of its class, as it does today, so the new name stands there, and the test that reads `"ChildDied: …"` reads the new one. No part of the app looks for a class by that text. `exceptions` takes the layer of `session_vocabulary.refusals` in the two contracts that list every module.
+  A fault's text begins with the name of its class, as it does today, so the new name stands there, and the test that reads `"ChildDied: …"` reads the new one. No part of the app looks for a class by that text. Two contracts list every module: in `session-layers`, `exceptions` takes the layer of `session_vocabulary.refusals`; in `session-language-layers`, it stands beside `child_process`.
 - No internal subpackage. No module carries a leading underscore.
 - The ruff codes of the standard, the structure test and the import contracts run in the commit hook and CI. A code the code still breaks is named in `per-file-ignores`, and the card that mends the last module of a folder takes it out.
 - The app's Python has no consumer outside the repository.
