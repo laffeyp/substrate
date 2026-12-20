@@ -22,7 +22,7 @@
 
 New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. A session still in the old form is work that pass 5 has yet to do.
 
-Nothing is pushed or merged to `main`.
+On GitHub each pass is the branch `refactor/pass-N` of both repositories: passes 1 to 4 as they closed, and pass 5 as far as it stands (`git push origin pass5:refactor/pass-5`). The Architect approved this on 2026-12-20. Nothing is merged to `main`.
 
 ## What to read, in order, each in full
 
