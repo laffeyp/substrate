@@ -22,9 +22,7 @@ from example_topologies.best_of_n import (
 )
 from substrate import Initial, Topology, any_of, on_failure, quiescence, threshold_count
 from substrate.utils import describe_error
-from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from substrate_language_models.ollama.responder import OllamaResponder
 
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
@@ -123,17 +121,3 @@ def _judge_body(n: int, max_rounds: int) -> Body:
 
 def _failed_gate(verdict: Verdict) -> str:
     return f"[candidate {verdict.slot}] gate exit {verdict.returncode}\n{verdict.summary}"
-
-
-def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:
-    return [
-        DeterministicResponder(seed=i, menu=[task.ci_good if i == n - 1 else task.ci_bad])
-        for i in range(n)
-    ]
-
-
-def walkthrough_responders(
-    models: list[str] | str, *, temperature: float = 0.6, max_tokens: int = 4096
-) -> list[Responder]:
-    names = [models] if isinstance(models, str) else list(models)
-    return [OllamaResponder(m, temperature=temperature, max_tokens=max_tokens) for m in names]

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from substrate.topology.definition import Topology
 from example_topologies.coding_flow import CodingFlow
-from example_topologies.coding_flow.topology import ci_responders
+from example_topologies.coding_flow.ci_configuration import ci_responders
 from example_topologies.coding_flow.task import kvstore_task
 
 

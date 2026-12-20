@@ -369,9 +369,11 @@ example_topologies/
     templates/
   coding_flow/
     __init__.py
+    ci_configuration.py
     gate.py
     task.py
     topology.py
+    records/
   conversation/
     __init__.py
     events.py

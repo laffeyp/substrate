@@ -8,7 +8,7 @@ from substrate_language_models.model_call import ModelRequest, ModelResponse, Mo
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from example_topologies.coding_flow import CodingFlow, walkthrough_responders
-from example_topologies.coding_flow.topology import ci_responders
+from example_topologies.coding_flow.ci_configuration import ci_responders
 from example_topologies.coding_flow.gate import parse_artifacts, run_gate
 from example_topologies.coding_flow.task import CodingTask, kvstore_task
 from substrate_testing.exception_repr_sites import sites_writing_a_repr
