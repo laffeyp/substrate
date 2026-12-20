@@ -16,7 +16,7 @@
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md` |
-| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **next; not started; needs the Architect's approval (P1)** |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: card-writing approved 2026-12-19 (P1); the build is not (P2)** |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 
@@ -35,6 +35,7 @@ Everything here is in this folder unless a path says otherwise. `<root>` is `/Us
 5. `FORM-substrate.md`: where every module of substrate goes. `tests/test_structure.py` reads its target tree.
 6. `<root>/sdd-kit-3/AGENTS.md` and `<root>/sdd-kit-3/templates/SPRINT_CARD.md`: the method and the card.
 7. The last pass's `CLOSE.md`: what it left for later passes.
+8. In a pass that changes substrate-ui: `<root>/standards/python-form-template.md`, which is filled for it as `FORM-substrate-ui.md` (checklist F4), and the rules of its `WORKING_AGREEMENT.md`.
 
 `superseded/` holds replaced rounds, and a finished pass's `cards/` and `DECK-*.md` are its record. Neither is read to begin a new pass, except where the checklist names them.
 
@@ -46,7 +47,7 @@ A summary of these documents is not the documents. A session whose context was s
 - Nothing starts without the Architect's approval: not the card-writing (P1), not the build (P2). A push, a merge to `main` or a release needs its own approval.
 - A question is answered before any command runs, and the answer is the whole reply.
 - Nothing is added that the directions, the plan or the Architect did not ask for. No other product is a source for what a part is.
-- `process/BLACKBOARD.md` and `BLACKBOARD.md` are written only when the Architect says so.
+- `process/BLACKBOARD.md` and `BLACKBOARD.md` are written only when the Architect says so. Both hold passes 1 to 4.
 - Code holds no comment but one description at the top of a file, and no new `@dataclass`.
 - A commit message describes the change. It names no person, no agent and no model, and has no `Co-Authored-By` or "Generated with" line.
 - Writers and reviewers run on Opus, builders on Sonnet. An agent starts no other agent.
@@ -84,6 +85,18 @@ cd substrate-ui && npm ci && bash scripts/install-local-substrate.sh
 ```
 
 substrate-ui runs on an installed copy of the substrate beside it. After any change to substrate, `bash scripts/install-local-substrate.sh` installs it again.
+
+## Builders side by side
+
+Each chain of cards that needs nothing of another gets its own worktree, cut from the pass's branch (checklist E2). `../standards`, `../sdd-kit-3` and `../substrate-ui` are linked beside it, because cards name them so. Every prerequisite is checked before a chain is sent out, also when a card is held back from one.
+
+```
+W=<scratch>/build/<chain>; mkdir -p $W
+git worktree add -b pass5-<chain> $W/substrate pass5
+ln -s "$R/sdd-kit-3" $W/sdd-kit-3; ln -s "$R/standards" $W/standards; ln -s "$R/worktrees/pass5/substrate-ui" $W/substrate-ui
+```
+
+Tests with a live model take turns, or they miss their time limits: `lockf -k <scratch>/build/ollama.lock <command>`. After each merge the linter, the type checker, the import contracts, the structure test and the tests of what changed run on the merged code.
 
 ## Commit
 
@@ -146,18 +159,19 @@ npm run pack:next
 SUBSTRATE_TEST_DESKTOP=1 npx tsx harness/run_gates.ts --names new_window,two_installs
 ```
 
-Three things to know when reading the results:
+Four things to know when reading the results:
 
 - A session started from Claude Code carries `CLAUDECODE` and `CLAUDE_*` variables. They are unset before the live and app tests.
 - `tool_grep` in the conversations fails now and then: the model says it searched when it did not. The tool works.
+- `editor_follow` asks a live model for an edit, and fails when the model does not make it. The kept record of the session says whether the model called `edit_file`.
 - The index's entries of kind `measurement` judge nothing, and are never run for a pass.
 
 ## Open the app
 
-On its own sessions, beside the installed app:
+On its own sessions, beside the installed app. One app holds a `SUBSTRATE_HOME` at a time, and a second one on the same folder quits without a word, so each pass's build has its own:
 
 ```
-open -n --env SUBSTRATE_HOME="$HOME/.substrate-dev" "<root>/worktrees/pass4/substrate-ui/dist-electron/mac-arm64/Substrate.app"
+open -n --env SUBSTRATE_HOME="$HOME/.substrate-pass4" "<root>/worktrees/pass4/substrate-ui/dist-electron/mac-arm64/Substrate.app"
 ```
 
 ## To begin the next pass
