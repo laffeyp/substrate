@@ -118,8 +118,6 @@ src/substrate/
     exceptions.py
   testing_support/
   tools/
-    exceptions.py
-    utils.py
   topologies/
     best_of_n/topology.py
     code_review/topology.py
@@ -230,7 +228,6 @@ substrate_tools/
   file_tools.py
   image_tools.py
   record_tools.py
-  runner.py
   shell_tool.py
   suite.py
   tool.py

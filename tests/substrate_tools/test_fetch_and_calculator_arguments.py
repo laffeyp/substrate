@@ -15,7 +15,7 @@ from tests.support.tool_schemas import GOLDEN_SCHEMAS
 from substrate.testing_support.tool_arguments import observe
 
 from substrate.testing_support.calculator import CALCULATOR
-from substrate.tools.web_tools import WEB_FETCH_MAX_BYTES
+from substrate_tools.web_tools import WEB_FETCH_MAX_BYTES
 
 from tests.support.tool_argument_suite import file_and_shell_tools
 from substrate.testing_support.tool_argument_tables import pair, table_rows

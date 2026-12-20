@@ -18,32 +18,32 @@ from substrate.testing_support.tool_arguments import at_root, mask_root
 from tests.support.tool_schemas import GOLDEN_SCHEMAS
 from substrate.testing_support.tool_arguments import observe
 
-from substrate.tools.tool import Tool
-from substrate.tools.file_tools import MAX_READ_LINES, ReadFile
-from substrate.tools.tool_arguments import (
+from substrate_tools.tool import Tool
+from substrate_tools.file_tools import MAX_READ_LINES, ReadFile
+from substrate_tools.tool_arguments import (
     ARGUMENT_ERROR_KEY,
     arguments_schema,
     decode_arguments,
     parse_tool_call,
 )
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from substrate.testing_support.tool_arguments import positional
 from substrate.testing_support.calculator import CALCULATOR, Add, Mul
-from substrate.tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
-from substrate.tools.image_tools import FetchUrlImage, ReadImage
-from substrate.tools.shell_tool import (
+from substrate_tools.file_tools import EditFile, Glob, Grep, ListDir, WriteFile
+from substrate_tools.image_tools import FetchUrlImage, ReadImage
+from substrate_tools.shell_tool import (
     BASH_DEFAULT_TIMEOUT_S,
     Bash,
     BashOutput,
     BashStop,
     BashTasks,
 )
-from substrate.tools.tool_arguments import required_parameters
-from substrate.tools.tool import as_boolean, positive_integer, resolve_path
-from substrate.tools.web_tools import WebFetch
+from substrate_tools.tool_arguments import required_parameters
+from substrate_tools.tool import as_boolean, positive_integer, resolve_path
+from substrate_tools.web_tools import WebFetch
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools
 
 

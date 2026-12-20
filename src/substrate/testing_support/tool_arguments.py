@@ -12,8 +12,8 @@ from typing import Any, cast
 import msgspec
 from msgspec import Struct
 
-from substrate.tools.tool import Tool, ToolContext
-from substrate.tools.tool_arguments import (
+from substrate_tools.tool import Tool, ToolContext
+from substrate_tools.tool_arguments import (
     ARGUMENT_ERROR_KEY,
     arguments_schema,
     decode_arguments,

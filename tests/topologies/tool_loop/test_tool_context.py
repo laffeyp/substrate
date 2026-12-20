@@ -13,7 +13,7 @@ from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.run_result import CURRENT_RUNTIME, current_record_root
 from tests.support.tool_loop import scripted_loop
-from substrate.tools.tool import Tool, ToolContext
+from substrate_tools.tool import Tool, ToolContext
 
 
 @pytest.mark.timeout(30)
@@ -58,7 +58,7 @@ async def test_producer_builds_tool_context_wired_to_the_producer_state(tmp_path
 
 
 def test_run_without_ctx_is_unchanged() -> None:
-    from substrate.tools.tool_arguments import decode_arguments
+    from substrate_tools.tool_arguments import decode_arguments
     from substrate.testing_support.calculator import CALCULATOR
 
     add = CALCULATOR["add"]

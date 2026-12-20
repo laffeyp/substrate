@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from substrate.tools import file_tools
-from substrate.tools.exceptions import ToolCancelledError
-from substrate.tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
+from substrate_tools import file_tools
+from substrate_tools.exceptions import ToolCancelledError
+from substrate_tools.file_tools import MAX_GLOB_HITS, MAX_GREP_HITS, Glob, Grep, glob, grep
 from substrate.testing_support.tool_arguments import cancel_ctx
 
 

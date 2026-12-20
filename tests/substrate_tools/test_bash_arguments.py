@@ -16,8 +16,8 @@ from substrate.testing_support.tool_arguments import positional
 from substrate.testing_support.tool_arguments import at_root, mask_root
 from substrate.testing_support.tool_arguments import observe
 
-from substrate.tools.shell_tool import Bash, bash
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.shell_tool import Bash, bash
+from substrate_tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 from tests.support.tool_argument_suite import OWNER, TASKS, file_and_shell_tools

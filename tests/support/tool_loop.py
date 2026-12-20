@@ -9,10 +9,10 @@ from typing import Any
 
 from examples.tool_loop.script import Call, add_then_multiply, listed, scripted_step
 from substrate.utils import substrate_home
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.calculator import CALCULATOR
-from substrate.tools.suite import file_and_shell_suite
-from substrate.tools.tool import Tool
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.calculator import CALCULATOR
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
 from substrate.topologies.tool_loop.topology import tool_loop_topology
 from substrate.topology.topology import Topology
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS

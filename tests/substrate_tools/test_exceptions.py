@@ -4,7 +4,7 @@
 
 import pytest
 
-from substrate.tools.exceptions import ToolCancelled, ToolCancelledError
+from substrate_tools.exceptions import ToolCancelled, ToolCancelledError
 
 
 def test_the_old_name_still_catches_a_cancelled_tool():

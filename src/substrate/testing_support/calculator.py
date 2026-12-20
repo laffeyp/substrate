@@ -2,6 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """The old path of `tools/calculator.py`, deprecated and kept for the modules that import it."""
 
-from substrate.tools.calculator import CALCULATOR, TOOL_NAME_ADD, TOOL_NAME_MUL, Add, Mul
+from substrate_tools.calculator import CALCULATOR, TOOL_NAME_ADD, TOOL_NAME_MUL, Add, Mul
 
 __all__ = ["CALCULATOR", "TOOL_NAME_ADD", "TOOL_NAME_MUL", "Add", "Mul"]

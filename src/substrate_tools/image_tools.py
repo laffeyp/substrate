@@ -13,8 +13,8 @@ from typing import Any
 from msgspec import Struct
 
 from substrate.record.blobstore import BlobStore
-from substrate.tools.tool import ToolContext
-from substrate.tools.utils import resolve_path
+from substrate_tools.tool import ToolContext
+from substrate_tools.utils import resolve_path
 
 
 class ReadImage(Struct, frozen=True):

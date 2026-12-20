@@ -10,8 +10,8 @@ from typing import Any
 from substrate_language_models.model_call import ModelRequest, Responder
 from substrate_language_models.model_capabilities import ToolCallingResponder
 from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall
-from substrate.tools.tool import TOOL_NAME_BASH, Tool
-from substrate.tools.tool_arguments import ollama_tools, parse_tool_call, describe_suite
+from substrate_tools.tool import TOOL_NAME_BASH, Tool
+from substrate_tools.tool_arguments import ollama_tools, parse_tool_call, describe_suite
 
 _MAX_CONSECUTIVE_FAILS = 3
 

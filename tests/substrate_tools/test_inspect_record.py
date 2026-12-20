@@ -16,7 +16,7 @@ from substrate.producer.definition import Producer
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.definition import Initial, Topology
-from substrate.tools.record_tools import (
+from substrate_tools.record_tools import (
     cap_tokens,
     make_inspect_record,
     sign_cursor,

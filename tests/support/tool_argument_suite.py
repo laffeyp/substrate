@@ -8,9 +8,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final
 
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.suite import file_and_shell_suite
-from substrate.tools.tool import Tool
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
 from substrate.utils import substrate_home
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 

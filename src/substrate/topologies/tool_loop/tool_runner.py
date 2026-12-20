@@ -11,18 +11,18 @@ from pathlib import Path
 from typing import Any
 
 from substrate.topologies.tool_loop.events import ToolCallOrigin, ToolProgress, ToolResult
-from substrate.tools.tool import (
+from substrate_tools.tool import (
     TOOL_NAME_READ_FILE,
     TOOL_NAME_WRITE_FILE,
     Tool,
     ToolContext,
 )
-from substrate.tools.tool_arguments import (
+from substrate_tools.tool_arguments import (
     ARGUMENT_ERROR_KEY,
     decode_arguments,
     required_parameters,
 )
-from substrate.tools.utils import resolve_path
+from substrate_tools.utils import resolve_path
 from substrate.encoding import canonical_bytes
 from substrate.utils import describe_error
 from substrate.topology.run_result import CURRENT_RUNTIME, current_record_root

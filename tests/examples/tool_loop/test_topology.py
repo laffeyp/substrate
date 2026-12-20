@@ -10,7 +10,7 @@ from substrate import all_divergences
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import ProducerStarted
 from substrate.testing_support.time_budget import run_as_recorded
-from substrate.tools.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate.topologies.tool_loop import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop.model_step import model_step
 from tests.support.recorded_events import recorded

@@ -7,7 +7,7 @@ from substrate import Runtime, Topology, Producer, Trigger, Event
 ```
 
 This page lists the package-root API. Model adapters, tools and reusable topology APIs have
-named packages under `substrate_language_models`, `substrate.tools` and `substrate.topologies`; the
+named packages under `substrate_language_models`, `substrate_tools` and `substrate.topologies`; the
 [topology guide](adding-a-topology.md) and [tool-loop guide](tool-loop/tool-loop-agent.md)
 show their supported imports. A name with a leading underscore is not a consumer API. See
 [source-path migration](architecture/public-api-migration.md).

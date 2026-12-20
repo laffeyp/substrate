@@ -24,7 +24,7 @@ from substrate.testing_support.tool_arguments import at_root, mask_root
 from tests.support.tool_schemas import GOLDEN_SCHEMAS
 from substrate.testing_support.tool_arguments import observe
 
-from substrate.tools.file_tools import (
+from substrate_tools.file_tools import (
     MAX_GLOB_HITS,
     MAX_GREP_HITS,
     Glob,
@@ -32,12 +32,12 @@ from substrate.tools.file_tools import (
     ListDir,
     ReadFile,
 )
-from substrate.tools.image_tools import FetchUrlImage, ReadImage
-from substrate.tools.tool import Tool, as_boolean
-from substrate.tools.tool_arguments import arguments_schema, decode_arguments
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.image_tools import FetchUrlImage, ReadImage
+from substrate_tools.tool import Tool, as_boolean
+from substrate_tools.tool_arguments import arguments_schema, decode_arguments
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 

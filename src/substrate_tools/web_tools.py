@@ -9,7 +9,7 @@ import urllib.request
 
 from msgspec import Struct
 
-from substrate.tools.tool import ToolContext
+from substrate_tools.tool import ToolContext
 
 WEB_FETCH_MAX_BYTES = 48000
 

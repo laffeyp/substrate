@@ -22,7 +22,7 @@ from substrate.predicate.predicate import Predicate
 from substrate.producer.producer import Producer
 from substrate.termination.policy import quiescence
 from substrate.termination.recipes import any_of, threshold_count
-from substrate.tools.tool import Tool
+from substrate_tools.tool import Tool
 from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate.topologies.tool_loop.model_step import ModelStep
 from substrate.topologies.tool_loop.tool_runner import tool_runner

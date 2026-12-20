@@ -12,7 +12,7 @@ from substrate_language_models.deterministic_responder import DeterministicRespo
 from substrate_language_models.ensemble_responder import EnsembleResponder
 from substrate_language_models.model_call import Responder
 from substrate.topology.runtime import RunOptions
-from substrate.tools.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate.topologies.tool_loop.model_step import model_step
 
 from .script import scripted_step

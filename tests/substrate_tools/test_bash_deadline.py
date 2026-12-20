@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
-from substrate.tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
+from substrate_tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
 from substrate.testing_support.tool_arguments import cancel_ctx, positional
 
 OWNER = "test:bash_deadline_101"

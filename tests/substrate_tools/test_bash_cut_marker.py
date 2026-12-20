@@ -7,10 +7,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate.tools.shell_tool import Bash
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.shell_tool import Bash
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 

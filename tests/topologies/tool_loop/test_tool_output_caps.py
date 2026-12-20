@@ -14,7 +14,7 @@ from tests.support.tool_loop import SUITE, scripted_loop
 def test_glob_caps_and_reports_a_huge_match(tmp_path):
     for i in range(250):
         (tmp_path / f"f{i}.py").write_text("", encoding="utf-8")
-    from substrate.tools.tool_arguments import decode_arguments
+    from substrate_tools.tool_arguments import decode_arguments
 
     glob = SUITE["glob"]
     hits = glob.run(decode_arguments(glob, ["**/*.py", str(tmp_path)]))

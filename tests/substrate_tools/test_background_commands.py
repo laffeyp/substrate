@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from substrate.tools.shell_tool import (
+from substrate_tools.shell_tool import (
     Bash,
     BashOutput,
     BashStop,
@@ -21,7 +21,7 @@ from substrate.tools.shell_tool import (
     bash_stop,
     bash_tasks,
 )
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
 from substrate.testing_support.tool_arguments import positional
 

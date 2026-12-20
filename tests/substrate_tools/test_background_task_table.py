@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 from substrate.testing_support.background_task_start import start_background_task
 

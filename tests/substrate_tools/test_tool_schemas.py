@@ -11,9 +11,9 @@ import msgspec
 from substrate.testing_support.tool_arguments import golden_tool_schema
 from tests.support.tool_schemas import GOLDEN_SCHEMAS
 
-from substrate.tools.tool import Tool
-from substrate.tools import tool_arguments as T
-from substrate.tools.tool_arguments import (
+from substrate_tools.tool import Tool
+from substrate_tools import tool_arguments as T
+from substrate_tools.tool_arguments import (
     arguments_schema,
     named_to_positional,
     ollama_tools,
@@ -22,9 +22,9 @@ from substrate.tools.tool_arguments import (
     schema_for,
 )
 from substrate.testing_support.calculator import CALCULATOR
-from substrate.tools.background_tasks import TaskTable
+from substrate_tools.background_tasks import TaskTable
 from substrate.utils import substrate_home
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 _GOLDEN = json.loads(GOLDEN_SCHEMAS.read_text())
