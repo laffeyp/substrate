@@ -75,14 +75,19 @@ async def test_a_followed_run_prints_the_events_of_the_application(
     assert result.status is RunStatus.FINALISED
     assert printed.split()[1] == "Note"
     assert "text=tides" in printed
+    assert "substrate.RunFinalised" not in printed
 
 
 async def test_a_followed_run_prints_its_lifecycle_when_it_is_asked_to(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    await follow_run(_ESSAY.run(tmp_path), tmp_path, lifecycle=True)
+    result = await follow_run(_ESSAY.run(tmp_path), tmp_path, lifecycle=True)
 
-    kinds = [line.split()[1] for line in capsys.readouterr().err.splitlines()]
+    printed = capsys.readouterr().err
+    kinds = [line.split()[1] for line in printed.splitlines()]
+    assert result.status is RunStatus.FINALISED
+    assert "text=tides" in printed
+    assert "substrate.RunFinalised" in printed
     assert kinds == [frame["kind"] for frame in read_record(tmp_path)]
 ```
 
@@ -111,6 +116,8 @@ None; the tests are the check.
 The codes of the standard find nothing in `tests/substrate_command_line/` once the cards before this one are built.
 
 ## notes
+
+Build correction (E5, 2026-12-20): both split tests retain the original finalised-status and `text=tides` assertions. Each also retains the original presence or absence assertion for `substrate.RunFinalised`, alongside the card's kind comparisons. Comparing printed kinds with the record alone cannot replace those checks.
 
 `test_version.py` does not change. It has one test, named for its behavior, and breaks no code.
 
