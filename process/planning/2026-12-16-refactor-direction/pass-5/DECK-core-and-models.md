@@ -74,6 +74,7 @@ In the tests, 25 of `INP001`, which does not apply to them, and 34 of `ANN401`, 
 ### Found by reading
 
 - `responder.py` starts the program, ends it and checks its exit code twice each, in `astream` and `arespond`; `_reply_from_stream` has no caller. Card 016.
+- A call whose program writes without end hangs at its time limit today: after the kill, `process.wait()` never returns while the paused pipe holds output. Found when the review's finding on card 016 was tested; card 016 mends it with `communicate()` and tests it.
 - The failure of a `result` event is written twice in `stream_parsers.py`, and `_event` of Claude's parser reads three kinds of event. Card 015.
 - `StreamingResponder.astream` yields `Any`, and the type exists. Card 017.
 - `conftest.py:22` clears bytecode in `src/substrate/` alone, and `tests/test_structure.py` and two scripts read that folder alone. Cards 011 and 012.
@@ -99,7 +100,7 @@ In the tests, 25 of `INP001`, which does not apply to them, and 34 of `ANN401`, 
 | 013 | the-assay-formats-are-a-package | move | the folder, its importers, `pyproject.toml` | 010, 011, 012 |
 | 014 | the-language-models-are-a-package | move | the folder, its tests, its importers, `pyproject.toml`; two lines of the form's tree | 007, 011, 012, 013 |
 | 015 | each-stream-parser-names-its-steps | finish | `stream_parsers.py` | 014 |
-| 016 | one-place-runs-a-models-program | finish | `command_line/responder.py` | 014, 015 |
+| 016 | one-place-runs-a-models-program | finish | `command_line/responder.py`, `test_stream_parsers.py` | 014, 015 |
 | 017 | a-streaming-responder-yields-stream-items | finish | `model_capabilities.py` | 016 |
 | 018 | a-retry-says-what-it-is-told | finish | `ollama/connection.py` | 014 |
 | 019 | the-think-field-is-asked-for-by-name | finish | `ollama/responder.py`, its test | 014 |
@@ -126,9 +127,9 @@ In the tests, 25 of `INP001`, which does not apply to them, and 34 of `ANN401`, 
 | `installation/__init__.py` | no change. It reads `home.py`, and goes with it in `closing` |
 | `evaluation/`, two files | 013 |
 | `models/`, seventeen files | 014, and 015 to 019 |
-| `tests/models/`, 25 files | 014, and 019 and 021 to 028 |
+| `tests/models/`, 25 files | 014, and 016, 019 and 021 to 028 |
 
-These move in 014 and change nothing but the name of the package, because they were read and break no code: in the source `deterministic_responder.py`, `ensemble_responder.py`, `exceptions.py`, `model_call.py`, `rate_limit.py`, `token_count.py`, `command_line/__init__.py`, `command_line/exceptions.py`, `ollama/__init__.py`, `ollama/exceptions.py` and `ollama/introspection.py`; in the tests `test_capability_protocols.py`, `test_ensemble.py`, `test_exceptions.py`, `test_metadata_probes.py`, `test_model_request.py`, `test_respond_seam.py`, `test_token_count.py`, `test_command_line_prompt_on_standard_input.py`, `test_command_line_responder_errors.py`, `test_command_line_responder_working_folder.py`, `test_stream_parsers.py`, `test_stream_parsers_reasoning.py`, `test_ollama_context_truncation_real_model.py` and `test_ollama_stream.py`. `assay_format.py` also moves without a change.
+These move in 014 and change nothing but the name of the package, because they were read and break no code: in the source `deterministic_responder.py`, `ensemble_responder.py`, `exceptions.py`, `model_call.py`, `rate_limit.py`, `token_count.py`, `command_line/__init__.py`, `command_line/exceptions.py`, `ollama/__init__.py`, `ollama/exceptions.py` and `ollama/introspection.py`; in the tests `test_capability_protocols.py`, `test_ensemble.py`, `test_exceptions.py`, `test_metadata_probes.py`, `test_model_request.py`, `test_respond_seam.py`, `test_token_count.py`, `test_command_line_prompt_on_standard_input.py`, `test_command_line_responder_errors.py`, `test_command_line_responder_working_folder.py`, `test_stream_parsers_reasoning.py`, `test_ollama_context_truncation_real_model.py` and `test_ollama_stream.py`. `assay_format.py` also moves without a change.
 
 ## What `closing` removes
 
@@ -184,4 +185,6 @@ Since `060077d1` the form holds the tree of each of the five packages, under "Th
 
 Every file of the group, and every core module, script and setting a card changes by hand, was read whole: with Read, or with `cat -n` for the modules of `models/`, `evaluation/` and `installation/`, the files of `tests/models/`, and the scripts. Cited at single lines only: `README.md`, `CHANGELOG.md`, the pages of `docs/` but `api.md`, `process/WORKING_AGREEMENT.md`, `record/record_reader.py`, and the files of substrate-ui.
 
-Probes, each on a few lines typed by the writer in the scratch folder: import-linter takes the pattern `core.old.* -> side.**` and reports an import it does not name; msgspec raises `ValidationError` and `TypeError` for the two Structs card 003 names; the process handling of card 016 kills the group on an early close, a time limit and a cancel; httpx skips nothing when a stream holds empty lines; the functions of card 012 read the five trees of the form, and those of `substrate_assays` and `substrate_language_models` list exactly the modules that `evaluation/` and `models/` hold today, with `py.typed`. One script read the cards' code blocks, checked their format with ruff, and looked each old block up in the tree. It wrote to the scratch folder alone and changed no card. No card was applied to any copy of the tree, so no test a card writes has been run.
+Probes, each on a few lines typed by the writer in the scratch folder: import-linter takes the pattern `core.old.* -> side.**` and reports an import it does not name; msgspec raises `ValidationError` and `TypeError` for the two Structs card 003 names; the process handling of card 016 kills the group on an early close, a time limit and a cancel; httpx skips nothing when a stream holds empty lines; the functions of card 012 read the five trees of the form, and those of `substrate_assays` and `substrate_language_models` list exactly the modules that `evaluation/` and `models/` hold today, with `py.typed`. One script read the cards' code blocks, checked their format with ruff, and looked each old block up in the tree. It wrote to the scratch folder alone and changed no card. No card was applied to any copy of the tree.
+
+After the review, the module of card 016 was put together in the scratch folder, alone, and the tests of `command_line/` with the card's new one were run on it against today's library: 28 passed, and the 3 that call a logged-in program were skipped. Cards 007 and 016 were corrected then. The reviewer ran the tests of the other cards the same way; the report says which.

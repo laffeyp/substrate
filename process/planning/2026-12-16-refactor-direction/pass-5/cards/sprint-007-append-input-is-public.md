@@ -139,6 +139,18 @@ New:
 during a run, `topology.resume(record_root, Initial(messages, Message(...)))` after a pause, or `append_input(record_root, Initial(messages, Message(...)))` while no run goes on.
 ```
 
+**`docs/api.md`**, line 761, the end of the paragraph on `SegmentDamagedError`. Old:
+
+```
+Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_at_rest` for the open segment.
+```
+
+New:
+
+```
+Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_input` and `append_at_rest` for the open segment.
+```
+
 **`docs/api.md`**, line 809. Old:
 
 ```
@@ -166,6 +178,7 @@ A topology is malformed, raised at build time before any run; also raised by `Ru
 ### Content assertions
 
 - `grep -q '^### .append_input.$' docs/api.md`
+- `grep -q 'and .append_input. and .append_at_rest. for the open segment' docs/api.md`
 - `uv run --locked --extra dev --python 3.12 python -c 'import substrate; from substrate.topology.at_rest import append_input; assert substrate.append_input is append_input; assert "append_input" in substrate.__all__'`
 
 ### Command exit codes
