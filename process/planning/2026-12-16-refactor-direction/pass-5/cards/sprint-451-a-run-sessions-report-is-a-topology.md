@@ -243,7 +243,7 @@ build_and_review_runs/{run_specification,report,report_topology}.py
 ### Content assertions
 
 - `test ! -e topologies/session/build_and_review_runs/topology_fragment.py`
-- `sh -c '! git grep -nE "\bFragment\b|as_fragment|compose_run|topology_fragment" -- "*.py" .importlinter WORKING_AGREEMENT.md ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process"'`
+- `sh -c '! git grep -nP "import .*\bFragment\b|\bFragment\(|as_fragment|compose_run|topology_fragment" -- "*.py" .importlinter WORKING_AGREEMENT.md ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process"'`
 
 ### Command exit codes
 

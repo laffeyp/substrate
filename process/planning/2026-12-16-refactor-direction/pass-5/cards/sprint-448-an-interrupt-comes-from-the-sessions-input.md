@@ -16,16 +16,17 @@ The `InterruptRequested` of a soft interrupt during a tool comes from `SESSION_I
 ## prerequisites
 
 - 443 (the session declares `SESSION_INPUT`)
-- 447 (changes `scripts/complexity_baseline.json`)
+- 447 (gives `once_the_turn_has_begun`, and changes `interrupt.py` and `scripts/complexity_baseline.json`)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `../substrate/process/planning/2026-12-16-refactor-direction/FORM-substrate-ui.md`, "Interrupts stop what they stop today"
-- `topologies/session/session_inputs/interrupt.py`
+- `topologies/session/session_inputs/interrupt.py`, as card 447 leaves it
 - `topologies/session/session_inputs/input_producer.py`
 - `topologies/session/turn_execution/handles.py`
+- `topologies/session/turn_execution/threads.py`, as card 447 leaves it, `once_the_turn_has_begun`
 - `tests/orchestration/session/test_interrupt_end_to_end.py`
 
 ## signal contract
@@ -42,6 +43,7 @@ The `InterruptRequested` of a soft interrupt during a tool comes from `SESSION_I
 
 - A hard interrupt cancels the live model, or else the live tool. A soft one cancels the model, and during a tool records the request and cancels nothing.
 - A child is reached by its `record_root`; an interrupt that comes before the loop is kept on the handle.
+- An interrupt that comes while a later turn loads, kept on the handle or waiting in the loop's queue, waits until the message is recorded and then cancels the model, as card 447 leaves it.
 - The three answers stay: the Producer cancelled, `{"kind": "pending", …}` and `{"kind": "signal", "instance": "soft", "parent": None}`; and `None` when there is nothing to stop.
 - The cancel is `Runtime.cancel_producer`, with the cause and the caller it has today.
 
@@ -79,6 +81,7 @@ from topologies.session.session_inputs.input_producer import SESSION_INPUT
 from topologies.session.session_vocabulary.kinds import SessionProducerKind
 from topologies.session.turn_execution.handles import RunningTurns
 from topologies.session.turn_execution.handles import TurnHandle
+from topologies.session.turn_execution.threads import once_the_turn_has_begun
 
 ANSWER_SECONDS = 1.0
 PENDING_INTERRUPT: dict[str, Any] = {"kind": "pending", "instance": "", "parent": None}
@@ -143,7 +146,7 @@ def schedule_cancel(
             answer.set_exception(exc)
 
     try:
-        loop.call_soon_threadsafe(stop)
+        loop.call_soon_threadsafe(once_the_turn_has_begun, runtime, stop)
     except RuntimeError:
         return None
     return answer
@@ -413,7 +416,7 @@ that a soft interrupt of a tool sends `InterruptRequested` through `SESSION_INPU
 
 ## observation contract
 
-Each case has its test: a model cancelled (`test_server_session_interrupt.py`), a child by its record root and an interrupt before the loop (`test_running_handles.py`, `test_interrupt_pending.py`), a tool told softly (the new test), the fragment in the next prompt (`test_interrupt_end_to_end.py`), the quit (`test_quit_clocks_519.py`). On the record, `InterruptRequested` names `session_input`.
+Each case has its test: a model cancelled (`test_server_session_interrupt.py`), a child by its record root and an interrupt before the loop (`test_running_handles.py`, `test_interrupt_pending.py`), an interrupt while a later turn loads (`test_interrupt_pending.py`, `test_esc_while_a_long_session_loads.py`), a tool told softly (the new test), the fragment in the next prompt (`test_interrupt_end_to_end.py`), the quit (`test_quit_clocks_519.py`). On the record, `InterruptRequested` names `session_input`.
 
 ## rules
 
@@ -431,6 +434,8 @@ No module under `session_inputs/` but `append.py` calls `inject_event`, and ever
 The committed frame stream changes by design (C9): the request has a Producer, and that Producer's start and end stand beside it.
 
 When the turn pauses between the start and the event, the request is not recorded. `inject_event` lost it only once the run had stopped. The gap is one turn of the loop, and during a tool the run cannot pause: a `Returned` needs the tool to end and a model to answer.
+
+A stop waits only while `session_input` is the one live Producer. Beside a model or a tool, for a save in a running turn, it does not wait.
 
 The last test calls `Runtime.run` as the dispatcher does for a first turn.
 

@@ -213,7 +213,20 @@ New:
         events = read_events_for(route, record)
 ```
 
-If `read_record` has no other use in the file, its name leaves the import from `substrate`; ruff's `F401` says so.
+That was the one use of `read_record` in the file, so the name leaves the import that card 419 writes. Old:
+
+```python
+    first_divergence,
+    read_record,
+    run_graph,
+```
+
+New:
+
+```python
+    first_divergence,
+    run_graph,
+```
 
 3. **`tests/orchestration/records/test_record_views.py`**, new:
 
@@ -230,11 +243,18 @@ from typing import Any
 
 import pytest
 
-from substrate import RUN_STARTED, Initial, Producer, Topology, read_record
+from substrate import (
+    BLOB_THRESHOLD_BYTES,
+    RUN_STARTED,
+    Initial,
+    Producer,
+    Topology,
+    read_record,
+)
 from topologies.session.events import SessionStarted
 from topologies.session.session_records.views import PROJECTIONS, read_events_for
 
-MORE_THAN_A_LINE_HOLDS = "+ a changed line\n" * 2_000
+MORE_THAN_A_LINE_HOLDS = "+" * (BLOB_THRESHOLD_BYTES + 1)
 
 
 def _start_of_a_session(baseline: dict[str, Any]) -> SessionStarted:
@@ -337,7 +357,7 @@ The Structure page shows a session's baseline whether or not its `RunStarted` ho
 
 ## notes
 
-A lifecycle event always holds its payload. `SessionStarted` is a Producer's event, and past 16 KiB its payload goes to the blob store: a git diff in a baseline may reach 32 KiB (`GIT_DIFF_BYTES`). Read as the route reads today, such a record would show no baseline at all. So the one payload is read from the store, and no other.
+A lifecycle event always holds its payload. `SessionStarted` is a Producer's event, and past 64 KiB (`BLOB_THRESHOLD_BYTES`) its payload goes to the blob store. A git diff in a baseline may reach 32 KiB (`GIT_DIFF_BYTES`), and the seed, which stands in the same payload, has no limit there. Read as the route reads today, such a record would show no baseline at all. So the one payload is read from the store, and no other.
 
 A session that was ended and opened again has more than one `RunStarted` and more than one `SessionStarted`. The first of each is read, as today.
 

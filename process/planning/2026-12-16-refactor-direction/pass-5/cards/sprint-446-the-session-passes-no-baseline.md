@@ -150,7 +150,7 @@ SUBSTRATE_REGENERATE_FIXTURES=1 uv run --project . python -m pytest -q -p no:cac
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "baseline=base|\.external|external=|\bPark\b" -- tests/orchestration/fixtures/session_ci_topology.py scripts/gen_parked_session_record.py topologies/session/topology_definition.py'`
+- `sh -c '! git grep -nP "baseline=base|\.external|external=|\bPark\b" -- tests/orchestration/fixtures/session_ci_topology.py scripts/gen_parked_session_record.py topologies/session/topology_definition.py'`
 - The three fixtures differ from the committed ones in one thing, what the driver's Trigger listens to. This runs before the commit:
 
 ```

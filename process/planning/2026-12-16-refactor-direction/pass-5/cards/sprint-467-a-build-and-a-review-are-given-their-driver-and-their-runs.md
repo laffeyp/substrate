@@ -693,7 +693,7 @@ New:
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "driver_for\b" -- topologies/session/build_and_review_runs tests/orchestration/session_runs'`
+- `sh -c '! git grep -nP "driver_for\b" -- topologies/session/build_and_review_runs tests/orchestration/session_runs'`
 - `sh -c '! grep -nE "SessionTopology|RunSession\(" topologies/session/build_and_review_runs/build.py topologies/session/build_and_review_runs/review.py'`
 
 ### Command exit codes

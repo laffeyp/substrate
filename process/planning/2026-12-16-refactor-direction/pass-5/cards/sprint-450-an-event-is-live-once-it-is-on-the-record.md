@@ -490,7 +490,7 @@ A save answered `live` is on the record.
 
 ## notes
 
-The probe of this group showed the case: a Producer started just before the event that pauses the run leaves nothing on the record, not even its `TriggerFired`.
+A start that comes too late to be written live leaves one of two things, as two probes showed. Started just before the event that pauses the run, the Producer leaves nothing on the record. Started while the loop is busy with the last events of the turn, it is processed in one batch with them: its `TriggerFired` is on the record, and holds the whole edit, and no event of the Producer follows. `_has_its_event` looks for an event that the instance itself wrote, which a `TriggerFired` is not, so either way the save is then written at rest and `FileWritten` stands once. `test_an_edit_made_while_the_loop_is_busy_is_written_once` makes the second case.
 
 A start that has begun is followed without a limit, as the answer of `inject_event` was awaited. It ends with the event, or with the turn: when the turn leaves `RunningTurns`, its run has stopped writing. A limit here would let the caller hear "not written" of an event that is then written.
 
