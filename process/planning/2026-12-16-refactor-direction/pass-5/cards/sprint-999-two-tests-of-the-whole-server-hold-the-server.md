@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 455, 501, 582, 609, 616, 617, 618, 626, 852, 857 (change the two tests or what they check)
+- 455, 501, 503, 582, 609, 616, 617, 618, 626, 639, 852, 857 (change the tests or what they check)
 - 945, 946, 949, 952 (the places of the files)
 - 961, 965, 971, 972 (change the tests again)
 - 990 (writes `own_sessions_folder`), 994 (changes `test_server_security_boundary.py`)
@@ -26,7 +26,7 @@ pass_kind: architecture
 - `../sdd-kit-3/AGENTS.md`
 - `tests/backend/test_server_composition.py`, `tests/backend/test_server_security_boundary.py`
 - `tests/backend/sessions/test_server_session_role.py`, `tests/backend/sessions/test_server_agent_compat.py`
-- `tests/backend/conftest.py`, `tests/topologies/session/model_drivers/conftest.py`
+- `tests/backend/conftest.py`, `tests/topologies/session/model_drivers/conftest.py`, `test_ollama_probe_one_request.py` beside it
 - `tests/support/git_commands.py`, `tests/support/serving.py`, `tests/support/file_routes.py`
 
 ## signal contract
@@ -59,6 +59,7 @@ pass_kind: architecture
 - `tests/backend/test_server_security_boundary.py`
 - `tests/backend/sessions/test_server_session_role.py`
 - `tests/backend/sessions/test_server_agent_compat.py`
+- `tests/topologies/session/model_drivers/test_ollama_probe_one_request.py`
 
 ### Edits
 
@@ -69,33 +70,102 @@ uv run --project . python -m pytest tests/backend tests/topologies/session/model
 test -s "${TMPDIR:-/tmp}/tests-before-999.txt"
 ```
 
-2. **`tests/backend/sessions/test_server_session_role.py`**. At its end come three tests, each whole and unchanged but for the decorator: from `test_server_composition.py`, `test_a_workspace_role_prompt_rides_the_record` and `test_a_role_only_in_the_server_cwd_is_refused`; from `test_server_security_boundary.py`, `test_bundle_and_role_names_are_one_path_component`. Above each, new:
+2. **`tests/backend/sessions/test_server_session_role.py`**. At its end, new: two tests of `test_server_composition.py` and one of `test_server_security_boundary.py`.
 
 ```python
+
+
 @pytest.mark.usefixtures("own_sessions_folder")
+def test_a_workspace_role_prompt_rides_the_record(
+    app: server.App, base: str, tmp_path: Path
+) -> None:
+    workspace = tmp_path / "ws"
+    prompt = workspace / ".substrate" / "prompts" / "auditor.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("You audit ledgers.\n")
+    status, created = call(
+        "POST",
+        base + "/api/session",
+        {"driver": "deterministic", "workspace": str(workspace), "role": "auditor"},
+    )
+    assert status == 200, created
+    session_id = created["session_id"]
+    status, turn = call("POST", base + f"/api/session/{session_id}/turn", {"text": "hello"})
+    assert status == 200, turn
+    record_root = Path(app.sessions.catalog.get(session_id).record_root)
+    fragments = [
+        event["payload"]
+        for event in read_record(record_root, resolve_blobs=True)
+        if event["kind"] == "PromptFragment" and event["payload"]["source"] == "role"
+    ]
+    assert len(fragments) == 1, "the role producer never ran"
+    assert fragments[0]["text"] == "You audit ledgers.\n"
+    assert fragments[0]["provenance"]["resolved_from"] == str(prompt)
+
+
+@pytest.mark.usefixtures("own_sessions_folder")
+def test_a_role_only_in_the_server_cwd_is_refused(
+    base: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server_folder = tmp_path / "server-cwd"
+    prompt = server_folder / ".substrate" / "prompts" / "cwd-only.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("from the server cwd\n")
+    monkeypatch.chdir(server_folder)
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    status, answer = call(
+        "POST",
+        base + "/api/session",
+        {"driver": "deterministic", "workspace": str(workspace), "role": "cwd-only"},
+    )
+    assert status == 400, answer
+
+
+@pytest.mark.usefixtures("own_sessions_folder")
+def test_bundle_and_role_names_are_one_path_component(base: str) -> None:
+    status, answer = call(
+        "POST", base + "/api/session", {"driver": "deterministic", "role": "../escape"}
+    )
+    assert status == 400, answer
+    status, created = call("POST", base + "/api/session", {"driver": "deterministic"})
+    assert status == 200
+    session = f"{base}/api/session/{created['session_id']}"
+    status, answer = call("PATCH", session, {"bundle": "../../etc"})
+    assert status == 400, answer
 ```
 
-Its imports gain what the three use and the file lacks: `read_record` from `substrate`, as `test_server_composition.py` imports it.
+With its imports, new:
 
-3. **`tests/backend/sessions/test_server_agent_compat.py`**. At its end comes `test_the_agent_bridge_refuses_an_unknown_model` of `test_server_composition.py`, whole, with the same decorator above it.
+```python
+from substrate import read_record
+```
+
+3. **`tests/backend/sessions/test_server_agent_compat.py`**. At its end, new, from `test_server_composition.py`:
+
+```python
+
+
+@pytest.mark.usefixtures("own_sessions_folder")
+def test_the_agent_bridge_refuses_an_unknown_model(app: server.App, base: str) -> None:
+    status, answer = call("POST", base + "/api/agent?model=codex-typo&task=hi")
+    assert status == 400, answer
+    assert "unknown model 'codex-typo'" in answer["error"]
+    assert app.sessions.catalog.list_all() == []
+    status, answer = call("POST", base + "/api/agent?model=deterministic&task=hi")
+    assert status == 200, answer
+```
 
 4. **`tests/topologies/session/model_drivers/test_driver_catalog.py`**, new:
 
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Checks what is known of a driver before it answers: the models Claude's families default to, and
-that an unanswered question about a model is asked again."""
+"""Checks that each family of Claude's models defaults to its current one."""
 
 from __future__ import annotations
 
-import urllib.request
-from typing import NoReturn
-
-import pytest
-
 from topologies.session.model_drivers import cli_catalog
-from topologies.session.model_drivers.ollama_probe import OllamaProbe
 
 
 def test_the_claude_catalog_defaults_to_the_current_models() -> None:
@@ -103,6 +173,24 @@ def test_the_claude_catalog_defaults_to_the_current_models() -> None:
     for family, model in (("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-5-5")):
         pin = families[family].pin(families[family].default_pin)
         assert pin is not None and pin.flag == ("--model", model)
+```
+
+**`tests/topologies/session/model_drivers/test_ollama_probe_one_request.py`**. Its description, new:
+
+```python
+"""Checks that Ollama is asked once about a model, and asked again when it did not answer."""
+```
+
+With its imports, new:
+
+```python
+import urllib.request
+from typing import NoReturn
+```
+
+At its end, new:
+
+```python
 
 
 def test_a_failed_thinking_probe_is_not_cached(
@@ -301,8 +389,6 @@ uv run --project . ruff format tests/backend tests/scripts tests/topologies/sess
 git add tests/backend tests/scripts tests/topologies/session/model_drivers
 ```
 
-A name of the short list in a test that edit 2 or 3 moves is written in full where `check_names.py` reports it: the three tests of edit 2 and the one of edit 3 take `session_id` for `sid` and `workspace` for `ws`.
-
 ### Content assertions
 
 - The same tests are collected, by name:
@@ -311,7 +397,7 @@ A name of the short list in a test that edit 2 or 3 moves is written in full whe
 bash -c 'uv run --project . python -m pytest tests/backend tests/topologies/session/model_drivers tests/scripts --collect-only -q -p no:cacheprovider | sed -n "s/^tests[^:]*\.py:://p" | sort | diff "${TMPDIR:-/tmp}/tests-before-999.txt" -'
 ```
 
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,F401,F811,F821 tests/backend/test_server_composition.py tests/backend/test_server_security_boundary.py tests/backend/sessions/test_server_session_role.py tests/backend/sessions/test_server_agent_compat.py tests/backend/runs/test_worktree_diff.py tests/backend/drivers/test_sign_in_table.py tests/topologies/session/model_drivers/test_driver_catalog.py tests/scripts/test_demo_records.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,F401,F811,F821 tests/backend/test_server_composition.py tests/backend/test_server_security_boundary.py tests/backend/sessions/test_server_session_role.py tests/backend/sessions/test_server_agent_compat.py tests/backend/runs/test_worktree_diff.py tests/backend/drivers/test_sign_in_table.py tests/topologies/session/model_drivers/test_driver_catalog.py tests/topologies/session/model_drivers/test_ollama_probe_one_request.py tests/scripts/test_demo_records.py` returns 0
 - `sh -c '! grep -nE "def (base|_repo|_git)\(" tests/backend/test_server_composition.py tests/backend/test_server_security_boundary.py'`
 
 ### Command exit codes
@@ -321,7 +407,7 @@ bash -c 'uv run --project . python -m pytest tests/backend tests/topologies/sess
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
-- `uv run --project . python -m pytest tests/backend/test_server_composition.py tests/backend/test_server_security_boundary.py tests/backend/sessions/test_server_session_role.py tests/backend/sessions/test_server_agent_compat.py tests/backend/runs/test_worktree_diff.py tests/backend/drivers/test_sign_in_table.py tests/topologies/session/model_drivers/test_driver_catalog.py tests/scripts/test_demo_records.py -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/backend/test_server_composition.py tests/backend/test_server_security_boundary.py tests/backend/sessions/test_server_session_role.py tests/backend/sessions/test_server_agent_compat.py tests/backend/runs/test_worktree_diff.py tests/backend/drivers/test_sign_in_table.py tests/topologies/session/model_drivers/test_driver_catalog.py tests/topologies/session/model_drivers/test_ollama_probe_one_request.py tests/scripts/test_demo_records.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
@@ -342,7 +428,7 @@ The two files at the top of `tests/backend/` check the server as a whole: its ad
 
 The probe is the fixture of the drivers' tests. The app's own has a callback that writes a fault to the trace; the test asks for nothing there.
 
-The text of `session_id` and `workspace` in four moved tests is the only change in them.
+The moved tests have names written in full, and ask what they asked.
 
 ## self-review checklist
 

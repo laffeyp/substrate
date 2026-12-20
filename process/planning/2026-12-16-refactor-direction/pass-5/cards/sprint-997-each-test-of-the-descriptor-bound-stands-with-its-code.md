@@ -64,7 +64,14 @@ uv run --project . python -m pytest tests/backend --collect-only -q -p no:cachep
 test -s "${TMPDIR:-/tmp}/tests-before-997.txt"
 ```
 
-2. **`tests/backend/conftest.py`**. With its imports, new:
+2. **`tests/backend/conftest.py`**. Its description, new:
+
+```python
+"""What the server's tests share: the app behind a server of its own, its sessions folder, its
+applications, and descriptors numbered above 1100."""
+```
+
+With its imports, new:
 
 ```python
 import contextlib
@@ -276,24 +283,24 @@ server.main()
 """
 
 
-def _refuse(code: int) -> Callable[[socketserver.TCPServer], NoReturn]:
+def _failing_accept(code: int) -> Callable[[socketserver.TCPServer], NoReturn]:
     def get_request(_server: socketserver.TCPServer) -> NoReturn:
         raise OSError(code, os.strerror(code))
 
     return get_request
 
 
-def _refused_accepts(
+def _refuse_accepts(
     listener: server.AppHTTPServer, monkeypatch: pytest.MonkeyPatch, code: int, times: int
 ) -> None:
     with monkeypatch.context() as patch:
-        patch.setattr(socketserver.TCPServer, "get_request", _refuse(code))
+        patch.setattr(socketserver.TCPServer, "get_request", _failing_accept(code))
         for _ in range(times):
             with pytest.raises(OSError, match=os.strerror(code)):
                 listener.get_request()
 
 
-def _accepted(listener: server.AppHTTPServer, monkeypatch: pytest.MonkeyPatch) -> None:
+def _accept_once(listener: server.AppHTTPServer, monkeypatch: pytest.MonkeyPatch) -> None:
     with monkeypatch.context() as patch:
         patch.setattr(
             socketserver.TCPServer, "get_request", lambda _server: (object(), ("peer", 0))
@@ -311,17 +318,17 @@ def test_a_run_of_refused_accepts_writes_one_line_and_a_new_run_after_a_success_
     soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
     listener = server.AppHTTPServer(("127.0.0.1", 0), app)
     try:
-        _refused_accepts(listener, monkeypatch, errno.EMFILE, 500)
+        _refuse_accepts(listener, monkeypatch, errno.EMFILE, 500)
         first = capsys.readouterr().out
         assert _line_count(first) == 1, first
         assert "EMFILE" in first and f"soft {soft}" in first, first
 
-        _accepted(listener, monkeypatch)
-        _refused_accepts(listener, monkeypatch, errno.ENFILE, 3)
+        _accept_once(listener, monkeypatch)
+        _refuse_accepts(listener, monkeypatch, errno.ENFILE, 3)
         second = capsys.readouterr().out
         assert _line_count(second) == 1 and "ENFILE" in second, second
 
-        _refused_accepts(listener, monkeypatch, errno.ECONNABORTED, 1)
+        _refuse_accepts(listener, monkeypatch, errno.ECONNABORTED, 1)
         assert capsys.readouterr().out == ""
     finally:
         listener.server_close()

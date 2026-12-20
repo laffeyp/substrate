@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 504, 505, 565, 574, 604, 607, 613, 615, 618 (change the owners and the test)
+- 504, 505, 565, 574, 604, 607, 613, 615, 618, 619 (change the owners and the test)
 - 947 (its place, and the mark of 30 seconds)
 - 961, 971, 972 (change the file)
 
@@ -24,7 +24,7 @@ pass_kind: architecture
 - `../standards/python-form.md`, rule 21
 - `../sdd-kit-3/AGENTS.md`
 - `tests/backend/application_services/test_program_owners.py`
-- `backend/application_services/owners.py`, `backend/application_services/shutdown.py`, as card 618 leaves them
+- `backend/application_services/owners.py`, as card 618 leaves it, and `backend/application_services/shutdown.py`, as card 619 leaves it
 - `topologies/session/session_management/sessions.py`, `ending.py`, `removal.py`
 - `tests/backend/application_services/test_work_refused_while_stopping.py`
 - `tests/backend/sessions/test_server_session_tags.py`, `tests/backend/test_server_faults.py`
@@ -61,8 +61,10 @@ pass_kind: architecture
 ```python
 from __future__ import annotations
 
+import urllib.request
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import URLError
 
 import pytest
 
@@ -93,13 +95,12 @@ def _create_session(app: App, workspace: Path, name: str | None = None) -> None:
 
 def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: Path) -> None:
     app = App(tmp_path / "custom", turn_queue_cap=7, auto_boot=False)
-    sessions, opening = app.sessions, app.opening
+    sessions, opening = app.sessions, app.sessions.opening
 
     assert sessions.base == tmp_path / "custom"
     assert sessions.turn_queue.turn_queue_cap() == 7
     assert app.program_stop.catalog is sessions.catalog
     assert app.program_stop.ending is sessions.ending
-    assert opening is sessions.opening
     assert opening.sessions is sessions
     assert opening.responders is app.responders
     assert opening.ollama_probe is app.ollama_probe
@@ -114,7 +115,12 @@ def test_the_responders_ask_the_apps_own_versions_and_probe(app: App) -> None:
         app.responders.responder("claude")
     command.assert_called_once()
 
-    with patch.object(app.ollama_probe, "supports_thinking", return_value=False) as supports:
+    with (
+        patch.object(urllib.request, "urlopen", side_effect=URLError("no Ollama")),
+        patch.object(
+            app.ollama_probe, "supports_thinking", wraps=app.ollama_probe.supports_thinking
+        ) as supports,
+    ):
         app.responders.responder("any-model:1b")
     supports.assert_called_once_with("any-model:1b")
 
@@ -187,11 +193,13 @@ def test_a_stop_goes_through_every_owner_of_the_app(app: App, tmp_path: Path) ->
     _create_session(app, tmp_path / "workspace")
     dispatcher = app.sessions.dispatcher
     dispatcher.turn_sync(SESSION_ID, HELLO)
+    stop_held = app.background_work.stop_every_run
+    stop_started = app.one_shot_runs.stop_every_run
 
     with (
         patch.object(app.language_views, "stop", wraps=app.language_views.stop) as language,
-        patch.object(app.background_work, "stop_every_run") as held_runs,
-        patch.object(app.one_shot_runs, "stop_every_run") as application_runs,
+        patch.object(app.background_work, "stop_every_run", wraps=stop_held) as held_runs,
+        patch.object(app.one_shot_runs, "stop_every_run", wraps=stop_started) as application_runs,
         patch.object(dispatcher, "turn_sync", wraps=dispatcher.turn_sync) as end_turn,
     ):
         app.program_stop.end_all_runs()
@@ -293,7 +301,7 @@ Where each private member that was read is asked for now. "This file" is `test_p
 
 The end of the second test made two more apps over the same store. It is a test of its own, the last one.
 
-`responder("claude")` builds a responder and starts no program. `responder("any-model:1b")` asks Ollama for the size of its window and goes on with the fallback when nothing answers.
+`responder("claude")` builds a responder and starts no program. For `responder("any-model:1b")` the test answers for Ollama that nothing is there. Each part of the program that a test watches still does its work: the patch only notes the call.
 
 ## self-review checklist
 

@@ -33,7 +33,7 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 5 | harness | 62 | 2 | 901–940 | after app-scripts | the two long files cut; the new paths |
 | 5 | app-tests-daemon | 145 | — | 941–1020 | after app-scripts | with app-tests-session. 941–960: every test file of both groups into the folders that mirror the code. 961–985: each change that repeats over many test files, one card for each change. From 986: the files that need a change of their own, rule 21 |
 | 5 | app-tests-session | 230 | — | 1021–1080 | after app-scripts | the same, one work with app-tests-daemon |
-| 6 | closing | — | 1 | 1081–1140 | after every other | the old module paths of the packages that left; the contracts; the documents; the comparison of before and after; `tests/test_structure.py` of substrate-ui, which compares its Python with the form's tree in the commit hook and CI |
+| 6 | closing | — | 2 | 1081–1140 | after every other | the old module paths of the packages that left; the contracts; the documents; the comparison of before and after; `tests/test_structure.py` of substrate-ui, which compares its Python with the form's tree in the commit hook and CI. Writer a: substrate, 1081–1110; writer b: substrate-ui, 1111–1140 |
 
 ## core-and-models
 

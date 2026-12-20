@@ -15,7 +15,7 @@ Seven tests read or replaced a private member of the server or of a helper: the 
 
 ## prerequisites
 
-- 602, 604, 607, 609, 611, 614, 615, 617, 618 (change the modules and the tests)
+- 602, 604, 607, 609, 611, 614, 615, 617, 618, 619 (change the modules and the tests; 619 is the last to change `one_shot_runs.py`)
 - 941, 944, 946 (the places of the files)
 - 961, 965, 971, 972 (change the files)
 - 986 (changes `quit_daemon.py`)
@@ -125,10 +125,10 @@ from collections.abc import Callable
     def pause(self) -> None:
         self._running_process().send_signal(signal.SIGSTOP)
 
-    def go_on(self) -> None:
+    def resume(self) -> None:
         self._running_process().send_signal(signal.SIGCONT)
 
-    def exit_code(self, timeout: float) -> int:
+    def wait_for_exit(self, timeout: float) -> int:
         return self._running_process().wait(timeout=timeout)
 
     def _running_process(self) -> subprocess.Popen[str]:
@@ -161,7 +161,7 @@ The method `quit`, whole. New:
 New:
 
 ```python
-        owner.go_on()
+        owner.resume()
 ```
 
 In `test_a_daemon_started_after_a_crash_waits_for_the_last_one_to_stop`. Old:
@@ -186,10 +186,10 @@ Old:
 New:
 
 ```python
-            assert owner.exit_code(timeout=10) == 0
+            assert owner.wait_for_exit(timeout=10) == 0
 ```
 
-5. **`tests/backend/test_server_faults.py`**. Above `_raise_from`, new:
+5. **`tests/backend/test_server_faults.py`**. Directly below its imports, new:
 
 ```python
 PROGRAM = Path(trace.__file__).resolve().parents[1]
@@ -330,7 +330,7 @@ What each asked, and how it asks now:
 | `_MAX_BODY_BYTES` | the 4 MiB a caller meets. `test_file_routes_search.py` asks that a refusal names that number, so a server with another limit fails there and here |
 | `_kern_maxfilesperproc()` | the number the line of the server names, which is the one it used |
 | `_refuse_foreign_host`, replaced | the request has the host of its server, so the real check lets it pass |
-| `QuitDaemon._process` | `pause`, `go_on`, `exit_code` |
+| `QuitDaemon._process` | `pause`, `resume`, `wait_for_exit` |
 | `_BACKEND_DIR`, `_TOPOLOGIES_DIR`, replaced and compared | faults raised by code that bears a path in the program's real folders. The case `backend/applications` asks what the comparison with `one_shot_runs.__file__` asked (card 602) |
 | `OneShotRuns._forget_finished`, replaced | `Path.mkdir` holds the start as soon as the folder of the record stands. That is the same moment: `_forget_finished` is the next line of `_admit` |
 

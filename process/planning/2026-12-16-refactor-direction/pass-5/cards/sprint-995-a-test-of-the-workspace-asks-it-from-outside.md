@@ -15,7 +15,7 @@ Five tests of `backend/workspace/` read or replaced private functions: the cut o
 
 ## prerequisites
 
-- 627, 628, 629, 631, 633, 645 (change the modules and the tests)
+- 617, 627, 628, 629, 631, 633, 645 (change the modules and the tests)
 - 944 (the places of the files)
 - 961, 965, 971, 972 (change the files)
 
@@ -339,7 +339,7 @@ New:
     def run_on_the_real_index(
         command: list[str], **settings: object
     ) -> subprocess.CompletedProcess[Any]:
-        assert "GIT_INDEX_FILE" not in str(settings.get("env")), "a scratch index was built for one file"
+        assert "GIT_INDEX_FILE" not in str(settings.get("env")), "a scratch index was built"
         return run(command, **settings)
 
     monkeypatch.setattr(subprocess, "run", run_on_the_real_index)

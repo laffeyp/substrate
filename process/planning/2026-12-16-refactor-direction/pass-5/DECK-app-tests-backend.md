@@ -1,8 +1,8 @@
-# Deck: what is left in the server's tests, cards 986–1005
+# Deck: what is left in the server's tests, cards 986–1006
 
-The files are the rows of "Files that need a change of their own" in `DECK-app-tests-repeated.md` that stand under `support/`, `fixtures/`, `command_line/`, `backend/` and `scripts/` in `tests/` of substrate-ui. The cards are written against substrate-ui `c8944615`. They take each file at the place cards 941 to 957 give it, as cards 961 to 973 leave it. Numbers 1006 to 1010 are unused.
+The files are the rows of "Files that need a change of their own" in `DECK-app-tests-repeated.md` that stand under `support/`, `fixtures/`, `command_line/`, `backend/` and `scripts/` in `tests/` of substrate-ui. The cards are written against substrate-ui `c8944615`. They take each file at the place cards 941 to 957 give it, as cards 961 to 973 leave it. Numbers 1007 to 1010 are unused.
 
-All are committed in substrate-ui. They run in the order of their numbers after 973, **but 1003 runs after 957 and before 961**. The reason is under "Cross-package".
+All are committed in substrate-ui. They run in the order of their numbers after 973, **but for two**. 1003 runs after 957 and before 961. 1006 runs after 1017 and before 1018. The reasons are under "Cross-package".
 
 **What is done and what is not.** Every row has its card, or its reason for none. No card has been applied and no card's commands have been run. The new tests of some cards were typed as probes and run on today's code, and "Probes" says which.
 
@@ -40,6 +40,7 @@ Run from the root of substrate-ui at `c8944615`.
 | Where | What | Card |
 | --- | --- | --- |
 | `tests/support/model_call_stubs.py` | no file imports it | 986 |
+| `test_language_shift_route.py` | a fifth copy of the scripted driver, in no row | 989 |
 | `test_daemon_descriptor_bound.py` | lines printed for a person, whose numbers are all asserted | 997 |
 | `test_file_routes_write.py`, `test_workspace_write.py` | their rows say "reads the text of a source file". Both read files of the test's own workspace | no change |
 | `test_write_temp_hidden.py` | it does read the text of `routes_write.py`; its row does not say so | 995 |
@@ -54,7 +55,7 @@ Run from the root of substrate-ui at `c8944615`.
 | 986 | the-shared-helpers-of-the-app-tests-say-what-they-take | finish | seven helpers; one goes | 407, 408, 442, 453, 468, 618, 941, 948, 961, 962, 965, 971, 972 |
 | 987 | a-wait-for-the-model-passes-over-a-record-being-written | finish | `serving.py`, `test_server_session_interrupt.py` | 961, 965, 971, 972 |
 | 988 | the-ci-session-is-put-together-in-steps | finish | `session_ci_topology.py` | 942, 961, 971 |
-| 989 | two-helpers-of-two-folders-stand-in-support | fold | two new modules, two tests | 946, 948, 961, 965, 971 |
+| 989 | two-helpers-of-two-folders-stand-in-support | fold | two new modules, three tests | 617, 945, 946, 948, 961, 965, 971 |
 | 990 | a-fixture-of-two-files-stands-in-their-folder | fold | two `conftest.py`, seven tests | 435–440, 607, 617, 618, 946, 948, 961–972, 989 |
 | 991 | one-stand-in-for-the-runtime-of-an-application-run | fold | `test_one_shot_runs_report.py` | 604, 607, 947, 961, 971, 972 |
 | 992 | the-owners-of-the-program-are-seen-at-work | finish | `test_program_owners.py` | 504, 565, 574, 617, 618, 947, 961–972 |
@@ -64,13 +65,14 @@ Run from the root of substrate-ui at `c8944615`.
 | 996 | the-stand-ins-of-the-server-tests-say-what-they-give | finish | five tests, annotations | 501, 573, 617, 626, 640, 945–947, 961–972 |
 | 997 | each-test-of-the-descriptor-bound-stands-with-its-code | move | one test cut in three; `conftest.py` | 609–631, 946, 961–972, 990, 995 |
 | 998 | the-test-of-the-record-routes-holds-the-record-routes | move | one test cut in four | 407, 501, 503, 582, 607, 822, 946, 953, 961–972 |
-| 999 | two-tests-of-the-whole-server-hold-the-server | move | two tests cut; four new files | 501, 609–626, 852, 857, 945–952, 961–972, 990, 994 |
+| 999 | two-tests-of-the-whole-server-hold-the-server | move | two tests cut; four new files, three that gain a test | 501, 609–626, 852, 857, 945–952, 961–972, 990, 994 |
 | 1000 | a-pair-of-tests-shares-its-helper | fold | two new modules, six tests | 572, 617, 630, 944, 945, 961–972 |
 | 1001 | two-long-tests-of-a-session-ask-one-thing-each | finish | two tests | 448, 562, 613, 617, 945, 961–972 |
 | 1002 | two-long-tests-of-the-workspace-routes-ask-one-thing-each | finish | two tests | 627–632, 944, 961–972 |
 | 1003 | the-install-test-starts-a-program-of-its-own | move | three new files, one test | 401, 418, 452, 453, 851, 864, 949, 957; **before 961** |
 | 1004 | a-launch-in-a-test-is-a-table | finish | `test_read_trace.py` | 855, 949, 961, 971, 972 |
 | 1005 | the-disposable-install-is-written-in-steps | finish | `test_sync_kernel.py` | 403, 602, 691, 821, 851, 854, 949, 961, 971, 972 |
+| 1006 | a-check-and-a-folder-of-two-tests-stand-in-support | fold | one new module, `session_turns.py`, four tests | 945, 952, 953, 961–971, 986–1005, 1011–1017; **before 1018** |
 
 The prerequisites are shortened here. Each card lists its own.
 
@@ -98,18 +100,20 @@ The prerequisites are shortened here. Each card lists its own.
 | `test_installed_substrate_boundary.py` | 1003 |
 | `test_read_trace.py` | 1004 |
 | `test_sync_kernel.py` | 1005 |
+| no row of this group: `_assert_turns_serialized`, `_folder_of_repositories`, named in the rows of `topologies/session/` | 1006 |
 | `test_chat_last_reply.py`, `test_file_routes_write.py`, `test_check_baseline_gates.py` | none; "Found by reading" |
 
 ## What differs
 
 - **987.** The wait asks for a whole record at each poll. The old one could return on events read before a fault.
 - **988.** The body of the CI session no longer takes turn 0 when its input names none. Nothing starts it so.
-- **989.** The held topology's Trigger takes its name from its event, and its second Producer is given `None`. A script with too few replies raises `RuntimeError` in place of `IndexError`.
+- **989.** The held topology's Trigger takes its name from its event, and its second Producer is given `None`. A script with too few replies raises `RuntimeError` in place of `IndexError`. The driver of `test_language_shift_route.py` reports counted tokens, where it reported none.
 - **991.** The test of the limit catches two errors where it caught all. Every wait for a report ends after ten seconds; two ended after five.
 - **993.** Two tests ran on a topology with no tools and four steps to a turn. They run on the app's own. A queued turn's test catches `StoppingError` where it caught all.
 - **994.** Two tests of the named fault, and the one of the three folders, became one test with three cases. This is the one place where test names go. What each asked is in the card's table.
 - **995.** The cut of a snapshot was asked at one file, and is asked at the app's 20,000 by a test that stands. Two names of tests in `test_workspace_watch.py` and one in `test_write_temp_hidden.py` are new.
-- **1001.** A turn that does not come back ends the test with `TimeoutError` in place of a failed assertion.
+- **998.** The test of a worktree is four tests, so three names are new.
+- **1001.** Five names are new, for the parts of one long test. A turn that does not come back ends the test with `TimeoutError` in place of a failed assertion.
 - **1003.** The program imports substrate before it compares the installed files. An install too old to import fails there, without the line that names the refresh script.
 - The polls of `wait_for` are 0.02 seconds apart, where one copy waited 0.05.
 
@@ -117,7 +121,7 @@ The prerequisites are shortened here. Each card lists its own.
 
 | Gap | Filled so | Ground |
 | --- | --- | --- |
-| The names of the new modules of `tests/support/` | `held_topology.py`, `scripted_replies.py`, `watch_stream.py` | rule 7: a module is named for what it holds |
+| The names of the new modules of `tests/support/` | `held_topology.py`, `scripted_replies.py`, `watch_stream.py`, `workspace_folders.py` | rule 7: a module is named for what it holds |
 | The names of the files that hold a cut test | for what the test checks, in the folder of the module it checks | rule 10 and the form, "Tests" |
 | Where a helper of two tests of one folder goes | a module beside them | `tests/command_line/served_daemon.py` stands so |
 | The limit of a body in a test | 4 MiB in `tests/support/serving.py` | `test_file_routes_search.py` pins the number in the answer |
@@ -125,9 +129,12 @@ The prerequisites are shortened here. Each card lists its own.
 
 ## Cross-package
 
-- **`app-tests-repeated`, card 961: its program breaks a test.** It moves every import inside a function to the top of its file. `test_installed_substrate_boundary.py` starts itself with `.venv/bin/python -I -S -B`, where nothing installed can be imported until the file has extended its path. `.venv/bin/python -I -S -B -c "from msgspec import Struct"` ends with `ModuleNotFoundError`. Card 418 states the reason for the inner imports. With 1003 built first, the program finds none there. If the supervisor keeps the order of the numbers, 961 must leave that file out.
+- **`app-tests-repeated`, card 961: its program breaks a test.** It moves every import inside a function to the top of its file. `test_installed_substrate_boundary.py` starts itself with `.venv/bin/python -I -S -B`, where nothing installed can be imported until the file has extended its path. `.venv/bin/python -I -S -B -c "from msgspec import Struct"` ends with `ModuleNotFoundError`. Card 418 states the reason for the inner imports. With 1003 built first, the program finds none there. The build order puts it so.
 - **`app-tests-topology`.** 1017 uses the two modules of 989. 1018 takes `S110`, `BLE001`, `N806`, `ANN401` and `SLF001` out of the line for `tests/**`; after these cards no file of this group needs any of them. 999 and 998 add `test_driver_catalog.py` and `test_session_worktree.py` to that writer's folders.
-- **`closing`.** The row of `WORKING_AGREEMENT.md` that names the helpers of the tests gains `held_topology.py`, `scripted_replies.py` and `watch_stream.py`, and loses `model_call_stubs.py`.
+- **`app-tests-topology`, the order of 1006.** It changes files that 1012, 1013 and 1014 change, so it runs after them. 1011, 1012, 1013 and 1015 name "986–1010" as their prerequisites. They need 986 to 1005, and 1006 is the exception. 1018 names the same numbers and does need 1006. 1006 asserts that the five folders of this group break none of the codes 1018 turns on.
+- **`app-tests-topology`, card 1015: two lines of a new test would fail.** The text it gives for `test_quit_stops_background_tasks.py` calls `app.install_registry(...)` and reads `outcome["background_stopped"]`. Card 618 removes `install_registry`, and the fixture `app` has its sessions. Card 613 makes the counts attributes: `outcome.background_stopped`. The first line goes, and the second is written so. The text of 1015 is not changed here, because it is another writer's card.
+- **`app-tests-topology`, the files of 1015.** No card here makes a path or a file name that 1015 makes. Of the files 1015 changes, 990 changes `test_bundle_wizard.py`, and runs before it. 1015 adds a test at that file's end and quotes nothing of it.
+- **`closing`.** The row of `WORKING_AGREEMENT.md` that names the helpers of the tests gains `held_topology.py`, `scripted_replies.py`, `watch_stream.py` and `workspace_folders.py`, and loses `model_call_stubs.py`.
 - **`closing`, the structure test.** `tests/scripts/` has two modules that are no tests, `installed_substrate_probe.py` and `disposable_checkout.py`; `tests/backend/sessions/` has `session_pair.py` and `tests/backend/workspace/` has `search_places.py`.
 - **Open from the earlier deck.** `gen_demo_records.py` gives a Topology `baseline=`, and `test_read_api.py` reads it. No card here changes that. It is a question for the supervisor.
 
@@ -137,7 +144,26 @@ Read whole: the standard, first, in one Read, and its template; the runbook, the
 
 Read whole of the earlier cards: 900, 943, 947, 961, 964 to 971, 973, 617 and 618. Read in part, at the steps that change these files: 401, 403, 418, 419, 425, 435, 448, 453, 468, 501, 504, 505, 574, 582, 602, 607, 609, 611 to 615, 626 to 633, 691, 821, 822, 851, 852, 854, 855, 857, 878, 879, 944 to 946, 949, 953, 962 and 972. The others were searched for the names of the files. Of `CHUNKS.md`, the tables and last sections. Of `WORKING_AGREEMENT.md`, its rules and the rows that name `tests/`, with long lines cut.
 
-Cards 998 to 1005 were written in a second session. The files they change were printed whole there. The standard was not read a second time.
+The writer's context was summarized after card 992. Cards 993 to 1006 and the change to 989 were written before the documents were read again, against T1a. They were then read again with Read, whole: the standard, the runbook, the directions, the plan, the checklist, the app's form and the decks `app-tests-layout` and `app-tests-repeated`. After that, cards 992 to 999 were read whole beside the files they change, and 989 and 1000 to 1006 were checked as they stood in the context, where they had been written. "Corrected after the second reading" says what changed. For 1006, cards 1015, 1018 and 989 were printed whole, and 1012, 1013, 1014 and 1017 in part.
+
+### Corrected after the second reading
+
+| Card | What was wrong | Rule or item |
+| --- | --- | --- |
+| 992 | three parts of the program were replaced, where the test needs only to note the call | 21 |
+| 993 | a class was named with a verb phrase | 17 |
+| 994 | two methods had names that did not say what they do; a constant stood between two tests | 17, 7 |
+| 995, 996 | prerequisites were missing: 617; 425, 604 and 613 | C13 |
+| 997 | two functions that act were named as states; the description of `tests/backend/conftest.py` no longer told what it holds | 17, 8 |
+| 998 | one test asked four things and is four; a helper nothing calls and an argument nothing reads stood; an import was given with a condition | 21, 11, C4 |
+| 999 | four tests were moved by a sentence and are written out; a file held two subjects, so the test of the probe goes to `test_ollama_probe_one_request.py` | C4, 10 |
+| 1000 | the shared helper was named `rows` | 17 |
+| 1002 | constants stood between the tests | 7 |
+| 1003 | one function was written in two modules; a method that writes was named `describe` | 12, 17 |
+| 1005 | the five methods were told by a sentence and are written out; its comparison of texts would have failed on the new types | C4, C7 |
+| 1006 | its place after 1017 was not among its prerequisites | C13 |
+
+989, 1001 and 1004 needed nothing.
 
 ## Probes
 
@@ -160,6 +186,6 @@ A script read the Python of the cards and looked for text that does not parse, l
 ## Not done
 
 - No card's commands were run. The builder runs them first.
-- Not probed: 996, 998, 999, 1000, 1004, 1005, and the terminal test of 997.
+- Not probed: 996, 998, 999, 1000, 1004, 1005, 1006, the terminal test of 997, and the test of the language route in 989.
 - `test_daemon_open_file_limit.py` and `test_refused_accepts.py` each start a server under a limit. They are not joined, and 997 says why.
 - `test_pair_coding_composite.py` and `test_server_faults.py` load the applications in a way of their own. 990 says why they are left.

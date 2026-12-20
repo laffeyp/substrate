@@ -15,7 +15,7 @@ Three tests of the quit put a topology of their own in the dispatcher's private 
 
 ## prerequisites
 
-- 425, 429, 447, 448, 453, 613, 617, 618, 691, 692 (change the four tests)
+- 425, 429, 447, 448, 453, 613, 617, 618, 619, 691, 692 (change the four tests; 619 changes `test_program_stop.py` and gives the stop its sessions)
 - 947 (their places)
 - 961, 965, 966, 971, 972 (change them again)
 - 986 (the types of `registry_build.py`)
@@ -26,7 +26,7 @@ Three tests of the quit put a topology of their own in the dispatcher's private 
 - `../sdd-kit-3/AGENTS.md`
 - `tests/backend/application_services/test_quit_clocks.py`, `test_quit_queued_turn.py`, `test_shutdown_interrupts_running_turn.py`, `test_program_stop.py`
 - `tests/support/registry_build.py`, `tests/support/serving.py`
-- `backend/application_services/shutdown.py`, as card 618 leaves it
+- `backend/application_services/shutdown.py`, as card 619 leaves it
 
 ## signal contract
 
@@ -268,7 +268,7 @@ from topologies.session.session_management.session_catalog.manifest import Sessi
 SESSION_ID = "s_0123456789abcdef"
 
 
-class ThinksAtItsSecondCall(DeterministicResponder):
+class SlowSecondReply(DeterministicResponder):
     def __init__(self) -> None:
         super().__init__(seed=0)
         self._calls = 0
@@ -283,7 +283,7 @@ class ThinksAtItsSecondCall(DeterministicResponder):
 def test_shutdown_interrupts_a_running_turn_then_ends_the_session(
     app: server.App, tmp_path: Path
 ) -> None:
-    sessions = build_registry(tmp_path / "held", ThinksAtItsSecondCall())
+    sessions = build_registry(tmp_path / "held", SlowSecondReply())
     stop = ProgramStop(
         app.language_views,
         app.background_work,

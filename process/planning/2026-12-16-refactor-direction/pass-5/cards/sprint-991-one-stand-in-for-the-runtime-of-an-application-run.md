@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 425, 581, 604, 605, 607 (change what the test imports and calls)
+- 425, 581, 604, 605, 607, 619 (change what the test imports and calls)
 - 947 (its place and its limit of 30 seconds by folder)
 - 961, 966, 967, 971, 972 (change the file)
 
@@ -24,7 +24,7 @@ pass_kind: architecture
 - `../standards/python-form.md`, rules 12, 15, 16, 19 and 21
 - `../sdd-kit-3/AGENTS.md`
 - `tests/backend/applications/test_one_shot_runs_report.py`
-- `backend/applications/one_shot_runs.py`, as card 618 leaves it
+- `backend/applications/one_shot_runs.py`, as card 619 leaves it
 
 ## signal contract
 

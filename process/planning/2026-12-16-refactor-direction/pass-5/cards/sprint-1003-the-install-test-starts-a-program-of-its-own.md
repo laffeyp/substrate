@@ -78,11 +78,13 @@ from importlib.metadata import distribution
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-UI = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+UI = HERE.parents[1]
 SITE = Path(sysconfig.get_path("purelib")).resolve()
-sys.path.extend([str(SITE), str(UI)])
+sys.path.extend([str(SITE), str(UI), str(HERE)])
 
 import substrate  # noqa: E402
+from disposable_checkout import DISTRIBUTION, package_contents  # noqa: E402
 from msgspec import Struct  # noqa: E402
 from substrate import Initial, Producer, Runtime, Topology, read_record  # noqa: E402
 from substrate_language_models.deterministic_responder import DeterministicResponder  # noqa: E402
@@ -92,7 +94,6 @@ from topologies.session.events import UserMessage  # noqa: E402
 from topologies.session.language_analysis import view  # noqa: E402
 from topologies.session.topology import SessionTopology  # noqa: E402
 
-DISTRIBUTION = "substrate-kernel"
 USER_TEXT = "Where is the setting?"
 MODEL_TEXT = "The setting is in the configuration file."
 
@@ -110,14 +111,6 @@ def _checkout() -> Path:
     pin = project["tool"]["uv"]["sources"][DISTRIBUTION]
     assert not pin.get("editable", False)
     return (UI / pin["path"]).resolve()
-
-
-def _package_contents(root: Path) -> dict[str, bytes]:
-    return {
-        path.relative_to(root).as_posix(): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
-    }
 
 
 def _verify_distribution(checkout: Path, version: str) -> None:
@@ -143,8 +136,8 @@ def _verify_packages(checkout: Path, packages: list[str]) -> None:
     assert Path(found.origin).resolve() == SITE / "substrate" / "__init__.py"
     assert Path(substrate.__file__).resolve() == SITE / "substrate" / "__init__.py"
     for path in packages:
-        current = _package_contents(checkout / path)
-        assert current and _package_contents(SITE / Path(path).name) == current, (
+        current = package_contents(checkout / path)
+        assert current and package_contents(SITE / Path(path).name) == current, (
             f"The installed {Path(path).name} differs from the UI pin. "
             "Refresh it with scripts/release/install-local-substrate.sh."
         )
@@ -353,9 +346,9 @@ class DisposableCheckout:
         )
         source = {"url": self.root.as_uri(), "dir_info": {}}
         (self.metadata / "direct_url.json").write_text(json.dumps(source))
-        self.describe("")
+        self.write_metadata("")
 
-    def describe(self, description: str) -> None:
+    def write_metadata(self, description: str) -> None:
         (self.metadata / "METADATA").write_text(
             f"Name: {DISTRIBUTION}\nVersion: 2.0.0\n{description}"
         )
@@ -476,7 +469,7 @@ def test_a_refresh_names_the_commit_and_the_new_metadata(checkout: DisposableChe
     _git(checkout.root, "add", ".")
     _git(checkout.root, *IDENTITY, "commit", "-m", "fixture")
     (checkout.root / "README.md").write_text("Updated fixture package metadata\n")
-    checkout.describe("\nUpdated description\n")
+    checkout.write_metadata("\nUpdated description\n")
 
     refreshed = checkout.refresh()
     assert refreshed.returncode == 0, refreshed.stdout + refreshed.stderr
@@ -539,6 +532,7 @@ The program is started in an interpreter without site-packages, runs a topology 
 ## rules
 
 - 9: the program's imports stand at its top, below the lines that let it find them.
+- 12: the program and the checkout read a package's files with one function.
 - 14: a test, the program it starts and the checkout it is given are three modules.
 - 15: the checkout holds its folders, and its methods write them.
 - 21: each of the four tests asks one thing of the script.

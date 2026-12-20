@@ -11,13 +11,13 @@ pass_kind: architecture
 
 ## scope
 
-A topology held by a gate is written in a test of the routes and again in a test of the session's tools. A driver that answers from a list is written in a test of the command line and again in one of the language analysis. Each gets one home in `tests/support/`. This card changes the two tests of its own folders; the cards from 1011 on change the other two.
+A topology held by a gate is written in a test of the routes and again in a test of the session's tools. A driver that answers from a list is written in a test of the command line, in one of the session routes and in three of the language analysis. Each gets one home in `tests/support/`. This card changes the three tests of its own folders; card 1017 changes the other four.
 
 ## prerequisites
 
-- 407, 409, 419, 560 (change the imports of the two tests)
-- 946, 948 (the places of the files)
-- 961, 965, 971, 972 (change the two tests)
+- 407, 409, 419, 560, 617 (change the three tests)
+- 945, 946, 948 (the places of the files)
+- 961, 965, 971, 972 (change the three tests)
 
 ## context_files
 
@@ -25,6 +25,7 @@ A topology held by a gate is written in a test of the routes and again in a test
 - `../sdd-kit-3/AGENTS.md`
 - `tests/backend/runs/test_server_topology_run.py`
 - `tests/command_line/test_language_verb.py`
+- `tests/backend/sessions/test_language_shift_route.py`
 - `tests/topologies/session/session_tools/test_run_topology.py`, its `_held_topology`
 - `tests/topologies/session/language_analysis/test_language_lines.py`, its `Scripted`
 
@@ -42,7 +43,7 @@ A topology held by a gate is written in a test of the routes and again in a test
 
 - The held topology gives the events `HeldFirst` and `HeldSecond`, and the second waits for the gate at most 30 seconds.
 - The driver is named `scripted` and gives its replies in their order.
-- Both tests keep their names and their assertions.
+- The three tests keep their names and their assertions.
 
 ## artifact contract
 
@@ -54,6 +55,7 @@ A topology held by a gate is written in a test of the routes and again in a test
 
 - `tests/backend/runs/test_server_topology_run.py`
 - `tests/command_line/test_language_verb.py`
+- `tests/backend/sessions/test_language_shift_route.py`
 
 ### Edits
 
@@ -172,10 +174,30 @@ New:
     root, driver = tmp_path / "record", ScriptedReplies(REPLIES)
 ```
 
-5. The imports left over, the format, the new files known to git:
+5. **`tests/backend/sessions/test_language_shift_route.py`**. The class `Scripted` goes, whole. With its imports, new:
+
+```python
+from itertools import chain, cycle, islice, repeat
+
+from support.scripted_replies import ScriptedReplies
+```
+
+In `test_a_reply_shift_reaches_the_route`. Old:
+
+```python
+    scripted = Scripted()
+```
+
+New:
+
+```python
+    scripted = ScriptedReplies(chain(islice(cycle(SHORT), 22), repeat(LONG)))
+```
+
+6. The imports left over, the format, the new files known to git:
 
 ```
-FILES="tests/support/held_topology.py tests/support/scripted_replies.py tests/backend/runs/test_server_topology_run.py tests/command_line/test_language_verb.py"
+FILES="tests/support/held_topology.py tests/support/scripted_replies.py tests/backend/runs/test_server_topology_run.py tests/command_line/test_language_verb.py tests/backend/sessions/test_language_shift_route.py"
 uv run --project . ruff check --select F401 --fix --quiet $(echo $FILES)
 uv run --project . ruff format $(echo $FILES)
 git add tests/support
@@ -183,8 +205,8 @@ git add tests/support
 
 ### Content assertions
 
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,FBT001,F401,F811,F821 tests/support tests/backend/runs/test_server_topology_run.py tests/command_line` returns 0
-- `sh -c '! grep -nE "class (Held|Scripted)|def _held_topology" tests/backend/runs/test_server_topology_run.py tests/command_line/test_language_verb.py'`
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,FBT001,F401,F811,F821 tests/support tests/backend/runs/test_server_topology_run.py tests/backend/sessions/test_language_shift_route.py tests/command_line` returns 0
+- `sh -c '! git grep -nE "class (Held|Scripted)|def _held_topology" -- tests/backend tests/command_line'`
 
 ### Command exit codes
 
@@ -193,7 +215,7 @@ git add tests/support
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
-- `uv run --project . python -m pytest tests/backend/runs/test_server_topology_run.py tests/command_line/test_language_verb.py -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/backend/runs/test_server_topology_run.py tests/command_line/test_language_verb.py tests/backend/sessions/test_language_shift_route.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
@@ -202,7 +224,7 @@ None; the card changes no behavior.
 ## rules
 
 - 7: `tests/support/` is for helpers that several folders share, and each module is named for what it holds.
-- 12: both copies of each helper would change for the same reason.
+- 12: the copies of each helper would change for the same reason.
 
 ## done criteria
 
@@ -213,6 +235,8 @@ None; the card changes no behavior.
 The Trigger had the name `after-first`, by an enum of one member. No assertion read it, and `Trigger` makes a name from its event.
 
 The second Producer was given an empty mapping it never read. It is given `None`, as the first is.
+
+The driver of `test_language_shift_route.py` reported no tokens under the model `scripted`. `plain_respond_to` counts the words and names the class. The test reads the measure of the replies' words, and no usage.
 
 A script with too few replies raised `IndexError`. It raises `StopIteration`, which a coroutine turns into `RuntimeError`. No test asks for a reply too many.
 

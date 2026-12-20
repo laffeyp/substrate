@@ -15,7 +15,7 @@ Five tests under `tests/backend/` still have an `Any` in the head of a function:
 
 ## prerequisites
 
-- 501, 573, 617, 618, 626, 640 (change the tests)
+- 425, 501, 573, 604, 613, 617, 618, 626, 640 (change the tests)
 - 945, 946, 947 (their places)
 - 961, 964, 965, 971, 972 (change them again)
 

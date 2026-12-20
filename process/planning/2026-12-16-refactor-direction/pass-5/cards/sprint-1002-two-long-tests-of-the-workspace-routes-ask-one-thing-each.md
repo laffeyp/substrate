@@ -52,12 +52,15 @@ The test of the search by name has 78 lines, 63 of them the same record of the t
 
 ### Edits
 
-1. **`tests/backend/workspace/test_file_routes_listing.py`**. The test `test_files_find_matches_names_of_files_and_folders`, whole. New:
+1. **`tests/backend/workspace/test_file_routes_listing.py`**. Directly below its imports, new:
 
 ```python
 NOTHING_FOUND = {"files": [], "folders": [], "truncated": False, "unreadable": 0}
+```
 
+The test `test_files_find_matches_names_of_files_and_folders`, whole. New:
 
+```python
 def _find_record(name_length: int, **changed: object) -> dict[str, object]:
     return {
         "fuzzy": False,
@@ -100,7 +103,7 @@ def test_files_find_matches_names_of_files_and_folders(daemon: Daemon) -> None:
     ]
 ```
 
-2. **`tests/backend/workspace/test_file_routes_search.py`**. The test `test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing`, whole. New:
+2. **`tests/backend/workspace/test_file_routes_search.py`**. Below `NO_MATCH`, new:
 
 ```python
 README, UTIL = COMMITTED["README.md"], COMMITTED["src/deep/nested/util.py"]
@@ -120,8 +123,11 @@ IN_UTIL = {
     "replaced": 2,
     "buffer": False,
 }
+```
 
+The test `test_search_replace_returns_the_new_text_of_each_file_and_writes_nothing`, whole. New:
 
+```python
 def _prepared(daemon: Daemon, mark: int) -> list[tuple[str, int, int]]:
     events = traced_events(mark, daemon.sid, Signal.FILES_REPLACE_PREPARED)
     assert all(set(payload) == {"scope", "files", "replaced"} for _, payload in events)

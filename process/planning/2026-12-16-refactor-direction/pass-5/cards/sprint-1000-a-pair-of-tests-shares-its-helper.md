@@ -144,14 +144,20 @@ from __future__ import annotations
 from backend.workspace.search import SearchAnswer
 
 
-def rows(answer: SearchAnswer) -> list[str]:
+def found_places(answer: SearchAnswer) -> list[str]:
     return [f"{file['path']}:{line['line']}" for file in answer["files"] for line in file["lines"]]
 ```
 
 **`tests/backend/workspace/test_search_without_git.py`** and **`tests/backend/workspace/test_search_unsaved_buffers.py`**. In both the function `rows` goes, whole. With the imports of both, new:
 
 ```python
-from search_places import rows
+from search_places import found_places
+```
+
+Its calls follow:
+
+```
+perl -pi -e 's/\brows\(/found_places(/g' tests/backend/workspace/test_search_without_git.py tests/backend/workspace/test_search_unsaved_buffers.py
 ```
 
 5. **`tests/backend/workspace/test_workspace_write.py`**, the function `_session`, whole. New:
@@ -273,7 +279,7 @@ git add tests/backend/sessions tests/backend/workspace
 
 ### Content assertions
 
-- `test "$(git grep -nE 'def (_create_pair|create_pair|rows)\(' -- tests/backend | wc -l)" -eq 2`
+- `test "$(git grep -nE 'def (_create_pair|create_pair|rows|found_places)\(' -- tests/backend | wc -l)" -eq 2`
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,FBT001,FBT002,F401,F811,F821,N806 tests/backend/sessions/session_pair.py tests/backend/sessions/test_session_composite_cascade_delete.py tests/backend/sessions/test_session_composite_cascade_end.py tests/backend/sessions/test_server_session_list.py tests/backend/workspace/search_places.py tests/backend/workspace/test_workspace_write.py` returns 0
 
 ### Command exit codes

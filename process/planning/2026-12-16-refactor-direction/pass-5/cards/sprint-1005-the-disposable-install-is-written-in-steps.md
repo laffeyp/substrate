@@ -52,7 +52,15 @@ The constructor of `DisposableInstall` in `test_sync_kernel.py` has 94 lines: it
 
 ### Edits
 
-1. **`tests/scripts/test_sync_kernel.py`**, the method `DisposableInstall.__init__`. Its first lines, to `self.running = True`, stay; the rest becomes this, with five methods after it. New, from below `self.running = True`:
+1. **`tests/scripts/test_sync_kernel.py`**, the method `DisposableInstall.__init__`. Its head, new:
+
+```python
+    def __init__(
+        self, temporary: Path, patch: pytest.MonkeyPatch, capture: pytest.CaptureFixture[str]
+    ) -> None:
+```
+
+Its first lines, to `self.running = True`, stay; the rest becomes this, with five methods after it. New, from below `self.running = True`:
 
 ```python
         self.log = self.home / f"Library/Logs/{APP}/substrate.log"
@@ -64,15 +72,98 @@ The constructor of `DisposableInstall` in `test_sync_kernel.py` has 94 lines: it
         self._replace_the_outside(patch)
 ```
 
-2. The five methods, after the constructor. Each holds the lines of the constructor that are named here, whole and as they stand, with their indentation:
+2. The five methods, after the constructor. Their lines are the constructor's, as cards 403 to 854 leave them. New:
 
-- `def _write_ui(self):` holds the lines from the one that writes `scripts/release/sync-kernel.sh` to the one that writes `.gitignore`, the copy of the folder `sync_kernel` among them. Then, for `self.head = commit(self.ui)`, the line `head = commit(self.ui)`. Then the two lines that write `runs/notes.md` and `src/renderer/__pycache__/ignored.pyc`, and `return head`.
-- `def _write_kernel(self):` holds the lines from `wheel = …` to the one that writes `token_count`, and ends with `return commit(self.kernel)`.
-- `def _write_installed_app(self):` holds the lines from `refresh = {` to `self.info.write_bytes(plistlib.dumps(info))`, and then `write(self.log, self.ready_log())`.
-- `def _set_environment(self, patch):` holds the dictionary `environment` and the loop that sets each of its entries.
-- `def _replace_the_outside(self, patch):` holds the lines from `ticks = itertools.count()` to the last `patch.setattr(Path, "rename", tracked_rename)`, the function `tracked_rename` among them.
+```python
+    def _write_ui(self) -> str:
+        write(self.ui / "scripts/release/sync-kernel.sh", SCRIPT.read_text())
+        shutil.copytree(
+            SCRIPT.parent / "sync_kernel",
+            self.ui / "scripts/release/sync_kernel",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        write(self.ui / "src/main/identity.json", json.dumps({"next": IDENTITY}))
+        pin = '[tool.uv.sources]\nsubstrate-kernel = {path = "../substrate"}'
+        write(self.ui / "pyproject.toml", pin)
+        write(self.ui / "package.json", '{"version": "14.0.0"}')
+        write(self.ui / "package-lock.json", "{}")
+        write(self.ui / "server.py", "# shipping entry\n")
+        write(self.ui / "build/entitlements.mac.plist", "signed entitlements")
+        write(self.ui / "src/renderer/.gitignore", "/ignored.ts\n")
+        write(self.ui / ".gitignore", "/.venv/\n/build/python/\n__pycache__/\n")
+        head = commit(self.ui)
+        write(self.ui / "runs/notes.md", "nonshipping evidence")
+        write(self.ui / "src/renderer/__pycache__/ignored.pyc", "generated cache")
+        return head
 
-Where card 971 has given the constructor's arguments types, the same types stand in the two methods that take `patch`, and the others end in `-> None` or `-> str`.
+    def _write_kernel(self) -> str:
+        wheel = f"[tool.hatch.build.targets.wheel]\npackages = {json.dumps(PACKAGES)}\n"
+        write(self.kernel / "pyproject.toml", f'[project]\nversion = "2.0.0"\n{wheel}')
+        for path in PACKAGES:
+            write(self.kernel / path / "__init__.py", "# current kernel")
+        token_count = self.kernel / "src/substrate_language_models/token_count.py"
+        write(token_count, "def count_tokens(_):\n    return 2\n")
+        return commit(self.kernel)
+
+    def _write_installed_app(self) -> None:
+        refresh = {
+            "distribution": "substrate-kernel",
+            "version": "2.0.0",
+            "selected_source": str(self.kernel),
+            "editable": False,
+            "packages_sha256": self.content,
+        }
+        write(self.ui / ".venv/substrate-kernel-refresh.json", json.dumps(refresh))
+        write(self.store, "untouched state")
+        write(self.app / "Contents/Resources/old-only", "original bytes")
+        info = {
+            "CFBundleIdentifier": IDENTITY["appId"],
+            "CFBundleName": APP,
+            "CFBundleExecutable": "Substrate",
+            "CFBundleShortVersionString": "14.0.0",
+            "CFBundleVersion": "20",
+            "CFBundleURLTypes": [{"CFBundleURLSchemes": [IDENTITY["scheme"]]}],
+            "SubstrateUICommit": self.head,
+            "SubstrateKernelCommit": "prior",
+        }
+        self.info.write_bytes(plistlib.dumps(info))
+        write(self.log, self.ready_log())
+
+    def _set_environment(self, patch: pytest.MonkeyPatch) -> None:
+        environment = {
+            "HOME": str(self.home),
+            "SUBSTRATE_APP": APP,
+            "SUBSTRATE_APPLICATIONS_DIR": str(self.app.parent),
+            "SUBSTRATE_INSTALL": "caller choice",
+            "SUBSTRATE_UI_COMMIT": "caller commit",
+            "SUBSTRATE_HOME": str(self.store.parents[1]),
+            "SUBSTRATE_DAEMON_SOCK": "existing user daemon",
+            "SMOKE_UNSIGNED": "1",
+            "SMOKE_TARGET": "source",
+            "SHELL": "/bin/bash",
+            "PATH": os.environ["PATH"] + ":/fixture path with ' and $(printf changed)",
+        }
+        for key, value in environment.items():
+            patch.setenv(key, value)
+
+    def _replace_the_outside(self, patch: pytest.MonkeyPatch) -> None:
+        ticks = itertools.count()
+        clock = SimpleNamespace(monotonic=lambda: next(ticks), sleep=lambda _: None)
+        patch.setattr(installed_app, "time", clock)
+        patch.setattr(installed_app, "is_healthy", lambda port: port == "43123")
+        self.run = self.output_of = self.boundary
+
+        rename = Path.rename
+
+        def tracked_rename(path: Path, target: Path) -> Path:
+            incoming = ".incoming-" in path.name
+            self.events.append("rename:incoming" if incoming else "rename:original")
+            if self.problem == "promote" and incoming:
+                raise OSError("fixture promotion failed")
+            return rename(path, target)
+
+        patch.setattr(Path, "rename", tracked_rename)
+```
 
 3. The format:
 
@@ -101,7 +192,7 @@ PY
 - Every text the constructor had stands in the class still:
 
 ```
-bash -c 'texts() { uv run --project . python -c "import ast, sys; print(*sorted(repr(node.value) for node in ast.walk(ast.parse(sys.stdin.read())) if isinstance(node, ast.Constant)), sep=chr(10))"; }; diff <(git show HEAD:tests/scripts/test_sync_kernel.py | texts) <(texts < tests/scripts/test_sync_kernel.py)'
+bash -c 'texts() { uv run --project . python -c "import ast, sys; print(*sorted(repr(node.value) for node in ast.walk(ast.parse(sys.stdin.read())) if isinstance(node, ast.Constant) and isinstance(node.value, str)), sep=chr(10))"; }; diff <(git show HEAD:tests/scripts/test_sync_kernel.py | texts) <(texts < tests/scripts/test_sync_kernel.py)'
 ```
 
 - `test "$(git diff HEAD --name-only | wc -l)" -eq 1`

@@ -19,7 +19,8 @@ A test of the session routes and a test of the delegation each write the same ch
 - 961, 962, 965, 971 (change the four tests)
 - 1012 (changes `tests/support/session_turns.py`)
 - 1013 (changes `test_delegate_via_standing_session.py`), 1014 (changes `test_plain_folder.py`)
-- 986–1005, 1011, 1015–1017, for the check of the codes
+- 1011, 1015, 1016, 1017 (this card runs after 1017, and takes the two files under `topologies/session/` as cards 1011 to 1017 leave them)
+- 986–1005 (the check of the codes reads what they leave)
 
 ## context_files
 

@@ -40,7 +40,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- pytest collects the same tests, by name. Every assertion stays.
+- Every test keeps its name. The test of the worktree asked four things and is four tests, so three names are added. Every assertion stays.
 
 ## artifact contract
 
@@ -104,20 +104,33 @@ def repository(tmp_path: Path) -> Path:
     return root
 
 
-def test_session_worktree_isolates_a_session_on_a_branch(
-    worktrees: Path, repository: Path, tmp_path: Path
-) -> None:
+def test_session_worktree_isolates_a_session_on_a_branch(worktrees: Path, repository: Path) -> None:
     worktree = make_worktree(repository, BRANCH, worktrees / "sess-abc")
+
     assert worktree.is_dir() and (worktree / "a.txt").read_text() == "hello"
     assert git_value(worktree, "rev-parse", "--abbrev-ref", "HEAD") == BRANCH
+
+
+def test_a_worktree_that_stands_is_given_back(worktrees: Path, repository: Path) -> None:
+    worktree = make_worktree(repository, BRANCH, worktrees / "sess-abc")
+
     assert make_worktree(repository, BRANCH, worktrees / "sess-abc") == worktree
 
+
+def test_the_diff_of_a_worktree_shows_changes_and_new_files(
+    worktrees: Path, repository: Path
+) -> None:
+    worktree = make_worktree(repository, BRANCH, worktrees / "sess-abc")
     (worktree / "a.txt").write_text("changed")
     (worktree / "new.py").write_text("print('hi')\n")
+
     changes = session_worktree_diff(worktree)
+
     assert "a.txt" in changes["diff"] and "new.py" in changes["diff"]
     assert any("new.py" in line for line in changes["files"])
 
+
+def test_a_folder_that_is_no_repository_gets_no_worktree(worktrees: Path, tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="not a git repo"):
         make_worktree(tmp_path / "notarepo", "b", worktrees / "s")
 ```
@@ -211,7 +224,13 @@ def test_the_page_answers_at_both_its_addresses(base: str) -> None:
         assert old.headers["Content-Type"] == "text/html"
 ```
 
-5. **`tests/backend/runs/test_read_api.py`**. These four tests go, each whole: `test_session_worktree_isolates_a_session_on_a_branch`, `test_models_endpoint_lists_drivers_with_a_default`, `test_static_index_is_served`, `test_the_page_answers_at_both_its_addresses`. Its description, new:
+5. **`tests/backend/runs/test_read_api.py`**. These four tests go, each whole: `test_session_worktree_isolates_a_session_on_a_branch`, `test_models_endpoint_lists_drivers_with_a_default`, `test_static_index_is_served`, `test_the_page_answers_at_both_its_addresses`. The function `_finished`, which nothing calls, goes too. The head of `test_run_graph_reports_server_authoritative_liveness` loses `monkeypatch`, which it does not use:
+
+```python
+def test_run_graph_reports_server_authoritative_liveness(app: server.App, base: str) -> None:
+```
+
+Its description, new:
 
 ```python
 """Checks the record routes over HTTP: each serves what substrate reads from the record, the run of
@@ -239,7 +258,11 @@ def _topology_run(app: server.App, base: str) -> dict[str, Any]:
     return run
 ```
 
-Its imports need `from typing import Any`, which card 971 may have brought in.
+With its imports, new:
+
+```python
+from typing import Any
+```
 
 6. The imports left over, the format, the new files known to git:
 
@@ -251,10 +274,16 @@ git add tests/backend tests/topologies/session/workspace_access
 
 ### Content assertions
 
-- The same tests are collected, by name:
+- The same tests are collected, by name, with the three that the test of the worktree gives off:
 
 ```
-bash -c 'uv run --project . python -m pytest tests/backend tests/topologies/session/workspace_access --collect-only -q -p no:cacheprovider | sed -n "s/^tests[^:]*\.py:://p" | sort | diff "${TMPDIR:-/tmp}/tests-before-998.txt" -'
+bash -c '
+uv run --project . python -m pytest tests/backend tests/topologies/session/workspace_access --collect-only -q -p no:cacheprovider | sed -n "s/^tests[^:]*\.py:://p" | sort > "${TMPDIR:-/tmp}/tests-after-998.txt"
+changed=$(diff "${TMPDIR:-/tmp}/tests-before-998.txt" "${TMPDIR:-/tmp}/tests-after-998.txt" | grep "^[<>]" | sort)
+test "$changed" = "> test_a_folder_that_is_no_repository_gets_no_worktree
+> test_a_worktree_that_stands_is_given_back
+> test_the_diff_of_a_worktree_shows_changes_and_new_files"
+'
 ```
 
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select ANN401,SLF001,FBT001,FBT002,F401,F811,F821 tests/backend/runs/test_read_api.py tests/backend/drivers/test_models_route.py tests/backend/test_static_page.py tests/topologies/session/workspace_access/test_session_worktree.py` returns 0
@@ -276,6 +305,8 @@ None; the card changes no behavior of the app.
 
 - 10: a test stands in the folder of the module it checks: `workspace_access/git_rules.py`, `backend/drivers/routes.py`, `backend/exchange.py`.
 - 12: git is run by `tests/support/git_commands.py`, and the server is `base` of `tests/backend/conftest.py`.
+- 11: a helper that nothing calls goes.
+- 21: each test of the worktree asks one thing.
 - 14: what stands in for Ollama and for the installed commands has its fixture.
 
 ## done criteria
