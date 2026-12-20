@@ -2,150 +2,115 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the streamed tool turn of OllamaResponder: deltas, tool calls, usage and truncation."""
 
-from __future__ import annotations
-
 import json
-from collections.abc import AsyncIterator
-from typing import Any
 
+import httpx
 import pytest
 
+from substrate_language_models.model_call import ModelUsage
 from substrate_language_models.ollama.responder import OllamaResponder
-from substrate_language_models.ollama.responder import ToolStreamEvent
+from tests.substrate_language_models.ollama.served_ollama import serve
 
-TOOL_CALL = {"function": {"name": "add", "arguments": {"a": 2, "b": 3}}}
-
-NDJSON = [
-    {"message": {"role": "assistant", "content": "", "thinking": "The user "}, "done": False},
-    {"message": {"role": "assistant", "content": "", "thinking": "wants 2 + 3."}, "done": False},
-    {"message": {"role": "assistant", "content": "Adding ", "thinking": ""}, "done": False},
-    {"message": {"role": "assistant", "content": "now."}, "done": False},
-    {
-        "message": {"role": "assistant", "content": "", "tool_calls": [TOOL_CALL]},
-        "done": True,
-        "done_reason": "stop",
-        "prompt_eval_count": 41,
-        "eval_count": 17,
-        "prompt_eval_duration": 3_000_000,
-        "eval_duration": 5_000_000,
-        "total_duration": 90_000_000,
-    },
+_TOOLS = [{"type": "function", "function": {"name": "add"}}]
+_TOOL_CALL = {"function": {"name": "add", "arguments": {"a": 2, "b": 3}}}
+_END = {
+    "done": True,
+    "done_reason": "stop",
+    "prompt_eval_count": 41,
+    "eval_count": 17,
+    "prompt_eval_duration": 3_000_000,
+    "eval_duration": 5_000_000,
+    "total_duration": 90_000_000,
+}
+_STREAMED = [
+    {"message": {"content": "", "thinking": "The user "}, "done": False},
+    {"message": {"content": "", "thinking": "wants 2 + 3."}, "done": False},
+    {"message": {"content": "Adding ", "thinking": ""}, "done": False},
+    {"message": {"content": "now."}, "done": False},
+    {"message": {"content": "", "tool_calls": [_TOOL_CALL]}, **_END},
 ]
+_WHOLE = {"message": {"content": "Adding now.", "tool_calls": [_TOOL_CALL]}, **_END}
 
 
-def _scripted(responder: OllamaResponder, lines: list[str]) -> list[tuple[object, ...]]:
-    seen: list[tuple[object, ...]] = []
-
-    async def fake(
-        prompt: str,
-        tools: list[dict[str, object]] | None = None,
-        system: str = "",
-        images: tuple[str, ...] = (),
-    ) -> AsyncIterator[dict[str, object]]:
-        seen.append((prompt, tools, system))
-        for line in lines:
-            if line.strip():
-                chunk: Any = json.loads(line)
-                yield chunk
-
-    responder.astream_chat = fake  # type: ignore[method-assign]
-    return seen
+def _stream(chunks):
+    return httpx.Response(200, text="\n\n".join(json.dumps(chunk) for chunk in chunks))
 
 
-async def _drain(responder: OllamaResponder) -> list[ToolStreamEvent]:
-    tools: list[dict[str, object]] = [{"type": "function", "function": {"name": "add"}}]
-    return [ev async for ev in responder.astream_tools("p", tools, system="s")]
+async def _turn(responder):
+    return [event async for event in responder.astream_tools("p", _TOOLS, system="s")]
 
 
-async def test_astream_tools_accumulates_deltas_tool_call_and_usage() -> None:
-    r = OllamaResponder("m", think=True)
-    seen = _scripted(r, [json.dumps(c) for c in NDJSON])
-    events = await _drain(r)
+async def test_the_pieces_come_in_order_and_the_last_event_holds_the_whole(monkeypatch):
+    serve(monkeypatch, lambda _: _stream(_STREAMED))
 
-    assert [(e.kind, e.text) for e in events[:-1]] == [
+    *pieces, done = await _turn(OllamaResponder("m", think=True))
+
+    assert [(piece.kind, piece.text) for piece in pieces] == [
         ("thinking", "The user "),
         ("thinking", "wants 2 + 3."),
         ("content", "Adding "),
         ("content", "now."),
     ]
-    done = events[-1]
     assert done.kind == "done"
     assert done.message == {
         "content": "Adding now.",
         "thinking": "The user wants 2 + 3.",
-        "tool_calls": [TOOL_CALL],
+        "tool_calls": [_TOOL_CALL],
     }
-    assert done.usage is not None
-    assert done.usage.model == "m"
-    assert done.usage.prompt_tokens == 41
-    assert done.usage.completion_tokens == 17
-    assert done.usage.wall_ms == 8
-    assert done.usage.estimated is False
-    assert seen == [("p", [{"type": "function", "function": {"name": "add"}}], "s")]
+    assert done.usage == ModelUsage(model="m", prompt_tokens=41, completion_tokens=17, wall_ms=8)
 
 
-async def test_astream_tools_text_only_turn_has_no_tool_calls() -> None:
-    r = OllamaResponder("m")
-    _scripted(
-        r,
-        [
-            json.dumps({"message": {"content": "he"}, "done": False}),
-            "",
-            json.dumps({"message": {"content": "llo"}, "done": False}),
-            json.dumps(
-                {"message": {"content": ""}, "done": True, "eval_count": 2, "prompt_eval_count": 1}
-            ),
-        ],
-    )
-    events = await _drain(r)
-    assert [e.kind for e in events] == ["content", "content", "done"]
+async def test_the_request_carries_the_prompt_the_system_text_and_the_tools(monkeypatch):
+    seen = serve(monkeypatch, lambda _: _stream(_STREAMED))
+
+    await _turn(OllamaResponder("m"))
+
+    (request,) = seen
+    sent = json.loads(request.content)
+    assert sent["tools"] == _TOOLS
+    assert sent["messages"] == [
+        {"role": "system", "content": "s"},
+        {"role": "user", "content": "p"},
+    ]
+
+
+async def test_a_turn_of_text_alone_has_no_tool_call(monkeypatch):
+    chunks = [
+        {"message": {"content": "he"}, "done": False},
+        {"message": {"content": "llo"}, "done": False},
+        {"message": {"content": ""}, "done": True, "eval_count": 2, "prompt_eval_count": 1},
+    ]
+    serve(monkeypatch, lambda _: _stream(chunks))
+
+    events = await _turn(OllamaResponder("m"))
+
+    assert [event.kind for event in events] == ["content", "content", "done"]
     assert events[-1].message == {"content": "hello", "thinking": "", "tool_calls": []}
-    assert events[-1].usage is not None
     assert events[-1].usage.completion_tokens == 2
 
 
-async def test_astream_tools_matches_the_blocking_message_for_the_same_output() -> None:
-    r = OllamaResponder("m")
-    whole = {
-        "message": {"role": "assistant", "content": "Adding now.", "tool_calls": [TOOL_CALL]},
-        "done": True,
-        "done_reason": "stop",
-        "prompt_eval_count": 41,
-        "eval_count": 17,
-        "prompt_eval_duration": 3_000_000,
-        "eval_duration": 5_000_000,
-    }
+async def test_a_streamed_turn_ends_with_the_message_and_usage_of_a_whole_one(monkeypatch):
+    def answer(request):
+        is_stream = json.loads(request.content)["stream"]
+        return _stream(_STREAMED) if is_stream else httpx.Response(200, json=_WHOLE)
 
-    async def blocking(*_: object, **__: object) -> dict[str, object]:
-        return whole
+    serve(monkeypatch, answer)
+    responder = OllamaResponder("m")
 
-    r._async_chat = blocking  # type: ignore[method-assign]
-    blocked_msg, blocked_usage = await r.achat_tools_metered("p", [], system="s")
+    message, usage = await responder.achat_tools_metered("p", _TOOLS, system="s")
+    done = (await _turn(responder))[-1]
 
-    _scripted(r, [json.dumps(c) for c in NDJSON])
-    done = (await _drain(r))[-1]
-    assert done.message is not None
-    assert done.message["content"] == blocked_msg["content"]
-    assert done.message["tool_calls"] == blocked_msg["tool_calls"]
-    assert done.usage == blocked_usage
+    assert done.message["content"] == message["content"]
+    assert done.message["tool_calls"] == message["tool_calls"]
+    assert done.usage == usage
 
 
-async def test_astream_tools_raises_when_the_reply_is_truncated_at_the_cap() -> None:
-    r = OllamaResponder("m")
-    _scripted(
-        r,
-        [
-            json.dumps({"message": {"content": "half "}, "done": False}),
-            json.dumps(
-                {
-                    "message": {"content": "an ans"},
-                    "done": True,
-                    "done_reason": "length",
-                    "eval_count": 800,
-                    "prompt_eval_count": 10,
-                }
-            ),
-        ],
-    )
-    with pytest.raises(RuntimeError):
-        await _drain(r)
+async def test_a_turn_cut_at_the_cap_is_an_error(monkeypatch):
+    chunks = [
+        {"message": {"content": "half "}, "done": False},
+        {"message": {"content": "an ans"}, "done": True, "done_reason": "length"},
+    ]
+    serve(monkeypatch, lambda _: _stream(chunks))
+
+    with pytest.raises(RuntimeError, match="truncated"):
+        await _turn(OllamaResponder("m"))
