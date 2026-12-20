@@ -258,6 +258,8 @@ Neither file names a private member, in code or in a string.
 
 ## notes
 
+- E4 diagnosis, 2026-12-20: an isolated installed-Ruff probe of `def f() -> dict[str, Any]` passes ANN401; the reported lint conflict was not reproduced. `_signals` reads heterogeneous JSON metadata documents, not one runtime record with a fixed field set, so it retains the raw mapping returned by the JSON reader. The consuming tests check the fields relevant to each document. No lint exemption or source-code change is required; execute the card's actual checks.
+
 - `_resolved_input_hash(...) == _UNRESOLVABLE` is seen as `decisions_verified == 0`: `replay` leaves out a firing whose input it cannot resolve. The crafted record states the hash of the canary, so a store that followed the path without checking it would verify one decision.
 - `store._path_for("../../etc/passwd")` is the first thing `store.get` does with a digest.
 - `ruff` did not see `monkeypatch.setattr(Record, "_initial_firings", …)`, because the name is in a string. The new test gives a record whose field says "none" and whose firings say otherwise; `_initial_firings` there is the test file's own function.
