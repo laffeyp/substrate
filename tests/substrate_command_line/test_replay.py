@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the verdicts of `substrate replay` at level 3a, and its comparison of two records."""
+"""Tests the verdict of `substrate replay` at each level, and its comparison of two records."""
 
 from pathlib import Path
 
@@ -31,6 +31,25 @@ def _essay(writer: Producer, topic: str) -> Topology:
 
 def _replay(root: Path, *options: str) -> Result:
     return CliRunner().invoke(main, ["replay", str(root), *options])
+
+
+async def test_level_2_verifies_the_input_of_every_decision(tmp_path: Path) -> None:
+    await _essay(_WRITER, "tides").run(tmp_path)
+
+    result = _replay(tmp_path, "--level", "2")
+
+    assert result.exit_code == EXIT_OK, result.output
+    assert "[OK] Level 2 replay successful." in result.stdout
+    assert "Decisions verified: 1" in result.stdout
+
+
+async def test_level_3b_is_said_to_be_deferred(tmp_path: Path) -> None:
+    await _essay(_WRITER, "tides").run(tmp_path)
+
+    result = _replay(tmp_path, "--level", "3b")
+
+    assert result.exit_code == EXIT_FAILED
+    assert result.stderr.startswith("[deferred] ")
 
 
 async def test_level_3a_holds_for_a_deterministic_run(tmp_path: Path) -> None:

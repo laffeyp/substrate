@@ -39,22 +39,6 @@ def _run_record(tmp_path):
     return root
 
 
-def test_replay_level2_ok(tmp_path):
-    root = _run_record(tmp_path)
-    runner = CliRunner()
-    res = runner.invoke(main, ["replay", str(root), "--level", "2"])
-    assert res.exit_code == 0
-    assert "[OK] Level 2 replay successful." in res.stdout
-
-
-def test_replay_level3b_is_deferred_not_silent(tmp_path):
-    root = _run_record(tmp_path)
-    runner = CliRunner()
-    res = runner.invoke(main, ["replay", str(root), "--level", "3b"])
-    assert res.exit_code != 0
-    assert "deferred" in (res.stdout + res.stderr).lower()
-
-
 def test_conformance_runs_the_suite_and_surfaces_deferred_distinctly(tmp_path):
     runner = CliRunner()
     res = runner.invoke(main, ["conformance", "--no-perf"])
