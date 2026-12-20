@@ -68,12 +68,13 @@ substrate = "substrate.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/substrate"]
 
-# The sdist carries the package, its tests and the project files, nothing else. Without this
-# list hatch packed everything git tracks, process/runs included: 18,336 assay record files,
+# The sdist carries the package, the examples, the tests and the project files, nothing else. Without
+# this list hatch packed everything git tracks, process/runs included: 18,336 assay record files,
 # 95 MB compressed, since 1.0.1 (1.0.0's sdist was 1.3 MB; PyPI's default limit is 100 MB).
 [tool.hatch.build.targets.sdist]
 include = [
   "src/substrate",
+  "/examples",
   "tests",
   "README.md",
   "LICENSE",
@@ -189,7 +190,7 @@ max-doc-length = 100
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src/substrate"]
+files = ["src/substrate", "examples"]
 
 # `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (research.swebench.harness)
 # lazy-imports it only on the Architect's box for a real Docker eval run. It ships no type stubs and is
@@ -214,7 +215,7 @@ ignore_missing_imports = true
 # intentionally core after extraction; the typed builder only assembles that core representation.
 # No generic layering redesign is introduced.
 [tool.importlinter]
-root_package = "substrate"
+root_packages = ["substrate", "examples"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -359,15 +360,28 @@ forbidden_modules = ["substrate.examples", "research", "substrate.cli"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "public package does not import private UI or research"
+name = "public package does not import the examples, private UI or research"
 type = "forbidden"
 source_modules = ["substrate"]
-forbidden_modules = ["topologies", "launch", "daemon", "server", "orchestration", "research"]
+forbidden_modules = ["examples", "topologies", "launch", "daemon", "server", "orchestration", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "examples do not import CLI"
 type = "forbidden"
-source_modules = ["substrate.examples"]
+source_modules = ["substrate.examples", "examples"]
 forbidden_modules = ["substrate.cli"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "an example imports no other example but the conversation engine"
+type = "independence"
+modules = ["examples.*"]
+ignore_imports = [
+  "examples.** -> examples.command_line",
+  "examples.** -> examples.prompts",
+  "examples.** -> examples.responders",
+  "examples.** -> examples.conversation",
+  "examples.** -> examples.conversation.**",
+]
+unmatched_ignore_imports_alerting = "none"
