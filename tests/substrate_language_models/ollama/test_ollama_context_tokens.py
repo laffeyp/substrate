@@ -1,93 +1,57 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that OllamaResponder.context_tokens reads the context length, or raises without one."""
+"""Tests that a model's context length is read from Ollama, and that its absence is an error."""
 
-from __future__ import annotations
-
-from typing import Any
-
+import httpx
 import pytest
 
 from substrate_language_models.exceptions import ContextLengthUnknownError
 from substrate_language_models.ollama.responder import OllamaResponder
 
 
-class _StubResponse:
-    def __init__(self, payload: dict[str, Any]) -> None:
-        self._payload = payload
+def _show(monkeypatch, shown):
+    asked = []
 
-    def raise_for_status(self) -> None:
-        return None
+    def post(url, json, timeout):
+        asked.append((url, json, timeout))
+        return httpx.Response(200, json=shown, request=httpx.Request("POST", url))
 
-    def json(self) -> dict[str, Any]:
-        return self._payload
-
-
-def _fake_httpx(payload: dict[str, Any] | Exception, calls: list[dict[str, Any]]) -> Any:
-    import types
-
-    module = types.SimpleNamespace()
-
-    class _HTTPError(Exception):
-        pass
-
-    def post(url: str, json: dict[str, Any], timeout: float) -> _StubResponse:
-        calls.append({"url": url, "body": json, "timeout": timeout})
-        if isinstance(payload, Exception):
-            raise payload
-        return _StubResponse(payload)
-
-    module.post = post
-    module.Timeout = lambda read, connect: {"read": read, "connect": connect}
-    module.HTTPError = _HTTPError
-    return module
+    monkeypatch.setattr(httpx, "post", post)
+    return asked
 
 
-def test_llama_family_key_returns_context_length(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, Any]] = []
-    payload = {
-        "model_info": {"llama.context_length": 131_072, "general.parameter_count": 1_000_000}
-    }
-    monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
-    r = OllamaResponder("llama3.2:1b")
-    assert r.context_tokens() == 131_072
-    assert calls == [
-        {
-            "url": "http://localhost:11434/api/show",
-            "body": {"name": "llama3.2:1b"},
-            "timeout": {"read": 30.0, "connect": 10.0},
-        }
+@pytest.mark.parametrize(
+    ("key", "length"),
+    [
+        ("llama.context_length", 131_072),
+        ("qwen2.context_length", 32_768),
+        ("deepseek4.context_length", 1_048_576),
+    ],
+)
+def test_the_context_length_is_read_for_each_model_family(monkeypatch, key, length):
+    _show(monkeypatch, {"model_info": {"general.parameter_count": 1_000_000, key: length}})
+
+    assert OllamaResponder("m").context_tokens() == length
+
+
+def test_the_server_is_asked_about_the_model_by_name(monkeypatch):
+    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+    asked = _show(monkeypatch, {"model_info": {"llama.context_length": 131_072}})
+
+    OllamaResponder("llama3.2:1b").context_tokens()
+
+    assert asked == [
+        (
+            "http://localhost:11434/api/show",
+            {"name": "llama3.2:1b"},
+            httpx.Timeout(30.0, connect=10.0),
+        )
     ]
 
 
-def test_qwen2_family_key_returns_context_length(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, Any]] = []
-    payload = {"model_info": {"qwen2.context_length": 32_768}}
-    monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
-    r = OllamaResponder("huihui_ai/qwen2.5-coder-abliterate:7b")
-    assert r.context_tokens() == 32_768
+@pytest.mark.parametrize("shown", [{"model_info": {"general.parameter_count": 1_000_000}}, {}])
+def test_a_model_that_reports_no_context_length_is_an_error(monkeypatch, shown):
+    _show(monkeypatch, shown)
 
-
-def test_deepseek4_family_key_returns_context_length(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, Any]] = []
-    payload = {"model_info": {"deepseek4.context_length": 1_048_576}}
-    monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
-    r = OllamaResponder("deepseek-v4-flash:cloud")
-    assert r.context_tokens() == 1_048_576
-
-
-def test_missing_context_length_key_raises_typed_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, Any]] = []
-    payload = {"model_info": {"general.parameter_count": 1_000_000}}
-    monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx(payload, calls))
-    r = OllamaResponder("mystery:1b")
-    with pytest.raises(ContextLengthUnknownError):
-        r.context_tokens()
-
-
-def test_missing_model_info_dict_raises_typed_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[dict[str, Any]] = []
-    monkeypatch.setitem(__import__("sys").modules, "httpx", _fake_httpx({}, calls))
-    r = OllamaResponder("mystery:1b")
-    with pytest.raises(ContextLengthUnknownError):
-        r.context_tokens()
+    with pytest.raises(ContextLengthUnknownError, match="mystery:1b"):
+        OllamaResponder("mystery:1b").context_tokens()
