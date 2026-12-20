@@ -35,7 +35,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- Every assertion of the eight tests stays.
+- Every assertion of the seven tests stays, with its original timing limit.
 
 ## artifact contract
 
@@ -115,8 +115,8 @@ def _read(tasks: TaskTable, task_id: str, offset: int = 0) -> dict[str, Any]:
     return bash_output(OWNER, tasks, BashOutput(task_id, offset))
 
 
-def _ends(tasks: TaskTable, task_id: str, status: str) -> bool:
-    return _becomes_true(lambda: _read(tasks, task_id)["status"] == status, 15)
+def _ends(tasks: TaskTable, task_id: str, status: str, seconds: float = 10.0) -> bool:
+    return _becomes_true(lambda: _read(tasks, task_id)["status"] == status, seconds)
 
 
 def _start(root: Path, tasks: TaskTable, command: str) -> str:
@@ -128,7 +128,7 @@ def test_a_background_command_returns_at_once(tmp_path: Path, tasks: TaskTable) 
 
     answer = bash(tmp_path, OWNER, tasks, Bash("sleep 1; echo built", run_in_background=True))
 
-    assert time.monotonic() - started < 1
+    assert time.monotonic() - started < 2
     assert answer["status"] == "running"
     assert answer["task_id"].startswith("bg_")
 
@@ -156,7 +156,7 @@ def test_a_read_from_the_next_offset_gives_only_new_output(
 
 
 def test_a_sleep_is_killed_at_its_time_limit(tmp_path: Path, tasks: TaskTable) -> None:
-    killed = bash(tmp_path, OWNER, tasks, Bash("sleep 5; echo never", timeout_s=0.5))
+    killed = bash(tmp_path, OWNER, tasks, Bash("sleep 5; echo never", timeout_s=1))
 
     assert killed["timed_out"] is True
     assert "never" not in killed["stdout"]
@@ -165,13 +165,13 @@ def test_a_sleep_is_killed_at_its_time_limit(tmp_path: Path, tasks: TaskTable) -
 def test_another_command_goes_on_in_the_background_at_its_time_limit(
     tmp_path: Path, tasks: TaskTable
 ) -> None:
-    command = "python3 -c \"import time; time.sleep(2); print('done')\""
+    command = "python3 -c \"import time; time.sleep(3); print('done')\""
 
-    moved = bash(tmp_path, OWNER, tasks, Bash(command, timeout_s=0.5))
+    moved = bash(tmp_path, OWNER, tasks, Bash(command, timeout_s=1))
 
     assert moved["moved_to_background"] is True
     assert moved["exit"] is None
-    assert _ends(tasks, moved["task_id"], "exited")
+    assert _ends(tasks, moved["task_id"], "exited", 15)
     assert _read(tasks, moved["task_id"])["stdout"] == "done\n"
 
 
@@ -264,9 +264,11 @@ None; the tests are the check. They run real commands and look at real processes
 
 ## done criteria
 
-Eleven tests stand for the eight, and none shares a table with another.
+Ten tests stand for the seven, and none shares a table with another.
 
 ## notes
+
+Build correction (E5, 2026-12-20): the source has seven tests. Splitting its first test into three and its second into two yields ten. The rewrite keeps the source's two-second return limit, ten-second default waits, fifteen-second wait for the command moved to the background, one-second foreground timeouts and three-second command fixture. The earlier card misstated the counts and changed those timings.
 
 `test_1_…` is the first three tests, and `test_2_…` the two after them. The others keep their order.
 
