@@ -224,7 +224,7 @@ layers = [
   "substrate.conformance | substrate.testing_support.assertions",
   "substrate.record.projections | substrate.record.replay",
   "substrate.producer.embedded | substrate.producer.topology_producer | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.error_to_event | substrate.installation.home | substrate.evaluation.assay_format",
-  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.builder : substrate.topology.definition : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
+  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.at_rest : substrate.topology.builder :substrate.topology.definition : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
   "substrate.exceptions : substrate.encoding : substrate.utils",
 ]
 ignore_imports = []
@@ -262,6 +262,7 @@ source_modules = [
   "substrate.runtime",
   "substrate.termination.policy",
   "substrate.termination.terminator",
+  "substrate.topology.at_rest",
   "substrate.topology.builder",
   "substrate.topology.definition",
   "substrate.topology.run_result",
