@@ -99,8 +99,9 @@ def test_without_a_file_the_examples_own_points_are_clustered(tmp_path):
     [
         ("x,y\n1,2\n", "could not convert string to float: 'x'"),
         ("1,2\n", "1 different points cannot make 3 clusters"),
+        ("1" * 140_000, "field larger than field limit"),
     ],
-    ids=["a-heading", "too-few-points"],
+    ids=["a-heading", "too-few-points", "too-long-a-field"],
 )
 def test_a_file_that_cannot_be_clustered_is_a_usage_error(tmp_path, capsys, text, message):
     path = tmp_path / "points.csv"
@@ -133,7 +134,7 @@ def test_a_file_that_is_not_there_is_a_usage_error(tmp_path, capsys):
 
 ### Input fixtures
 
-- A CSV file of four points with a blank line, a file with a heading, a file of one point, and a path with no file.
+- A CSV file of four points with a blank line, a file with a heading, a file of one point, a file of one field of 140,000 digits, and a path with no file.
 
 ### Expected runtime signals
 
@@ -142,7 +143,7 @@ def test_a_file_that_is_not_there_is_a_usage_error(tmp_path, capsys):
 
 ### Expected log substrings
 
-- The two messages the test names, and `missing.csv`, on standard error.
+- The three messages the test names, and `missing.csv`, on standard error.
 
 ## rules
 
@@ -152,9 +153,11 @@ def test_a_file_that_is_not_there_is_a_usage_error(tmp_path, capsys):
 
 ## done criteria
 
-The five tests, six cases in all, pass.
+The five tests, seven cases in all, pass.
 
 ## notes
+
+The `csv` module refuses a field of more than 131,072 characters, its default limit, with `csv.Error`.
 
 The four points settle as two rows and not as two columns, because the first centers are the first two points: Lloyd's algorithm finds a division that no round improves, which need not be the best one.
 

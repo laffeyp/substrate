@@ -106,7 +106,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         points = POINTS if arguments.points is None else _read_points(arguments.points)
         clustering = KMeans(points, arguments.clusters, arguments.rounds)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, csv.Error) as error:
         parser.error(str(error))
     return run_example(clustering.run(arguments.root))
 ```
@@ -146,7 +146,7 @@ Card 300 observes the command: the points it clusters and what it refuses.
 
 - 12: `run_flags` and `run_example` are the shared ones; the `csv` module reads the file.
 - 18: the file is read here, and the Topology is handed points.
-- 19: a file that cannot be read, a text that is not a number, and a clustering that cannot be made are told to the user as usage errors. The file is closed by a `with`.
+- 19: a file that cannot be read or that the `csv` module refuses, a text that is not a number, and a clustering that cannot be made are told to the user as usage errors. `csv.Error` is neither an `OSError` nor a `ValueError`, so it is named. The file is closed by a `with`.
 
 ## done criteria
 

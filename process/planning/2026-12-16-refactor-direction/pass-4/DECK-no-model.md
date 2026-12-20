@@ -67,6 +67,7 @@ test_game_of_life_declared.py:9      the old path topology.definition
 
 - The Predicate of the old `step` reads every `CellNext` so far at each event. `docs/api.md`, "`kind_buffer`", warns of that cost, and a Predicate over `BUDGET_US` three times in a row is quarantined. Card 283.
 - The old `world` asks whether its generation is the last, which `threshold_count` decides at the same event. Card 283.
+- The `when` of the old `step` is a bare function, which `docs/api.md`, "`Predicate`", calls deprecated. The only two Triggers of the group that have a rule, in cards 283 and 289, hold a `Predicate` in a variable that names it. Its rule is a `lambda`, so the ids are `world-on-cell-next`, as today, and `shuffle-on-mapped`.
 - The old module checks that the first grid is rectangular, and no test covered it. Cards 282 and 284 test it.
 
 ## Instances and order
@@ -78,7 +79,7 @@ Leaves first in each example: the arithmetic, the Topology, the CI configuration
 | 1 | `game_of_life.py`: the grid, its rule and its patterns | 281, 282 |
 | 2 | `game_of_life.py`: a function that returns a Topology, on old forms, with dict inputs, `Any` and a boolean | 283 |
 | 3 | `tests/examples/test_game_of_life.py` | 284 |
-| 4 | `tests/examples/test_game_of_life_declared.py` | 285, its checks in 284 |
+| 4 | `tests/examples/test_game_of_life_declared.py` | 285; two of its three checks in 284, and the third is the definition of the class in 283 |
 | 5 | the record `game_of_life/records/ci_mode.record`, the blinker | 286 |
 | 6 | the record `game_of_life_glider/records/ci_mode.record` | 286 |
 | 7 | the Game of Life has no command line | 287, 288 |
@@ -144,7 +145,7 @@ The word count stays in one `topology.py`: what a word is takes one line of `map
 | A center without points | it stays where it is | the mean of no points does not exist, so nothing moves the center; a usual way to treat it |
 | Which data the two new examples run on without a file | the documents and the points of their own `ci_configuration.py` | `DECK-shared.md`: an example without `--model` takes its stand-ins from there |
 | Who reads the files | `command_line.py`, which hands over texts and points | rule 18; the form, "Files, programs and the choice of a model stay at the edge" |
-| What is told of a value the class refuses | a usage error of the parser, exit code 2 | rule 19; argparse documentation, `ArgumentParser.error` |
+| What is told of a value the class refuses, or of a file that cannot be read, `csv.Error` among them | a usage error of the parser, exit code 2 | rule 19; argparse documentation, `ArgumentParser.error` |
 | What the View of the newest grid is | a View of its own, `grid`, and not `kind_latest` | `kind_latest` gives `None` before the first event, which cannot occur here; ruff `S101` refuses an `assert` |
 
 Every module's place is fixed by the form. No card puts one elsewhere, and none was missing.
@@ -172,7 +173,9 @@ Each in the scratchpad, outside any copy of the tree (K3).
 - A Topology that ends by `threshold_count` while its Producer still emits: after the last counted event the record holds `TerminationMatched` and `RunFinalised` and nothing else, and two runs do not diverge.
 - Lloyd's algorithm over the nine points of card 298 and the four of card 297, in a script of its own: the rounds, the centers and the number of moves those cards state.
 - argparse takes `-1` as the value of an integer flag; the texts of the errors that cards 293 and 300 expect from `float` and from UTF-8.
-- ruff's format and lint under the project's settings on the 25 new files, and mypy in strict mode on the 17 of them under `examples/`, as the cards have them. A script copied the text out of the cards into the scratchpad; none wrote to a card. No new module was run and no test of the cards was run; the build is their test.
+- ruff's format and lint under the project's settings on the 25 new files, and mypy in strict mode on the 17 of them under `examples/`, as the cards have them. A script copied the text out of the cards into the scratchpad; none wrote to a card.
+- After the review, on such a copy with cards 006 and 101 beside it: the 54 cases of the eight tests pass; each of the four CI runs, made twice, gives the same record, with the numbers of events the cards state and no failed Producer, quarantined Predicate or input that could not be built; ruff and mypy pass.
+- After the review, the three commands with input that cannot be used: a folder or a missing file in the place of a file, a number that is not whole, and a field too long for `csv` are usage errors with exit code 2.
 
 ## Files read
 

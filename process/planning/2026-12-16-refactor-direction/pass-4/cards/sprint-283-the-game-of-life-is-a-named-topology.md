@@ -71,8 +71,10 @@ import msgspec
 from msgspec import Struct
 
 from substrate import (
+    Ctx,
     Event,
     Initial,
+    Predicate,
     Producer,
     Topology,
     Trigger,
@@ -148,6 +150,9 @@ class GameOfLife(Topology):
         grid = View(ViewName("grid"), tuple, tuple, on=Generation, fold=_grid_in)
         computed = kind_buffer(CellNext)
         computed_count = kind_count(CellNext)
+        is_generation_complete: Predicate[Ctx[CellNext]] = Predicate(
+            lambda context: context[computed_count] % cell_count == 0
+        )
         compute_cell = Trigger(
             on=CellTick,
             start=one_cell,
@@ -161,7 +166,7 @@ class GameOfLife(Topology):
         step = Trigger(
             on=CellNext,
             start=the_world,
-            when=lambda context: context[computed_count] % cell_count == 0,
+            when=is_generation_complete,
             input=lambda context: Generation(
                 tick=context.event.tick + 1, grid=_grid_of(context[computed][-cell_count:])
             ),
@@ -195,7 +200,7 @@ __all__ = ["CellNext", "CellTick", "GameOfLife", "Generation", "Grid"]
 ### Content assertions
 
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.game_of_life import GameOfLife, Generation; from examples.game_of_life.grid import BLINKER; GameOfLife(BLINKER, generations=2).validate()"`
-- `sh -c '! grep -nE "\bAny\b|dataclass|KindBuffer|Runtime" examples/game_of_life/topology.py'`
+- `sh -c '! grep -nE "\bAny\b|dataclass|KindBuffer|Runtime|when=lambda" examples/game_of_life/topology.py'`
 
 ### Command exit codes
 
@@ -212,7 +217,7 @@ Card 284 observes the Topology: its grids, its cells and its end.
 ## rules
 
 - 11: the rule and the edge of the grid stay in `grid.py`; this module holds the events, the bodies and their arrangement.
-- 12: `kind_buffer`, `kind_count`, `threshold_count`, `any_of` and `quiescence` of substrate; `groupby` and `attrgetter` of the standard library.
+- 12: `Predicate`, `kind_buffer`, `kind_count`, `threshold_count`, `any_of` and `quiescence` of substrate; `groupby` and `attrgetter` of the standard library.
 - 14: a bad grid and a bad number are refused first; each body does one job.
 - 15: the class shows its own `__init__`, sets no attribute, and is ready to run once constructed.
 - 16: a Producer's input is a frozen Struct. The number of generations is known to the TerminationPolicy alone.
@@ -230,6 +235,8 @@ Four things differ from the old module, and none changes what a game computes:
 - `world` no longer asks whether its generation is the last. `threshold_count` ended the run at that event already, so the question was asked twice.
 - A generation is complete when the count of `CellNext` is a multiple of the number of cells. The next generation starts only then, so the last cells in the buffer are the ones of this generation. The old Predicate read every `CellNext` so far at each event; `docs/api.md`, "`kind_buffer`", says to use `kind_count` there, and a Predicate over its time budget three times in a row is quarantined.
 - The View `grid` holds the newest grid and decodes nothing older. `kind_latest` would give `Generation | None`, and the Trigger would have to rule out a `None` that cannot occur: a `CellTick` always follows its `Generation`.
+
+The rule of `step` is a `Predicate`, because a bare function as a Trigger's `when` is deprecated (`docs/api.md`, "`Predicate`"). Its name is that of the variable. A rule written with `def` would put its name into the Trigger's id, and the id is to stay `world-on-cell-next`, which the old test checked.
 
 `deterministic` was a parameter that nothing in the repository set to false. The Producers are deterministic, and say so.
 

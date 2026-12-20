@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`tests/examples/test_game_of_life_declared.py` is removed. Its three checks are in `tests/examples/game_of_life/test_topology.py`.
+`tests/examples/test_game_of_life_declared.py` is removed. Two of its three checks, the kinds of the Producers and the ids of the Triggers, are in `tests/examples/game_of_life/test_topology.py`. The third, that the function returns a `Topology`, is now the definition of the class: `class GameOfLife(Topology)`.
 
 ## prerequisites
 

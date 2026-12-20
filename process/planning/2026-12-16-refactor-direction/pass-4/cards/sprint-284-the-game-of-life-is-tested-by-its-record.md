@@ -181,7 +181,7 @@ C12: `test_game_of_life.py` goes because its example is written anew in `example
 | the last event is `substrate.RunFinalised` | `test_the_run_is_finalised_at_the_last_generation` |
 | two runs do not diverge | `test_two_games_from_one_grid_have_one_record` |
 
-The checks of `test_game_of_life_declared.py` are in `test_a_world_and_a_cell_start_each_other`; card 285 removes that file.
+Two checks of `test_game_of_life_declared.py`, the kinds of the Producers and the ids of the Triggers, are in `test_a_world_and_a_cell_start_each_other`; card 285 removes that file and says where its third check went.
 
 The old module is still run by `test_golden_master.py` and `test_examples_through_the_command_line.py` until the closing group removes it.
 

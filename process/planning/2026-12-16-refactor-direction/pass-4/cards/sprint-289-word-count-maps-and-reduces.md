@@ -82,7 +82,16 @@ from zlib import crc32
 
 from msgspec import Struct
 
-from substrate import Initial, Producer, Topology, Trigger, kind_buffer, kind_count
+from substrate import (
+    Ctx,
+    Initial,
+    Predicate,
+    Producer,
+    Topology,
+    Trigger,
+    kind_buffer,
+    kind_count,
+)
 
 
 class Document(Struct, frozen=True):
@@ -142,10 +151,13 @@ class WordCount(Topology):
         reducer = Producer(reduce_partition, (Reduced,), deterministic=True)
         mapped = kind_buffer(Mapped)
         mapped_count = kind_count(Mapped)
+        are_all_mapped: Predicate[Ctx[Mapped]] = Predicate(
+            lambda context: context[mapped_count] == len(documents)
+        )
         shuffle_all = Trigger(
             on=Mapped,
             start=shuffler,
-            when=lambda context: context[mapped_count] == len(documents),
+            when=are_all_mapped,
             input=lambda context: ShuffleInput(partitions=partitions, mapped=context[mapped]),
         )
         reduce_each = Trigger(on=Shuffled, start=reducer, input=lambda context: context.event)
@@ -160,7 +172,7 @@ class WordCount(Topology):
 ### Content assertions
 
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.word_count import Document, WordCount; WordCount([Document('a', 'b')], partitions=2).validate()"`
-- `sh -c '! grep -nE "\bAny\b|dataclass|\bhash\(" examples/word_count/topology.py'`
+- `sh -c '! grep -nE "\bAny\b|dataclass|\bhash\(|when=lambda" examples/word_count/topology.py'`
 
 ### Command exit codes
 
@@ -177,7 +189,7 @@ Card 290 observes the Topology: its totals, its partitions and the documents it 
 ## rules
 
 - 11: what a word is, is known to `map_document`; which partition a word is in, to `shuffle`.
-- 12: `Counter`, `defaultdict`, `re` and `zlib.crc32` of the standard library; `kind_buffer` and `kind_count` of substrate.
+- 12: `Counter`, `defaultdict`, `re` and `zlib.crc32` of the standard library; `Predicate`, `kind_buffer` and `kind_count` of substrate.
 - 13: the known problem is MapReduce, and its three phases keep their names.
 - 14: each body does one phase; the two refusals come first.
 - 15: the class shows its own `__init__`, sets no attribute, and is ready to run once constructed.
