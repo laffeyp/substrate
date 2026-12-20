@@ -3,5 +3,6 @@
 """Conway's Game of Life as a Topology."""
 
 from .grid import Grid
+from .topology import CellNext, CellTick, GameOfLife, Generation
 
-__all__ = ["Grid"]
+__all__ = ["CellNext", "CellTick", "GameOfLife", "Generation", "Grid"]
