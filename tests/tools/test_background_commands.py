@@ -22,7 +22,7 @@ from substrate.tools.shell_tool import (
     bash_tasks,
 )
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate.utils import substrate_home
 from substrate.testing_support.tool_arguments import positional
 
 

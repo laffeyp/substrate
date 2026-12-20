@@ -36,7 +36,7 @@ from substrate.tools.image_tools import FetchUrlImage, ReadImage
 from substrate.tools.tool import Tool, as_boolean
 from substrate.tools.tool_arguments import arguments_schema, decode_arguments
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate.utils import substrate_home
 from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from substrate.tools.shell_tool import Bash
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate.utils import substrate_home
 from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 

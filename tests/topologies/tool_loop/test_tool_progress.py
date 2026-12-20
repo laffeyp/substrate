@@ -13,7 +13,7 @@ from substrate.runtime.execution import Runtime
 from tests.support.tool_loop import scripted_loop
 from substrate.topologies.tool_loop.events import ToolProgress
 from substrate.tools.background_tasks import TaskTable
-from substrate.installation.home import substrate_home
+from substrate.utils import substrate_home
 from substrate.tools.suite import file_and_shell_suite
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 

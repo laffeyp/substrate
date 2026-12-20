@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from examples.tool_loop.script import Call, add_then_multiply, listed, scripted_step
-from substrate.installation.home import substrate_home
+from substrate.utils import substrate_home
 from substrate.tools.background_tasks import TaskTable
 from substrate.tools.calculator import CALCULATOR
 from substrate.tools.suite import file_and_shell_suite
