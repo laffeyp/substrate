@@ -65,7 +65,6 @@ import tokenize
 from collections.abc import Iterator
 from itertools import groupby
 from pathlib import Path
-from typing import NamedTuple
 ```
 
 2. Old:
@@ -83,15 +82,37 @@ New:
 DOCUMENTED = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 
 
-class Block(NamedTuple):
-    owner: ast.AST
-    field: str
-    statements: list[ast.stmt]
+class Block:
+    def __init__(self, owner: ast.AST, field: str, statements: list[ast.stmt]) -> None:
+        self._owner = owner
+        self._field = field
+        self._statements = statements
+
+    @property
+    def owner(self) -> ast.AST:
+        return self._owner
+
+    @property
+    def field(self) -> str:
+        return self._field
+
+    @property
+    def statements(self) -> list[ast.stmt]:
+        return self._statements
 
 
-class RemovableText(NamedTuple):
-    node: ast.stmt
-    fills_its_block: bool
+class RemovableText:
+    def __init__(self, node: ast.stmt, *, fills_its_block: bool) -> None:
+        self._node = node
+        self._fills_its_block = fills_its_block
+
+    @property
+    def node(self) -> ast.stmt:
+        return self._node
+
+    @property
+    def fills_its_block(self) -> bool:
+        return self._fills_its_block
 
 
 def is_text(
@@ -188,9 +209,10 @@ def strip_python(source: str) -> str:
     kept = top_comment_lines(lines, tree) | script_metadata_lines(lines) | note_lines(lines)
     gone: set[int] = set()
     passed: set[int] = set()
-    for node, fills_its_block in removable_texts(tree):
+    for text in removable_texts(tree):
+        node = text.node
         gone.update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
-        if fills_its_block:
+        if text.fills_its_block:
             gone.discard(node.lineno)
             passed.add(node.lineno)
             lines[node.lineno - 1] = lines[node.lineno - 1][: node.col_offset] + "pass"
@@ -341,6 +363,8 @@ None; the card changes no behavior. The first assertion compares the two version
 Each rule on what is kept at the top of a file is one named line of `top_comment_lines`.
 
 ## notes
+
+E5 correction, 2026-12-20: the first stop found two new NamedTuples without visible constructors. `Block` and `RemovableText` now have explicit constructors and read-only properties. `strip_python` reads the latter's named fields instead of unpacking it; no other tuple operation or value comparison is used. The existing full before/after comparison still checks the script's exact behavior.
 
 Three details of the old loop are kept. A run counts as a description of the code under it only when no blank line stands between them, and only when that code is neither an import nor a text. A `#!` line counts as licence for itself, and as a description for the runs after it. Where a docstring was the whole of a body and `pass` took its place, a comment after it leaves the `pass` alone.
 
