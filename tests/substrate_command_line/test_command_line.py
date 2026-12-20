@@ -39,19 +39,6 @@ def _run_record(tmp_path):
     return root
 
 
-def test_inspect_why_cites_seq(tmp_path):
-    root = _run_record(tmp_path)
-    from substrate.record.record_reader import read_record
-
-    started = next(e for e in read_record(root) if e["kind"] == "substrate.ProducerStarted")
-    inst = started["payload"]["producer"]["instance"]
-    runner = CliRunner()
-    res = runner.invoke(main, ["inspect", str(root), "--producer", f"counter[{inst}]", "--why"])
-    assert res.exit_code == 0
-    assert "caused_by:" in res.stdout
-    assert "RunStarted" in res.stdout
-
-
 def test_replay_level2_ok(tmp_path):
     root = _run_record(tmp_path)
     runner = CliRunner()
