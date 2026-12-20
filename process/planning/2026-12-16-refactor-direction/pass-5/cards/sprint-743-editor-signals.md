@@ -247,6 +247,7 @@ Each returns 0, in this order:
 - `npm run --silent signals`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 - `npx tsx --test web/editor/instrumentation/__tests__/pixel_anchor.spec.ts web/editor/__tests__/editor_pane_state.spec.ts`
 

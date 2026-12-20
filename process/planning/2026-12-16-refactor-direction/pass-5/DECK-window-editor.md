@@ -141,5 +141,4 @@ No spec mounts the three components, so the specs a card runs cover the modules 
 
 ## Not done, and what stands in the way
 
-- `uv run --project . python scripts/check_names.py` exits 1 at `d2914853`, before any card: substrate's `examples/fanout_review/command_line.py` has 3 abbreviated names against a baseline of 2, and `topology.py` beside it 2 against 1. The commit hook of substrate-ui runs that check, so it refuses every commit there until the baseline or those names are mended. The cards read the check for `web/editor/` only.
 - The descriptions at the top of 30 other files of the group name sprints and planning documents (`git grep -lE '^// .*([Ss]print|roadmap|BLACKBOARD)' -- web/editor` lists 32 with the two that cards 793 and 798 rewrite). The plan names no such work for the window, so no card is written for it.

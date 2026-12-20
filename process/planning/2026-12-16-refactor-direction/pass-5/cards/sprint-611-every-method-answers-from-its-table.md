@@ -314,26 +314,28 @@ _DELETE_ROUTES: tuple[Route, ...] = (
 )
 
 
+def _answer_for(routes: tuple[Route, ...], path: str) -> Callable[[Exchange], None] | None:
+    for match, answer in routes:
+        arguments = match(path)
+        if arguments is not None:
+            return lambda exchange: answer(exchange, *arguments)
+    return None
+
+
 class Handler(Exchange):
     @property
     def _route(self) -> str:
         return unquote(urlparse(self.path).path)
 
-    def _is_answered_from(self, routes: tuple[Route, ...]) -> bool:
-        path = self._route
-        for match, answer in routes:
-            arguments = match(path)
-            if arguments is not None:
-                answer(self, *arguments)
-                return True
-        return False
-
     def do_POST(self) -> None:  # noqa: N802 — http.server dispatches to do_<METHOD>
         if self._refuse_foreign_host():
             return
         try:
-            if not self._is_answered_from(_POST_ROUTES):
+            answer = _answer_for(_POST_ROUTES, self._route)
+            if answer is None:
                 self.error(404, f"no control endpoint {self._route!r}")
+            else:
+                answer(self)
         except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             self.fault(error)
 
@@ -341,8 +343,11 @@ class Handler(Exchange):
         if self._refuse_foreign_host():
             return
         try:
-            if not self._is_answered_from(_PATCH_ROUTES):
+            answer = _answer_for(_PATCH_ROUTES, self._route)
+            if answer is None:
                 self.error(404, f"no patch endpoint {self._route!r}")
+            else:
+                answer(self)
         except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             self.fault(error)
 
@@ -350,8 +355,11 @@ class Handler(Exchange):
         if self._refuse_foreign_host():
             return
         try:
-            if not self._is_answered_from(_PUT_ROUTES):
+            answer = _answer_for(_PUT_ROUTES, self._route)
+            if answer is None:
                 self.error(404, f"no put endpoint {self._route!r}")
+            else:
+                answer(self)
         except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             self.fault(error)
 
@@ -359,8 +367,11 @@ class Handler(Exchange):
         if self._refuse_foreign_host():
             return
         try:
-            if not self._is_answered_from(_DELETE_ROUTES):
+            answer = _answer_for(_DELETE_ROUTES, self._route)
+            if answer is None:
                 self.error(404, f"no delete endpoint {self._route!r}")
+            else:
+                answer(self)
         except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             self.fault(error)
 
@@ -368,8 +379,11 @@ class Handler(Exchange):
         if self._refuse_foreign_host():
             return
         try:
-            if not self._is_answered_from(_GET_ROUTES):
+            answer = _answer_for(_GET_ROUTES, self._route)
+            if answer is None:
                 self._static(self._route)
+            else:
+                answer(self)
         except Exception as error:  # noqa: BLE001 — a fault in any endpoint becomes a JSON 500
             traceback.print_exc()
             self.fault(error)
@@ -490,7 +504,7 @@ uv run --project . python -m pytest tests/test_handler_dispatch.py -q -p no:cach
 ### Content assertions
 
 - `sh -c '! grep -nP "\b(h|sid|q|m)\b(?=[:,).])" backend/handler.py'`
-- `sh -c 'test "$(grep -c "_is_answered_from(_" backend/handler.py)" -eq 5'`
+- `sh -c 'test "$(grep -cE "= _answer_for\(_[A-Z]+_ROUTES, self\._route\)" backend/handler.py)" -eq 5'`
 
 ### Command exit codes
 
@@ -513,7 +527,7 @@ uv run --project . python -m pytest tests/test_handler_dispatch.py -q -p no:cach
 
 - 12: one function finds a route, where five loops and branches did.
 - 13: which route a path has is a table, for every method.
-- 14: each method refuses, looks its route up, and tells what it has none for.
+- 14: `_answer_for` answers a question and sends nothing. Each method refuses, looks its route up, and then answers or tells what it has none for.
 - 17: a parameter says what it is.
 
 ## done criteria

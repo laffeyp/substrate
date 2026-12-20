@@ -55,6 +55,7 @@ pass_kind: architecture
 - `backend/applications/catalog.py`
 - `server.py`, one line
 - `tests/orchestration/applications/test_application_manifests.py`, `test_shipped_manifests.py`: the argument and its import
+- `scripts/dead_code_baseline.json`, one entry
 - `WORKING_AGREEMENT.md`, one row
 
 ### Edits
@@ -295,6 +296,30 @@ New:
 `ApplicationRuns`, `OnError` (whether a manifest that cannot be read is passed over or raised), `load_manifests`,
 ```
 
+5. **`scripts/dead_code_baseline.json`**. Old:
+
+```json
+    {
+      "file": "backend/applications/catalog.py",
+      "kind": "unused variable",
+      "symbol": "required",
+```
+
+New:
+
+```json
+    {
+      "file": "backend/applications/catalog.py",
+      "kind": "unused variable",
+      "symbol": "default_bundle",
+      "note": "the manifests write it and the tests read it"
+    },
+    {
+      "file": "backend/applications/catalog.py",
+      "kind": "unused variable",
+      "symbol": "required",
+```
+
 ### Content assertions
 
 - `sh -c '! git grep -nE "on_error=\"" -- "*.py" ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process"'`
@@ -345,7 +370,7 @@ A manifest is checked where it is read, and the code after that trusts its types
 
 The arguments of `ApplicationSpec` are worked out in the order the checks had, so the first fault told is the same.
 
-`BOOL`, `INT`, `LINE`, `PROSE`, `ONE_SHOT`, `SESSION_COMPOSITE` and `required` stay in `scripts/dead_code_baseline.json`: the manifests write them, and no Python names them. Card 607 takes `SESSION_COMPOSITE` out.
+`BOOL`, `INT`, `LINE`, `PROSE`, `ONE_SHOT`, `SESSION_COMPOSITE` and `required` stay in `scripts/dead_code_baseline.json`: the manifests write them, and no Python names them. Card 607 takes `SESSION_COMPOSITE` out. `default_bundle` comes in: until now a local variable of the same name hid from vulture that only the tests read the field.
 
 ## self-review checklist
 

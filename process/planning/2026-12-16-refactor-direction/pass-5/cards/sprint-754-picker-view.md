@@ -26,7 +26,7 @@ Extract Function: `App.pickerView`, which works out the fields that `RunInitials
 - `WORKING_AGREEMENT.md`, "Comments" and "Tone canon"
 - `web/app/App.tsx`, as card 753 leaves it
 - `web/app/state/picker.ts`, `web/window/RunInitialsForm.tsx`
-- `web/window/run_initials/control_lines.ts`, `picker_actions.ts`, `model_column.ts`, `workspace_column.ts`, `picker_keys.ts`
+- `web/window/run_initials/control_lines.ts`, `picker_actions.ts`, `model_column.ts`, `workspace_column.ts`, `picker_keys.ts`, `workspace_rows.ts`
 
 ## signal contract
 
@@ -71,6 +71,7 @@ import { litModelRow, type ModelColumnRow } from "./model_column";
 import type { PickerActions } from "./picker_actions";
 import type { PickerKey } from "./picker_keys";
 import type { WorkspaceColumnRow } from "./workspace_column";
+import { within } from "./workspace_rows";
 
 type LineView = PickerView["lines"][number];
 type LayoutFields = Pick<
@@ -121,8 +122,6 @@ const HINT: Record<PaneDrawnPickerLine, string> = {
 
 const isOpen = (pane: AppPane, line: PaneDrawnPickerLine): boolean =>
   !!pane.armed && pane.pickerHalf === line;
-
-const within = (at: number, length: number): number => Math.max(0, Math.min(at, length - 1));
 
 function layoutFields(isNarrow: boolean): LayoutFields {
   if (isNarrow)
@@ -341,6 +340,7 @@ Each returns 0, in this order:
 - `npm run --silent typecheck`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 
 No spec covers what the picker shows.

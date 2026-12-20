@@ -104,11 +104,11 @@ from substrate_language_models.ollama.responder import OllamaResponder
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from topologies.session.configuration import SessionConfig  # noqa: E402
-from topologies.session.events import UserMessage  # noqa: E402
-from topologies.session.session_inputs.input_producer import SESSION_INPUT  # noqa: E402
-from topologies.session.session_vocabulary.controls import LengthPosition  # noqa: E402
-from topologies.session.topology import SessionTopology  # noqa: E402
+from topologies.session.configuration import SessionConfig
+from topologies.session.events import UserMessage
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
+from topologies.session.session_vocabulary.controls import LengthPosition
+from topologies.session.topology import SessionTopology
 
 QUESTIONS = [
     "Explain how a hash map handles collisions.",

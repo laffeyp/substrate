@@ -56,7 +56,7 @@ pass_kind: docstring
 1. The comments go, but for the first line, the license and the marks of shellcheck:
 
 ```
-perl -ni -e 'next if /^\s*#(?!!| SPDX-| Copyright | shellcheck )/; s/\s{2,}# .*$//; print' scripts/release/release.sh scripts/release/fetch-python-runtime.sh
+perl -ni -e 'next if /^\s*#(?!!| SPDX-| Copyright | shellcheck )/; s/\s{2,}# .*$// unless /^\s*# shellcheck /; print' scripts/release/release.sh scripts/release/fetch-python-runtime.sh
 ```
 
 2. **`scripts/release/release.sh`**. Old:
@@ -134,12 +134,12 @@ set -euo pipefail
 
 ### Content assertions
 
-- Nothing but comments changed, in either:
+- Nothing but comments changed, in either, and every mark of shellcheck stands:
 
 ```
 bash -c '
 set -eu
-bare() { perl -ne "next if /^\s*#(?!!| shellcheck )/; s/\s{2,}# .*\$//; print"; }
+bare() { perl -ne "next if /^\s*#(?!!| shellcheck )/; s/\s{2,}# .*\$// unless /^\s*# shellcheck /; print"; }
 for script in scripts/release/release.sh scripts/release/fetch-python-runtime.sh; do
   diff <(git show "HEAD:$script" | bare) <(bare < "$script")
   bash -n "$script"

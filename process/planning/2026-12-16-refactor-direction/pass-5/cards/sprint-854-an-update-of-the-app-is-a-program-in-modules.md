@@ -26,6 +26,7 @@ The Python that `scripts/release/sync-kernel.sh` held in its own text, 540 lines
 - `WORKING_AGREEMENT.md`, "Comments"
 - `scripts/release/sync-kernel.sh`
 - `tests/test_sync_kernel.py`, `tests/test_shell_scripts_name_real_modules.py`, `tests/conftest.py`
+- `scripts/checks/smallest_test_set.ts`, `PY_SEARCH_ROOTS`
 
 ## signal contract
 
@@ -41,6 +42,8 @@ The Python that `scripts/release/sync-kernel.sh` held in its own text, 540 lines
 
 - `bash scripts/release/sync-kernel.sh` takes no argument, reads `SUBSTRATE_APP` and `SUBSTRATE_APPLICATIONS_DIR`, prints what it printed, and exits 0 or 1 as it did.
 - The interpreter is the checkout's own, isolated (`-I`), and writes no bytecode (`-B`).
+- Every program an update starts finds its standard input at its end, so none can wait for an answer.
+- `packaging` is imported after the step that installs it. A `.venv` without it is updated.
 - The order stays: the two locks; the clean checkout at its commit; the identity and the signature of the installed app; the install of substrate, the build, the runtime and its stamp; the clean checkout again; the package; the candidate's signature, provenance, content, dependencies and smoke test; the copy beside the installed app, verified; the checkout and the installed app unchanged; the quit; the swap; the installed copy verified and answering.
 - A failure before the quit leaves the installed app running and untouched. A failure after it puts the original back and opens it.
 - `KERNEL_SOURCE` and `VERIFICATION_BUILD` are written with the bytes they had.
@@ -56,6 +59,7 @@ The Python that `scripts/release/sync-kernel.sh` held in its own text, 540 lines
 
 - `scripts/release/sync-kernel.sh`
 - `tests/test_sync_kernel.py`, `tests/conftest.py`, `tests/test_shell_scripts_name_real_modules.py`
+- `scripts/checks/smallest_test_set.ts`, one line
 
 ### Edits
 
@@ -71,7 +75,7 @@ The Python that `scripts/release/sync-kernel.sh` held in its own text, 540 lines
 set -euo pipefail
 
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-exec "$repo/.venv/bin/python" -I -B "$repo/scripts/release/sync_kernel" "$repo" "$@"
+exec "$repo/.venv/bin/python" -I -B "$repo/scripts/release/sync_kernel" "$repo" "$@" </dev/null
 ```
 
 2. **`scripts/release/sync_kernel/__main__.py`**, new:
@@ -86,8 +90,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sync_kernel.commands import Commands  # noqa: E402
-from sync_kernel.update import main  # noqa: E402
+from sync_kernel.commands import Commands
+from sync_kernel.update import main
 
 if __name__ == "__main__":
     checkout = Path(sys.argv[1])
@@ -939,7 +943,6 @@ from .commands import Commands
 from .exceptions import UpdateError
 from .installed_app import Replacement, processes_of, stop_app
 from .kernel_runtime import KernelSource, bundled_digests, installed_wheel, stamp_runtime
-from .runtime_audit import audit_runtime
 from .shipping_inputs import require_clean
 from .utils import head_of, read_json, require
 
@@ -1052,6 +1055,8 @@ class Update:
         return code_hash
 
     def _smoke_test(self, candidate: Path, source: KernelSource, folder: Path) -> None:
+        from .runtime_audit import audit_runtime  # noqa: PLC0415 — the install brings `packaging`
+
         environment = smoke_environment(folder, candidate, self._environment)
         audit_runtime(self._commands, candidate, environment, source.version)
         self._commands.run("npm", "run", "smoke:packaged", environment=environment, timeout=420)
@@ -1182,6 +1187,21 @@ New:
 for _folder in ("checks", "development", "generate", "release"):
 ```
 
+**`scripts/checks/smallest_test_set.ts`**, which looks for a test's imports in the same folders, as card 851 leaves the list. Old:
+
+```ts
+  "scripts/development",
+];
+```
+
+New:
+
+```ts
+  "scripts/development",
+  "scripts/release",
+];
+```
+
 13. **`tests/test_shell_scripts_name_real_modules.py`**. The audit of the bundled interpreter imports substrate in text, and has left the shell script. Old:
 
 ```python
@@ -1294,29 +1314,13 @@ New:
             assert arguments == ("-l", "JavaScript", "-e", installed_app.QUIT_APP, self.app)
 ```
 
-In `test_shell_entry_rejects_unknown_install_with_disposable_root`. A link to the interpreter would find no installed package, and the program imports `packaging`, so the disposable checkout gets a command that starts the real one. Old:
-
-```python
-    python.parent.mkdir()
-    python.symlink_to(sys.executable)
-```
-
-New:
-
-```python
-    python.parent.mkdir()
-    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
-    python.chmod(0o755)
-```
-
-A new test, after it:
+`test_shell_entry_rejects_unknown_install_with_disposable_root` does not change. Its interpreter is a link that finds no installed package, so it shows that an update starts without `packaging`. Two new tests, after it:
 
 ```python
 def test_shell_entry_takes_no_argument(install):
     python = install.ui / ".venv/bin/python"
     python.parent.mkdir()
-    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
-    python.chmod(0o755)
+    python.symlink_to(sys.executable)
     result = subprocess.run(
         ["/bin/bash", install.ui / "scripts/release/sync-kernel.sh", "--now"],
         text=True,
@@ -1325,6 +1329,20 @@ def test_shell_entry_takes_no_argument(install):
     )
     assert result.returncode == 1
     assert result.stderr == "sync-kernel: usage: scripts/release/sync-kernel.sh\n"
+
+
+def test_what_the_shell_entry_starts_finds_its_input_at_its_end(install):
+    python = install.ui / ".venv/bin/python"
+    write(python, "#!/bin/sh\ncat\n")
+    python.chmod(0o755)
+    result = subprocess.run(
+        ["/bin/bash", install.ui / "scripts/release/sync-kernel.sh"],
+        input="typed at the terminal\n",
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert (result.returncode, result.stdout) == (0, "")
 ```
 
 15. The format, and the new files known to git:
@@ -1339,6 +1357,7 @@ git add -A scripts/release
 - `sh -c 'test "$(wc -l < scripts/release/sync-kernel.sh)" -le 12'`
 - `sh -c 'for module in scripts/release/sync_kernel/*.py; do test "$(wc -l < "$module")" -le 320 || { echo "$module"; exit 1; }; done'`
 - `sh -c '! grep -n "<<" scripts/release/sync-kernel.sh'`
+- `sh -c 'for folder in checks development generate release; do grep -q "\"scripts/$folder\"" scripts/checks/smallest_test_set.ts && grep -q "\"$folder\"" tests/conftest.py || exit 1; done'`
 - The program starts from another folder, with the checkout's interpreter, and leaves no bytecode: `sh -c 'repo="$PWD"; cd / && SUBSTRATE_APPLICATIONS_DIR=/nonexistent bash "$repo/scripts/release/sync-kernel.sh" 2>"$TMPDIR/sync.err"; test $? -eq 1 && grep -q "^sync-kernel: .*/nonexistent" "$TMPDIR/sync.err"'`
 
 ### Command exit codes
@@ -1347,8 +1366,12 @@ git add -A scripts/release
 - `uvx pre-commit@4.7.0 run shellcheck --files scripts/release/sync-kernel.sh` returns 0
 - `uv run --project . ruff check scripts/release tests/test_sync_kernel.py tests/test_shell_scripts_name_real_modules.py tests/conftest.py` returns 0
 - `uv run --project . ruff format --check scripts/release tests/test_sync_kernel.py tests/test_shell_scripts_name_real_modules.py tests/conftest.py` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/release/sync_kernel` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/release/sync_kernel tests/test_sync_kernel.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/release/sync_kernel` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/release/sync_kernel/*.py tests/test_sync_kernel.py` returns 0
+- `npx tsc -p scripts` returns 0
+- `npx eslint scripts/checks/smallest_test_set.ts` returns 0
+- `npx prettier --check --log-level warn scripts/checks/smallest_test_set.ts` returns 0
+- `npx tsx scripts/checks/smallest_test_set.ts` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
@@ -1359,7 +1382,7 @@ git add -A scripts/release
 
 ## observation contract
 
-`test_sync_kernel.py` runs the whole update on disposable bundles, with the programs it would start replaced. It holds the order of every step, the refusals that leave the original running, the quit that takes too long, and the four failures after the swap that bring the original back. The shell entry is started twice.
+`test_sync_kernel.py` runs the whole update on disposable bundles, with the programs it would start replaced. It holds the order of every step, the refusals that leave the original running, the quit that takes too long, and the four failures after the swap that bring the original back. The shell entry is started three times.
 
 No test builds or replaces an installed app. A real update is a person's act, and the close of the pass does not need one.
 
@@ -1378,13 +1401,13 @@ No source file of the scripts is over 500 lines, and an update refuses, proves a
 
 The plan names the file to cut, and the form its folder. The names of the modules inside are the gap this card fills.
 
-`packaging` was imported inside a function. It comes with the test tools of the app's lock, and is in every `.venv` the install script makes.
+`packaging` was imported inside a function. `runtime_audit.py` imports it at its top, and `update.py` imports that module in the step that runs it, after the install script has brought `packaging` into the `.venv`. That is the one import that does not stand at the top of its module, and its line says why.
+
+The old script came to Python on standard input, so what Python started found that input at its end. `</dev/null` gives them the same.
 
 The message for an argument is asked for after the locks, as before.
 
-`python -I` hides the folder of a script that is run, but not a folder that is run. The writer tried it on three typed files. The modules above went through ruff and mypy as single files; the update and its test have not been run.
-
-`E402` is not among the codes of the last ruff command, because `__main__.py` puts its folder on the path first, as the `run_*` scripts do, and says so with `noqa`.
+`python -I` hides the folder of a script that is run, but not a folder that is run. The writer tried it on three typed files. The reviewer ran the test of the update against the modules as they were first written. `E402` allows a change of `sys.path` between imports, so `__main__.py` needs no mark.
 
 ## self-review checklist
 

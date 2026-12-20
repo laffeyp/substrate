@@ -39,7 +39,7 @@ pass_kind: functional
 ### Invariants
 
 - `--boot`, `--home`, `--category`, `--window`, `--pane` and `--session` stay, and so does `SUBSTRATE_HOME`.
-- The listing is the same text, line for line, for every launch.
+- The listing is the same text, line for line, for every launch. One that shows no record still ends with a blank line.
 - Within one file the order is that of `proc_seq`. Across files a stated pair comes before the wall time, and at one wall time the file whose name comes first.
 
 ## artifact contract
@@ -56,7 +56,7 @@ pass_kind: functional
 
 ### Edits
 
-1. What the old script prints, kept for the last assertion. Run it before any edit:
+1. What the old script prints, kept for the first assertion. Run it before any edit, in one `bash` shell, which splits the words of a listing; zsh does not:
 
 ```
 launches="$TMPDIR/launches"; rm -rf "$launches"; mkdir -p "$launches/electron/logs/traces/b1" "$launches/electron/logs/traces/b2" "$launches/sessions/s1"
@@ -110,14 +110,14 @@ done = record("main", 0, "APP_QUIT_COMPLETED", 8, {})
 (home / "electron/logs/traces/b2/main.jsonl").write_text(json.dumps(done) + "\n")
 PY
 listings() {
-  for words in "" "--boot b1" "--boot b1 --category session,turn" "--boot b1 --pane 1" "--boot b1 --window 1" "--boot b1 --session s1" "--boot none"; do
+  for words in "" "--boot b1" "--boot b1 --category session,turn" "--boot b1 --pane 1" "--boot b1 --window 1" "--boot b1 --session s1" "--boot b1 --category none" "--boot none"; do
     echo "== $words"
     uv run --project . python scripts/development/read_trace.py --home "$launches" $words 2>&1
     echo "exit $?"
   done
 }
 listings > "$TMPDIR/listings.before"
-test "$(grep -c '^exit 0$' "$TMPDIR/listings.before")" -eq 6
+test "$(grep -c '^exit 0$' "$TMPDIR/listings.before")" -eq 7
 ```
 
 2. **`scripts/development/read_trace.py`**, the whole file. New:
@@ -479,7 +479,8 @@ def main(words: list[str] | None = None) -> int:
         closing_line(launch.records, [other for other in boots if other > boot]),
         *damage_lines(launch),
     ]
-    print("\n".join([*header, *listing.lines]))
+    print("\n".join(header))
+    print("\n".join(listing.lines))
     return 0
 
 
@@ -539,7 +540,7 @@ perl -ni -e 'print unless m{"substrate-ui/scripts/development/read_trace\.py"}' 
 
 ### Content assertions
 
-- The listings are the ones the old script printed, in the shell that ran step 1: `listings | diff "$TMPDIR/listings.before" -`
+- The listings are the ones the old script printed, in the `bash` shell that ran step 1: `listings | diff "$TMPDIR/listings.before" -`
 - `sh -c '! grep -n "read_trace" scripts/checks/complexity_baseline.json scripts/checks/baselines/names.json'`
 - `sh -c '! grep -nE "sprint|plan 20|evidence E" scripts/development/read_trace.py tests/test_read_trace.py'`
 
@@ -547,7 +548,7 @@ perl -ni -e 'print unless m{"substrate-ui/scripts/development/read_trace\.py"}' 
 
 - `uv run --project . ruff check scripts/development/read_trace.py tests/test_read_trace.py` returns 0
 - `uv run --project . ruff format --check scripts/development/read_trace.py tests/test_read_trace.py` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 scripts/development/read_trace.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/development/read_trace.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/development/read_trace.py tests/test_read_trace.py` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0
@@ -558,7 +559,7 @@ perl -ni -e 'print unless m{"substrate-ui/scripts/development/read_trace\.py"}' 
 
 ## observation contract
 
-Step 1 makes a launch of three files: a server that starts late by its clock, a session, a pane that closes, a tag the vocabulary lacks, a broken rule, a line cut short, a line that is no record. The old script and the new print seven listings of it, and they are compared.
+Step 1 makes a launch of three files: a server that starts late by its clock, a session, a pane that closes, a tag the vocabulary lacks, a broken rule, a line cut short, a line that is no record. The old script and the new print eight listings of it, one of them with no record, and they are compared.
 
 The gate `trace_reader` reads a launch of the built app.
 

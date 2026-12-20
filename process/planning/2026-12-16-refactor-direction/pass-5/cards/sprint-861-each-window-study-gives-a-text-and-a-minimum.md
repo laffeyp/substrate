@@ -99,15 +99,15 @@ from utils import replies_by_model
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from topologies.session.language_analysis.text_measurement import parse, words  # noqa: E402
-from topologies.session.language_analysis.text_measurement.measures import (  # noqa: E402
+from topologies.session.language_analysis.text_measurement import parse, words
+from topologies.session.language_analysis.text_measurement.measures import (
     compression_ratio,
     dfa,
     entropy,
     heaps,
     zipf,
 )
-from topologies.session.language_analysis.text_measurement.relation import lsm  # noqa: E402
+from topologies.session.language_analysis.text_measurement.relation import lsm
 
 GRID = (25, 50, 100, 200, 400, 800, 1600, 3200)
 OCCURRENCES = (3, 5, 10, 20, 40, 80)

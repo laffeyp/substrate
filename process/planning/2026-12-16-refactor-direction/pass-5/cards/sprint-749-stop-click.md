@@ -102,6 +102,7 @@ Each returns 0, in this order:
 - `npm run --silent typecheck`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 
 ## observation contract

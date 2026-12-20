@@ -54,6 +54,7 @@ In `backend/application_services/shutdown.py` the seven counts of the sweep are 
 - `backend/process.py`, the function that prints the counts
 - by the command: the tests that call `end_all_runs` and read its counts
 - `tests/orchestration/stopping/test_program_stop.py`, one assertion by hand
+- `vulture_whitelist.py`, one line
 - `WORKING_AGREEMENT.md`, one row
 
 ### Edits
@@ -251,7 +252,21 @@ New:
 (`end_all_runs(per_session_timeout, deadline_s)`, its seven counts, `StopCounts`)
 ```
 
-6. `uv run --project . ruff format backend/application_services backend/process.py`, and `git diff HEAD --name-only -z --diff-filter=AMR -- 'tests/*.py' | xargs -0 uv run --project . ruff format`
+6. **`vulture_whitelist.py`**. Old:
+
+```python
+_.line_index_scans
+```
+
+New:
+
+```python
+_.line_index_scans
+
+_.background_stopped
+```
+
+7. `uv run --project . ruff format backend/application_services backend/process.py`, and `git diff HEAD --name-only -z --diff-filter=AMR -- 'tests/*.py' | xargs -0 uv run --project . ruff format`
 
 ### Content assertions
 
@@ -260,8 +275,8 @@ New:
 
 ### Command exit codes
 
-- `uv run --project . ruff check backend tests` returns 0
-- `uv run --project . ruff format --check backend tests` returns 0
+- `uv run --project . ruff check backend tests vulture_whitelist.py` returns 0
+- `uv run --project . ruff format --check backend tests vulture_whitelist.py` returns 0
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,ANN401,N801,N802,N806,E722,BLE001,S110,B904 backend/application_services` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check backend/application_services/shutdown.py` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
@@ -291,6 +306,8 @@ The deadline is worked out once as a time, and not again for each session from t
 The tasks are stopped, as today, only when the sessions are installed.
 
 The tests of the stop read `vars(…)` of the counts, so a count more or less fails them, as it did with the dict.
+
+`process.py` prints six of the counts, as today. `background_stopped` is read by tests alone, which the dead-code check does not scan, so it has a line in `vulture_whitelist.py`, as `line_index_scans` has.
 
 ## self-review checklist
 

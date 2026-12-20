@@ -29,7 +29,7 @@ Probes on small files typed in the scratch folder, to learn how TypeScript 5.9.3
 
 ### Found by reading
 
-- `App.tsx`: the question whether a pane shows its picker is written three times (738); the rule for a pane's driver twice, here and in `app_inputs.ts` (739); the opening of a pane beside its caller twice (756); six fields only carry a value from `computeViews` to `publish` (760).
+- `App.tsx`: the question whether a pane shows its picker is written three times (738); the rule for a pane's driver twice, here and in `app_inputs.ts` (739); the arithmetic that keeps a lit place inside its list four times, and once more in `lineStep` of `workspace_rows.ts` (750, 753, 754); the opening of a pane beside its caller twice (756); six fields only carry a value from `computeViews` to `publish` (760).
 - `Dialogs.tsx`: the dialog's frame three times (731), a row of choices nine times and a slider three times (732).
 - `StudioPage.tsx`: the place of a card without one of its own three times (733), the text box 16 times (735, 736).
 
@@ -83,7 +83,7 @@ Four kinds of setting change with the cards and do not count toward a card's two
 - `eslint-suppressions.json`: `--prune-suppressions` lowers the counts of the file a piece leaves. The new modules have no entry, but for `SettingsDialog.tsx`, which takes three findings of `unbound-method` with the line that has them. `App.tsx` ends with none.
 - `.dependency-cruiser-known-violations.json`, above.
 - `scripts/baselines/entries/window-app.json`, new: the sizes and abbreviated names. Where a card says "the size `check_file_size.py` prints", the check prints the number that the entry must hold; the sizes the cards give are estimates.
-- `scripts/dead_code_baseline.json`: card 760 takes out the entry for `TWEAK_PROPS`.
+- `scripts/dead_code_baseline.json`: card 756 takes out the entry for `PaneEvent`, which `pane_grid.ts` is the first to import from the controller's index, and card 760 the entry for `TWEAK_PROPS`.
 
 ## Cards
 
@@ -133,7 +133,7 @@ Paths without a folder are in `web/window/`; `App.tsx` is `web/app/App.tsx`. One
 | `StudioPage.tsx` | 733–736 | 736 at the latest |
 | `App.tsx` | 737–760 | 759 |
 
-All 45 files were read in full. Of the other 42, three change: `app/derive/app_inputs.ts` exports a function (739) and its description names the modules that use it now (763), `run_initials/workspace_rows.ts` narrows a parameter (750), and the description of `app/state/picker.ts` names who works out the views (763). The other 39 need no change. Each is under 500 lines, no card moves a name out of one, and each keeps its path until `window-move`:
+All 45 files were read in full. Of the other 42, three change: `app/derive/app_inputs.ts` exports a function (739) and its description names the modules that use it now (763), `run_initials/workspace_rows.ts` narrows a parameter and names the arithmetic of `lineStep` as `within` (750), and the description of `app/state/picker.ts` names who works out the views (763). The other 39 need no change. Each is under 500 lines, no card moves a name out of one, and each keeps its path until `window-move`:
 
 - `web/app/editor/`: `buffers.ts`, `centre/use_save.ts`, `save_for_send.ts`, `save_refusal.ts`. They hold the editor's buffers and saves, which no cut file touches.
 - `web/app/state/`: `chrome.ts`, `panes.ts`, `shell.ts`, `stream.ts`. The stores and their types stay as they are; other modules write or read them.
@@ -182,6 +182,5 @@ No spec mounts `App`, Studio or a dialog, so a card runs the specs of the module
 
 ## Not done, and what stands in the way
 
-- `uv run --project . python scripts/check_names.py` exits 1 at `d2914853`, before any card: substrate's `examples/fanout_review/command_line.py` and `topology.py` each have one abbreviated name more than the baseline holds. The commit hook of substrate-ui runs it on every commit, so no card here can be committed until that is mended. No card lists the check. The decks `electron-hosts` and `window-editor` report the same.
-- The code in the cards has not been typechecked or linted, because no card is applied to a tree. The first run of each card's commands is its test (E4, E5).
+- The code in the cards has not been typechecked, nor read by the lint rules that need types, because no card is applied to a tree. The 27 new modules were handed as text to ESLint with the repository's rules for short names and complexity, and their declared names to `check_names.py`'s own test; neither finds anything. The first run of each card's commands is its test (E4, E5).
 - The descriptions of other files of the group name sprints and planning documents. The plan names no such work for the window's TypeScript, so no card is written for it.

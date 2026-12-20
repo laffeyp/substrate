@@ -122,8 +122,8 @@ from utils import replies_by_model
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from topologies.session.language_analysis.text_measurement import parse, words  # noqa: E402
-from topologies.session.language_analysis.text_measurement.measures import (  # noqa: E402
+from topologies.session.language_analysis.text_measurement import parse, words
+from topologies.session.language_analysis.text_measurement.measures import (
     known_syllables,
     readability,
 )

@@ -82,7 +82,7 @@ _LINGER_SECONDS = 3600.0
 
 
 class StartReport(Protocol):
-    def __call__(self, run_id: str, application: str, /, *, awaited: bool) -> None: ...
+    def __call__(self, run_id: str, application: str, *, awaited: bool) -> None: ...
 ```
 
 In `OneShotRuns.__init__`. Old:

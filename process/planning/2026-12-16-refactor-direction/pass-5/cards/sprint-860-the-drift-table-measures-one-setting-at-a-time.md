@@ -93,10 +93,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from topologies.session.language_analysis.text_measurement.drift import (  # noqa: E402
-    DriftParams,
-    detect,
-)
+from topologies.session.language_analysis.text_measurement.drift import DriftParams, detect
 
 DELTAS = (0.05, 0.1, 0.25, 0.5)
 THRESHOLDS = (3.0, 5.0, 8.0, 10.0, 12.0, 16.0)

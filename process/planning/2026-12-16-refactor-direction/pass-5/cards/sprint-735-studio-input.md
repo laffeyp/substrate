@@ -137,6 +137,7 @@ Each returns 0, in this order:
 - `npm run --silent typecheck`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 
 No spec covers Studio. If `check_file_size.py` says `StudioPage.tsx` is no longer over 500, its value in `scripts/baselines/entries/window-app.json` becomes `null`.

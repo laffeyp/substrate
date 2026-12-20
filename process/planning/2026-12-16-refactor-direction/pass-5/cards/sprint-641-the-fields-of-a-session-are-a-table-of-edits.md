@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `backend/sessions/routes_edit.py` a change to a session is a class with one method for each field, and one table says which fields a person may change, in which order, and by which method. The list of the fields that may be changed and the chain of branches that handled them are that table. A new test pins every refusal.
+In `backend/sessions/routes_edit.py` a change to a session is a class with one method for each field, and one table says which fields a person may change, in which order, and by which method. The list of the fields that may be changed and the chain of branches that handled them are that table. A new test pins every refusal, and the fault of a write that fails.
 
 ## prerequisites
 
@@ -44,6 +44,7 @@ In `backend/sessions/routes_edit.py` a change to a session is a class with one m
 ### Invariants
 
 - Every refusal keeps its code and its text, and names `session_patch` as its cause.
+- A `ValueError` raised while the driver, the name, the tools, the text of each turn or the language is written is a fault, 500 and `SERVER_FAULTED`. One raised while the bundle, the guidance, the controls or the driver's settings are written is a refusal, 400.
 - The fields are changed in the order of today: the driver, the name, the tools, the text of each turn, the bundle, the guidance, the language, the controls, the driver's settings. Each change is written before the next field is checked, so a later refusal leaves the earlier changes.
 - The level `auto` and the driver's settings are read against the driver the same request has set.
 - A field of the session that may not be changed yet is refused before an unknown one, and both before any change.
@@ -162,6 +163,14 @@ def test_the_settings_are_read_against_the_driver_of_the_same_request(base: str)
     body = {"driver_params": {"cache_layout": True}, "driver": "claude"}
     status, answer = call("PATCH", session, body)
     assert (status, answer["driver_params"]) == (200, {"cache_layout": True})
+
+
+def test_names_that_cannot_be_read_are_a_fault_and_no_refusal(app: server.App, base: str) -> None:
+    session = f"{base}/{_created(base, 'one')}"
+    (app.sessions.base / "by-name.json").write_bytes(b'{"one": "\xff"}')
+    status, answer = call("PATCH", session, {"name": "two"})
+    assert status == 500
+    assert answer["error"].startswith("UnicodeDecodeError: ")
 ```
 
 ```
@@ -298,16 +307,10 @@ def session_patch_and_report(exchange: Exchange, session_id: str) -> None:
             _report_edit(session_id, before, after)
 
 
-def _text_or_none(field: str, value: object) -> str | None:
-    if value is not None and not isinstance(value, str):
-        raise ValueError(f"{field} must be a string or null; got {type(value).__name__}")
-    return value or None
-
-
-def _required_text(field: str, value: object) -> str:
-    if not isinstance(value, str) or not value:
-        raise ValueError(f"{field} must be a non-empty string")
-    return value
+def _text_refusal(field: str, value: object) -> str | None:
+    if value is None or isinstance(value, str):
+        return None
+    return f"{field} must be a string or null; got {type(value).__name__}"
 
 
 class _Change:
@@ -325,83 +328,108 @@ class _Change:
         self._session_id = manifest.session_id
         self.manifest = manifest
 
-    def change_driver(self) -> None:
-        driver = _required_text("driver", self._body["driver"])
+    def change_driver(self) -> str | None:
+        driver = self._body["driver"]
+        if not isinstance(driver, str) or not driver:
+            return "driver must be a non-empty string"
         self.manifest = self._edits.set_driver(self._session_id, driver)
+        return None
 
-    def change_name(self) -> None:
-        name = _required_text("name", self._body["name"])
+    def change_name(self) -> str | None:
+        name = self._body["name"]
+        if not isinstance(name, str) or not name:
+            return "name must be a non-empty string"
         self.manifest = self._catalog.set_name(self._session_id, name)
+        return None
 
-    def change_tools(self) -> None:
+    def change_tools(self) -> str | None:
         tools = self._body["tools"]
         if not isinstance(tools, list) or not all(isinstance(tool, str) and tool for tool in tools):
-            raise ValueError("tools must be a list of non-empty strings")
+            return "tools must be a list of non-empty strings"
         self.manifest = self._edits.set_tools(self._session_id, tuple(tools) or None)
+        return None
 
-    def change_per_turn(self) -> None:
-        text = _text_or_none("per_turn", self._body["per_turn"]) or ""
-        self.manifest = self._edits.set_per_turn(self._session_id, text)
+    def change_per_turn(self) -> str | None:
+        text = self._body["per_turn"]
+        refusal = _text_refusal("per_turn", text)
+        if refusal is None:
+            self.manifest = self._edits.set_per_turn(self._session_id, text or "")
+        return refusal
 
-    def change_bundle(self) -> None:
-        bundle = _text_or_none("bundle", self._body["bundle"])
+    def change_bundle(self) -> str | None:
+        bundle = self._body["bundle"] or None
+        refusal = _text_refusal("bundle", self._body["bundle"])
+        if refusal is not None:
+            return refusal
         try:
             self.manifest = self._edits.set_bundle(self._session_id, bundle)
         except BundleNotFoundError as exc:
-            raise ValueError(f"unknown bundle {bundle!r}: {exc}") from exc
+            return f"unknown bundle {bundle!r}: {exc}"
+        except ValueError as exc:
+            return str(exc)
+        return None
 
-    def change_guidance(self) -> None:
+    def change_guidance(self) -> str | None:
         asked = self._body["guidance"]
         if not isinstance(asked, str) or not asked:
-            raise ValueError(f"guidance must be a level name; got {asked!r}")
+            return f"guidance must be a level name; got {asked!r}"
         try:
             level = self._level_of_the_model() if asked == "auto" else asked
             self.manifest = self._edits.set_bundle(self._session_id, guidance_bundle(level))
-        except ValueError as exc:
+        except ValueError:
             levels = ", ".join(["auto", *GuidanceLevel])
-            raise ValueError(f"unknown guidance level {asked!r}; one of {levels}") from exc
+            return f"unknown guidance level {asked!r}; one of {levels}"
+        return None
 
     def _level_of_the_model(self) -> GuidanceLevel:
         return guidance_level(self._probe.model_class(self.manifest.driver))
 
-    def change_language(self) -> None:
+    def change_language(self) -> str | None:
         language = self._body["language"]
         if not isinstance(language, bool):
-            raise ValueError("language must be a boolean")
+            return "language must be a boolean"
         self.manifest = self._edits.set_language(self._session_id, language=language)
+        return None
 
-    def change_controls(self) -> None:
+    def change_controls(self) -> str | None:
         positions = {
             Control.LENGTH: self.manifest.length,
             Control.TONE: self.manifest.tone,
             Control.HANDOFF: self.manifest.handoff,
         }
         for control in Control:
-            if control in self._body:
-                positions[control] = _text_or_none(control, self._body[control])
-        self.manifest = self._edits.set_controls(
-            self._session_id,
-            length=positions[Control.LENGTH],
-            tone=positions[Control.TONE],
-            handoff=positions[Control.HANDOFF],
-        )
+            if control not in self._body:
+                continue
+            refusal = _text_refusal(control, self._body[control])
+            if refusal is not None:
+                return refusal
+            positions[control] = self._body[control] or None
+        try:
+            self.manifest = self._edits.set_controls(
+                self._session_id,
+                length=positions[Control.LENGTH],
+                tone=positions[Control.TONE],
+                handoff=positions[Control.HANDOFF],
+            )
+        except ValueError as exc:
+            return str(exc)
+        return None
 
-    def change_driver_settings(self) -> None:
+    def change_driver_settings(self) -> str | None:
         settings = self._body["driver_params"]
         if settings is not None and not isinstance(settings, dict):
-            raise ValueError(
-                f"driver_params must be an object or null; got {type(settings).__name__}"
-            )
+            return f"driver_params must be an object or null; got {type(settings).__name__}"
         refusal = cache_layout_refusal(self.manifest.driver, settings)
-        if refusal:
-            raise ValueError(refusal)
+        if refusal is not None:
+            return refusal
         try:
             self.manifest = self._edits.set_driver_params(self._session_id, settings or None)
         except ValueError as exc:
-            raise ValueError(f"driver_params: {exc}") from exc
+            return f"driver_params: {exc}"
+        return None
 
 
-_CHANGES: tuple[tuple[tuple[str, ...], Callable[[_Change], None]], ...] = (
+_CHANGES: tuple[tuple[tuple[str, ...], Callable[[_Change], str | None]], ...] = (
     (("driver",), _Change.change_driver),
     (("name",), _Change.change_name),
     (("tools",), _Change.change_tools),
@@ -430,11 +458,14 @@ def _check_fields(body: dict[str, Any]) -> None:
         raise ValueError("PATCH body has no mutable fields")
 
 
-def _make(change: _Change, body: dict[str, Any]) -> SessionManifest:
+def _make(change: _Change, body: dict[str, Any]) -> str | None:
     for fields, apply in _CHANGES:
-        if not body.keys().isdisjoint(fields):
-            apply(change)
-    return change.manifest
+        if body.keys().isdisjoint(fields):
+            continue
+        refusal = apply(change)
+        if refusal is not None:
+            return refusal
+    return None
 
 
 def _answer(manifest: SessionManifest) -> dict[str, object]:
@@ -463,15 +494,20 @@ def session_patch(exchange: Exchange, session_id: str) -> None:
     try:
         body = exchange.read_json_body()
         _check_fields(body)
-        changed = _make(_Change(sessions, exchange.app.ollama_probe, manifest, body), body)
+    except ValueError as exc:
+        exchange.error(400, str(exc))
+        return
+    change = _Change(sessions, exchange.app.ollama_probe, manifest, body)
+    try:
+        refusal = _make(change, body)
     except NameCollisionError as exc:
         taken = {"error": "name already taken", "existing_session_id": exc.existing_session_id}
         exchange.json(taken, 409)
         return
-    except ValueError as exc:
-        exchange.error(400, str(exc))
+    if refusal is not None:
+        exchange.error(400, refusal)
         return
-    exchange.json(_answer(changed))
+    exchange.json(_answer(change.manifest))
 ```
 
 4. The baselines:
@@ -522,7 +558,8 @@ New:
 - 13: the fields, their order and their methods are one table. The two lists that had to agree are gone.
 - 15: a `_Change` holds the session as it stands after each field, so the next one is read against it.
 - 11 and 14: each field has its method, and the route its guards.
-- 19: each refusal keeps the error it came from.
+- 19: a `ValueError` is caught around the writes that refuse with one, and nowhere else.
+- 12: a change gives its refusal as text or `None`, as `cache_layout_refusal` does.
 
 ## done criteria
 
@@ -531,6 +568,8 @@ A field that may be changed is added in one place, and `session_patch` is under 
 ## notes
 
 The parity test was written when a branch for `guidance` stood without its entry in the allowed list. With one table the two cannot part, and the test now asks each field of the route.
+
+A change that raised `ValueError` for a refusal could not be told from a write that failed with one. So a change gives its refusal back, and what a write raises goes on to the handler.
 
 Both routes answered 503 for an app without sessions. Card 618 makes the sessions with the app, so the branches go.
 

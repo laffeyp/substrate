@@ -309,7 +309,25 @@ def _read_line(file: BinaryIO, newline: bytes) -> tuple[bytes, int]:
     return _read_byte_line(file) if len(newline) == 1 else _read_wide_line(file, newline)
 
 
+def _utf8_width(lead: int) -> int:
+    if lead < 0x80:
+        return 1
+    if 0xC0 <= lead < 0xE0:
+        return 2
+    return 3 if lead < 0xF0 else 4
+
+
+def _whole_utf8(piece: bytes) -> int:
+    last = len(piece) - 1
+    while last >= 0 and len(piece) - last <= 4 and piece[last] & 0xC0 == 0x80:
+        last -= 1
+    is_cut = last >= 0 and len(piece) - last < _utf8_width(piece[last])
+    return last if is_cut else len(piece)
+
+
 def _whole_characters(piece: bytes, codec: str) -> int:
+    if codec == "utf-8":
+        return _whole_utf8(piece)
     decoder = codecs.getincrementaldecoder(codec)(errors="replace")
     decoder.decode(piece)
     cut_character, _state = decoder.getstate()
@@ -457,6 +475,13 @@ for round_number in range(400):
         assert list(now.items()) == list(
             read_before.workspace_read(folder, file.name, as_latin1=latin1).items()
         ), round_number
+tails = [b"\xff", b"\xf8", b"\xc0", b"\xe0\x80", b"\xc3", b"\xe2\x82", b"\xf0\x9f\x98", b"\x80" * 5, b""]
+for mark in marks[1:]:
+    for tail in tails:
+        line = b"x" * (read.LINE_PIECE - len(tail)) + tail
+        file.write_bytes(mark + line + b"zzz\nnext\n")
+        now = read.workspace_lines(folder, file.name, 0, 2)
+        assert now == read_before.workspace_lines(folder, file.name, 0, 2), (mark, tail)
 PY
 ```
 
@@ -481,7 +506,7 @@ None; the card changes no behavior. `test_file_routes_read.py` pins the answers 
 ## rules
 
 - 15 and 20: the indexes, their lock and their count belong to one object, and no function writes a module's name.
-- 12: the codec's own incremental decoder says where the last whole character ends, and `hashlib.file_digest` reads the file. `_file_in` is the one refusal of a path that is no file.
+- 12: the codec's own incremental decoder says where the last whole character of a UTF-16 or Latin-1 piece ends, and `hashlib.file_digest` reads the file. `_file_in` is the one refusal of a path that is no file.
 - 13: the marks a file can open with are a table.
 - 16: an encoding is a Struct, and each answer has a type.
 
@@ -494,6 +519,8 @@ No function of `read.py` is over the limit of 10, and nothing outside `LineIndex
 `FileLines` has a key `from`, which no class can have as a field, so the types are written as calls. vulture reports no field of that form.
 
 `test_file_lines_469.py` read the counter of the module by its name. It reads the count of the object now, and asks the same: one pass for three reads, and one more after the file changed.
+
+`_whole_utf8` keeps the reckoning of today. A file that opens with the UTF-8 mark is not checked, so a long line of it can be cut beside a byte that begins no character. Today's reckoning keeps such a byte for the rest of the line, and the decoder would not. The comparison ends pieces on those bytes.
 
 `_LineIndex` was a `@dataclass`. It is a Struct because the file is rewritten here.
 

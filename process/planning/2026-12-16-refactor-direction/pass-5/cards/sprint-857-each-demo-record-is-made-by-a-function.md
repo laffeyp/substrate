@@ -121,7 +121,7 @@ from demo_topologies import resumable_topology, scripted_calls_topology
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS  # noqa: E402
+from topologies.session.session_vocabulary.kinds import SUBSTRATE_LAUNCH_VARS
 
 
 class Ping(Struct, frozen=True):

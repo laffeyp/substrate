@@ -96,7 +96,7 @@ Left: `tests/test_build_breakdown.py:87,88`, whose `daemon/http/` is a made-up p
 | 602 | the-applications-are-in-the-backend | move | `launch/`, by command; `.importlinter`, `trace.py`, `bundles.py`, eight tests by hand | 411, 424, 425, 510, 565, 601 |
 | 603 | the-backend-says-what-it-holds | finish | two `__init__.py`, the head of `owners.py` | 601, 602 |
 | 604 | a-run-says-by-name-whether-it-is-awaited | finish | `one_shot_runs.py`, `run_topology.py`; three callers, four tests by command | 408, 425, 513, 565, 602, 603 |
-| 605 | a-manifest-is-read-key-by-key | finish | `catalog.py`; one line of `server.py`, two tests | 424, 602 |
+| 605 | a-manifest-is-read-key-by-key | finish | `catalog.py`; one line of `server.py`, two tests, one entry of `dead_code_baseline.json` | 424, 602 |
 | 606 | the-builders-say-what-they-are-given | finish | `builders.py`, `pair_coding.py` | 411, 605 |
 | 607 | an-application-run-has-a-type | finish | `one_shot_runs.py`; three tests | 425, 581, 604–606 |
 | 608 | the-applications-are-described-as-they-are | docstring | the README, five manifests; an empty file goes | 411, 602, 605 |
@@ -104,7 +104,7 @@ Left: `tests/test_build_breakdown.py:87,88`, whose `daemon/http/` is a made-up p
 | 610 | each-encoding-is-a-row-of-a-table | finish | `text_forms.py` | 462, 601 |
 | 611 | every-method-answers-from-its-table | finish | `handler.py`, its test | 602, 609 |
 | 612 | a-listener-is-made-with-its-app | finish | `listeners.py` | 601 |
-| 613 | the-stop-ends-one-session-at-a-time | finish | `shutdown.py`; one function of `process.py`, the tests that read a count by command | 425, 429, 603 |
+| 613 | the-stop-ends-one-session-at-a-time | finish | `shutdown.py`; one function of `process.py`, the tests that read a count by command, one line of `vulture_whitelist.py` | 425, 429, 603 |
 | 614 | the-quit-is-given-what-it-stops | finish | `process.py`, `server.py` | 605, 613 |
 | 615 | the-trace-names-the-backends-folder | finish | `trace.py`, its test | 602, 604 |
 | 616 | the-server-starts-in-named-steps | finish | `server.py` | 419, 431, 605, 614 |
@@ -112,7 +112,7 @@ Left: `tests/test_build_breakdown.py:87,88`, whose `daemon/http/` is a made-up p
 | 618 | an-app-is-complete-once-made | finish | `owners.py`, `app_state.py`; their callers: `server.py` and eleven tests by hand, twelve by command | 565, 603, 604, 613, 616, 617 |
 | 619 | the-stop-always-has-its-sessions | finish | `shutdown.py`, `one_shot_runs.py`, one test | 607, 613, 618 |
 
-Changed by more than one card, in the order of the numbers: `.importlinter` (601, 602); `trace.py` (602, 604, 615); `one_shot_runs.py` (602, 604, 607, 619); `owners.py` (603, 604, 618); `shutdown.py` (613, 619); `app_state.py` (601, 618, then 626); `server.py` (605, 614, 616, 618); `process.py` (613, 614); `application_services/__init__.py` (603, 613); `test_server_faults.py` (602, 615); `names.json` (601, 611, 614); `dead_code_baseline.json` (601, 602, 607); `complexity_baseline.json` (601, 616); `WORKING_AGREEMENT.md` (601, 602, 604, 605, 607, 613, 614, 618); `test_program_stop.py` (613, 619); the tests of 617 that 618 changes again.
+Changed by more than one card, in the order of the numbers: `.importlinter` (601, 602); `trace.py` (602, 604, 615); `one_shot_runs.py` (602, 604, 607, 619); `owners.py` (603, 604, 618); `shutdown.py` (613, 619); `app_state.py` (601, 618, then 626); `server.py` (605, 614, 616, 618); `process.py` (613, 614); `application_services/__init__.py` (603, 613); `test_server_faults.py` (602, 615); `names.json` (601, 611, 614); `dead_code_baseline.json` (601, 602, 605, 607); `vulture_whitelist.py` (613, then 628); `complexity_baseline.json` (601, 616); `WORKING_AGREEMENT.md` (601, 602, 604, 605, 607, 613, 614, 618); `test_program_stop.py` (613, 619); the tests of 617 that 618 changes again.
 
 ## Coverage
 
@@ -158,10 +158,24 @@ Assertions that go (C12), each because it named a path a move takes away: in 602
 | The runbook of 2026-12-18 | its paths and commands follow | the form: "the commands in `README.md`, the runbooks and `docs/`"; it is the runbook in force |
 | Names of private steps, types and tests | chosen by the cards | a name inside a part is left to the writer |
 
+## Corrected after the review
+
+The report is `reviewer-08.md`; its findings 1, 2, 3, 7 and 8 were of this group.
+
+| Finding | Card | Correction |
+| --- | --- | --- |
+| 1 | 604, 607 | `StartReport.__call__` has no `/`: with it vulture takes the method for an unused function |
+| 2 | 605 | `default_bundle` has an entry in `scripts/dead_code_baseline.json` |
+| 3 | 613 | `background_stopped` has a line in `vulture_whitelist.py` |
+| 7 | 611 | `_answer_for` finds the answer and sends nothing; each method sends it, or its own 404. The trace's `cause` names the same five methods |
+| 8 | 607 | a run changes by `attach`, `enter`, `finish`, `fail` and `close`. Its loop, task, runtime and end are its own, and the three tests that register a run use the methods |
+
+Every later card was searched for the changed text. None quotes it: 619 changes other lines of `one_shot_runs.py`, 628 replaces another line of the whitelist, 991 and 994 use `OneShotRuns` and `StartedRun` from outside, 998 takes an argument from the head of one test that registers a run, and 1011 and 1015 move or rewrite tests beside the one that does.
+
 ## Cross-package
 
 - **`writer-backend-b`** was told by message of the numbers of the moves, the new mypy command, the faces that are theirs, the two signatures, and that the trace names the function that refuses. It was then told of 617 and 618: that its new tests which call `install_registry` (in 636, 638 and the two cards after 639) drop the line, that the import lines 626 quotes in `app_state.py` change, and that the branches for `sessions is None` in its files are for its cards to take out. It has done all three: the branches go in 631 and 633 to 641, 626 quotes the imports as 618 leaves them, and no card from 626 to 644 names `install_registry`. mypy passes over the branches, so the app works between 618 and those cards.
-- **`app-tests-backend`**, not told, for the supervisor to pass on. Card 992 gives a test that reads `app.opening`, at its lines 96 and 102. After 618 it reads `app.sessions.opening`, and its assertion `opening is sessions.opening` goes. Cards 947, 966, 991, 992 and 993 name 618 for `shutdown.py`, `one_shot_runs.py` or `test_program_stop.py`; those changes are in 619 now, with the same text.
+- **`app-tests-backend`** follows 618 and 619: card 992 no longer reads `app.opening`, and 947, 966, 991, 992 and 993 name 619 where they rely on it.
 - **`electron-hosts`** may be built before or after. The commands of 601 rewrite the paths in whatever file of `electron/` stands.
 - **`electron-main`** and **`window-move`** find `backend/` in the comments of `electron/`, `web/` and `harness/`.
 - **`app-scripts`** has the generator of `signals_gen.py`, and `scripts/check_server_refs.py`, where a variable is still named `daemon`. When it moves the three `run_*.py`, the README of the applications names them.
@@ -194,6 +208,7 @@ Probes, in the scratch folder `backend-a/`:
 - The four modules given whole in 605, 607, 609 and 614 went alone through mypy, with the modules that do not exist yet passed over, and through the complexity check: nothing found.
 - For 617, a script read the tests and wrote none. It listed each call of `install_registry` with what runs before it, and worked out in memory which lines the commands take and which arguments are then unused: every call is taken, and 68 functions lose `tmp_path`. The commands themselves were run on small samples typed for it, on standard input.
 - For 618, the server of today was started once on a temporary state root whose `sessions` is a file. It exits with 1, and its trace holds one record, `SERVER_UNCAUGHT`, `FileExistsError`, `where` `__init__`. A small typed copy of the constructor's shape went through mypy.
+- After the review: the search of 611 and the Protocol of 604 were typed in a small file, which mypy takes and which answers each path from its own row. The modules 605 and 607 give whole went through mypy, the complexity check, the format and vulture. vulture names one thing this group must answer for, `default_bundle`, which 605 now puts in the baseline. A typed class with the count of 613 is reported without its line in the whitelist, and not with it.
 - The patterns of 601 and 602 were run with `git grep`, which changes nothing, to see what they take and what they leave.
 
 No card was applied to any copy of the tree. No command of a move was run, and `lint-imports`, the dead-code check and the tests have not seen the new code: the build is their first run.

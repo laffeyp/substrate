@@ -42,7 +42,7 @@ pass_kind: architecture
 - `RUN_FAULTED.where` is still `_run_background` for a run in the background and `work` for an awaited one: the two functions keep their names, because the trace holds them.
 - A run is registered before the stop is asked, and leaves the table when it is refused. Its record folder is made after it is registered.
 - An awaited run leaves the table, and its folder goes, before its outcome is told.
-- A started run closes with one of `APPLICATION_RUN_FINISHED` and `RUN_FAULTED`, and the first is written before its `done` event is set.
+- A started run closes with one of `APPLICATION_RUN_FINISHED` and `RUN_FAULTED`, and the first is written before the run is closed.
 - A run that has passed its limit goes on. A run the quit cancels is `incomplete`.
 - `Runtime.run` stays: the thread of a run holds its `Runtime` while the run goes on, to stop it at the quit.
 
@@ -122,7 +122,7 @@ _UNFINALISED = "the run ended without finalising its record"
 
 
 class StartReport(Protocol):
-    def __call__(self, run_id: str, application: str, /, *, awaited: bool) -> None: ...
+    def __call__(self, run_id: str, application: str, *, awaited: bool) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -186,18 +186,34 @@ class ApplicationRun:
         self.record_root = record_root
         self.started_at = started_at
         self.awaited = awaited
-        self.done = threading.Event()
-        self.loop: asyncio.AbstractEventLoop | None = None
-        self.task: asyncio.Task[Any] | None = None
-        self.runtime: Runtime | None = None
         self.status: RunStatus | None = None
         self.error = _UNFINALISED
+        self._done = threading.Event()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._task: asyncio.Task[Any] | None = None
+        self._runtime: Runtime | None = None
+
+    def attach(self, runtime: Runtime) -> None:
+        self._runtime = runtime
+
+    def enter(self, loop: asyncio.AbstractEventLoop, task: asyncio.Task[Any] | None) -> None:
+        self._loop = loop
+        self._task = task
+
+    def finish(self, status: RunStatus) -> None:
+        self.status = status
+
+    def fail(self, error: str) -> None:
+        self.error = error
+
+    def close(self) -> None:
+        self._done.set()
 
     def is_live(self) -> bool:
-        return not self.done.is_set()
+        return not self._done.is_set()
 
     def in_flight(self) -> RunInFlight:
-        return RunInFlight(self.loop, self.task, self.runtime, self.done)
+        return RunInFlight(self._loop, self._task, self._runtime, self._done)
 
 
 class _AwaitedOutcome:
@@ -395,7 +411,7 @@ class OneShotRuns:
             record_root.mkdir(parents=True, exist_ok=True)
             self._forget_finished()
         except BaseException:
-            run.done.set()
+            run.close()
             self._runs.pop(run_id, None)
             shutil.rmtree(folder, ignore_errors=True)
             raise
@@ -456,20 +472,21 @@ class OneShotRuns:
 
     def _execute(self, run: ApplicationRun, topology: Topology) -> RunResult:
         try:
-            run.runtime = Runtime(run.record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
-            result = asyncio.run(self._drive(run, run.runtime, topology))
-            run.status = result.status
+            runtime = Runtime(run.record_root, budget_us=SESSION_PREDICATE_BUDGET_US)
+            run.attach(runtime)
+            result = asyncio.run(self._drive(run, runtime, topology))
+            run.finish(result.status)
             self._report_finished(run, result.status)
             return result
         except asyncio.CancelledError:
-            run.error = str(StoppingError())
+            run.fail(str(StoppingError()))
             self._report_finished(run, RunStatus.INCOMPLETE)
             raise StoppingError from None
         except Exception as error:
-            run.error = describe_error(error)
+            run.fail(describe_error(error))
             raise
         finally:
-            run.done.set()
+            run.close()
 
     def _report_finished(self, run: ApplicationRun, status: RunStatus) -> None:
         elapsed_ms = int((time.time() - run.started_at) * 1000)
@@ -477,8 +494,7 @@ class OneShotRuns:
 
     @staticmethod
     async def _drive(run: ApplicationRun, runtime: Runtime, topology: Topology) -> RunResult:
-        run.loop = asyncio.get_running_loop()
-        run.task = asyncio.current_task()
+        run.enter(asyncio.get_running_loop(), asyncio.current_task())
         return await runtime.run(topology, name=run.application)
 
     def _forget_finished(self) -> None:
@@ -536,7 +552,7 @@ Old:
 New:
 
 ```python
-        registered.done.set()
+        registered.close()
 ```
 
 3. **`tests/test_server.py`**. Its imports gain, below the last line that imports from the app at the top of the file:
@@ -563,7 +579,7 @@ New:
     run = ApplicationRun(
         name, "best_of_n_verified", Path(done["record_root"]), started_at=0.0
     )
-    writer = threading.Thread(target=lambda: (release.wait(), run.done.set()), daemon=True)
+    writer = threading.Thread(target=lambda: (release.wait(), run.close()), daemon=True)
     writer.start()
     app.one_shot_runs.register(run)
 ```
@@ -592,8 +608,8 @@ New:
 ```python
     never_written = tmp_path / "never-written"
     dead = ApplicationRun("r_dead", "research_sweep", never_written, started_at=time.time())
-    dead.error = "RuntimeError: boom"
-    dead.done.set()
+    dead.fail("RuntimeError: boom")
+    dead.close()
     app.one_shot_runs.register(dead)
 ```
 
@@ -618,8 +634,8 @@ New:
 
 ```python
     paused = ApplicationRun("r_paused", "research_sweep", never_written, started_at=time.time())
-    paused.status = RunStatus.PAUSED
-    paused.done.set()
+    paused.finish(RunStatus.PAUSED)
+    paused.close()
     app.one_shot_runs.register(paused)
 ```
 
@@ -653,6 +669,7 @@ New:
 ### Content assertions
 
 - `sh -c '! grep -nE "handle|box\[|\.get\(\"(loop|task|runtime|awaited|error)\"" backend/applications/one_shot_runs.py'`
+- No line outside the run writes its state: `sh -c '! grep -nE "(run|registered|dead|paused)\.(_?(loop|task|runtime|done)|status|error)( = |\.set\()" backend/applications/one_shot_runs.py tests/orchestration/stopping/test_runs_in_their_windows.py tests/test_server.py tests/test_server_topology_status_225d.py'`
 - `sh -c 'test "$(grep -c "@dataclass" backend/applications/one_shot_runs.py)" -eq 3'`
 - `grep -q "def work() -> None:" backend/applications/one_shot_runs.py`
 - `grep -q "def _run_background() -> None:" backend/applications/one_shot_runs.py`
@@ -677,10 +694,10 @@ New:
 ## rules
 
 - 14: `start` calls its steps: resolve, build, admit, report, run.
-- 15: `ApplicationRun` is whole once it is made, and `_AwaitedOutcome` alone knows that an outcome and a caller that has left meet under one lock.
+- 15: `ApplicationRun` is whole once it is made and changes by its own methods: `attach`, `enter`, `finish`, `fail`, `close`. `_AwaitedOutcome` alone knows that an outcome and a caller that has left meet under one lock.
 - 16: known fields make a class.
 - 19: each broad `except` says who is told.
-- 20: a background run has an owner: the table holds it, and the stop waits for its `done`.
+- 20: a background run has an owner: the table holds it, and the stop waits until it is closed.
 
 ## done criteria
 

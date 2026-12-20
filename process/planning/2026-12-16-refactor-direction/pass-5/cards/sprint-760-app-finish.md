@@ -289,7 +289,8 @@ Settings the finish takes with it:
 ### Content assertions
 
 - `sh -c '! grep -n "\"web/app/App.tsx\"" eslint-suppressions.json'`
-- `sh -c '! grep -niE "sprint|NOTE:|computeViews|didUpdate\(" web/app/App.tsx'`
+- `sh -c '! grep -niE "sprint|NOTE:" web/app/App.tsx'`
+- `sh -c '! grep -nE "computeViews|[^a-zA-Z]didUpdate\(" web/app/App.tsx'`
 - `sh -c 'test $(wc -l < web/app/App.tsx) -lt 500'`
 - `python3 -c "import json; known = json.load(open('.dependency-cruiser-known-violations.json')); assert len(known) == 19, len(known)"`
 
@@ -304,6 +305,7 @@ Each returns 0, in this order:
 - `npm run --silent signals`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 - `sh -c 'npx tsx --test web/app/__tests__/*.spec.ts web/window/__tests__/*.spec.ts'`
 

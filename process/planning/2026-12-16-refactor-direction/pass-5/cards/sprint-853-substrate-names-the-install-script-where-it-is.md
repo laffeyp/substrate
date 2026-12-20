@@ -22,7 +22,7 @@ The three documents of substrate that tell how substrate-ui installs or bundles 
 - `../sdd-kit-3/AGENTS.md`
 - `RUNBOOK-2026-12-19-substrate-r7.md`, lines 35 and 122
 - `docs/architecture/public-api-migration.md`, line 63
-- `process/planning/2026-12-16-refactor-direction/RUNBOOK.md`, lines 85, 88, 126 and 147
+- `process/planning/2026-12-16-refactor-direction/RUNBOOK.md`, lines 86, 89, 127 and 148
 
 ## signal contract
 

@@ -517,7 +517,7 @@ PY
 - `uv run --project . ruff check scripts/development tests/scripts` returns 0
 - `uv run --project . ruff format --check scripts/development tests/scripts` returns 0
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 scripts/development tests/scripts/test_run_report.py` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/development tests/scripts` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/development/*.py tests/scripts/test_run_report.py` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0

@@ -113,7 +113,7 @@ A test asserts what it asserted, with these exceptions (C12). `test_daemon_descr
 | --- | --- | --- |
 | The type of a sign-in | `SignIn`, `SignInOutput`, `SignIns` in `login.py`; `App.sign_ins` | the brief gives the dict to this group and the module is its home; the names say what `login.py` says it does |
 | Types for the answers of the workspace | `TypedDict`, written as calls | `ReportFile` of `substrate_assays` is the precedent; the gate `file_service_parity.ts` gives the answers to `json.dumps`, which takes no Struct; vulture 2.16 reports the fields of the class form as unused, and one answer has a key `from` |
-| A refusal in a route | a check raises `ValueError` with today's text, and the route answers | `API_REFUSED.cause` holds the name of the function that answers, and six tests read it; the form lists the app's errors and names none for this |
+| A refusal in a route | a check raises `ValueError` with today's text, and the route answers. In 641, where a write can fail with a `ValueError` that is no refusal, a change gives its refusal back as text, as `cache_layout_refusal` does | `API_REFUSED.cause` holds the name of the function that answers, and six tests read it; the form lists the app's errors and names none for this |
 | `_LineIndex` | a Struct, where it was a `@dataclass` | the file is rewritten whole, and direction 27 admits no new one |
 | The names of private functions and of the new tests | chosen by the cards | a name inside a part is left to the writer |
 
@@ -135,12 +135,15 @@ Read whole with Read: the standard and its template, the runbook, the directions
 
 After the cards were written, the standard, the runbook, the directions, the plan, the checklist, `FORM-substrate-ui.md`, both backend decks and each of the 20 cards were read again whole with Read, and the cards held against the rules and C1 to C13. 626, 627, 629–633, 636 and 638–642 were corrected by hand. The modules of today were not read again for this; their text stood from the second reading.
 
+After the review (`reviewer-08`, findings 4, 5 and 6), 628, 638 and 641 were corrected by hand to what today's code does. 628 cuts a long line of UTF-8 by today's reckoning, and its comparison ends pieces on the bytes of the report. 638 refuses an `OSError` of the attachments alone, and an error of the socket is a fault. In 641 a `ValueError` is a refusal only from the bundle, the guidance, the controls and the driver's settings. 638 and 641 each have a test of the fault. Every later card was searched for the changed functions and the two tests: 945 moves the two test files by name, 995 takes `_whole_characters` out of a test, 1113 takes the modules into its tree, and none quotes the text that changed.
+
 Probes, in the scratch folder `backend-b/`:
 
 - Small typed files went through vulture and mypy: the two forms of `TypedDict`, a table of exception classes in an `except`, and the narrowing of a checked value.
 - Typed copies of the new pure functions were compared with the functions of today on random input, and gave the same: the globs (300,000), the replacement and the lines of a search (200,000), the pass that indexes a file (700 files), the last whole character of a piece (200,000). 627, 628 and 630 hold such a comparison of the real code.
 - Three scripts read the cards and wrote none. One gave each new file to ruff on standard input, for the codes, the format, the complexity and the abbreviated names. One gave the 21 new modules, each alone, to mypy, with the modules that do not exist yet passed over; it found one name, which card 445 makes. One looked up each old block in the tree: all stand there once but the imports of `app_state.py`, which 618 writes.
 - The new tests were run from the scratch folder on the code of today, with an app that has its sessions as 618 gives it: 80 passed. So did the tests that 637 and 639 add, 3 and 4.
+- After the review the tests of 638 and 641 were run so again, with the two new ones: 18 and 34 passed. A typed copy of 628's reckoning for UTF-8 was compared with today's on 500,000 random pieces, broken ones among them, and gave the same.
 - The four tests of 645 were run so too, and passed. The copy that ran differs from the card in three things, because today's code has no type for a driver and no name for the 15 seconds: it gives the driver as a dict, does not shorten the wait for a ping, and waits 45 seconds for an answer. The old blocks of 645 were looked up in the files cards 626, 631 and 636 give, and in `exchange.py`.
 
 No card was applied to any copy of the tree. Neither repository was changed but for the cards and this deck.

@@ -336,11 +336,13 @@ Settings the move takes with it:
 ```
 
 8. `scripts/baselines/entries/window-app.json`: the value of `"substrate-ui/web/app/App.tsx"` becomes the size `scripts/check_file_size.py` prints, about 665.
+9. `scripts/dead_code_baseline.json`: delete the object whose `"file"` is `web/controller/index.ts` and whose `"symbol"` is `PaneEvent`. `pane_grid.ts` is the first module to import the type from the index, so knip no longer reports it, and the check fails on an entry that matches nothing.
 
 ### Content assertions
 
 - `grep -q "export class PaneGrid" web/window/pane_grid.ts`
 - `sh -c '! grep -nE "splitPane|openRunPanes|openSessionPane|closePaneNow|nextId|gutterStops" web/app/App.tsx'`
+- `sh -c '! grep -n "\"symbol\": \"PaneEvent\"" scripts/dead_code_baseline.json'`
 
 ### Command exit codes
 
@@ -352,6 +354,7 @@ Each returns 0, in this order:
 - `npm run --silent typecheck`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 - `npx tsx --test web/surface/__tests__/tiling.spec.ts`
 

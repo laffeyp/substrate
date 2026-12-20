@@ -52,7 +52,7 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 | 851 | each-script-stands-in-the-folder-of-its-purpose | moves | every script but the two at the root; settings, hooks, tests | 401–404, 414, 416, 419, 443, 446, 452, 453, 462, 463, 501–583, 601, 602, 691, 692, 821–823, 825, the cards of `backend` |
 | 852 | the-demo-records-are-generated-with-the-rest | moves | `demo_topologies.py`, `gen_demo_records.py` | 413, 419, 851 |
 | 853 | substrate-names-the-install-script-where-it-is | fold | three documents of substrate | 851 |
-| 854 | an-update-of-the-app-is-a-program-in-modules | finish | `sync-kernel.sh`, `scripts/release/sync_kernel/`, its tests | 403, 601, 602, 691, 821, 851 |
+| 854 | an-update-of-the-app-is-a-program-in-modules | finish | `sync-kernel.sh`, `scripts/release/sync_kernel/`, its tests; one line of `smallest_test_set.ts` | 403, 601, 602, 691, 821, 851 |
 | 855 | a-launch-is-read-then-ordered-then-listed | finish | `read_trace.py` and its test | 419, 691, 821, 851 |
 | 856 | three-scripts-report-a-run-in-one-way | finish | the three `run_*.py`, `scripts/development/utils.py`, a new test | 164, 171, 172, 407, 411, 851 |
 | 857 | each-demo-record-is-made-by-a-function | finish | `gen_demo_records.py` | 413, 419, 852 |
@@ -66,7 +66,7 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 | 865 | the-demos-approval-comes-from-an-input-producer | finish | `demo_topologies.py` | 413, 419, 852, 857 |
 | 866 | the-install-and-the-relaunch-say-what-they-do-once | docstring | `install-local-substrate.sh`, `relaunch.sh` | 381, 401, 691, 851 |
 
-`scripts/checks/baselines/names.json` is changed by 851, 852, 855, 856, 857, 858, 860, 861 and 865, each at the lines of its own files; `complexity_baseline.json` by 851, 852, 855 and 857; `tests/conftest.py` by 851 and 854. All of them come before 876, which folds the entries.
+`scripts/checks/baselines/names.json` is changed by 851, 852, 855, 856, 857, 858, 860, 861 and 865, each at the lines of its own files; `complexity_baseline.json` by 851, 852, 855 and 857; `tests/conftest.py` and `PY_SEARCH_ROOTS` in `smallest_test_set.ts` by 851 and 854, which name the same folders. All of them come before 876, which folds the entries.
 
 ## Coverage
 
@@ -113,7 +113,7 @@ Nothing else: options, defaults, text, files written, exit codes and environment
 
 ## Cross-package
 
-- **`writer-app-scripts-b`**: both demo files are carded here, and their card 888 is withdrawn. Their 876 folds the baseline entries, and their 900 turns the codes on, after every card here. No file here needs a lasting ignore in `ruff.toml`.
+- **`writer-app-scripts-b`**: both demo files are carded here, and their card 888 is withdrawn. Their 876 folds the baseline entries, and their 900 turns the codes on, after every card here. No file here needs a lasting ignore in `ruff.toml`. One import of 854 stands in a function, with its `noqa: PLC0415` and the reason on its line: it needs `packaging`, which an earlier step of the same update installs.
 - **`app-tests-daemon`**: `tests/test_api_record_projection.py:67` passes `baseline=`, and `tests/test_server.py:156` asks for the `baseline` of `demo_solo_chat`.
 - **`harness`**: `harness/shakeout/fixtures/write_session_shapes.py:134` calls `Runtime.run`.
 - **Pass 6** takes `Topology.baseline` away. It has to give the test of the route a record made some other way, and change `solo_chat_topology`.
@@ -134,6 +134,8 @@ Read whole: the standard and its template, the runbook, the directions, the plan
 Read in part, at the lines that touch this group: cards 392, 407, 420, 441, 443, 447, 554, 558, 559, 574, 692, 824, 876 and 879; some long rows of `WORKING_AGREEMENT.md`. `FORM-substrate.md` was not opened.
 
 Cards 856 to 865 were first written from a summary of these documents. The standard, the directions, the plan, the checklist, the app's form and three decks were then read again whole with Read, and the ten cards against them. 857 and 865 needed only the eight codes their check left out and a note on committed records; the others were corrected, and 866 was cut from 864.
+
+The review (`reviewer-11`) had eleven findings on these cards. They were corrected by hand in 853 to 861, 864 and 866; 851 and 852 lost one `noqa: E402` each that set nothing aside.
 
 Probes, in the scratch folder `app-scripts-a/`:
 

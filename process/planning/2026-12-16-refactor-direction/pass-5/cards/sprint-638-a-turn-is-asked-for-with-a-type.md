@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `backend/sessions/routes_turn.py` the body of a turn is read once into a Struct, one function for each field that can be refused. The message of the turn is made by a function of the module. A new test pins every refusal of the body.
+In `backend/sessions/routes_turn.py` the body of a turn is read once into a Struct, one function for each field that can be refused. The message of the turn is made by a function of the module. A new test pins every refusal of the body, and the fault of a body that cannot be read.
 
 ## prerequisites
 
@@ -46,6 +46,7 @@ In `backend/sessions/routes_turn.py` the body of a turn is read once into a Stru
 ### Invariants
 
 - Every refusal keeps its code and its text, and the fields are checked in the order of today: the text, the context, the skill, the driver command, the attachments. A refused turn takes no place in the queue.
+- A body that cannot be read off the socket is a fault, 500 and `SERVER_FAULTED`. An attachment that cannot be read is a refusal, 400.
 - A refusal and a fault name `session_turn`. A turn refused by the quit or by an end names `answer_turn_refusal`.
 - A place in the queue is given back however the turn ends.
 
@@ -72,15 +73,23 @@ In `backend/sessions/routes_turn.py` the body of a turn is read once into a Stru
 
 from __future__ import annotations
 
+import json
+import os
+import socket
+import struct
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import pytest
 from _serving import call, serving
+from signals_gen import Signal
 
 import server
 
+TRACE = Path(os.environ["SUBSTRATE_TRACE_DIR"]) / "server.jsonl"
 NO_TEXT = "POST /api/session/<id>/turn requires body {'text': '...'}"
 BAD_RANGE = "context.parent_seq_range must be [lo, hi] with two integers"
 BAD_KINDS = "context.kinds must be a list of strings"
@@ -131,6 +140,35 @@ def test_a_driver_command_begins_with_a_slash(app: server.App, turn: str) -> Non
     app.sessions.manifest_edits.set_driver(session_id, "claude")
     asked = {"text": "a", "driver_command": True}
     assert call("POST", turn, asked) == (400, {"error": "a driver command starts with /"})
+
+
+def _hang_up_in_the_body(turn: str) -> None:
+    address = urlparse(turn)
+    head = (
+        f"POST {address.path} HTTP/1.1\r\nHost: {address.netloc}\r\n"
+        "Content-Length: 100\r\nExpect: 100-continue\r\n\r\n"
+    )
+    with socket.create_connection((str(address.hostname), address.port), timeout=10) as client:
+        client.sendall(head.encode())
+        assert client.recv(64).startswith(b"HTTP/1.1 100 ")
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+
+
+def _traced_since(mark: int) -> list[tuple[str, dict[str, Any]]]:
+    records = [json.loads(line) for line in TRACE.read_text().splitlines()[mark:]]
+    names = (Signal.SERVER_FAULTED, Signal.API_REFUSED)
+    return [(row["name"], row["payload"]) for row in records if row["name"] in names]
+
+
+def test_a_body_that_cannot_be_read_is_a_fault_and_no_refusal(turn: str) -> None:
+    mark = len(TRACE.read_text().splitlines())
+    _hang_up_in_the_body(turn)
+    deadline = time.monotonic() + 10
+    while len(_traced_since(mark)) < 2 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    [(fault, faulted), (answer, answered)] = _traced_since(mark)
+    assert (fault, faulted["error_type"]) == (Signal.SERVER_FAULTED, "ConnectionResetError")
+    assert (answer, answered["status"]) == (Signal.API_REFUSED, 500)
 ```
 
 ```
@@ -236,13 +274,21 @@ def _asked_source(body: dict[str, Any], driver_name: str, text: str) -> str:
     return "driver"
 
 
+def _asked_attachments(
+    body: dict[str, Any], manifest: SessionManifest
+) -> tuple[tuple[Attachment, ...], int]:
+    workspace, record_root = Path(manifest.workspace), Path(manifest.record_root)
+    try:
+        return resolve_attachments(body.get("attachments"), workspace, record_root)
+    except OSError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 def _asked_turn(body: dict[str, Any], manifest: SessionManifest) -> _AskedTurn:
     text = _asked_text(body)
     context = _asked_context(body)
     slash_source = _asked_source(body, manifest.driver, text)
-    attachments, by_reference = resolve_attachments(
-        body.get("attachments"), Path(manifest.workspace), Path(manifest.record_root)
-    )
+    attachments, by_reference = _asked_attachments(body, manifest)
     return _AskedTurn(text, context, slash_source, attachments, by_reference)
 
 
@@ -310,7 +356,7 @@ def session_turn(exchange: Exchange, session_id: str) -> None:
         return
     try:
         asked = _asked_turn(exchange.read_json_body(), manifest)
-    except (ValueError, OSError) as exc:
+    except ValueError as exc:
         exchange.error(400, str(exc))
         return
     admitted, position = sessions.turn_queue.try_enqueue_turn(session_id)
@@ -421,6 +467,10 @@ uv run --project . python scripts/check_complexity.py --prune
 The driver of a session is read from the manifest the route has read already. It was read a second time from the catalog, a few lines later in the same request.
 
 The route answered 503 for an app without sessions. Card 618 makes the sessions with the app, so the branch goes.
+
+An `OSError` is a refusal around the attachments alone. `_asked_attachments` turns it into one, so the route catches `ValueError` and an error of the socket goes on to the handler.
+
+The test of that fault asks for `100 Continue`. The server sends it once it has read the head of the request, so the client hangs up in the body and at no other place. The client is gone before the answer, so the test reads the answer's code from the trace.
 
 The answer is written outside the `except` clauses and before the place in the queue is given back, as today, so one `try` stands in another.
 

@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 401, 407, 418, 452, 453, 851, 864 (change the test and the script it runs)
+- 401, 407, 418, 452, 453, 851, 866 (change the test and the script it runs)
 - 949, 957 (its place)
 - Card 961 needs this one: its program moves every import inside a function to the top of its file. The test file is started by an interpreter that has no `msgspec` and no `substrate` until the file itself has added them.
 

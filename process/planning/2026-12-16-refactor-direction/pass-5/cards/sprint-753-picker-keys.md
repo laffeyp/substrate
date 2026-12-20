@@ -72,7 +72,7 @@ import {
 import { litModelRow, type ModelColumn, type ModelColumnRow } from "./model_column";
 import type { PickerActions } from "./picker_actions";
 import type { WorkspaceColumn, WorkspaceColumnRow } from "./workspace_column";
-import { lineStep, tabFill } from "./workspace_rows";
+import { lineStep, tabFill, within } from "./workspace_rows";
 
 export interface PickerKey {
   key: string;
@@ -98,7 +98,6 @@ const LIT_MODEL = '[data-model-half] [data-lit="1"]';
 const LIT_WORKSPACE = '[data-ws-lit="1"]';
 
 const opensRow = (event: PickerKey): boolean => event.shiftKey || event.altKey;
-const within = (at: number, length: number): number => Math.max(0, Math.min(at, length - 1));
 const isOpen = (row: ModelColumnRow): boolean => row.expandable && row.expanded;
 const isFolded = (row: ModelColumnRow): boolean => row.expandable && !row.expanded;
 
@@ -349,6 +348,7 @@ Each returns 0, in this order:
 - `npm run --silent typecheck`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 - `npx tsx --test web/window/run_initials/__tests__/workspace_rows.spec.ts web/window/__tests__/tree_keys.spec.ts`
 

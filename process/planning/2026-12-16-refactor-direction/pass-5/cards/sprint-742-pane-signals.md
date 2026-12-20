@@ -160,14 +160,7 @@ export class PaneSignals {
       const wasBound = !!earlier && showsBinding(earlier, before.controllerSnapshots);
       if (!wasBound && showsBinding(pane, now.controllerSnapshots)) this.noteBound(pane, now);
     }
-    if (now.focused !== before.focused) {
-      const cause = !beforeIds.has(now.focused)
-        ? PaneFocusedCause.SPLIT
-        : !nowIds.has(before.focused)
-          ? PaneFocusedCause.CLOSE
-          : this.focusCause;
-      if (cause) this.noteFocused(now.focused, cause);
-    }
+    this.noteFocus(before, now, beforeIds, nowIds);
     this.focusCause = null;
   }
 
@@ -229,8 +222,20 @@ export class PaneSignals {
     );
   }
 
-  private noteFocused(paneId: number, cause: PaneFocusedCause): void {
-    emitSignal(Signal.PANE_FOCUSED, { pane_id: paneId, cause }, { pane_id: paneId });
+  private noteFocus(
+    before: AppState,
+    now: AppState,
+    beforeIds: ReadonlySet<number>,
+    nowIds: ReadonlySet<number>,
+  ): void {
+    if (now.focused === before.focused) return;
+    const cause = !beforeIds.has(now.focused)
+      ? PaneFocusedCause.SPLIT
+      : !nowIds.has(before.focused)
+        ? PaneFocusedCause.CLOSE
+        : this.focusCause;
+    if (cause)
+      emitSignal(Signal.PANE_FOCUSED, { pane_id: now.focused, cause }, { pane_id: now.focused });
   }
 }
 ```
@@ -294,6 +299,7 @@ Each returns 0, in this order:
 - `npm run --silent signals`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 
 No spec mounts `App`.

@@ -69,8 +69,8 @@ export class TopBarCards {
   }
 
   toggleModel(paneId: number): void {
-    const ddFor = this.host.state.ddFor === paneId ? null : paneId;
-    this.note({ ddFor, wsFor: null }, TopBarCardSetCause.CLICK);
+    const opened = this.host.state.ddFor === paneId ? null : paneId;
+    this.note({ ddFor: opened, wsFor: null }, TopBarCardSetCause.CLICK);
     this.host.setState((state) => ({
       ddFor: state.ddFor === paneId ? null : paneId,
       wsFor: null,
@@ -78,8 +78,8 @@ export class TopBarCards {
   }
 
   toggleWorkspace(paneId: number): void {
-    const wsFor = this.host.state.wsFor === paneId ? null : paneId;
-    this.note({ ddFor: null, wsFor }, TopBarCardSetCause.CLICK);
+    const opened = this.host.state.wsFor === paneId ? null : paneId;
+    this.note({ ddFor: null, wsFor: opened }, TopBarCardSetCause.CLICK);
     this.host.setState((state) => ({
       wsFor: state.wsFor === paneId ? null : paneId,
       ddFor: null,
@@ -98,8 +98,8 @@ export class TopBarCards {
   }
 
   isOpen(): boolean {
-    const { ddFor, wsFor } = this.host.state;
-    return !!(ddFor || wsFor);
+    const { state } = this.host;
+    return !!(state.ddFor || state.wsFor);
   }
 
   noteModelPicked(): void {
@@ -107,10 +107,10 @@ export class TopBarCards {
   }
 
   private note(next: OpenCards, cause: TopBarCardSetCause): void {
-    const { ddFor, wsFor } = this.host.state;
+    const { state } = this.host;
     const cards = [
-      { card: TopBarCardSetCard.MODEL, was: ddFor, now: next.ddFor },
-      { card: TopBarCardSetCard.WORKSPACE, was: wsFor, now: next.wsFor },
+      { card: TopBarCardSetCard.MODEL, was: state.ddFor, now: next.ddFor },
+      { card: TopBarCardSetCard.WORKSPACE, was: state.wsFor, now: next.wsFor },
     ].filter(({ was, now }) => was !== now);
     const isOpening = cards.some(({ now }) => now !== null);
     for (const { card, was, now } of cards) {
@@ -186,6 +186,7 @@ Each returns 0, in this order:
 - `npm run --silent signals`
 - `npm run --silent cycles`
 - `uv run --project . python scripts/check_file_size.py`
+- `uv run --project . python scripts/check_names.py`
 - `uv run --project . python scripts/check_dead_code.py`
 
 No spec mounts `App`.

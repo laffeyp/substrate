@@ -223,7 +223,7 @@ New:
 ```python
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "checks"))
 
-from check_names import findings  # noqa: E402
+from check_names import findings
 ```
 
 8. **`scripts/generate/gen_signals.py`**, the last line of `NOTE`, which the longer path takes past 100 columns in `signals_gen.py`. Old, as step 3 leaves it:
