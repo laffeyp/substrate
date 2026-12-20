@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 306–308, 310, 316, 318, 319, 321–323 (mend the last findings of these folders)
-- 028, 085, 111, 124–136, 180–184 (mend those of the other folders of `tests/`)
+- 028, 085, 111, 124–133, 1126–1127, 135–136, 1141–1142, 181–184 (mend those of the other folders of `tests/`)
 - 179 (the last card before this group that changes `pyproject.toml`)
 
 ## context_files
@@ -90,15 +90,21 @@ New:
 "scripts/**" = ["INP001"]
 ```
 
-The line goes:
+Old:
 
 ```toml
 "conftest.py" = ["PLC0415", "ANN401", "SLF001", "FBT001"]
 ```
 
+New:
+
+```toml
+"conftest.py" = ["INP001"]
+```
+
 ### Content assertions
 
-- `sh -c '! grep -nE "^\"conftest.py\"" pyproject.toml'`
+- `python3 -c 'import tomllib; from pathlib import Path; config = tomllib.loads(Path("pyproject.toml").read_text()); assert config["tool"]["ruff"]["lint"]["per-file-ignores"]["conftest.py"] == ["INP001"]'`
 - The codes are on where they were off, and still off for the two folders:
 
 ```
@@ -133,6 +139,8 @@ None; the card changes no behavior.
 A new finding in a script or in a test of these folders fails the commit hook.
 
 ## notes
+
+E5 correction, 2026-12-20: the synthetic `conftest.py` probe found INP001 after its whole ignore was removed. It is pytest configuration, not a package; retain only INP001 there as the scope requires, while turning on every behavioral code. A read-only Ruff override reproduced INP001 together with the required FBT001 and PLC0415 findings. The assertion now checks the exact one-code exception. Superseded 134 and 180 in the prerequisite ranges are replaced by their reviewed cards.
 
 `S101`, `S108`, `S310` and `S311` had no finding in `scripts/` at `28afd394`, so nothing is set aside for them there.
 
