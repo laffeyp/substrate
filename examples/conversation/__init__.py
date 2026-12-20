@@ -3,5 +3,6 @@
 """The turn-based conversation that four of the examples configure."""
 
 from .events import Turn
+from .topology import Conversation, Outcome, Speaker
 
-__all__ = ["Turn"]
+__all__ = ["Conversation", "Outcome", "Speaker", "Turn"]
