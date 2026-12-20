@@ -25,6 +25,7 @@ pass_kind: architecture
 - `tests/orchestration/session/test_kind_names.py`, as card 393 leaves it
 - `tests/orchestration/command_line/test_chat_loop.py`
 - `topologies/session/events.py`, as card 393 leaves it
+- `scripts/dead_code_baseline.json`, the entries of `kinds.py`
 
 ## signal contract
 
@@ -51,6 +52,7 @@ pass_kind: architecture
 
 - `command_line/chat_stream.py`
 - `tests/orchestration/session/test_kind_names.py`
+- one entry of `scripts/dead_code_baseline.json`, for a name this card takes the last use from
 
 ### Edits
 
@@ -142,6 +144,28 @@ def test_the_kind_of_a_model_reply_is_its_struct_name() -> None:
     assert s.MODEL_REPLY == s.ModelReply.__name__
 ```
 
+**`scripts/dead_code_baseline.json`**, one entry more. Old:
+
+```
+      "symbol": "BUNDLE_CHANGED",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+```
+
+New:
+
+```
+      "symbol": "BUNDLE_CHANGED",
+      "note": "moved unchanged from substrate, where no dead-code check ran"
+    },
+    {
+      "file": "topologies/session/session_vocabulary/kinds.py",
+      "kind": "unused variable",
+      "symbol": "FINAL_ANSWER",
+      "note": "the reason a Park of an older record holds; test_session_vocabulary_constants.py pins it"
+    },
+```
+
 ### Content assertions
 
 - `sh -c '! git grep -nE "substrate\.topologies\.tool_loop\.events" -- "*.py" ":(exclude)_deprecated" ":(exclude)runs" ":(exclude)process"'`
@@ -153,6 +177,7 @@ def test_the_kind_of_a_model_reply_is_its_struct_name() -> None:
 - `uv run --project . mypy server.py daemon topologies launch command_line` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check command_line/chat_stream.py tests/orchestration/session/test_kind_names.py` returns 0
+- `uv run --project . python scripts/check_dead_code.py` returns 0
 - `uv run --project . python -m pytest tests/orchestration/session/test_kind_names.py tests/orchestration/command_line tests/orchestration/test_modules_import_alone.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
@@ -172,7 +197,9 @@ Nothing in the app reads a name from the tool loop's events.
 
 Three assertions go (C12). They compared the strings at the path this card moves the app off with the names of the session's Structs. What they held stays held: `test_chat_loop.py` gives the terminal the words `"ToolCall"`, `"ToolResult"` and `"FinalAnswer"`, and `test_a_tool_event_of_an_old_record_reads_as_the_sessions_own`, from card 393, finds the first two by the Structs' names in an old record.
 
-The rest of the file, its imports inside functions and its wide `except` among it, is the work of `app-errors-and-commands`.
+The gate counts a use by its name alone. `FINAL_ANSWER` in `chat_stream.py` was the tool loop's string, and it also kept `ParkReason.FINAL_ANSWER` of `kinds.py` from being reported, which no code of the app reads. The member stays, because older records hold its value, and the baseline holds it with that reason.
+
+The rest of `chat_stream.py`, its imports inside functions and its wide `except` among it, is the work of `app-errors-and-commands`.
 
 ## self-review checklist
 
@@ -181,4 +208,4 @@ The rest of the file, its imports inside functions and its wide `except` among i
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] Two files, one concept.
+- [x] Two files and a baseline entry, one concept.

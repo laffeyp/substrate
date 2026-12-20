@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `command_line/daemon.py` one function gives the path of `server.py` or ends the command, where two functions each checked it. `builder.py` catches the one error that reading the port can raise. Both modules import at the top.
+In `command_line/daemon.py` one function gives the path of `server.py` or ends the command, where two functions each checked it. `builder.py` catches the one error that reading the port can raise, and gets the test it never had, which passes before the change and after it. Both modules import at the top.
 
 ## prerequisites
 
@@ -46,7 +46,7 @@ In `command_line/daemon.py` one function gives the path of `server.py` or ends t
 
 ### Files created
 
-- none
+- `tests/orchestration/command_line/test_builder.py`
 
 ### Files modified
 
@@ -55,7 +55,86 @@ In `command_line/daemon.py` one function gives the path of `server.py` or ends t
 
 ### Edits
 
-**`command_line/daemon.py`**, the whole file. New:
+1. **`tests/orchestration/command_line/test_builder.py`**, the whole file:
+
+```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The `builder` verb opens the studio page of the state folder, or says where to find it."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from command_line.__main__ import main
+
+
+@pytest.fixture
+def state_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
+    monkeypatch.setenv("COLUMNS", "1000")
+    return tmp_path
+
+
+@pytest.fixture
+def opened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    log = tmp_path / "opened.txt"
+    programs = tmp_path / "programs"
+    programs.mkdir()
+    for name in ("open", "xdg-open"):
+        program = programs / name
+        program.write_text(f'#!/bin/sh\necho "$@" >> "{log}"\n', encoding="utf-8")
+        program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{programs}{os.pathsep}{os.environ['PATH']}")
+    return log
+
+
+def test_the_studio_page_of_the_state_folder_is_opened(state_folder: Path, opened: Path) -> None:
+    studio = state_folder / "studio.html"
+    studio.write_text("<html></html>", encoding="utf-8")
+
+    result = CliRunner().invoke(main, ["builder"])
+
+    assert (result.exit_code, result.output) == (0, f"[builder] opened {studio}\n")
+    assert opened.read_text(encoding="utf-8") == f"{studio}\n"
+
+
+@pytest.mark.parametrize(
+    ("port", "advice"),
+    [
+        (
+            "8123",
+            "if the daemon is running, open http://127.0.0.1:8123/studio.html in your browser",
+        ),
+        ("none", "start the daemon and open /studio.html"),
+    ],
+    ids=["address", "no-number"],
+)
+def test_without_the_page_the_verb_says_where_to_find_it(
+    state_folder: Path, opened: Path, monkeypatch: pytest.MonkeyPatch, port: str, advice: str
+) -> None:
+    monkeypatch.setenv("SUBSTRATE_DAEMON_HOST", "127.0.0.1")
+    monkeypatch.setenv("SUBSTRATE_DAEMON_PORT", port)
+
+    result = CliRunner().invoke(main, ["builder"])
+
+    studio = state_folder / "studio.html"
+    assert (result.exit_code, result.output) == (0, f"[builder] no {studio} on disk; {advice}\n")
+    assert not opened.exists()
+```
+
+2. Before either module changes, the test passes on the code as it stands. The command returns 0, or the card stops here:
+
+```
+git diff --quiet HEAD -- command_line && uv run --project . python -m pytest tests/orchestration/command_line/test_builder.py -q -p no:cacheprovider
+git add tests/orchestration/command_line/test_builder.py
+```
+
+3. **`command_line/daemon.py`**, the whole file. New:
 
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
@@ -150,7 +229,7 @@ def daemon(*, foreground: bool) -> None:
     console.print(f"[daemon] launched {server_path}")
 ```
 
-**`command_line/builder.py`**, the whole file. New:
+4. **`command_line/builder.py`**, the whole file. New:
 
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
@@ -195,40 +274,27 @@ def builder() -> None:
 
 ### Content assertions
 
-- `builder` says the address of the daemon, and what to do when the port is no number:
-
-```
-uv run --project . python -c '
-import os, tempfile
-os.environ["SUBSTRATE_HOME"] = tempfile.mkdtemp()
-from click.testing import CliRunner
-from command_line.__main__ import main
-def said(port):
-    os.environ["SUBSTRATE_DAEMON_PORT"] = port
-    result = CliRunner().invoke(main, ["builder"])
-    assert result.exit_code == 0, result.output
-    return " ".join(result.output.split())
-assert "http://127.0.0.1:8123/studio.html in your browser" in said("8123")
-assert "start the daemon and open /studio.html" in said("none")
-'
-```
+- `sh -c '! grep -nE "^ +(import|from) |except Exception" command_line/daemon.py command_line/builder.py'`
 
 ### Command exit codes
 
-- `uv run --project . ruff check command_line` returns 0
-- `uv run --project . ruff format --check command_line` returns 0
+- `uv run --project . ruff check command_line tests/orchestration/command_line` returns 0
+- `uv run --project . ruff format --check command_line tests/orchestration/command_line` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,ANN401,PT011 tests/orchestration/command_line/test_builder.py` returns 0
 - `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 command_line/daemon.py command_line/builder.py` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check command_line/daemon.py command_line/builder.py` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check command_line/daemon.py command_line/builder.py tests/orchestration/command_line/test_builder.py` returns 0
 - `uv run --project . mypy server.py daemon topologies launch command_line` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/check_names.py` returns 0
 - `uv run --project . python scripts/check_private_imports.py` returns 0
 - `uv run --project . python scripts/check_dead_code.py` returns 0
-- `uv run --project . python -m pytest tests/orchestration/command_line/test_chat.py tests/orchestration/command_line/test_verbs_listed.py tests/orchestration/test_modules_import_alone.py -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/orchestration/command_line/test_builder.py tests/orchestration/command_line/test_chat.py tests/orchestration/command_line/test_verbs_listed.py tests/orchestration/test_modules_import_alone.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
-The verb starts a real daemon and the next call finds it. The server is a small one, so that nothing of the user's state is touched:
+`test_builder.py` runs `builder` with a page in the state folder, with none, and with a port that is no number. It reads the whole line the verb prints and what the program that opens a page was given.
+
+The `daemon` verb starts a real daemon and the next call finds it. The server is a small one, so that nothing of the user's state is touched:
 
 ```
 sh -c '
@@ -247,16 +313,19 @@ It returns 0. The small server answers one connection, the one that finds it, an
 - 12: the path is checked in one place, and each caller brings the words for a path that is not set.
 - 14: `--foreground` is an option of the verb, given by name.
 - 19: reading the port raises `ValueError` and nothing else, so that is what is caught. The verb no longer hides another fault.
+- 21: the test runs the verb as a person does. It replaces `open` and `xdg-open`, which are the outside world, by a program of the same name on the path, and nothing of the app.
 
 ## done criteria
 
-Neither module imports inside a function, and `server_path` is checked in one.
+Neither module imports inside a function, `server_path` is checked in one, and `builder` has a test that passed on the old code too.
 
 ## notes
 
 `scripts/baselines/private_imports.json` holds `command_line/daemon.py` with 1, for `os._exit`. The line is still there, and the count stays.
 
-`builder` has no test file. The card asserts both of its lines, and `app-tests-session`, which has the folder, can make a test of them.
+The writer ran the test against `command_line/` at `c8944615`, from the scratch folder: three passed. `COLUMNS` keeps `rich` from breaking a long path over two lines.
+
+Card 948 takes the file to `tests/command_line/` with its folder.
 
 ## self-review checklist
 
@@ -265,4 +334,4 @@ Neither module imports inside a function, and `server_path` is checked in one.
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] Two files, one concept: how the command line finds the server.
+- [x] Two modules, and the test of one that had none; one concept: how the command line finds the server.

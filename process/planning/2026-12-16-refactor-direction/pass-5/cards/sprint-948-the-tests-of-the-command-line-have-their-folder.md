@@ -11,12 +11,12 @@ pass_kind: architecture
 
 ## scope
 
-`tests/orchestration/command_line/`, 13 files, becomes `tests/command_line/`. Every file keeps its name. Two tests count their way to the root of the repository with one folder less.
+`tests/orchestration/command_line/`, 14 files, becomes `tests/command_line/`. Every file keeps its name. Two tests count their way to the root of the repository with one folder less.
 
 ## prerequisites
 
 - 941, 942, 943
-- 435–440 (leave these tests as this card takes them)
+- 434 (adds `test_builder.py`), 435–440 (leave these tests as this card takes them)
 
 ## context_files
 
@@ -117,7 +117,7 @@ raise SystemExit(pytest.main([*sys.argv[1:], *options], plugins=[Limits()]))
 PY
 ```
 
-- `test "$(git ls-files 'tests/command_line/*.py' | wc -l)" -eq 13 && test -z "$(git ls-files tests/orchestration/command_line)"`
+- `test "$(git ls-files 'tests/command_line/*.py' | wc -l)" -eq 14 && test -z "$(git ls-files tests/orchestration/command_line)"`
 - `sh -c '! grep -n "parents\[3\]" tests/command_line/*.py'`
 - `sh -c '! git grep -n "tests/orchestration/command_line" -- scripts harness WORKING_AGREEMENT.md | grep -vE "^WORKING_AGREEMENT\.md:[0-9]+:\| 20[0-9]{2}-"'`
 

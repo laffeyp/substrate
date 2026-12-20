@@ -63,6 +63,7 @@ The two others are in tests: `test_context_tokens_cache.py:47` and `tests/orches
 | `configuration.py:39–42` | three defaults read and given to nobody | 433 |
 | `daemon.py:37,70` | the path of the server checked twice | 434 |
 | `builder.py:38` | every exception caught, where one can be raised | 434 |
+| `builder.py` | no test; `test_verbs_listed.py` only finds its name in the help | 434 |
 | `bundle.py:122` | a table of four names to themselves | 436 |
 | `chat_stream.py:58,65` | every exception caught, so a fault in the code is silent | 437 |
 | `chat.py:63` | one function of 136 lines that changes its caller's dict | 438 |
@@ -85,7 +86,7 @@ The two others are in tests: `test_context_tokens_cache.py:47` and `tests/orches
 | 431 | the-command-line-lists-its-modules | finish | `command_line/__init__.py` | 421 |
 | 432 | a-call-says-which-answers-it-accepts | finish | `daemon_client.py` | 405, 421 |
 | 433 | the-defaults-of-a-chat-have-a-type | finish | `configuration.py`, two lines of `chat.py` | 405, 421 |
-| 434 | the-path-of-the-server-is-checked-once | finish | `daemon.py`, `builder.py` | 405, 432, 433 |
+| 434 | the-path-of-the-server-is-checked-once | finish | `daemon.py`, `builder.py`; a new test, `test_builder.py` | 405, 432, 433 |
 | 435 | the-bundle-verbs-are-tested-in-a-state-folder | finish | two tests | 405 |
 | 436 | the-bundle-wizard-names-its-steps | finish | `bundle.py`, a test | 405, 427, 435 |
 | 437 | the-terminal-draws-each-kind-of-event | finish | `chat_stream.py`, its test | 412, 421, 432 |
@@ -107,6 +108,8 @@ Changed by more than one card, in the order of the numbers: `.importlinter` (422
 
 Outside the list the cards change five tests of the command line's own (435, 437, 438) and of the wizard (436), `harness/file_service_parity.ts` (423), `tests/orchestration/test_modules_import_alone.py` and the settings of S5.
 
+Card 434 adds `tests/orchestration/command_line/test_builder.py`: three cases that pin what `builder` does today, run on the old module before the card changes it. Card 948 takes it to `tests/command_line/`.
+
 No test goes. `test_chat_loop.py`, `test_chat_slash_commands.py` and `test_chat_last_reply.py` are written again, and each card says where the old assertions are.
 
 ## Gaps in the plan that were filled
@@ -125,7 +128,7 @@ No test goes. `test_chat_loop.py`, `test_chat_slash_commands.py` and `test_chat_
 - **`session-forms`** finds `turn_execution.exceptions` in the contracts, and `topologies/session/exceptions.py` for the face of the session.
 - **`session-prompts-and-drivers`** has the docstrings and bodies of `bundles.py` and `template.py`, and the face of `guidance_bundles/`; **`session-records-and-language`** has those of `child_process.py`, and the faces of the packages that got an `exceptions.py`.
 - **`backend`** moves the three new modules of `daemon/` and `launch/` with their folders, and renames two lines of the contracts. `session_patch` still catches every exception to find `NameCollisionError`.
-- **`app-tests-session`** has `tests/orchestration/command_line/`. Left there: `Any` in two parameters of `session_records.py`, one import inside a function of `test_session_verbs.py`, the abbreviations of `test_chat.py`, `test_chat_signals.py` and `test_session_verbs.py`, and a test for `builder`, which has none. `test_refusals.py` keeps its name.
+- **`app-tests-session`** has `tests/orchestration/command_line/`. Left there: `Any` in two parameters of `session_records.py`, one import inside a function of `test_session_verbs.py`, and the abbreviations of `test_chat.py`, `test_chat_signals.py` and `test_session_verbs.py`. `test_refusals.py` keeps its name.
 
 ## To report
 
@@ -141,4 +144,6 @@ Probes, in the scratch folder `app-errors/`:
 - A package of two modules, typed for it, with a face that lists them and imports none: ruff, mypy and vulture take it.
 - A script read the cards and changed none. Each old block stands once in the file its card names. Each new file went alone through ruff on standard input: its format holds, and the codes of the standard find nothing.
 
-No card was applied to any copy of the tree. mypy, `lint-imports` and the tests have not seen the new code: the build is their first run.
+- The test of card 434, typed in the scratch folder, ran against `command_line/` at `c8944615`: three passed.
+
+No card was applied to any copy of the tree. mypy, `lint-imports` and the tests have not seen the new modules: the build is their first run.

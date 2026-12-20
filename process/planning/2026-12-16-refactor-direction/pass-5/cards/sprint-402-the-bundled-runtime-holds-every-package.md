@@ -80,7 +80,6 @@ New:
 
 ```bash
 KERNEL_DIRTY="$(git -C "$SUBSTRATE_REPO" status --porcelain -- src/ example_topologies/ pyproject.toml)"
-# The import packages of the wheel, from the list the wheel is built from.
 KERNEL_PACKAGE_NAMES="$("$UI_PY" -I -c 'import pathlib, sys, tomllib; project = tomllib.loads(pathlib.Path(sys.argv[1]).read_text()); print(*(pathlib.Path(path).name for path in project["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]))' "$SUBSTRATE_REPO/pyproject.toml")"
 read -r -a KERNEL_PACKAGES <<< "$KERNEL_PACKAGE_NAMES"
 ```

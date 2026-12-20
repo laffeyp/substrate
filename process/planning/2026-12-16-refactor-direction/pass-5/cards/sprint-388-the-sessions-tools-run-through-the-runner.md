@@ -56,6 +56,7 @@ The session's `tool` Producer runs its tools through one `ToolRunner` for each r
 
 - `topologies/session/producers/lifecycle.py`
 - `topologies/session/producers/registrations.py`
+- one entry of `scripts/dead_code_baseline.json`, for a name this card brings the first use of
 - written again by their own commands, step 3: `tests/orchestration/fixtures/records/session/ci_mode.record/`, `tests/orchestration/fixtures/records/daily/ci_mode.record/`, and in `tests/orchestration/fixtures/characterization/` the files `fragment_source_failure.frames.json`, `interrupt_e2e.frames.json`, `language_producer.frames.json`, `mcp_write_file.frames.json` and `settings_change.frames.json`
 
 ### Edits
@@ -284,7 +285,18 @@ New:
         name=SessionProducerKind.TOOL,
 ```
 
-3. The fixtures, after both edits:
+**`scripts/dead_code_baseline.json`**. This entry goes:
+
+```
+    {
+      "file": "topologies/session/events.py",
+      "kind": "unused variable",
+      "symbol": "eof",
+      "note": "a field of a frozen Struct: set when the event is built and read back from the record by name"
+    },
+```
+
+3. The fixtures, after these edits:
 
 ```
 uv run --project . python scripts/gen_ci_records.py
@@ -340,6 +352,7 @@ PY
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check topologies/session/producers/lifecycle.py topologies/session/producers/registrations.py` returns 0
 - `uv run --project . python scripts/check_names.py` returns 0
+- `uv run --project . python scripts/check_dead_code.py` returns 0
 - `uv run --project . python scripts/gen_kinds.py --check` returns 0
 - `uv run --project . python -m pytest tests/orchestration/mcp_channel tests/orchestration/session tests/orchestration/background_work tests/orchestration/inputs tests/orchestration/language/test_language_producer.py tests/orchestration/prompts/test_fragment_source_failure.py tests/orchestration/applications/test_golden_master.py tests/test_server_session_interrupt.py tests/test_end_interrupts_running_turn_107.py tests/test_envelope_kinds_generated_096.py -k "not real_model" -q -p no:cacheprovider` returns 0
 
@@ -365,6 +378,8 @@ The session runs its tools without the tool loop's runner, and everything on its
 
 The committed records change by design (C9). A `RunStarted` holds the schemas of every event a Producer declares, and the `tool` Producer declares one more. None of the seven runs reports progress, so no other event of them changes.
 
+The entry of `eof` held the field of `ModelThinking` and `ModelReplyFragment`, which nothing read by name. The gate counts a use by its name alone, so `piece.eof` in `tool_event_of` ends the finding, and an entry that matches none fails the gate.
+
 `parked_session.record` is not written again: it stands for a record of an earlier version, which must still resume (`WORKING_AGREEMENT.md`, its row). The records under `harness/fixtures/golden_master/` are old ones too, and no gate runs them anew.
 
 `tool_state_factory` only called `session_tool_factory(config)()`, because the old runner kept its last write outside the body. `factory` now makes the runner, so `session_tool_factory(config)` is itself the state of the Producer.
@@ -382,4 +397,4 @@ The writer ran this code in the scratch folder, with the text of card 073 as the
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] Two files, the fixtures their tests write, one concept.
+- [x] Two files, a baseline entry, the fixtures their tests write, one concept.

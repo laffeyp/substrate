@@ -83,7 +83,7 @@ test_turn_state_advance.py:58                   ToolCall, ToolResult            
 | 385 | a-slice-and-a-handoff-are-read-by-the-sessions-tool-events | retarget | `context_slice.py`, `handoff_measure.py` | 381 |
 | 386 | an-mcp-call-is-the-sessions-own-tool-call | retarget | `response_execution.py`, `run_table.py` | 381 |
 | 387 | the-model-step-calls-a-tool-by-the-sessions-event | retarget | `model_step.py` | 381 |
-| 388 | the-sessions-tools-run-through-the-runner | fold | `lifecycle.py`, `registrations.py`; seven fixtures | 073, 074, 381–387 |
+| 388 | the-sessions-tools-run-through-the-runner | fold | `lifecycle.py`, `registrations.py`; a baseline entry; seven fixtures | 073, 074, 381–387 |
 | 389 | the-output-of-a-running-tool-is-tested-on-the-record | add | a new test | 388 |
 | 390 | the-tests-of-the-turn-read-the-sessions-tool-events | retarget | two tests | 383 |
 | 391 | the-tests-of-the-session-name-no-tool-loop | retarget | two tests | 384, 388 |
@@ -110,7 +110,7 @@ On a new record, a `ToolProgress` names the Producer `tool`. It had none.
 
 ## Cross-package
 
-Files outside the group that a card changes: the seven fixtures (388), `scripts/baselines/names.json` and `scripts/dead_code_baseline.json`, one entry each (393), and `WORKING_AGREEMENT.md`, two rows (394).
+Files outside the group that a card changes: the seven fixtures (388); `scripts/dead_code_baseline.json`, one entry out (388) and one in (393); `scripts/baselines/names.json`, one entry (393); and `WORKING_AGREEMENT.md`, two rows (394).
 
 For the groups that follow:
 
@@ -146,7 +146,8 @@ Probes, all in the scratch folder `session-events/`. A script lifted the cards' 
 - Each quoted old block is found once in its file, as the cards before it leave it, and ruff's format takes every state of every file.
 - The final files of the cards, with the text of card 073 as the runner, ran under the app's tests: 602 passed. Twelve failed. Nine were comparisons with the seven fixtures, each at the `topology` of its `RunStarted`; one was the assertion card 381 changes; two ran the old `gen_kinds.py`, which the probe did not replace.
 - The two tests the group writes pass on those files. The `gen_kinds.py` of card 392 gives the four committed files, byte for byte.
-- mypy takes the final files of `topologies/`. vulture reports one new name, `steps`, which card 393 puts in its baseline.
+- mypy takes the final files of `topologies/`.
+- vulture 2.16 read the files the gate scans, from memory, as each of cards 381 to 393 leaves them, and its findings were compared with the baseline both ways. Two names change: `eof` gets its first use in 388, which takes its entry out, and `steps` comes in with 393, which adds its own. After each card nothing is new and nothing is stale. The first probe had looked for new names alone and missed `eof`; the review found it.
 - The comparison card 388 makes of the fixtures was tried on the committed ones.
 
 No card was applied to any copy of the tree. The fixtures were not written again, and nothing ran on an installed substrate that holds cards 001 to 137.

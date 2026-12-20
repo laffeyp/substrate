@@ -1,6 +1,6 @@
 # Deck: the app's tests go to their folders, cards 941–957
 
-The groups `app-tests-daemon` (145 files) and `app-tests-session` (230 files) of `CHUNKS.md`, and the 17 test files that earlier cards of pass 5 add. The cards move the files and change the paths that follow. They change no test's body but for a path, an import, a limit of time or a comment. The cards are written against substrate-ui `c8944615` and take each file as cards 381 to 900 leave it.
+The groups `app-tests-daemon` (145 files) and `app-tests-session` (230 files) of `CHUNKS.md`, and the 18 test files that earlier cards of pass 5 add. The cards move the files and change the paths that follow. They change no test's body but for a path, an import, a limit of time or a comment. The cards are written against substrate-ui `c8944615` and take each file as cards 381 to 900 leave it.
 
 All but 956 are committed in substrate-ui; 956 is committed in substrate, before 957. They run in the order of their numbers, after 900. Numbers 958 to 960 are unused. The writers who bring the bodies to the standard come after 957, and quote each file at the place the map gives.
 
@@ -222,6 +222,7 @@ With them go the data of `orchestration/fixtures/`: `characterization/`, `heads/
 | --- | --- |
 | `orchestration/command_line/served_daemon.py` | |
 | `orchestration/command_line/session_records.py` | |
+| `orchestration/command_line/test_builder.py` | New, 434 |
 | `orchestration/command_line/test_bundle_verbs.py` | |
 | `orchestration/command_line/test_bundle_wizard.py` | |
 | `orchestration/command_line/test_chat.py` | |
@@ -598,7 +599,7 @@ Three tests check a helper or a fixture of the tests. The form names no test in 
 
 Run from the root of substrate-ui at `c8944615`.
 
-**S1. The files.** `git ls-files 'tests/*.py' | wc -l`: 375, as `CHUNKS.md` lists them. The "Files created" of cards 381 to 900 add 17. The map has 391 rows: 374 and 17. `tests/language/__init__.py` goes, and one test goes to substrate, so 390 files are left in the app.
+**S1. The files.** `git ls-files 'tests/*.py' | wc -l`: 375, as `CHUNKS.md` lists them. The "Files created" of cards 381 to 900 add 18. The map has 392 rows: 374 and 18. `tests/language/__init__.py` goes, and one test goes to substrate, so 391 files are left in the app.
 
 **S2. How the tests import.** `pytest.ini` names no import mode, so it is `prepend`. `git ls-files 'tests/*.py' | xargs -n1 basename | sort | uniq -d`: `conftest.py` and `test_catalog.py`. The second stood twice, and `tests/language/__init__.py` kept the two apart. Unique names hold in every other folder, and after card 950 in all.
 
@@ -635,7 +636,7 @@ Run from the root of substrate-ui at `c8944615`.
 | 945 | the-tests-of-the-session-routes-have-their-folder | 55 | 941–943 |
 | 946 | the-tests-of-the-server-its-drivers-and-its-runs-have-their-folders | 25 | 941–943 |
 | 947 | the-tests-of-the-services-and-the-applications-have-their-folders | 13 | 608, 613, 617–619, 941–943 |
-| 948 | the-tests-of-the-command-line-have-their-folder | 13 | 435–440, 941–943 |
+| 948 | the-tests-of-the-command-line-have-their-folder | 14 | 434–440, 941–943 |
 | 949 | the-tests-of-the-harness-and-the-scripts-have-their-folders | 19 | 851–865, 876–895, 900, 901–939, 941–943 |
 | 950 | the-tests-of-the-language-analysis-have-their-folders | 14 | 555, 941–943 |
 | 951 | the-tests-of-the-prompt-have-their-folders | 46 | 941–943 |
@@ -672,14 +673,14 @@ A move that commands make whole is one card (direction 25), so a card holds more
 
 ## The ten sets for the next writers
 
-By whole folders. The lines are those of `c8944615`, with the new files as their cards write them: 49,398 in all, 4,940 for a set on the average.
+By whole folders. The lines are those of `c8944615`, with the new files as their cards write them: 49,465 in all, 4,947 for a set on the average.
 
 | Set | Folders under `tests/` | Files | Lines |
 | --- | --- | --- | --- |
 | 1 | `backend/sessions/` | 55 | 7,004 |
 | 2 | `backend/workspace/` (3,713), `backend/applications/` (700) | 32 | 4,413 |
 | 3 | the top of `backend/` (2,054), `backend/drivers/` (778), `backend/runs/` (1,297), `backend/application_services/` (1,258) | 34 | 5,387 |
-| 4 | `command_line/` (1,117), `harness/` (724), `scripts/` (2,509) | 34 | 4,350 |
+| 4 | `command_line/` (1,184), `harness/` (724), `scripts/` (2,509) | 35 | 4,417 |
 | 5 | the top of `tests/`: `conftest.py` (192) and `test_substrate_import_boundary.py` (72); `support/` (1,549), `fixtures/` (453), `topologies/session/language_analysis/` with its two folders (1,440), `views/` (820), `producers/` (57), `session_vocabulary/` (378) | 54 | 4,961 |
 | 6 | `topologies/session/prompt_assembly/` with its two folders | 46 | 5,061 |
 | 7 | the top of `topologies/session/` | 36 | 4,781 |

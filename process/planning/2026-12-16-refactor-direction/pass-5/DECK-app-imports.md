@@ -76,7 +76,7 @@ scripts/baselines/names.json, private_imports.json   substrate's files, by cards
 | 409 | the-tests-import-the-testing-package | retarget | 76 files by command; `.importlinter` | 391, 401, 408 |
 | 410 | the-app-imports-the-command-line-package | retarget | three files by command; `.importlinter` | 401, 409 |
 | 411 | the-app-starts-the-example-topologies-by-their-name | retarget | seven files by command; two documents | 401, 407 |
-| 412 | the-terminal-reads-the-sessions-tool-events | retarget | `chat_stream.py`, `test_kind_names.py` | 393 |
+| 412 | the-terminal-reads-the-sessions-tool-events | retarget | `chat_stream.py`, `test_kind_names.py`; a baseline entry | 393 |
 | 413 | the-demo-records-come-from-the-tool-loop | retarget | `demo_topologies.py`, `substrate_boundary.py` | 392, 401, 410, 411 |
 | 414 | the-generated-names-come-from-their-homes | retarget | `gen_kinds.py` | 392, 407, 408 |
 | 415 | each-word-of-a-refusal-has-its-home | move | `exchange.py`, `lifecycle.py`; `session_errors.py` | 401 |
@@ -96,7 +96,7 @@ The list of `CHUNKS.md` was compared with the files the searches find:
 - Eight are changed by hand: `command_line/chat_stream.py` (412), `scripts/check_complexity.py` and `check_dead_code.py` (416, 419), `scripts/check_shape.py` (419), `tests/orchestration/test_modules_import_alone.py` (419), `tests/test_harness_embedded_python.py` (417), `tests/test_observation_tool.py` (416, 419) and `tests/test_substrate_import_boundary.py` (419).
 - Twelve named only the tool loop, and cards 381 to 393 moved them. This group does not change them: `topologies/session/events.py`, `predicates.py`, `triggers/factories.py`, `views/projections.py`, `views/turn_state.py`, `prompt_assembly/model_prompt.py`, `session_records/context_slice.py`, `handoff_measure.py` and `session_record.py`, and in `tests/orchestration/session/` `test_defect_turn_state_view.py`, `test_session_record_turns.py` and `test_turn_state_advance.py`.
 
-No file outside the list holds such an import. Outside it, the group changes the four packing scripts, `electron/main/build_commits.ts`, the three gates of card 417, `tests/test_runtime_packaging.py`, `tests/test_sync_kernel.py`, `tests/orchestration/session/test_tool_progress.py` (card 389 writes it, 407 changes it), the settings of S4, `launch/README.md` and `WORKING_AGREEMENT.md`.
+No file outside the list holds such an import. Outside it, the group changes the four packing scripts, `electron/main/build_commits.ts`, the three gates of card 417, `tests/test_runtime_packaging.py`, `tests/test_sync_kernel.py`, `tests/orchestration/session/test_tool_progress.py` (card 389 writes it, 407 changes it), the settings of S4, one entry of `scripts/dead_code_baseline.json` (412), `launch/README.md` and `WORKING_AGREEMENT.md`.
 
 Assertions that go, each under C12 and named in its card with what still holds them: three of `test_kind_names.py` (412), two of `test_installed_substrate_boundary.py` (418), and the two tests of `test_substrate_import_boundary.py`, which ask the same of every root module now (419).
 
@@ -137,6 +137,7 @@ Read whole with Read: the standard and its template, the runbook, the directions
 Probes, in the scratch folder `app-imports/`:
 
 - The command of card 419, in memory, over the 70 importers it rewrites: none names the boundary or `api` afterwards, no name it imports is bound a second time, and ruff finds nothing. `demo_topologies.py`, as card 413 leaves it, gives the three imports it should. With today's paths in place of the new packages, mypy takes the rewritten daemon, and `server` and each module of `daemon/` import alone.
+- vulture 2.16 read the files the dead-code gate scans, from memory, as each of cards 405 to 419 leaves them, after 381 to 393, and its findings were compared with the baseline both ways. One name changes: `ParkReason.FINAL_ANSWER` loses its last use in 412, which holds it in the baseline. After each card nothing is new and nothing is stale. Cards 401 to 404, 417, 418 and 420 change no Python the gate scans, and no card changes an import or an export of the TypeScript knip reads. The review found the name; the first probes had not run this gate.
 - import-linter, on two small packages typed for it: a contract with `allow_indirect_imports`, a forbidden package that is not a root, and an ignored import of one module passes, and fails on an import of another.
 - The line that reads the wheel's packages, and the `case` that passes over them, in the bash of macOS, 3.2.57, against the real `pyproject.toml`.
 - Each old block the cards quote was looked up in its file. All stand there once, but for the blocks of 414 and 419 that cards 392 and 416 write, and the two a card names as standing twice.
