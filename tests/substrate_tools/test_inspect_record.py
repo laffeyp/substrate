@@ -280,3 +280,15 @@ def test_a_missing_record_names_the_records_near_it(tmp_path: Path, record: Path
     with pytest.raises(ValueError) as none:
         run_decoded(tool, [{"record": str(tmp_path / "workspace")}])
     assert str(none.value) == f"inspect_record: no record at {tmp_path / 'workspace'}"
+
+
+def test_a_range_of_times_that_holds_nan_leaves_no_event_out(record: Path) -> None:
+    tool = make_inspect_record()
+    nan = float("nan")
+
+    every = run_decoded(tool, [{"record": str(record), "format": "events"}])
+    kept = run_decoded(
+        tool, [{"record": str(record), "format": "events", "filter": {"time_range": [nan, nan]}}]
+    )
+
+    assert kept["events"] == every["events"]

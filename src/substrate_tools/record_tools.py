@@ -8,21 +8,31 @@ import base64
 import hashlib
 import hmac
 import os
-from functools import partial
+from collections.abc import Callable
+from enum import StrEnum
+from itertools import islice
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import msgspec
 from msgspec import UNSET, Struct
 
+from substrate.record.projections.divergence import first_divergence
+from substrate.record.projections.graph import ProducerInstance, run_graph
+from substrate.record.projections.narration import narrate, narration_summary
+from substrate.record.projections.summary import run_name
+from substrate.record.record_reader import read_first_envelope, read_record
 from substrate_language_models.token_count import count_tokens
 from substrate_tools.tool import TOOL_NAME_INSPECT_RECORD, Tool, ToolContext
 from substrate_tools.utils import positive_integer, require_argument
-from substrate.record.record_reader import read_first_envelope, read_record
-from substrate.record.projections.divergence import first_divergence
-from substrate.record.projections.graph import run_graph
-from substrate.record.projections.narration import narrate, narration_summary
-from substrate.record.projections.summary import run_name
+
+
+class RecordFormat(StrEnum):
+    SUMMARY = "summary"
+    NARRATE = "narrate"
+    EVENTS = "events"
+    FIRST_DIVERGENCE = "first_divergence"
+    RUN_GRAPH = "run_graph"
 
 
 class InspectRecordArgs(Struct, frozen=True):
@@ -38,10 +48,7 @@ INSPECT_RECORD_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "record": {"type": "string"},
-        "format": {
-            "type": "string",
-            "enum": ["summary", "narrate", "events", "first_divergence", "run_graph"],
-        },
+        "format": {"type": "string", "enum": [known.value for known in RecordFormat]},
         "filter": {
             "type": "object",
             "properties": {
@@ -72,6 +79,10 @@ INSPECT_RECORD_SCHEMA: dict[str, Any] = {
 
 DEFAULT_CAP_TOKENS = 1024
 CAP_HEADROOM_FRACTION = 0.25
+_CHARS_OF_A_TOKEN = 4
+_NO_LIMIT = 10**9
+_NEAR_RECORDS_SHOWN = 5
+_NEAR_ENTRIES_READ = 50
 
 
 def cap_tokens(driver_context_tokens: int | None) -> int:
@@ -101,214 +112,210 @@ def verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-def _filter_events(envelopes: list[dict[str, Any]], filt: dict[str, Any]) -> list[dict[str, Any]]:
-    kinds = set(filt.get("kinds") or [])
-    seq_range = filt.get("seq_range")
-    producer = filt.get("producer")
-    time_range = filt.get("time_range")
-    result: list[dict[str, Any]] = []
-    for env in envelopes:
-        if kinds and str(env.get("kind", "")) not in kinds:
-            continue
-        if isinstance(seq_range, list) and len(seq_range) == 2:
-            seq = int(env.get("seq", -1))
-            if seq < int(seq_range[0]) or seq > int(seq_range[1]):
-                continue
-        if producer is not None:
-            producer_reference = env.get("producer") or {}
-            if (
-                not isinstance(producer_reference, dict)
-                or producer_reference.get("kind") != producer
-            ):
-                continue
-        if isinstance(time_range, list) and len(time_range) == 2:
-            event_time = env.get("t")
-            if event_time is None:
-                continue
-            if float(event_time) < float(time_range[0]) or float(event_time) > float(time_range[1]):
-                continue
-        result.append(env)
-    return result
+class _Request(NamedTuple):
+    record: str
+    format: str
+    wanted: dict[str, Any]
+    limit: Any
+    next_seq: int = 0
+    compare_record: Any = None
+
+    @property
+    def root(self) -> Path:
+        return Path(self.record)
 
 
-def _inspect_record_impl(
-    arguments: InspectRecordArgs,
-    context: ToolContext | None = None,
-    *,
-    hmac_key: bytes,
-    driver_context_tokens: int | None,
-) -> dict[str, Any]:
-    format_name = str(arguments.format)
-    filt = arguments.filter or {}
-    if not isinstance(filt, dict):
-        raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: `filter` must be an object")
-    continue_from = arguments.continue_from
-    token_cap = cap_tokens(driver_context_tokens)
-    limit = arguments.limit
-
-    if continue_from is not None:
-        cursor_data = verify_cursor(str(continue_from), hmac_key)
-        if cursor_data is None:
-            raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: invalid cursor")
-        record_root_text = str(cursor_data["record"])
-        filt = {
-            "kinds": cursor_data.get("kinds") or [],
-            "seq_range": cursor_data.get("seq_range"),
-            "producer": cursor_data.get("producer"),
-            "application": cursor_data.get("application"),
-            "time_range": cursor_data.get("time_range"),
-        }
-        start_seq = int(cursor_data["next_seq"])
-        format_name = "events"
-        limit = cursor_data.get("limit") if limit is None else limit
-    else:
-        record_root_text = str(
-            require_argument(arguments.record, "record", TOOL_NAME_INSPECT_RECORD)
-        )
-        start_seq = -1
-    page_limit = positive_integer(limit, "limit", 10**9)
-
-    record_root = Path(record_root_text)
-    if not record_root.is_dir() or read_first_envelope(record_root) is None:
-        raise ValueError(
-            f"{TOOL_NAME_INSPECT_RECORD}: no record at {record_root_text}"
-            + _records_near(record_root)
-        )
-
-    if format_name == "summary":
-        summary = narration_summary(record_root)
-        return {
-            "format": "summary",
-            "finalised": summary.finalised,
-            "final_reason": summary.final_reason,
-            "total_events": summary.total_events,
-            "producers_started": summary.producers_started,
-            "producers_completed": summary.producers_completed,
-            "producers_cancelled": summary.producers_cancelled,
-            "producers_failed": summary.producers_failed,
-            "input_build_failures": summary.input_build_failures,
-            "application_events": dict(summary.application_events),
+class _RecordInspector:
+    def __init__(self, hmac_key: bytes, token_cap: int) -> None:
+        self._hmac_key = hmac_key
+        self._token_cap = token_cap
+        self._readers: dict[str, Callable[[_Request], dict[str, Any]]] = {
+            RecordFormat.SUMMARY: _summary,
+            RecordFormat.NARRATE: self._narration,
+            RecordFormat.EVENTS: self._events,
+            RecordFormat.FIRST_DIVERGENCE: _divergence,
+            RecordFormat.RUN_GRAPH: _graph,
         }
 
-    if format_name == "run_graph":
-        graph = run_graph(record_root)
-        return {
-            "format": "run_graph",
-            "status": graph.status,
-            "final_reason": graph.final_reason,
-            "producers": [
-                {
-                    "kind": inst.kind,
-                    "instance": inst.instance,
-                    "status": inst.status,
-                    "parent": inst.parent,
-                    "trigger_id": inst.trigger_id,
-                    "fired_seq": inst.fired_seq,
-                    "started_seq": inst.started_seq,
-                    "ended_seq": inst.ended_seq,
-                    "emitted": list(inst.emitted),
-                }
-                for inst in graph.instances
-            ],
-        }
-
-    if format_name == "first_divergence":
-        compare_record = arguments.compare_record
-        if not compare_record:
+    def inspect(
+        self, arguments: InspectRecordArgs, context: ToolContext | None = None
+    ) -> dict[str, Any]:
+        request = self._request(arguments)
+        positive_integer(request.limit, "limit", _NO_LIMIT)
+        if not request.root.is_dir() or read_first_envelope(request.root) is None:
             raise ValueError(
-                f"{TOOL_NAME_INSPECT_RECORD}: format='first_divergence' requires `compare_record`"
+                f"{TOOL_NAME_INSPECT_RECORD}: no record at {request.record}"
+                + _records_near(request.root)
             )
-        divergence = first_divergence(record_root, Path(str(compare_record)))
-        if divergence is None:
-            return {"format": "first_divergence", "diverged": False}
+        read = self._readers.get(request.format)
+        if read is None:
+            raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: unknown format {request.format!r}")
+        return read(request)
+
+    def _request(self, arguments: InspectRecordArgs) -> _Request:
+        wanted = arguments.filter or {}
+        if not isinstance(wanted, dict):
+            raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: `filter` must be an object")
+        if arguments.continue_from is not None:
+            return self._continued(str(arguments.continue_from), arguments.limit)
+        return _Request(
+            record=str(require_argument(arguments.record, "record", TOOL_NAME_INSPECT_RECORD)),
+            format=str(arguments.format),
+            wanted=wanted,
+            limit=arguments.limit,
+            compare_record=arguments.compare_record,
+        )
+
+    def _continued(self, continue_from: str, limit: object) -> _Request:
+        cursor = verify_cursor(continue_from, self._hmac_key)
+        if cursor is None:
+            raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: invalid cursor")
+        return _Request(
+            record=str(cursor["record"]),
+            format=RecordFormat.EVENTS.value,
+            wanted=cursor,
+            limit=cursor.get("limit") if limit is None else limit,
+            next_seq=int(cursor["next_seq"]),
+        )
+
+    def _narration(self, request: _Request) -> dict[str, Any]:
+        text = "\n".join(str(line) for line in narrate(request.root))
+        if count_tokens(text) <= self._token_cap:
+            return {"format": request.format, "text": text}
         return {
-            "format": "first_divergence",
-            "diverged": True,
-            "seq": divergence.seq,
-            "index": divergence.index,
-            "kind_a": divergence.kind_a,
-            "kind_b": divergence.kind_b,
+            "format": request.format,
+            "text": text[: self._token_cap * _CHARS_OF_A_TOKEN],
+            "has_more": True,
+            "note": "truncated to fit token cap; call format='events' with a seq_range to page",
         }
 
-    if format_name == "narrate":
-        lines = list(narrate(record_root))
-        rendered = "\n".join(str(line) for line in lines)
-        if count_tokens(rendered) > token_cap:
-            rendered = rendered[: token_cap * 4]
-            return {
-                "format": "narrate",
-                "text": rendered,
-                "has_more": True,
-                "note": "truncated to fit token cap; call format='events' with a seq_range to page",
-            }
-        return {"format": "narrate", "text": rendered}
+    def _events(self, request: _Request) -> dict[str, Any]:
+        found = _wanted_events(request)
+        page = self._page(found, positive_integer(request.limit, "limit", _NO_LIMIT))
+        answer: dict[str, Any] = {"format": request.format, "events": page, "has_more": False}
+        if len(page) < len(found):
+            cursor = _cursor(request, next_seq=int(found[len(page)]["seq"]))
+            answer.update({"has_more": True, "cursor": sign_cursor(cursor, self._hmac_key)})
+        return answer
 
-    if format_name == "events":
-        if filt.get("application") is not None:
-            record_app = run_name(record_root_text)
-            if record_app != filt["application"]:
-                return {"format": "events", "events": [], "has_more": False}
-        envelopes = list(read_record(record_root, resolve_blobs=True))
-        filtered = _filter_events(envelopes, filt)
-        if start_seq > 0:
-            filtered = [env for env in filtered if int(env.get("seq", -1)) >= start_seq]
-        collected: list[dict[str, Any]] = []
-        running_tokens = 0
-        for env in filtered:
-            envelope_tokens = count_tokens(str(env))
-            if (
-                running_tokens + envelope_tokens > token_cap or len(collected) >= page_limit
-            ) and collected:
-                cursor = sign_cursor(
-                    {
-                        "record": record_root_text,
-                        "kinds": list(filt.get("kinds") or []),
-                        "seq_range": filt.get("seq_range"),
-                        "producer": filt.get("producer"),
-                        "application": filt.get("application"),
-                        "time_range": filt.get("time_range"),
-                        "next_seq": int(env.get("seq", -1)),
-                        "limit": limit,
-                    },
-                    hmac_key,
-                )
-                return {
-                    "format": "events",
-                    "events": collected,
-                    "has_more": True,
-                    "cursor": cursor,
-                }
-            collected.append(env)
-            running_tokens += envelope_tokens
-        return {"format": "events", "events": collected, "has_more": False}
-
-    raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: unknown format {format_name!r}")
+    def _page(self, found: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+        page: list[dict[str, Any]] = []
+        tokens = 0
+        for envelope in found[:limit]:
+            tokens += count_tokens(str(envelope))
+            if page and tokens > self._token_cap:
+                break
+            page.append(envelope)
+        return page
 
 
-_NEAR_RECORDS_SHOWN = 5
-_NEAR_ENTRIES_READ = 50
+def _summary(request: _Request) -> dict[str, Any]:
+    summary = narration_summary(request.root)
+    return {
+        "format": request.format,
+        "finalised": summary.finalised,
+        "final_reason": summary.final_reason,
+        "total_events": summary.total_events,
+        "producers_started": summary.producers_started,
+        "producers_completed": summary.producers_completed,
+        "producers_cancelled": summary.producers_cancelled,
+        "producers_failed": summary.producers_failed,
+        "input_build_failures": summary.input_build_failures,
+        "application_events": dict(summary.application_events),
+    }
 
 
-def _records_near(path: Any) -> str:
+def _graph(request: _Request) -> dict[str, Any]:
+    graph = run_graph(request.root)
+    return {
+        "format": request.format,
+        "status": graph.status,
+        "final_reason": graph.final_reason,
+        "producers": [_described(instance) for instance in graph.instances],
+    }
 
-    folder = path
-    while not folder.is_dir():
-        if folder.parent == folder:
-            return ""
-        folder = folder.parent
-    found: list[str] = []
-    try:
-        entries = sorted(p for p in folder.iterdir() if p.is_dir())[:_NEAR_ENTRIES_READ]
-    except OSError:
-        return ""
-    for child in entries:
-        try:
-            if read_first_envelope(child) is not None:
-                found.append(str(child))
-        except (OSError, ValueError):
-            continue
-        if len(found) == _NEAR_RECORDS_SHOWN:
-            break
+
+def _described(instance: ProducerInstance) -> dict[str, Any]:
+    return {
+        "kind": instance.kind,
+        "instance": instance.instance,
+        "status": instance.status,
+        "parent": instance.parent,
+        "trigger_id": instance.trigger_id,
+        "fired_seq": instance.fired_seq,
+        "started_seq": instance.started_seq,
+        "ended_seq": instance.ended_seq,
+        "emitted": list(instance.emitted),
+    }
+
+
+def _divergence(request: _Request) -> dict[str, Any]:
+    if not request.compare_record:
+        raise ValueError(
+            f"{TOOL_NAME_INSPECT_RECORD}: format='first_divergence' requires `compare_record`"
+        )
+    divergence = first_divergence(request.root, Path(str(request.compare_record)))
+    if divergence is None:
+        return {"format": request.format, "diverged": False}
+    return {
+        "format": request.format,
+        "diverged": True,
+        "seq": divergence.seq,
+        "index": divergence.index,
+        "kind_a": divergence.kind_a,
+        "kind_b": divergence.kind_b,
+    }
+
+
+def _wanted_events(request: _Request) -> list[dict[str, Any]]:
+    application = request.wanted.get("application")
+    if application is not None and run_name(request.record) != application:
+        return []
+    envelopes = list(read_record(request.root, resolve_blobs=True))
+    return [
+        envelope
+        for envelope in envelopes
+        if int(envelope["seq"]) >= request.next_seq and _is_wanted(envelope, request.wanted)
+    ]
+
+
+def _is_wanted(envelope: dict[str, Any], wanted: dict[str, Any]) -> bool:
+    kinds, producer = wanted.get("kinds"), wanted.get("producer")
+    if kinds and str(envelope["kind"]) not in set(kinds):
+        return False
+    if not _is_within(envelope["seq"], wanted.get("seq_range"), int):
+        return False
+    if producer is not None and (envelope.get("producer") or {}).get("kind") != producer:
+        return False
+    return _is_within(envelope.get("t"), wanted.get("time_range"), float)
+
+
+def _is_within(value: float | None, bounds: object, number: Callable[[str | float], float]) -> bool:
+    if not isinstance(bounds, list) or len(bounds) != 2:
+        return True
+    if value is None:
+        return False
+    low, high = bounds
+    return not (number(value) < number(low) or number(value) > number(high))
+
+
+def _cursor(request: _Request, *, next_seq: int) -> dict[str, Any]:
+    wanted = request.wanted
+    return {
+        "record": request.record,
+        "kinds": list(wanted.get("kinds") or []),
+        "seq_range": wanted.get("seq_range"),
+        "producer": wanted.get("producer"),
+        "application": wanted.get("application"),
+        "time_range": wanted.get("time_range"),
+        "next_seq": next_seq,
+        "limit": request.limit,
+    }
+
+
+def _records_near(path: Path) -> str:
+    folder = next((folder for folder in (path, *path.parents) if folder.is_dir()), None)
+    found = _records_in(folder) if folder is not None else []
     if not found:
         return ""
     where = "it holds" if folder == path else f"the nearest folder that exists, {folder}, holds"
@@ -324,13 +331,29 @@ def _records_near(path: Any) -> str:
     )
 
 
+def _records_in(folder: Path) -> list[str]:
+    try:
+        children = sorted(child for child in folder.iterdir() if child.is_dir())
+    except OSError:
+        return []
+    records = (str(child) for child in children[:_NEAR_ENTRIES_READ] if _holds_a_record(child))
+    return list(islice(records, _NEAR_RECORDS_SHOWN))
+
+
+def _holds_a_record(folder: Path) -> bool:
+    try:
+        return read_first_envelope(folder) is not None
+    except (OSError, ValueError):
+        return False
+
+
 def make_inspect_record(
     *,
     hmac_key: bytes | None = None,
     driver_context_tokens: int | None = None,
 ) -> Tool:
     key = hmac_key if hmac_key is not None else os.urandom(32)
-
+    inspector = _RecordInspector(key, cap_tokens(driver_context_tokens))
     return Tool(
         name=TOOL_NAME_INSPECT_RECORD,
         describe=(
@@ -340,9 +363,7 @@ def make_inspect_record(
             "{format, ..., has_more?, cursor?}"
         ),
         deterministic=False,
-        run=partial(
-            _inspect_record_impl, hmac_key=key, driver_context_tokens=driver_context_tokens
-        ),
+        run=inspector.inspect,
         schema=INSPECT_RECORD_SCHEMA,
         args_type=InspectRecordArgs,
     )
