@@ -5,7 +5,7 @@
 from click.testing import CliRunner
 
 import substrate
-from substrate.cli import main
+from substrate_command_line import main
 
 
 def test_the_command_gives_the_version_of_the_library() -> None:

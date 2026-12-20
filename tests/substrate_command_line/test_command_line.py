@@ -9,8 +9,8 @@ from substrate.runtime.execution import Runtime
 from substrate.termination.recipes import threshold_count
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.cli import main
-from substrate.cli.utils import (
+from substrate_command_line import main
+from substrate_command_line.utils import (
     EXIT_CONFIG,
     EXIT_FAILED,
     EXIT_OK,

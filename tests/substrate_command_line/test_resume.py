@@ -6,8 +6,8 @@ from pathlib import Path
 
 from click.testing import CliRunner, Result
 
-from substrate.cli import main
-from substrate.cli.utils import EXIT_CONFIG, EXIT_OK, EXIT_PAUSED
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_CONFIG, EXIT_OK, EXIT_PAUSED
 from substrate.producer.input_producer import input_producer
 from substrate.record.record_reader import read_record
 from substrate.topology.topology import Initial, Topology

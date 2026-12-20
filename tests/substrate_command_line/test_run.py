@@ -9,8 +9,8 @@ import pytest
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.cli import main
-from substrate.cli.utils import EXIT_CONFIG, EXIT_LOCKED
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_CONFIG, EXIT_LOCKED
 from substrate.producer.producer import Producer
 from substrate.record.locking import acquire_lock, release_lock
 from substrate.topology.topology import Initial, Topology

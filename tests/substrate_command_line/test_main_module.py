@@ -52,14 +52,14 @@ def test_substrate_install_links_the_command_and_adds_it_to_path_once(
 ) -> None:
     from click.testing import CliRunner
 
-    from substrate import cli
+    import substrate_command_line as cli
 
     script = tmp_path / "scripts" / "substrate"
     script.parent.mkdir()
     script.write_text("#!/bin/sh\n")
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setattr("substrate.cli.install._installed_script", lambda: script)
+    monkeypatch.setattr("substrate_command_line.install._installed_script", lambda: script)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("SHELL", "/bin/zsh")
     monkeypatch.setenv("PATH", "/usr/bin:/bin")

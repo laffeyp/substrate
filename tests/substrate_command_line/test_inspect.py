@@ -8,8 +8,8 @@ import pytest
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.cli import main
-from substrate.cli.utils import EXIT_CONFIG, EXIT_OK
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_CONFIG, EXIT_OK
 from substrate.event.kinds import PRODUCER_STARTED
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 
-from substrate.cli.interpreter import OWN_PYTHONHOME, own_interpreter_env
+from substrate_command_line.interpreter import OWN_PYTHONHOME, own_interpreter_env
 from tests.support.python_home import BUNDLE
 
 

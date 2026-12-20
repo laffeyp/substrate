@@ -7,8 +7,8 @@ from pathlib import Path
 from click.testing import CliRunner, Result
 from msgspec import Struct
 
-from substrate.cli import main
-from substrate.cli.utils import EXIT_FAILED, EXIT_OK
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_FAILED, EXIT_OK
 from substrate.producer.producer import Producer
 from substrate.topology.topology import Initial, Topology
 

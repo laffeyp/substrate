@@ -5,8 +5,8 @@
 import pytest
 from click.testing import CliRunner
 
-from substrate.cli import main
-from substrate.cli.utils import EXIT_CONFIG
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_CONFIG
 from substrate.topology.topology import Topology
 
 without_initial = Topology()

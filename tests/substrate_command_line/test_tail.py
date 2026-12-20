@@ -9,7 +9,7 @@ import pytest
 from click.testing import CliRunner
 from msgspec import Struct
 
-from substrate.cli import main
+from substrate_command_line import main
 from substrate.event.kinds import RUN_FINALISED
 from substrate.producer.producer import Producer
 from substrate.topology.topology import Initial, Topology

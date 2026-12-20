@@ -10,7 +10,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.bus.phase import RunStatus
-from substrate.cli.utils import (
+from substrate_command_line.utils import (
     EXIT_CONFIG,
     EXIT_LOCKED,
     EXIT_SIGINT,

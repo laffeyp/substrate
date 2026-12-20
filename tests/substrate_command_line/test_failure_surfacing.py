@@ -11,8 +11,8 @@ from substrate.record.record_reader import read_record
 from substrate.producer.definition import Producer
 from substrate.topology.definition import Initial, Topology
 from substrate.termination.policy import quiescence
-from substrate.cli import main
-from substrate.cli.utils import EXIT_FAILED, EXIT_OK
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_FAILED, EXIT_OK
 from substrate_testing.assertions import normalize
 from substrate_testing.assertions import pin_frames
 

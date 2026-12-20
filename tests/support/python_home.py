@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.cli.interpreter import OWN_PYTHONHOME, release_python_home
+from substrate_command_line.interpreter import OWN_PYTHONHOME, release_python_home
 
 BUNDLE = "/Applications/Substrate.app/Contents/Resources/python"
 
