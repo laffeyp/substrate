@@ -33,7 +33,7 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 5 | harness | 62 | 2 | 901–940 | after app-scripts | the two long files cut; the new paths |
 | 5 | app-tests-daemon | 145 | 5 | 941–1020 | after app-scripts | the 145 loose files into folders that mirror the code; rule 21 |
 | 5 | app-tests-session | 230 | 7 | 1021–1080 | after app-scripts | the same for the session |
-| 6 | closing | — | 1 | 1081–1140 | after every other | the old module paths of the packages that left; the contracts; the documents; the comparison of before and after |
+| 6 | closing | — | 1 | 1081–1140 | after every other | the old module paths of the packages that left; the contracts; the documents; the comparison of before and after; `tests/test_structure.py` of substrate-ui, which compares its Python with the form's tree in the commit hook and CI |
 
 ## core-and-models
 
