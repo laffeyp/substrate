@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from research.assay.exceptions import PreregistrationViolationError, ViolationReason
 from research.assay.preregistration import (
     ARM_PARAM_KEYS,
     REQUIRED_COMPARATOR_FIELDS,
     Preregistration,
-    PreregistrationViolation,
     arms_fingerprint,
     check_arms_match,
     fingerprint,
@@ -76,7 +76,7 @@ def test_arms_fingerprint_changes_when_arm_added_or_dropped():
 
 
 def test_missing_preg_file_raises_missing_file(tmp_path):
-    with pytest.raises(PreregistrationViolation) as excinfo:
+    with pytest.raises(PreregistrationViolationError) as excinfo:
         load_preregistration(tmp_path / "does_not_exist.preg.json")
     assert excinfo.value.reason == "missing_file"
 
@@ -84,7 +84,7 @@ def test_missing_preg_file_raises_missing_file(tmp_path):
 def test_malformed_json_raises_not_json(tmp_path):
     p = tmp_path / "bad.preg.json"
     p.write_text("{ not: valid json,")
-    with pytest.raises(PreregistrationViolation) as excinfo:
+    with pytest.raises(PreregistrationViolationError) as excinfo:
         load_preregistration(p)
     assert excinfo.value.reason == "not_json"
 
@@ -92,7 +92,7 @@ def test_malformed_json_raises_not_json(tmp_path):
 def test_missing_arms_hash_raises(tmp_path):
     p = tmp_path / "noarms.preg.json"
     p.write_text(json.dumps({"comparator": {}}))
-    with pytest.raises(PreregistrationViolation) as excinfo:
+    with pytest.raises(PreregistrationViolationError) as excinfo:
         load_preregistration(p)
     assert excinfo.value.reason == "arms_mismatch"
 
@@ -100,7 +100,7 @@ def test_missing_arms_hash_raises(tmp_path):
 def test_missing_comparator_raises_missing_comparator(tmp_path):
     p = tmp_path / "no_comp.preg.json"
     p.write_text(json.dumps({"arms_hash": "abc"}))
-    with pytest.raises(PreregistrationViolation) as excinfo:
+    with pytest.raises(PreregistrationViolationError) as excinfo:
         load_preregistration(p)
     assert excinfo.value.reason == "missing_comparator"
 
@@ -115,7 +115,7 @@ def test_comparator_missing_required_field_raises_malformed(tmp_path):
         }
         del comp[field]
         p = _write_preg(tmp_path, comparator=comp)
-        with pytest.raises(PreregistrationViolation) as excinfo:
+        with pytest.raises(PreregistrationViolationError) as excinfo:
             load_preregistration(p)
         assert excinfo.value.reason == "malformed_comparator"
         assert field in excinfo.value.detail
@@ -132,7 +132,7 @@ def test_comparator_resolve_rate_out_of_range_raises_malformed(tmp_path):
                 "resolve_rate": bad,
             },
         )
-        with pytest.raises(PreregistrationViolation) as excinfo:
+        with pytest.raises(PreregistrationViolationError) as excinfo:
             load_preregistration(p)
         assert excinfo.value.reason == "malformed_comparator"
 
@@ -159,7 +159,7 @@ def test_check_arms_match_rejects_wrong_hash(tmp_path):
     arms = [_stub_arm("solver")]
     p = _write_preg(tmp_path, arms_hash="wrong_hash_00")
     pre = load_preregistration(p)
-    with pytest.raises(PreregistrationViolation) as excinfo:
+    with pytest.raises(PreregistrationViolationError) as excinfo:
         check_arms_match(pre, arms)
     assert excinfo.value.reason == "arms_mismatch"
 
@@ -173,13 +173,15 @@ def test_guard_one_call_load_and_check(tmp_path):
 
 def test_guard_refuses_when_arms_drift(tmp_path):
     p = _write_preg(tmp_path, arms_hash=arms_fingerprint([_stub_arm("solo")]))
-    with pytest.raises(PreregistrationViolation, match="arms_mismatch"):
+    with pytest.raises(PreregistrationViolationError, match="arms_mismatch"):
         guard(p, [_stub_arm("solo"), _stub_arm("also_solo")])
 
 
 def test_preregistration_violation_is_a_valueerror():
-    exc = PreregistrationViolation("path", "arms_mismatch", "detail")
-    assert isinstance(exc, ValueError)
+    error = PreregistrationViolationError("path", ViolationReason.ARMS_MISMATCH, "detail")
+
+    assert isinstance(error, ValueError)
+    assert str(error) == "pre-registration path: arms_mismatch — detail"
 
 
 def test_arms_fingerprint_changes_when_arm_params_change():
@@ -224,7 +226,7 @@ def test_guard_rejects_reroll_of_arm_params_via_params_by_arm():
     locked_hash = arms_fingerprint([arm], params_by_arm={"solver": {"models": ["m1"], "n": 3}})
     with tempfile.TemporaryDirectory() as td:
         p = _write_preg(Path(td), arms_hash=locked_hash)
-        with pytest.raises(PreregistrationViolation, match="arms_mismatch"):
+        with pytest.raises(PreregistrationViolationError, match="arms_mismatch"):
             guard(p, [arm], params_by_arm={"solver": {"models": ["m1"], "n": 5}})
         pre = guard(p, [arm], params_by_arm={"solver": {"models": ["m1"], "n": 3}})
         assert pre.arms_hash == locked_hash
@@ -281,7 +283,7 @@ def test_graded_rate_floor_parses_from_json(tmp_path):
 def test_graded_rate_floor_out_of_range_raises(tmp_path):
     for bad_value in (-0.1, 1.1, 2.0):
         p = _write_preg(tmp_path, extra={"graded_rate_floor": bad_value})
-        with pytest.raises(PreregistrationViolation) as excinfo:
+        with pytest.raises(PreregistrationViolationError) as excinfo:
             load_preregistration(p)
         assert excinfo.value.reason == "malformed_graded_rate_floor", (
             f"expected malformed_graded_rate_floor for value {bad_value}, "
@@ -291,6 +293,6 @@ def test_graded_rate_floor_out_of_range_raises(tmp_path):
 
 def test_graded_rate_floor_non_number_raises(tmp_path):
     p = _write_preg(tmp_path, extra={"graded_rate_floor": "80%"})
-    with pytest.raises(PreregistrationViolation) as excinfo:
+    with pytest.raises(PreregistrationViolationError) as excinfo:
         load_preregistration(p)
     assert excinfo.value.reason == "malformed_graded_rate_floor"

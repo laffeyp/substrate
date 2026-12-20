@@ -9,21 +9,16 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
+from research.assay.exceptions import PreregistrationViolationError, ViolationReason
 from research.assay.suite import Arm
 
 REQUIRED_COMPARATOR_FIELDS = ("source", "split", "model", "resolve_rate")
 
 ARM_PARAM_KEYS = ("models", "n", "max_rounds")
 
-
-class PreregistrationViolation(ValueError):
-    def __init__(self, path: Path | str, reason: str, detail: str) -> None:
-        super().__init__(f"pre-registration {path}: {reason} — {detail}")
-        self.path = str(path)
-        self.reason = reason
-        self.detail = detail
+type ArmParameters = Mapping[str, Mapping[str, object]]
 
 
 @dataclass(frozen=True)
@@ -35,122 +30,138 @@ class Preregistration:
     graded_rate_floor: float = 1.0
 
 
-def _canonical_bytes(obj: Any) -> bytes:
-    return json.dumps(obj, sort_keys=True).encode()
+def fingerprint(value: object) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:12]
 
 
-def fingerprint(obj: Any) -> str:
-    return hashlib.sha256(_canonical_bytes(obj)).hexdigest()[:12]
+def arms_fingerprint(arms: Iterable[Arm], *, params_by_arm: ArmParameters | None = None) -> str:
+    built = sorted(arms, key=lambda arm: arm.name)
+    parameters = params_by_arm or {}
+    _refuse_parameters_of_no_arm(built, parameters)
+    return fingerprint([_arm_row(arm, parameters.get(arm.name, {})) for arm in built])
 
 
-def arms_fingerprint(
-    arms: Iterable[Arm],
-    *,
-    params_by_arm: Mapping[str, Mapping[str, Any]] | None = None,
-) -> str:
-    params_by_arm = params_by_arm or {}
-
-    arm_names = {a.name for a in arms}
-    stale = sorted(set(params_by_arm) - arm_names)
+def _refuse_parameters_of_no_arm(arms: Sequence[Arm], parameters: ArmParameters) -> None:
+    names = {arm.name for arm in arms}
+    stale = sorted(set(parameters) - names)
     if stale:
         raise ValueError(
             f"params_by_arm has keys with no matching arm: {stale}. Built arms: "
-            f"{sorted(arm_names)!r}. This is almost always a rename mistake — every "
+            f"{sorted(names)!r}. This is almost always a rename mistake — every "
             "params_by_arm key must be the name of an arm being built."
         )
 
-    def _row(a: Arm) -> dict[str, Any]:
-        row: dict[str, Any] = {"name": a.name, "role": a.role}
-        arm_params = params_by_arm.get(a.name, {})
-        for key in ARM_PARAM_KEYS:
-            if key in arm_params:
-                val = arm_params[key]
-                row[key] = sorted(val) if isinstance(val, list) else val
-        return row
 
-    payload = sorted([_row(a) for a in arms], key=lambda d: d["name"])
-    return fingerprint(payload)
+def _arm_row(arm: Arm, parameters: Mapping[str, object]) -> dict[str, object]:
+    row: dict[str, object] = {"name": arm.name, "role": arm.role}
+    for key in ARM_PARAM_KEYS:
+        if key in parameters:
+            value = parameters[key]
+            row[key] = sorted(value) if isinstance(value, list) else value
+    return row
 
 
 def load_preregistration(path: Path | str) -> Preregistration:
-    p = Path(path)
-    if not p.exists():
-        raise PreregistrationViolation(
-            p,
-            "missing_file",
-            f"expected a committed pre-reg at {p}; see docs/benchmarking/benchmarking-preregistration-template.md",
-        )
-    try:
-        raw = json.loads(p.read_text())
-    except json.JSONDecodeError as e:
-        raise PreregistrationViolation(p, "not_json", str(e)) from e
-    if not isinstance(raw, dict):
-        raise PreregistrationViolation(
-            p, "not_json", f"expected a JSON object at the top level, got {type(raw).__name__}"
-        )
-    arms_hash = raw.get("arms_hash")
-    if not isinstance(arms_hash, str) or not arms_hash:
-        raise PreregistrationViolation(
-            p, "arms_mismatch", "arms_hash field is missing or not a non-empty string"
-        )
-    comparator = raw.get("comparator")
-    if not isinstance(comparator, dict):
-        raise PreregistrationViolation(
-            p,
-            "missing_comparator",
-            "comparator: {source, split, model, resolve_rate} is required — a confirmatory number "
-            "without a public anchor is unreadable (Kapoor & Narayanan 2024)",
-        )
-    missing = [f for f in REQUIRED_COMPARATOR_FIELDS if f not in comparator]
-    if missing:
-        raise PreregistrationViolation(
-            p,
-            "malformed_comparator",
-            f"missing fields {missing}; need {list(REQUIRED_COMPARATOR_FIELDS)}",
-        )
-    rr = comparator.get("resolve_rate")
-    if not isinstance(rr, int | float) or not (0.0 <= float(rr) <= 1.0):
-        raise PreregistrationViolation(
-            p, "malformed_comparator", f"resolve_rate must be a number in [0, 1]; got {rr!r}"
-        )
-    floor_raw = raw.get("graded_rate_floor", 1.0)
-    if not isinstance(floor_raw, int | float) or not (0.0 <= float(floor_raw) <= 1.0):
-        raise PreregistrationViolation(
-            p,
-            "malformed_graded_rate_floor",
-            f"graded_rate_floor must be a number in [0, 1]; got {floor_raw!r}",
-        )
+    place = Path(path)
+    raw = _read_object(place)
     return Preregistration(
-        path=str(p),
-        arms_hash=arms_hash,
-        comparator=comparator,
+        path=str(place),
+        arms_hash=_arms_hash(place, raw),
+        comparator=_comparator(place, raw),
         raw=raw,
-        graded_rate_floor=float(floor_raw),
+        graded_rate_floor=_graded_rate_floor(place, raw),
     )
 
 
+def _read_object(place: Path) -> dict[str, Any]:
+    if not place.exists():
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.MISSING_FILE,
+            f"expected a committed pre-reg at {place}; "
+            "see docs/benchmarking/benchmarking-preregistration-template.md",
+        )
+    try:
+        raw = json.loads(place.read_text())
+    except json.JSONDecodeError as error:
+        raise PreregistrationViolationError(place, ViolationReason.NOT_JSON, str(error)) from error
+    if not isinstance(raw, dict):
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.NOT_JSON,
+            f"expected a JSON object at the top level, got {type(raw).__name__}",
+        )
+    return raw
+
+
+def _arms_hash(place: Path, raw: Mapping[str, object]) -> str:
+    arms_hash = raw.get("arms_hash")
+    if not isinstance(arms_hash, str) or not arms_hash:
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.ARMS_MISMATCH,
+            "arms_hash field is missing or not a non-empty string",
+        )
+    return arms_hash
+
+
+def _comparator(place: Path, raw: Mapping[str, object]) -> dict[str, Any]:
+    comparator = raw.get("comparator")
+    if not isinstance(comparator, dict):
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.MISSING_COMPARATOR,
+            "comparator: {source, split, model, resolve_rate} is required — a confirmatory number "
+            "without a public anchor is unreadable (Kapoor & Narayanan 2024)",
+        )
+    missing = [field for field in REQUIRED_COMPARATOR_FIELDS if field not in comparator]
+    if missing:
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.MALFORMED_COMPARATOR,
+            f"missing fields {missing}; need {list(REQUIRED_COMPARATOR_FIELDS)}",
+        )
+    rate = comparator["resolve_rate"]
+    if not _is_rate(rate):
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.MALFORMED_COMPARATOR,
+            f"resolve_rate must be a number in [0, 1]; got {rate!r}",
+        )
+    return comparator
+
+
+def _graded_rate_floor(place: Path, raw: Mapping[str, object]) -> float:
+    floor = raw.get("graded_rate_floor", 1.0)
+    if not _is_rate(floor):
+        raise PreregistrationViolationError(
+            place,
+            ViolationReason.MALFORMED_GRADED_RATE_FLOOR,
+            f"graded_rate_floor must be a number in [0, 1]; got {floor!r}",
+        )
+    return float(floor)
+
+
+def _is_rate(value: object) -> TypeGuard[float]:
+    return isinstance(value, int | float) and 0.0 <= value <= 1.0
+
+
 def check_arms_match(
-    pre: Preregistration,
-    arms: Sequence[Arm],
-    *,
-    params_by_arm: Mapping[str, Mapping[str, Any]] | None = None,
+    pre: Preregistration, arms: Sequence[Arm], *, params_by_arm: ArmParameters | None = None
 ) -> None:
     observed = arms_fingerprint(arms, params_by_arm=params_by_arm)
     if observed != pre.arms_hash:
-        raise PreregistrationViolation(
+        raise PreregistrationViolationError(
             pre.path,
-            "arms_mismatch",
-            f"observed arms_hash={observed} (arms={sorted(a.name for a in arms)!r}) "
+            ViolationReason.ARMS_MISMATCH,
+            f"observed arms_hash={observed} (arms={sorted(arm.name for arm in arms)!r}) "
             f"does not match pre-reg arms_hash={pre.arms_hash}; either the arms drifted or the "
             "pre-reg names a different matrix — either way, this is not a confirmatory run",
         )
 
 
 def guard(
-    preg_path: Path | str,
-    arms: Sequence[Arm],
-    *,
-    params_by_arm: Mapping[str, Mapping[str, Any]] | None = None,
+    preg_path: Path | str, arms: Sequence[Arm], *, params_by_arm: ArmParameters | None = None
 ) -> Preregistration:
     pre = load_preregistration(preg_path)
     check_arms_match(pre, arms, params_by_arm=params_by_arm)
@@ -159,7 +170,6 @@ def guard(
 
 __all__ = [
     "ARM_PARAM_KEYS",
-    "PreregistrationViolation",
     "Preregistration",
     "REQUIRED_COMPARATOR_FIELDS",
     "arms_fingerprint",
