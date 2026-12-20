@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests which events `substrate tail` prints, by Producer and by seq, and that it can follow."""
+"""Tests how `substrate tail` prints events, which ones it picks, and that it can follow."""
 
 import json
 from pathlib import Path
@@ -10,8 +10,9 @@ from click.testing import CliRunner
 from msgspec import Struct
 
 from substrate_command_line import main
-from substrate.event.kinds import RUN_FINALISED
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
 from substrate.producer.producer import Producer
+from substrate.record.record_reader import read_record
 from substrate.topology.topology import Initial, Topology
 
 
@@ -45,6 +46,26 @@ def _tail(record: Path, *options: str) -> list[dict]:
     result = CliRunner().invoke(main, ["tail", str(record), "--format", "jsonl", *options])
     assert result.exit_code == 0, result.output
     return [json.loads(line) for line in result.stdout.splitlines()]
+
+
+def test_tail_prints_one_aligned_line_for_each_event(record: Path) -> None:
+    result = CliRunner().invoke(main, ["tail", str(record)])
+
+    lines = result.stdout.splitlines()
+    assert result.exit_code == 0, result.output
+    assert lines[0].split()[:2] == ["seq=0", RUN_STARTED]
+    assert [line.split()[0] for line in lines] == [f"seq={frame['seq']}" for frame in _tail(record)]
+    assert "text=tides" in result.stdout
+
+
+def test_tail_prints_each_event_whole_as_json(record: Path) -> None:
+    assert _tail(record) == list(read_record(record))
+
+
+def test_tail_prints_the_events_of_the_kinds_it_is_given(record: Path) -> None:
+    frames = _tail(record, "--kind", f"Note,{RUN_FINALISED}")
+
+    assert [frame["kind"] for frame in frames] == ["Note", "Note", RUN_FINALISED]
 
 
 def test_tail_prints_the_events_of_one_kind_of_producer(record: Path) -> None:

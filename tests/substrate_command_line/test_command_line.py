@@ -39,26 +39,6 @@ def _run_record(tmp_path):
     return root
 
 
-def test_tail_aligned_and_jsonl(tmp_path):
-    root = _run_record(tmp_path)
-    runner = CliRunner()
-    aligned = runner.invoke(main, ["tail", str(root)])
-    assert aligned.exit_code == 0
-    assert "seq=0" in aligned.stdout and "substrate.RunStarted" in aligned.stdout
-    assert "CountReached" in aligned.stdout
-    jsonl = runner.invoke(main, ["tail", str(root), "--format", "jsonl"])
-    assert '"kind":"substrate.RunStarted"' in jsonl.stdout.replace(" ", "")
-
-
-def test_tail_filters_compose(tmp_path):
-    root = _run_record(tmp_path)
-    runner = CliRunner()
-    res = runner.invoke(main, ["tail", str(root), "--kind", "CountReached"])
-    assert res.exit_code == 0
-    lines = [ln for ln in res.stdout.splitlines() if ln.strip()]
-    assert lines and all("CountReached" in ln for ln in lines)
-
-
 def test_inspect_why_cites_seq(tmp_path):
     root = _run_record(tmp_path)
     from substrate.record.record_reader import read_record
