@@ -521,8 +521,8 @@ A card before this one may have broken these lines elsewhere; the words are thes
 counts as a use of its name. It is never imported or run. `_` stands for any object, because vulture
 knows an attribute by its name only.
 
-A name stands here when a library or a string reaches it. A name that nothing reaches stands in
-`scripts/checks/dead_code_baseline.json`.
+A name stands here when a library, a string or a test reaches it; the check does not scan the tests.
+A name that nothing reaches stands in `scripts/checks/dead_code_baseline.json`.
 """
 ```
 

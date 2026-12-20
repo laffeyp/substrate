@@ -69,7 +69,7 @@ Run from the root of substrate-ui at `c8944615`.
 | 1000 | a-pair-of-tests-shares-its-helper | fold | two new modules, six tests | 572, 617, 630, 944, 945, 961–972 |
 | 1001 | two-long-tests-of-a-session-ask-one-thing-each | finish | two tests | 448, 562, 613, 617, 945, 961–972 |
 | 1002 | two-long-tests-of-the-workspace-routes-ask-one-thing-each | finish | two tests | 627–632, 944, 961–972 |
-| 1003 | the-install-test-starts-a-program-of-its-own | move | three new files, one test | 401, 418, 452, 453, 851, 864, 949, 957; **before 961** |
+| 1003 | the-install-test-starts-a-program-of-its-own | move | three new files, one test | 401, 418, 452, 453, 851, 866, 949, 957; **before 961** |
 | 1004 | a-launch-in-a-test-is-a-table | finish | `test_read_trace.py` | 855, 949, 961, 971, 972 |
 | 1005 | the-disposable-install-is-written-in-steps | finish | `test_sync_kernel.py` | 403, 602, 691, 821, 851, 854, 949, 961, 971, 972 |
 | 1006 | a-check-and-a-folder-of-two-tests-stand-in-support | fold | one new module, `session_turns.py`, four tests | 945, 952, 953, 961–971, 986–1005, 1011–1017; **before 1018** |
