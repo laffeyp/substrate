@@ -5,37 +5,38 @@
 from __future__ import annotations
 
 import sys
+from typing import NoReturn
 
 import click
 
-from substrate.topology.topology import Topology
+from substrate.exceptions import RegistrationError
+from substrate.utils import describe_error
 
-from . import main
-from .utils import (
-    EXIT_CONFIG,
-    _err,
-    _load_attr,
-)
+from .utils import EXIT_CONFIG, console, load_topology
 
 
-@main.command()
-@click.option(
-    "--topology-module", "topology_module", required=True, help="path/to/module.py:attribute"
-)
+def _refuse(reason: str) -> NoReturn:
+    console.print(f"[FAIL] {reason}")
+    sys.exit(EXIT_CONFIG)
+
+
+@click.command()
+@click.option("--topology-module", required=True, help="path/to/module.py:attribute")
 def validate(topology_module: str) -> None:
-    """Static topology lint (F-CLI-3): undeclared event-kind references and parts no run can drive,
-    a missing TerminationPolicy, wall-clock cooldown flags, and a counts summary. Runs nothing.
-    Exit 0 (clean) / 64 (the topology is refused)."""
+    """Check a topology's declarations, and run nothing.
+
+    Reports a part that listens to an event nothing emits or that no run can drive, a missing
+    TerminationPolicy, a wall-clock cooldown, and the count of each part.
+
+    Exit: 0 the topology can run, 64 it is refused."""
     try:
-        topology: Topology = _load_attr(topology_module)
+        topology = load_topology(topology_module)
         topology.validate()
         topology.bodies_for_run()
-    except click.ClickException as exc:
-        _err.print(f"[FAIL] {exc.message}")
-        sys.exit(EXIT_CONFIG)
-    except Exception as exc:  # noqa: BLE001 — the CLI's top level: any failure becomes an [FAIL] line and an exit code
-        _err.print(f"[FAIL] {type(exc).__name__}: {exc}")
-        sys.exit(EXIT_CONFIG)
+    except click.ClickException as error:
+        _refuse(error.message)
+    except RegistrationError as error:
+        _refuse(describe_error(error))
 
     click.echo(
         f"{len(topology.producers)} Producer kinds, {len(topology.triggers)} Triggers, "
