@@ -28,18 +28,23 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from substrate_language_models.ollama.responder import OllamaResponder
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from substrate.runtime.run_result import RunStatus
+from msgspec import convert
+
+from example_topologies.tool_loop import FinalAnswer, ToolCall, ToolLoop, ToolResult
 from example_topologies.tool_loop.model_step import model_step
-from example_topologies.tool_loop.topology import ToolLoop
-from substrate_tools.tool import Tool
+from substrate import RunResult, RunStatus, read_record
+from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
+
+READ_ONLY_TOOLS = {"read_file", "list_dir", "glob", "grep", "web_fetch"}
+TOLD_EVENTS = {
+    event_type.__name__: event_type for event_type in (ToolCall, ToolResult, FinalAnswer)
+}
 
 
-def _workspace_suite(root: Path) -> dict[str, Tool]:
+def workspace_suite(root: Path) -> dict[str, Tool]:
     return file_and_shell_suite(
         root,
         owner=str(root.resolve()),
@@ -48,83 +53,94 @@ def _workspace_suite(root: Path) -> dict[str, Tool]:
     )
 
 
-def _read_only_suite(root: Path) -> dict[str, Tool]:
-    keep = {"read_file", "list_dir", "glob", "grep", "web_fetch"}
-    return {k: v for k, v in _workspace_suite(root).items() if k in keep}
+def read_only_suite(root: Path) -> dict[str, Tool]:
+    return {name: tool for name, tool in workspace_suite(root).items() if name in READ_ONLY_TOOLS}
 
 
-async def _run(args: argparse.Namespace) -> int:
-    workdir = Path(args.workdir) if args.workdir else Path(tempfile.mkdtemp(prefix="agent-"))
+async def _run_loop(
+    arguments: argparse.Namespace, suite: dict[str, Tool], task: str, record: Path
+) -> RunResult:
+    model = OllamaResponder(
+        arguments.model,
+        max_tokens=arguments.max_tokens,
+        think=arguments.think,
+        timeout=arguments.timeout,
+    )
+    loop = ToolLoop(
+        model_step=model_step(model, suite, task),
+        tools=suite,
+        deterministic=False,
+        max_steps=arguments.max_steps,
+    )
+    return await loop.run(record)
+
+
+def _told(event: ToolCall | ToolResult | FinalAnswer) -> str:
+    if isinstance(event, ToolCall):
+        return f"  → ToolCall  {event.tool}({event.args})"
+    if isinstance(event, ToolResult):
+        said = str(event.output)[:100] if event.ok else event.error
+        return f"  ← ToolResult ok={event.ok} {said}"
+    return f"  ✓ FinalAnswer: {event.text[:200]}"
+
+
+def _print_events(record: Path) -> None:
+    for frame in read_record(record, resolve_blobs=True):
+        if event_type := TOLD_EVENTS.get(frame["kind"]):
+            print(_told(convert(frame["payload"], event_type)))
+
+
+def _run(arguments: argparse.Namespace) -> int:
+    workdir = Path(arguments.workdir or tempfile.mkdtemp(prefix="agent-"))
     workdir.mkdir(parents=True, exist_ok=True)
     record = workdir / "record"
-    task = args.task.replace("{workdir}", str(workdir))
-    suite = (_read_only_suite if args.read_only else _workspace_suite)(workdir)
-
-    print(
-        f"model={args.model}  workdir={workdir}  tools={'read-only' if args.read_only else 'file-and-shell'}"
-    )
+    task = arguments.task.replace("{workdir}", str(workdir))
+    suite = read_only_suite(workdir) if arguments.read_only else workspace_suite(workdir)
+    tools = "read-only" if arguments.read_only else "file-and-shell"
+    print(f"model={arguments.model}  workdir={workdir}  tools={tools}")
     print(f"task: {task}\n")
 
-    result = await Runtime(record).run(
-        ToolLoop(
-            model_step=model_step(
-                OllamaResponder(
-                    args.model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
-                ),
-                suite,
-                task,
-            ),
-            tools=suite,
-            deterministic=False,
-            max_steps=args.max_steps,
-        )
-    )
+    result = asyncio.run(_run_loop(arguments, suite, task, record))
 
     print(f"status: {result.status}")
-    for e in read_record(record):
-        k, p = e["kind"], e.get("payload", {})
-        if k == "ToolCall":
-            print(f"  → ToolCall  {p['tool']}({p['args']})")
-        elif k == "ToolResult":
-            out = str(p["output"])[:100]
-            print(f"  ← ToolResult ok={p['ok']} {out if p['ok'] else p['error']}")
-        elif k == "FinalAnswer":
-            print(f"  ✓ FinalAnswer: {p['text'][:200]}")
+    _print_events(record)
     print(f"\nfull replayable record: {record}")
     print("view it: uv run python ../substrate-ui/server.py --port 8799  →  http://127.0.0.1:8799/")
     return 0 if result.status == RunStatus.FINALISED else 1
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Run a local LLM as a tool-using agent on Substrate.")
-    ap.add_argument(
+    parser = argparse.ArgumentParser(
+        description="Run a local LLM as a tool-using agent on Substrate."
+    )
+    parser.add_argument(
         "--task", required=True, help="the plain-English task; {workdir} is substituted"
     )
-    ap.add_argument(
+    parser.add_argument(
         "--model", default="qwen2.5-coder:7b", help="an Ollama model (default: qwen2.5-coder:7b)"
     )
-    ap.add_argument(
+    parser.add_argument(
         "--workdir", default=None, help="scratch dir the agent may use (default: a temp dir)"
     )
-    ap.add_argument("--max-steps", type=int, default=6, help="tool-call budget (default: 6)")
-    ap.add_argument(
+    parser.add_argument("--max-steps", type=int, default=6, help="tool-call budget (default: 6)")
+    parser.add_argument(
         "--max-tokens", type=int, default=0, help="per model call; 0 = no cap (default)"
     )
-    ap.add_argument(
+    parser.add_argument(
         "--read-only", action="store_true", help="inspect-only suite (no edit/write/bash)"
     )
-    ap.add_argument(
+    parser.add_argument(
         "--think",
         action="store_true",
         help="enable the model's thinking mode (for reasoning models)",
     )
-    ap.add_argument(
+    parser.add_argument(
         "--timeout",
         type=float,
         default=300.0,
         help="per model-call timeout in seconds (raise for slow local reasoning models)",
     )
-    return asyncio.run(_run(ap.parse_args()))
+    return _run(parser.parse_args())
 
 
 if __name__ == "__main__":
