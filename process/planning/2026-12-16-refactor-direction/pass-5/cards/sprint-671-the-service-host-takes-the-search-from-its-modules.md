@@ -1,0 +1,129 @@
+---
+id: 671
+status: pending
+phase: 5
+pass_kind: architecture
+---
+
+# Sprint 671 — the service host takes the search from its modules
+
+## scope
+
+In substrate-ui, the two modules of the service host that still take a moved name from `search.ts` take it from its own module: `electron/service_host/files.ts` and `electron/service_host/search_worker.ts`.
+
+## prerequisites
+
+- 664 (the last card before this one to change `files.ts`)
+- 665, 666 (create `search_job.ts` and `search_worker_pool.ts`)
+
+## context_files
+
+- `../sdd-kit-3/AGENTS.md`
+- `electron/service_host/files.ts`
+- `electron/service_host/search_worker.ts`
+
+## signal contract
+
+### Emits
+
+- none — behavior-preserving
+
+### Consumes
+
+- the files under `context_files`
+
+### Invariants
+
+- `files.ts` uses the one pool, `searchWorkers`, as before.
+
+## artifact contract
+
+### Files created
+
+- none
+
+### Files modified
+
+- `electron/service_host/files.ts`
+- `electron/service_host/search_worker.ts`
+
+### Edits
+
+**`electron/service_host/files.ts`**, one import. Old:
+
+```ts
+import { searchWorkers, type SearchReport, type SearchRunner } from "./search";
+```
+
+New:
+
+```ts
+import type { SearchReport, SearchRunner } from "./search_job";
+import { searchWorkers } from "./search_worker_pool";
+```
+
+**`electron/service_host/search_worker.ts`**, two edits.
+
+Line 9 of the opening text. Old:
+
+```ts
+// a thread of its own (`SearchWorkers` in `search.ts` starts it and ends it). The loop posts one
+```
+
+New:
+
+```ts
+// a thread of its own (`search_worker_pool.ts` starts it and ends it). The loop posts one
+```
+
+Line 17. Old:
+
+```ts
+import { runSearchJob, type SearchJob } from "./search";
+```
+
+New:
+
+```ts
+import { runSearchJob } from "./search";
+import type { SearchJob } from "./search_job";
+```
+
+### Content assertions
+
+- `sh -c '! grep -nE "from \"\./search\"" electron/service_host/files.ts'`
+- `grep -n "^import { runSearchJob } from \"./search\";" electron/service_host/search_worker.ts`
+
+### Command exit codes
+
+- `npx tsc -p electron --noEmit` returns 0
+- `npx tsc -p harness --noEmit` returns 0
+- `npx eslint electron/service_host/files.ts electron/service_host/search_worker.ts` returns 0
+- `npx prettier --check electron/service_host/files.ts electron/service_host/search_worker.ts` returns 0
+- `npm run --silent cycles` returns 0
+- `npx tsx harness/run_gates.ts --names search_worker_pool,search_worker_stall` returns 0
+
+## observation contract
+
+None; the card changes no behavior.
+
+## rules
+
+- 11: each module names the one that holds what it uses.
+
+## done criteria
+
+No module of the service host takes a moved name from `search.ts`.
+
+## notes
+
+`files.ts` no longer loads `search.ts`: the search's code is loaded by the Worker, which is where it runs.
+
+## self-review checklist
+
+- [x] Scope is bounded and names one property.
+- [x] `context_files` covers what the builder reads.
+- [x] `Emits` names no tag outside the vocabulary.
+- [x] Every assertion and command is runnable and passes on exit 0.
+- [x] No observation contract is needed.
+- [x] Two files, one concept.
