@@ -132,7 +132,7 @@ New:
   case " ${KERNEL_PACKAGES[*]} " in *" $name "*) continue ;; esac
 ```
 
-Line 211, its import. Old:
+Line 211, its import inside a longer quoted shell command. Replace this inline substring once; the newline before the closing fence is not part of either substring. Keep the rest of the shell command unchanged. Old:
 
 ```
 from substrate.models.token_count import count_tokens;
@@ -231,7 +231,19 @@ New:
 checked = sum(check_package(importlib.import_module(package)) for package in packages)
 ```
 
-**`tests/test_runtime_packaging.py`**, lines 100–113. Old:
+**`tests/test_runtime_packaging.py`**, the runtime fixture. Old:
+
+```python
+    venv.create(prefix, with_pip=False)
+```
+
+New:
+
+```python
+    venv.create(prefix, with_pip=False, symlinks=True)
+```
+
+Lines 100–113. Old:
 
 ```python
 def _run_gate(runtime: tuple[Path, Path]) -> subprocess.CompletedProcess[str]:
@@ -371,6 +383,12 @@ New, in both:
     result = _run_gate(runtime, "substrate")
 ```
 
+Before checks, format the changed Python test:
+
+```sh
+uv run --project . ruff format tests/test_runtime_packaging.py
+```
+
 ### Content assertions
 
 - `sh -c '! grep -nE "substrate\.models|substrate examples|import examples|src/ examples/" scripts/fetch-python-runtime.sh'`
@@ -415,6 +433,8 @@ The tests run the gate as the script holds it, against a small environment: thre
 A package that joins the wheel is bundled loose, precompiled and imported by the gate with no change here.
 
 ## notes
+
+E5 correction, 2026-12-20: the first stop treated the inline import's fence newline as part of its match. It is explicitly a substring of the longer shell command. The runtime fixture also retains its interpreter by symlink, as 1143 does for the install fixture, so the managed macOS interpreter finds its relative shared library. All gate assertions remain unchanged; no full runtime build is added to this card.
 
 `testing_support` stays among what the gate passes over while `src/substrate/testing_support/` stands: its modules read `substrate_testing`. `closing` takes the name out of the gate, of its comment and of the test with the folder.
 
