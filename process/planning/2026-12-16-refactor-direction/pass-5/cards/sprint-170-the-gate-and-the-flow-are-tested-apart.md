@@ -247,16 +247,26 @@ async def test_a_failed_round_is_mended_with_what_the_gate_said(tmp_path):
 
     await CodingFlow(TASK, responders=writers, n=3, max_rounds=2).run(tmp_path)
 
+    verdicts = recorded(tmp_path, Verdict)
+    failed = [verdict for verdict in verdicts if verdict.round == 1]
+    assert {verdict.slot for verdict in failed} == {0, 1, 2}
+    assert all(not verdict.passed and verdict.returncode == 1 for verdict in failed)
+    expected = "\n\n".join(
+        f"[candidate {verdict.slot}] gate exit {verdict.returncode}\n{verdict.summary}"
+        for verdict in failed
+    )
     told = [draft.context for draft in recorded(tmp_path, Draft) if draft.round == 2]
     assert len(told) == 3
     for writer, failures in zip(writers, told, strict=True):
-        assert failures.startswith("[candidate 0] gate exit 1\n")
+        assert failures == expected
         assert writer.requests[1].prompt == (
             f"{TASK.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
             f"The gate output was:\n{failures}"
         )
-    assert recorded(tmp_path, Solved) == [Solved(round=2, slot=0)]
-    assert len(recorded(tmp_path, Verdict)) == 6
+    winner = next(verdict for verdict in verdicts if verdict.passed)
+    assert winner.round == 2
+    assert recorded(tmp_path, Solved) == [Solved(round=2, slot=winner.slot)]
+    assert len(verdicts) == 6
     outcome = _outcome(list(read_record(tmp_path)))
     assert outcome is not None and outcome["kind"] == "Solved"
     assert outcome["payload"]["round"] == 2
@@ -388,6 +398,44 @@ The tests run real gates and read real records. With Ollama and the two models o
 The folder has one file of tests for the gate, one for the flow, one for the drafter, one for the command and one for live models.
 
 ## notes
+
+### Correction after this card is built
+
+The broader check of card 183 found a scheduling assumption in the test this card added. Both the old `_judge_body` and the new `decide_round` use verdicts in record order: the gates run concurrently, so slot 0 need not finish first. The original pre-refactor test required a second-round success and six verdicts, not a particular winning slot. The corrected function above checks the complete failure text in recorded order, all three failed slots, every retry prompt, and the first passing verdict's winning slot; it retains the original round, verdict-count and first-terminal checks.
+
+For a worktree where 170 is already built, change only `test_a_failed_round_is_mended_with_what_the_gate_said` in `tests/example_topologies/coding_flow/test_coding_flow.py`. Its current old body is:
+
+```python
+async def test_a_failed_round_is_mended_with_what_the_gate_said(tmp_path):
+    writers = [MendsWhatFailed(TASK.ci_bad) for _ in range(3)]
+
+    await CodingFlow(TASK, responders=writers, n=3, max_rounds=2).run(tmp_path)
+
+    told = [draft.context for draft in recorded(tmp_path, Draft) if draft.round == 2]
+    assert len(told) == 3
+    for writer, failures in zip(writers, told, strict=True):
+        assert failures.startswith("[candidate 0] gate exit 1\n")
+        assert writer.requests[1].prompt == (
+            f"{TASK.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
+            f"The gate output was:\n{failures}"
+        )
+    assert recorded(tmp_path, Solved) == [Solved(round=2, slot=0)]
+    assert len(recorded(tmp_path, Verdict)) == 6
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved"
+    assert outcome["payload"]["round"] == 2
+```
+
+Replace it with the corrected function in the whole-file block above. Do not repeat the moves or change any other file. Run these scoped commands, each returning 0, and commit this one file through the normal hook before resuming 183:
+
+```sh
+uv run --locked --extra dev --python 3.12 ruff format tests/example_topologies/coding_flow/test_coding_flow.py
+uv run --locked --extra dev --python 3.12 ruff check tests/example_topologies/coding_flow/test_coding_flow.py
+uv run --locked --extra dev --python 3.12 ruff format --check tests/example_topologies/coding_flow/test_coding_flow.py
+uv run --locked --extra dev --python 3.12 pytest tests/example_topologies/coding_flow/test_coding_flow.py tests/test_structure.py
+git add tests/example_topologies/coding_flow/test_coding_flow.py
+git -c core.hooksPath=.githooks commit -m "pass 5, card 170: check correction in recorded verdict order"
+```
 
 Build correction (E5, 2026-12-20): the winner still has exactly three verdicts, and the correction still uses three responders and two rounds with six verdicts. The original first-terminal-event checks remain for winning, correction and exhaustion. Both timeout cases still assert failure, the failed-drafter case checks every candidate's failure text, and the declaration still checks `isinstance(flow, Topology)`. The process-list helper retains its exclusion of its own `ps` command. The exhaustion case retains the original three-candidate setup.
 
