@@ -12,7 +12,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from itertools import islice
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, SupportsInt
 
 import msgspec
 from msgspec import UNSET, Struct
@@ -112,13 +112,46 @@ def verify_cursor(cursor: str, hmac_key: bytes) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-class _Request(NamedTuple):
-    record: str
-    format: str
-    wanted: dict[str, Any]
-    limit: Any
-    next_seq: int = 0
-    compare_record: Any = None
+class _Request:
+    def __init__(
+        self,
+        record: str,
+        format: str,
+        wanted: dict[str, Any],
+        limit: str | SupportsInt | None,
+        next_seq: int = 0,
+        compare_record: object = None,
+    ) -> None:
+        self._record = record
+        self._format = format
+        self._wanted = wanted
+        self._limit = limit
+        self._next_seq = next_seq
+        self._compare_record = compare_record
+
+    @property
+    def record(self) -> str:
+        return self._record
+
+    @property
+    def format(self) -> str:
+        return self._format
+
+    @property
+    def wanted(self) -> dict[str, Any]:
+        return self._wanted
+
+    @property
+    def limit(self) -> str | SupportsInt | None:
+        return self._limit
+
+    @property
+    def next_seq(self) -> int:
+        return self._next_seq
+
+    @property
+    def compare_record(self) -> object:
+        return self._compare_record
 
     @property
     def root(self) -> Path:
@@ -166,7 +199,7 @@ class _RecordInspector:
             compare_record=arguments.compare_record,
         )
 
-    def _continued(self, continue_from: str, limit: object) -> _Request:
+    def _continued(self, continue_from: str, limit: str | SupportsInt | None) -> _Request:
         cursor = verify_cursor(continue_from, self._hmac_key)
         if cursor is None:
             raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: invalid cursor")
