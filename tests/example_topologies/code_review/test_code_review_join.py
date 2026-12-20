@@ -8,12 +8,12 @@ from pathlib import Path
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topologies.code_review.ci_configuration import ci_configuration
+from example_topologies.code_review.ci_configuration import ci_mode_topology
 from tests.support.trigger_firings import firings
 
 
 async def test_code_review_judge_fires_once_at_the_quorum_critique(tmp_path: Path) -> None:
-    await Runtime(tmp_path / "run").run(ci_configuration())
+    await Runtime(tmp_path / "run").run(ci_mode_topology())
     events = list(read_record(tmp_path / "run"))
     critiques = [e for e in events if e["kind"] == "CritiquePosted"]
     fired = firings(events, "adjudicate")

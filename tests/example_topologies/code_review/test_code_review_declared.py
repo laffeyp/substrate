@@ -10,7 +10,7 @@ from pathlib import Path
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import all_divergences
-from substrate.topologies.code_review.ci_configuration import RECORD, ci_configuration
+from example_topologies.code_review.ci_configuration import RECORDS, ci_mode_topology
 
 _GOLDEN = Path(__file__).parent.parent.parent / "golden"
 
@@ -20,9 +20,9 @@ def _name_map(stem: str) -> dict[str, str]:
 
 
 async def test_code_review_declaration_equals_committed_record(tmp_path: Path) -> None:
-    committed = RECORD
+    committed = RECORDS / "ci_mode.record"
     new_root = tmp_path / "code_review"
-    await Runtime(new_root).run(ci_configuration())
+    await Runtime(new_root).run(ci_mode_topology())
 
     kinds = {
         e["payload"]["producer"]["kind"]

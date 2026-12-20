@@ -13,7 +13,7 @@ from pathlib import Path
 from example_topologies.command_line import model_flags, run_example
 from example_topologies.responders import model_responder
 
-from substrate.topologies.code_review import DEFAULT_ROLES
+from example_topologies.code_review import DEFAULT_ROLES
 
 from .ci_configuration import stand_in_judge, stand_in_reviewers
 from .topology import FanoutReview, ReviewSubject

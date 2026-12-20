@@ -10,8 +10,9 @@ from substrate_command_line import main
 from substrate_command_line.utils import EXIT_OK
 from substrate.event.lifecycle import ProducerFailed
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.topologies.code_review import DEFAULT_ROLES, RECORD, code_review_topology
-from substrate.topologies.code_review.topology import VerdictRendered
+from example_topologies.code_review import DEFAULT_ROLES, code_review_topology
+from example_topologies.code_review.ci_configuration import RECORDS
+from example_topologies.code_review.topology import VerdictRendered
 from tests.support.model_call_stubs import Raises
 from tests.support.recorded_events import recorded
 
@@ -81,7 +82,7 @@ async def test_the_decisions_of_a_review_replay(tmp_path):
     ],
 )
 def test_the_command_line_reads_the_committed_record(command, shown):
-    result = CliRunner().invoke(main, [*command, str(RECORD)])
+    result = CliRunner().invoke(main, [*command, str(RECORDS / "ci_mode.record")])
 
     assert result.exit_code == EXIT_OK, result.output
     assert shown in result.output

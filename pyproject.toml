@@ -180,6 +180,7 @@ max-doc-length = 100
   "ANN401", "SLF001", "FBT001",
 ]
 "src/substrate/topologies/**" = ["ANN401"]
+"example_topologies/code_review/**" = ["ANN401"]
 "scripts/**" = [
   "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
   "ANN401", "SLF001", "FBT001",
@@ -388,7 +389,7 @@ allow_indirect_imports = true
 name = "reusable topologies import no examples, research or CLI"
 type = "forbidden"
 source_modules = ["substrate.topologies"]
-forbidden_modules = ["example_topologies", "research", "substrate_command_line"]
+forbidden_modules = ["research", "substrate_command_line"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -403,6 +404,7 @@ source_modules = [
   "substrate_tools",
 ]
 forbidden_modules = ["example_topologies", "topologies", "launch", "daemon", "server", "orchestration", "research"]
+ignore_imports = ["substrate.topologies.** -> example_topologies.**"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -423,6 +425,7 @@ ignore_imports = [
   "substrate.testing_support.* -> substrate_testing.*",
   "substrate.testing_support.calculator -> substrate_tools.calculator",
   "substrate.tools.* -> substrate_tools.*",
+  "substrate.topologies.** -> example_topologies.**",
   "substrate.topologies.** -> substrate_language_models.**",
   "substrate.topologies.** -> substrate_tools.*",
 ]
@@ -449,4 +452,5 @@ ignore_imports = [
   "example_topologies.best_of_n_verified.** -> example_topologies.best_of_n",
   "example_topologies.code_evolution.** -> example_topologies.coding_flow.**",
   "example_topologies.coding_flow.** -> example_topologies.best_of_n",
+  "example_topologies.fanout_review.** -> example_topologies.code_review",
 ]

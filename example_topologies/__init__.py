@@ -8,6 +8,7 @@ __all__ = [
     "best_of_n_verified",
     "ci_configurations",
     "code_evolution",
+    "code_review",
     "code_synthesis",
     "coding_flow",
     "command_line",

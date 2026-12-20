@@ -1,6 +1,6 @@
 # Adding a topology
 
-The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models beside it), and adding it to the examples. `src/substrate/topologies/code_review/topology.py` is a working template alongside.
+The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models beside it), and adding it to the examples. `example_topologies/code_review/topology.py` is a working template alongside.
 
 Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its `when` predicate holds over the Views. A TerminationPolicy ends the run.
 
@@ -161,7 +161,7 @@ topology = review_poll()                                # CI default: Determinis
 live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-`OllamaResponder` is in `substrate_language_models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `src/substrate/topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. [The walkthroughs](walkthroughs/README.md) run the three reference topologies with a live model.
+`OllamaResponder` is in `substrate_language_models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `example_topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. [The walkthroughs](walkthroughs/README.md) run the three reference topologies with a live model.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 
@@ -180,7 +180,7 @@ Then the folder takes its line in `__all__` of `example_topologies/__init__.py`,
 
 ## Where to look
 
-- `src/substrate/topologies/code_review/topology.py` — canonical template (roles, adjudication, cancellation).
+- `example_topologies/code_review/topology.py` — canonical template (roles, adjudication, cancellation).
 - `example_topologies/README.md` — the examples, their commands and their records.
 - `example_topologies/pipeline/topology.py` — a named class with a retry, a Route, a pause and an input Producer.
 - `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial` and their fields.

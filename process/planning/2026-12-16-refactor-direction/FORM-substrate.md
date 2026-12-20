@@ -117,7 +117,6 @@ src/substrate/
   testing_support/
   tools/
   topologies/
-    code_review/topology.py
 ```
 
 The tree above changes only in the commit that changes the code.
@@ -357,6 +356,11 @@ example_topologies/
     topology.py
     records/
     templates/
+  code_review/
+    __init__.py
+    ci_configuration.py
+    topology.py
+    records/
   code_synthesis/
     __init__.py
     __main__.py

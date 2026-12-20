@@ -12,14 +12,14 @@ from typing import Any
 from msgspec import Struct
 
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from ...predicate.predicate import Predicate, completed
-from ...producer.producer import Producer
-from ...termination.policy import quiescence
-from ...termination.recipes import all_completed, any_of, cancel_all_others
-from ...topology.join import Join
-from ...topology.topology import Initial, Topology
-from ...trigger import Once, Trigger
-from ...view.standard import kind_buffer
+from substrate.predicate.predicate import Predicate, completed
+from substrate.producer.producer import Producer
+from substrate.termination.policy import quiescence
+from substrate.termination.recipes import all_completed, any_of, cancel_all_others
+from substrate.topology.join import Join
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Once, Trigger
+from substrate.view.standard import kind_buffer
 
 _Body = Callable[[Any], AsyncIterator[Any]]
 

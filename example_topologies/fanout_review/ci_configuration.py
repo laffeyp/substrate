@@ -10,7 +10,7 @@ from typing import Unpack
 from substrate import RunResult
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import Responder
-from substrate.topologies.code_review import DEFAULT_ROLES
+from example_topologies.code_review import DEFAULT_ROLES
 from substrate.topology.runtime import RunOptions
 
 from .topology import FanoutReview, ReviewSubject

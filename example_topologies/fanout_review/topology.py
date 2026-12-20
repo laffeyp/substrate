@@ -10,7 +10,7 @@ from msgspec import Struct
 
 from substrate import Initial, Topology, input_producer
 from substrate_language_models.model_call import Responder
-from substrate.topologies.code_review import code_review_topology
+from example_topologies.code_review import code_review_topology
 
 
 class ReviewSubject(Struct, frozen=True):

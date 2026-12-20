@@ -8,7 +8,7 @@ import pytest
 
 from example_topologies.fanout_review.command_line import main
 from substrate_language_models.model_call import ModelUsage
-from substrate.topologies.code_review.topology import CritiquePosted, VerdictRendered
+from example_topologies.code_review.topology import CritiquePosted, VerdictRendered
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 

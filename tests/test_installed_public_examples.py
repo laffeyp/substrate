@@ -38,8 +38,9 @@ import substrate
 from example_topologies.prompts import prompt_environment
 from substrate import RUN_FINALISED, RUN_STARTED, read_first_envelope, read_last_envelope
 from substrate_language_models.token_count import count_tokens
-from substrate.topologies.code_review.ci_configuration import RECORD
+from example_topologies.code_review.ci_configuration import RECORDS
 
+RECORD = RECORDS / "ci_mode.record"
 checkouts = Path(sys.argv[1])
 site_packages = Path(sysconfig.get_path("purelib")).resolve()
 origin = Path(substrate.__file__).resolve()
@@ -83,9 +84,9 @@ print(json.dumps({"record": str(RECORD)}))
 """
 
 _REVIEW = """
-from substrate.topologies.code_review.ci_configuration import ci_configuration
+from example_topologies.code_review.ci_configuration import ci_mode_topology
 
-topology = ci_configuration()
+topology = ci_mode_topology()
 """
 
 

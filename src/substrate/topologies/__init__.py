@@ -1,8 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The reusable topologies: code review and the tool loop."""
+"""The tool loop, and the old path of the code review."""
 
-from .code_review import code_review_topology
-from .tool_loop import tool_loop_topology
-
-__all__ = ["code_review_topology", "tool_loop_topology"]
+__all__ = ["code_review", "tool_loop"]

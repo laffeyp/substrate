@@ -11,8 +11,8 @@ from example_topologies.fanout_review.ci_configuration import (
     stand_in_reviewers,
 )
 from substrate.event.lifecycle import ProducerCancelled
-from substrate.topologies.code_review import DEFAULT_ROLES
-from substrate.topologies.code_review.topology import CritiquePosted, VerdictRendered
+from example_topologies.code_review import DEFAULT_ROLES
+from example_topologies.code_review.topology import CritiquePosted, VerdictRendered
 from tests.support.model_call_stubs import Remembers, Says
 from tests.support.recorded_events import recorded
 
