@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The natural conversation of two stand-ins, with its instruments and bare, and its records."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Unpack
+
+from examples.prompts import prompt_environment
+from substrate import RunResult
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.topology.runtime import RunOptions
+
+from .topology import INSTRUMENTS, NaturalConversation
+
+RECORDS = Path(__file__).parent / "records"
+PROMPTS = prompt_environment("examples.natural_conversation", "examples.conversation")
+STAND_INS = (DeterministicResponder(seed=0), DeterministicResponder(seed=1))
+
+
+async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    conversation = NaturalConversation(
+        *STAND_INS, prompts=PROMPTS, deterministic=True, instruments=INSTRUMENTS
+    )
+    return await conversation.run(record_root, **options)
+
+
+async def bare(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    conversation = NaturalConversation(*STAND_INS, prompts=PROMPTS, deterministic=True)
+    return await conversation.run(record_root, **options)
+
+
+RUNS = {"ci_mode": ci_mode, "bare": bare}
