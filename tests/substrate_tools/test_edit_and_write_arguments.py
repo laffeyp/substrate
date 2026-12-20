@@ -4,72 +4,69 @@
 
 from __future__ import annotations
 
-import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
-from substrate.testing_support.tool_arguments import at_root, mask_root
-from substrate.testing_support.tool_arguments import observe
 
-from tests.support.tool_argument_suite import file_and_shell_tools
 from substrate.testing_support.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_arguments import at_root, mask_root, observe
+from tests.support.tool_argument_suite import TABLE_FOLDER, file_and_shell_tools
 
 
-def _snapshot(ws: Path) -> dict[str, str]:
+@pytest.fixture
+def workspace(tmp_path: Path) -> Path:
+    workspace = tmp_path / "ws"
+    (workspace / "dir").mkdir(parents=True)
+    (workspace / "code.py").write_text("old = 1\nold = old + old\n", encoding="utf-8")
+    (workspace / "uniq.py").write_text("alpha\nbeta\n", encoding="utf-8")
+    return workspace
+
+
+def _files_of(folder: Path) -> dict[str, str]:
     return {
-        str(p.relative_to(ws)): p.read_text(encoding="utf-8")
-        for p in sorted(ws.rglob("*"))
-        if p.is_file()
+        str(path.relative_to(folder)): path.read_text(encoding="utf-8")
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
     }
 
 
-def _fixture_ws(ws: Path) -> None:
-    if ws.exists():
-        shutil.rmtree(ws)
-    ws.mkdir()
-    (ws / "code.py").write_text("old = 1\nold = old + old\n", encoding="utf-8")
-    (ws / "uniq.py").write_text("alpha\nbeta\n", encoding="utf-8")
-    (ws / "dir").mkdir()
+def _with_the_files_after_it(
+    workspace: Path, run: Callable[..., object]
+) -> Callable[[object], list[object]]:
+    return lambda args: [run(args, None), _files_of(workspace)]
 
 
-def _stateful(ws: Path, call: Callable[[Any], Any]) -> Callable[[Any], Any]:
-
-    def run(a: Any) -> Any:
-        _fixture_ws(ws)
-        result = call(a)
-        return [result, _snapshot(ws)]
-
-    return run
+def _observed(workspace: Path, name: str, named: dict[str, Any]) -> object:
+    run = file_and_shell_tools(workspace)[name].run
+    suite = file_and_shell_tools(workspace, wrap={name: _with_the_files_after_it(workspace, run)})
+    return mask_root(observe(suite, name, at_root(named, workspace)), workspace)
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
 _EDIT_FILE_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "edit_file_cases", result=pair)
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _EDIT_FILE_CASES, ids=[c[0] for c in _EDIT_FILE_CASES]
+    ("label", "named", "args", "result"),
+    _EDIT_FILE_CASES,
+    ids=[case[0] for case in _EDIT_FILE_CASES],
 )
-def test_edit_file_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_an_edit_leaves_the_recorded_files(
+    workspace: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
-    ws = tmp_path / "ws"
-    suite = file_and_shell_tools(ws)
-    suite["edit_file"] = suite["edit_file"]._replace(run=_stateful(ws, suite["edit_file"].run))
-    assert mask_root(observe(suite, "edit_file", at_root(named, ws)), ws) == (args, result)
+    assert _observed(workspace, "edit_file", named) == (args, result)
 
 
 _WRITE_FILE_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "write_file_cases", result=pair)
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _WRITE_FILE_CASES, ids=[c[0] for c in _WRITE_FILE_CASES]
+    ("label", "named", "args", "result"),
+    _WRITE_FILE_CASES,
+    ids=[case[0] for case in _WRITE_FILE_CASES],
 )
-def test_write_file_pinned(
-    tmp_path: Path, label: str, named: dict[str, Any], args: list[Any], result: Any
+def test_a_write_leaves_the_recorded_files(
+    workspace: Path, label: str, named: dict[str, Any], args: list[Any], result: object
 ) -> None:
-    ws = tmp_path / "ws"
-    suite = file_and_shell_tools(ws)
-    suite["write_file"] = suite["write_file"]._replace(run=_stateful(ws, suite["write_file"].run))
-    assert mask_root(observe(suite, "write_file", at_root(named, ws)), ws) == (args, result)
+    assert _observed(workspace, "write_file", named) == (args, result)

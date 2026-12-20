@@ -1,95 +1,84 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the recorded calls of web_fetch, add and mul, and the calculator schemas."""
+"""Tests the recorded calls of web_fetch, add and mul, and the calculator's schemas."""
 
 from __future__ import annotations
 
-import urllib.parse
+import io
 import urllib.request
+from email.message import Message
 from pathlib import Path
 from typing import Any
+from urllib.response import addinfourl
 
 import pytest
-from substrate.testing_support.tool_arguments import assert_schema_matches_literal
-from tests.support.tool_schemas import GOLDEN_SCHEMAS
-from substrate.testing_support.tool_arguments import observe
 
-from substrate.testing_support.calculator import CALCULATOR
-from substrate_tools.web_tools import WEB_FETCH_MAX_BYTES
-
-from tests.support.tool_argument_suite import file_and_shell_tools
 from substrate.testing_support.tool_argument_tables import pair, table_rows
+from substrate.testing_support.tool_arguments import assert_schema_matches_literal, observe
+from substrate_tools.calculator import CALCULATOR
+from substrate_tools.web_tools import WEB_FETCH_MAX_BYTES
+from tests.support.tool_argument_suite import TABLE_FOLDER, file_and_shell_tools
+from tests.support.tool_schemas import GOLDEN_SCHEMAS
 
 
-class _Page:
-    def __init__(self, body: bytes, length: str | None) -> None:
-        self._body = body
-        self.headers: dict[str, str] = {} if length is None else {"Content-Length": length}
-
-    def read(self, amt: int | None = None) -> bytes:
-        return self._body if amt is None else self._body[:amt]
-
-    def __enter__(self) -> _Page:
-        return self
-
-    def __exit__(self, *_exc: Any) -> None:
-        return None
+def _page(url: str, body: bytes, length: str | None) -> addinfourl:
+    headers = Message()
+    if length is not None:
+        headers["Content-Length"] = length
+    return addinfourl(io.BytesIO(body), headers, url)
 
 
-_BIG_PAGE = b"x" * (WEB_FETCH_MAX_BYTES + 100)
-
-
-def _urlopen(req: Any, timeout: Any = None) -> _Page:
-    url = req.full_url
+def _urlopen(request: urllib.request.Request, timeout: float) -> addinfourl:
+    url = request.full_url
     if "boom" in url:
         raise OSError("stubbed: connection refused")
     if "big" in url:
-        return _Page(_BIG_PAGE, str(len(_BIG_PAGE)))
+        length = WEB_FETCH_MAX_BYTES + 100
+        return _page(url, b"x" * length, str(length))
     if "badlen" in url:
-        return _Page(b"body", "not-a-number")
+        return _page(url, b"body", "not-a-number")
     if "nolen" in url:
-        return _Page(b"\xff\xfeno length", None)
-    return _Page(b"hello " + url.encode(), str(6 + len(url)))
+        return _page(url, b"\xff\xfeno length", None)
+    return _page(url, b"hello " + url.encode(), str(6 + len(url)))
 
 
-TABLE_FOLDER = Path(__file__).resolve().parents[1] / "fixtures" / "tool_args"
 _WEB_FETCH_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "web_fetch_cases", result=pair)
 
 
 @pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _WEB_FETCH_CASES, ids=[c[0] for c in _WEB_FETCH_CASES]
+    ("label", "named", "args", "result"),
+    _WEB_FETCH_CASES,
+    ids=[case[0] for case in _WEB_FETCH_CASES],
 )
-def test_web_fetch_pinned(
+def test_a_fetch_gives_the_recorded_text_or_refusal(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     label: str,
     named: dict[str, Any],
     args: list[Any],
-    result: Any,
+    result: object,
 ) -> None:
     monkeypatch.setattr(urllib.request, "urlopen", _urlopen)
+
     assert observe(file_and_shell_tools(tmp_path), "web_fetch", named) == (args, result)
 
 
-_ADD_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "add_cases", result=pair)
-
-_MUL_CASES = table_rows(TABLE_FOLDER, "rest_of_suite", "mul_cases", result=pair)
-
-
-@pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _ADD_CASES, ids=[c[0] for c in _ADD_CASES]
-)
-def test_add_pinned(label: str, named: dict[str, Any], args: list[Any], result: Any) -> None:
-    assert observe(dict(CALCULATOR), "add", named) == (args, result)
+_SUMS = [
+    pytest.param(name, named, args, result, id=f"{name} {label}")
+    for name in CALCULATOR
+    for label, named, args, result in table_rows(
+        TABLE_FOLDER, "rest_of_suite", f"{name}_cases", result=pair
+    )
+]
 
 
-@pytest.mark.parametrize(
-    ("label", "named", "args", "result"), _MUL_CASES, ids=[c[0] for c in _MUL_CASES]
-)
-def test_mul_pinned(label: str, named: dict[str, Any], args: list[Any], result: Any) -> None:
-    assert observe(dict(CALCULATOR), "mul", named) == (args, result)
+@pytest.mark.parametrize(("name", "named", "args", "result"), _SUMS)
+def test_a_sum_is_the_recorded_one(
+    name: str, named: dict[str, Any], args: list[Any], result: object
+) -> None:
+    assert observe(CALCULATOR, name, named) == (args, result)
 
 
-@pytest.mark.parametrize("name", ["add", "mul"])
-def test_calculator_schema_matches_the_literal(name: str) -> None:
-    assert_schema_matches_literal(GOLDEN_SCHEMAS, dict(CALCULATOR), name)
+@pytest.mark.parametrize("name", CALCULATOR)
+def test_the_calculators_schema_is_the_recorded_one(name: str) -> None:
+    assert_schema_matches_literal(GOLDEN_SCHEMAS, CALCULATOR, name)
