@@ -10,8 +10,9 @@ import pytest
 from click.testing import CliRunner
 
 import examples
+from examples.ci_configurations import CI_CONFIGURATIONS
 from substrate.cli import main
-from substrate.cli.utils import EXIT_OK
+from substrate.cli.utils import EXIT_CONFIG, EXIT_OK
 from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
 
 EXAMPLES = Path(examples.__file__).parent
@@ -57,3 +58,31 @@ def test_replay_verifies_the_decisions_of_a_committed_record(record):
 
     assert result.exit_code == EXIT_OK, result.output
     assert "[OK] Level 2 replay successful." in result.output
+
+
+def _run_by_name(name, root, repository_root):
+    reference = f"examples/ci_configurations.py:{name}"
+    command = ["-m", "substrate", "run", "--topology-module", reference, "--root", str(root)]
+    return subprocess.run(
+        [sys.executable, "-P", *command],
+        cwd=repository_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.parametrize("name", sorted(CI_CONFIGURATIONS))
+def test_the_substrate_command_runs_an_example_by_name(name, tmp_path, repository_root):
+    finished = _run_by_name(name, tmp_path / name, repository_root)
+
+    assert finished.returncode == EXIT_OK, finished.stderr
+    assert finished.stdout == f"{tmp_path / name}\n"
+
+
+def test_the_substrate_command_refuses_an_example_it_does_not_know(tmp_path, repository_root):
+    refused = _run_by_name("nonesuch", tmp_path / "run", repository_root)
+
+    assert refused.returncode == EXIT_CONFIG
+    assert "no attribute 'nonesuch'" in refused.stderr

@@ -67,6 +67,13 @@ uv run python -m examples.conversation.score examples/natural_conversation/recor
 
 It exits with 64 for an unknown `--rule` and for a record it cannot score.
 
+The `substrate` command runs an example too, with its own options, on the stand-ins.
+`ci_configurations.py` lists the names:
+
+```
+uv run substrate run --topology-module examples/ci_configurations.py:debate --tail --root /tmp/debate
+```
+
 These three ask a small model and let a stronger one judge or write:
 
 ```

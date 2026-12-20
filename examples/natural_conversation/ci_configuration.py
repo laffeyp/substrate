@@ -20,19 +20,25 @@ STAND_INS = (DeterministicResponder(seed=0), DeterministicResponder(seed=1))
 INSTRUMENT_STAND_IN = DeterministicResponder(seed=999)
 
 
-async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    conversation = NaturalConversation(
+def ci_mode_topology() -> NaturalConversation:
+    return NaturalConversation(
         *STAND_INS,
         prompts=PROMPTS,
         deterministic=True,
         instruments=three_instruments(INSTRUMENT_STAND_IN, prompts=PROMPTS, deterministic=True),
     )
-    return await conversation.run(record_root, **options)
+
+
+async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    return await ci_mode_topology().run(record_root, **options)
+
+
+def bare_topology() -> NaturalConversation:
+    return NaturalConversation(*STAND_INS, prompts=PROMPTS, deterministic=True)
 
 
 async def bare(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    conversation = NaturalConversation(*STAND_INS, prompts=PROMPTS, deterministic=True)
-    return await conversation.run(record_root, **options)
+    return await bare_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode, "bare": bare}

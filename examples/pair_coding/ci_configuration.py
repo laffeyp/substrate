@@ -21,19 +21,22 @@ NAVIGATOR = DeterministicResponder(seed=2)
 CODE = ("def solve():\n", "    return 42\n")
 
 
-async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    pair = PairCoding(
+def ci_mode_topology() -> PairCoding:
+    return PairCoding(
         "write solve()",
         driver=DRIVER,
         navigator=NAVIGATOR,
         prompts=prompt_environment("examples.pair_coding"),
         deterministic=True,
     )
-    return await pair.run(record_root, **options)
 
 
-async def given_code(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    pair = PairCoding(
+async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    return await ci_mode_topology().run(record_root, **options)
+
+
+def given_code_topology() -> PairCoding:
+    return PairCoding(
         "write solve()",
         driver=DRIVER,
         navigator=NAVIGATOR,
@@ -41,7 +44,10 @@ async def given_code(record_root: Path, **options: Unpack[RunOptions]) -> RunRes
         code=CODE,
         deterministic=True,
     )
-    return await pair.run(record_root, **options)
+
+
+async def given_code(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    return await given_code_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode, "given_code": given_code}

@@ -145,6 +145,7 @@ The top-level `examples/` folder of the repository: a package that is not instal
 examples/
   README.md
   __init__.py
+  ci_configurations.py
   command_line.py
   prompts.py
   recorded_events.py
@@ -332,7 +333,7 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 
 `conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record, `score.py`. Its `events.py` holds `Turn`, `Converged` and the View of every Turn, which the instruments also read, its `responders.py` the two sides' Responders, the stand-ins or one model for both, and its `templates/` the turn templates the four share.
 
-- `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`; for the four conversation examples it reads `conversation/templates/` as well. `recorded_events.py` reads the events of one type back for a report.
+- `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`; for the four conversation examples it reads `conversation/templates/` as well. `ci_configurations.py` names the runs that `substrate run --topology-module` takes. `recorded_events.py` reads the events of one type back for a report.
 - An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
 - Files, programs and the choice of a model stay at the edge (rule 18): in `command_line.py`, `ci_configuration.py`, `responders.py`, `prompts.py`, `conversation/responders.py` and `conversation/score.py`. A `topology.py` is handed what it needs. One Producer runs a program, because that is its work: the evaluator of `code_evolution/`, which runs the gate.
 - Jinja2 is in the optional extra `examples`, as the plan says, and in `dev`, which every check installs.

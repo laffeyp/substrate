@@ -5,6 +5,7 @@
 __all__ = [
     "adversarial_pair",
     "best_of_n_verified",
+    "ci_configurations",
     "code_evolution",
     "code_synthesis",
     "command_line",

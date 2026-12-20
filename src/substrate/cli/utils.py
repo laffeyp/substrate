@@ -63,8 +63,19 @@ verbose_option = click.option(
 )
 
 
+def _make_package_importable(path: Path) -> None:
+    folder = path.resolve().parent
+    if not (folder / "__init__.py").exists():
+        return
+    while (folder / "__init__.py").exists():
+        folder = folder.parent
+    if str(folder) not in sys.path:
+        sys.path.append(str(folder))
+
+
 @cache
 def _load_module(path: Path) -> ModuleType:
+    _make_package_importable(path)
     spec = importlib.util.spec_from_file_location(f"_substrate_mod_{uuid.uuid4().hex}", path)
     if spec is None or spec.loader is None:
         raise click.ClickException(f"cannot load module: {path}")

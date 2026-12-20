@@ -16,12 +16,20 @@ from .topology import GameOfLife
 RECORDS = Path(__file__).parent / "records"
 
 
+def ci_mode_topology() -> GameOfLife:
+    return GameOfLife(BLINKER, generations=2)
+
+
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    return await GameOfLife(BLINKER, generations=2).run(record_root, **options)
+    return await ci_mode_topology().run(record_root, **options)
+
+
+def glider_topology() -> GameOfLife:
+    return GameOfLife(GLIDER, generations=4)
 
 
 async def glider(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    return await GameOfLife(GLIDER, generations=4).run(record_root, **options)
+    return await glider_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode, "glider": glider}
