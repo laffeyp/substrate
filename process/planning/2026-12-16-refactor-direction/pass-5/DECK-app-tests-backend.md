@@ -57,10 +57,10 @@ Run from the root of substrate-ui at `c8944615`.
 | 988 | the-ci-session-is-put-together-in-steps | finish | `session_ci_topology.py` | 942, 961, 971 |
 | 989 | two-helpers-of-two-folders-stand-in-support | fold | two new modules, three tests | 617, 945, 946, 948, 961, 965, 971 |
 | 990 | a-fixture-of-two-files-stands-in-their-folder | fold | two `conftest.py`, seven tests | 435–440, 607, 617, 618, 946, 948, 961–972, 989 |
-| 991 | one-stand-in-for-the-runtime-of-an-application-run | fold | `test_one_shot_runs_report.py` | 604, 607, 947, 961, 971, 972 |
-| 992 | the-owners-of-the-program-are-seen-at-work | finish | `test_program_owners.py` | 504, 565, 574, 617, 618, 947, 961–972 |
-| 993 | a-stop-is-tested-with-the-sessions-it-is-given | finish | four tests of the stop | 425, 453, 613, 617, 618, 947, 961–972, 986 |
-| 994 | a-test-of-the-server-asks-it-from-outside | finish | seven tests, two helpers | 602–618, 941–946, 961–972, 986 |
+| 991 | one-stand-in-for-the-runtime-of-an-application-run | fold | `test_one_shot_runs_report.py` | 604, 607, 619, 947, 961, 971, 972 |
+| 992 | the-owners-of-the-program-are-seen-at-work | finish | `test_program_owners.py` | 504, 565, 574, 617–619, 947, 961–972 |
+| 993 | a-stop-is-tested-with-the-sessions-it-is-given | finish | four tests of the stop | 425, 453, 613, 617–619, 947, 961–972, 986 |
+| 994 | a-test-of-the-server-asks-it-from-outside | finish | seven tests, two helpers | 602–619, 941–946, 961–972, 986 |
 | 995 | a-test-of-the-workspace-asks-it-from-outside | finish | one new helper, six tests, two baselines | 627–633, 645, 944, 961–972 |
 | 996 | the-stand-ins-of-the-server-tests-say-what-they-give | finish | five tests, annotations | 501, 573, 617, 626, 640, 945–947, 961–972 |
 | 997 | each-test-of-the-descriptor-bound-stands-with-its-code | move | one test cut in three; `conftest.py` | 609–631, 946, 961–972, 990, 995 |
@@ -131,8 +131,8 @@ The prerequisites are shortened here. Each card lists its own.
 
 - **`app-tests-repeated`, card 961: its program breaks a test.** It moves every import inside a function to the top of its file. `test_installed_substrate_boundary.py` starts itself with `.venv/bin/python -I -S -B`, where nothing installed can be imported until the file has extended its path. `.venv/bin/python -I -S -B -c "from msgspec import Struct"` ends with `ModuleNotFoundError`. Card 418 states the reason for the inner imports. With 1003 built first, the program finds none there. The build order puts it so.
 - **`app-tests-topology`.** 1017 uses the two modules of 989. 1018 takes `S110`, `BLE001`, `N806`, `ANN401` and `SLF001` out of the line for `tests/**`; after these cards no file of this group needs any of them. 999 and 998 add `test_driver_catalog.py` and `test_session_worktree.py` to that writer's folders.
-- **`app-tests-topology`, the order of 1006.** It changes files that 1012, 1013 and 1014 change, so it runs after them. 1011, 1012, 1013 and 1015 name "986–1010" as their prerequisites. They need 986 to 1005, and 1006 is the exception. 1018 names the same numbers and does need 1006. 1006 asserts that the five folders of this group break none of the codes 1018 turns on.
-- **`app-tests-topology`, card 1015: two lines of a new test would fail.** The text it gives for `test_quit_stops_background_tasks.py` calls `app.install_registry(...)` and reads `outcome["background_stopped"]`. Card 618 removes `install_registry`, and the fixture `app` has its sessions. Card 613 makes the counts attributes: `outcome.background_stopped`. The first line goes, and the second is written so. The text of 1015 is not changed here, because it is another writer's card.
+- **`app-tests-topology`, the order of 1006.** It changes files that 1012, 1013 and 1014 change, so it runs after 1017. 1011, 1012, 1013 and 1015 ask for 986 to 1005, and 1018 for 986 to 1006. 1006 asserts that the five folders of this group break none of the codes 1018 turns on.
+- **`app-tests-topology`, card 1015.** Two lines of its new test of the quit used forms that cards 613 and 618 end. They were reported, and the card is corrected.
 - **`app-tests-topology`, the files of 1015.** No card here makes a path or a file name that 1015 makes. Of the files 1015 changes, 990 changes `test_bundle_wizard.py`, and runs before it. 1015 adds a test at that file's end and quotes nothing of it.
 - **`closing`.** The row of `WORKING_AGREEMENT.md` that names the helpers of the tests gains `held_topology.py`, `scripted_replies.py`, `watch_stream.py` and `workspace_folders.py`, and loses `model_call_stubs.py`.
 - **`closing`, the structure test.** `tests/scripts/` has two modules that are no tests, `installed_substrate_probe.py` and `disposable_checkout.py`; `tests/backend/sessions/` has `session_pair.py` and `tests/backend/workspace/` has `search_places.py`.
@@ -164,6 +164,17 @@ The writer's context was summarized after card 992. Cards 993 to 1006 and the ch
 | 1006 | its place after 1017 was not among its prerequisites | C13 |
 
 989, 1001 and 1004 needed nothing.
+
+**618 was cut in two after that reading.** `App.opening` went, and 619 holds what 618 did to `shutdown.py`, `one_shot_runs.py` and `test_program_stop.py`. Both were read whole as they stand.
+
+| Card | Changed |
+| --- | --- |
+| 991 | takes `one_shot_runs.py` as 619 leaves it; 619 is a prerequisite |
+| 992 | reads the opening from `app.sessions.opening`, and no longer compares it with itself; takes `shutdown.py` as 619 leaves it; 619 is a prerequisite |
+| 993 | takes `shutdown.py` as 619 leaves it; 619 is a prerequisite, and changes `test_program_stop.py` |
+| 994 | 619 is a prerequisite, the last card to change `one_shot_runs.py` |
+
+986, 990, 996, 999, 1000 and 1001 name 618 for the app that is made in one step and for the tests it changes. That is still in 618, so they stay.
 
 ## Probes
 
