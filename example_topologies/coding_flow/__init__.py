@@ -4,12 +4,12 @@
 
 from .gate import GateResult, parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
-from .topology import coding_flow_topology, walkthrough_responders
+from .topology import CodingFlow, walkthrough_responders
 
 __all__ = [
+    "CodingFlow",
     "CodingTask",
     "GateResult",
-    "coding_flow_topology",
     "kvstore_task",
     "parse_artifacts",
     "run_gate",

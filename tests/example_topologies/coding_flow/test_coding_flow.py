@@ -7,7 +7,7 @@ import pytest
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from example_topologies.coding_flow import coding_flow_topology, walkthrough_responders
+from example_topologies.coding_flow import CodingFlow, walkthrough_responders
 from example_topologies.coding_flow.topology import ci_responders
 from example_topologies.coding_flow.gate import parse_artifacts, run_gate
 from example_topologies.coding_flow.task import CodingTask, kvstore_task
@@ -86,7 +86,7 @@ def test_fixtures_win_over_a_colliding_candidate_file() -> None:
 
 async def test_best_of_n_validates_all_then_selects_the_passing_one(tmp_path) -> None:
     task = kvstore_task()
-    topo = coding_flow_topology(task, responders=ci_responders(task, 3), n=3, max_rounds=2)
+    topo = CodingFlow(task, responders=ci_responders(task, 3), n=3, max_rounds=2)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
 
@@ -119,9 +119,7 @@ class _CorrectingStub:
 
 async def test_correction_loop_fixes_after_a_failed_round(tmp_path) -> None:
     task = kvstore_task()
-    topo = coding_flow_topology(
-        task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=2
-    )
+    topo = CodingFlow(task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=2)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
 
@@ -133,9 +131,7 @@ async def test_correction_loop_fixes_after_a_failed_round(tmp_path) -> None:
 
 async def test_exhausted_when_every_round_fails(tmp_path) -> None:
     task = kvstore_task()
-    topo = coding_flow_topology(
-        task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=1
-    )
+    topo = CodingFlow(task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=1)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
 
@@ -165,7 +161,7 @@ def _ensemble(k: int) -> list[str]:
 async def test_walkthrough_ensemble_closes_the_loop(tmp_path) -> None:
     models = _ensemble(3)
     task = kvstore_task()
-    topo = coding_flow_topology(
+    topo = CodingFlow(
         task, responders=walkthrough_responders(models), n=len(models), max_rounds=2, timeout=180
     )
     await Runtime(tmp_path / "run").run(topo)
@@ -186,7 +182,7 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
         async def respond(self, request: ModelRequest) -> ModelResponse:
             return self._reply(request.prompt)
 
-    topo = coding_flow_topology(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)
+    topo = CodingFlow(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)
     await Runtime(tmp_path / "run").run(topo)
     events = list(read_record(tmp_path / "run"))
     assert [e for e in events if e["kind"] == "Exhausted"], "the loop must close on Exhausted"

@@ -1,71 +1,109 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Coding flow as a Topology: N models draft code, a gate tests each, and failures are retried."""
+"""Models draft the files of a task, a gate tests each draft, and a failed round is corrected."""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Mapping
-from typing import Any
+from collections.abc import AsyncIterator, Mapping, Sequence
 
-from substrate.termination.recipes import any_of, threshold_count
-from substrate.termination.policy import quiescence
+from msgspec import convert
+
+from example_topologies.best_of_n import (
+    BestOfN,
+    Body,
+    Candidate,
+    Draft,
+    Exhausted,
+    JudgedRound,
+    Solved,
+    Verdict,
+    decide_round,
+)
+from substrate import Initial, Topology, any_of, on_failure, quiescence, threshold_count
 from substrate.utils import describe_error
-from substrate.producer.error_to_event import on_failure
 from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 from substrate_language_models.ollama.responder import OllamaResponder
-from substrate_language_models.model_call import Responder, ModelRequest
-from substrate.topology.topology import Initial, Topology
 
-from example_topologies.best_of_n import BestOfN
-from example_topologies.best_of_n.events import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
 
-_Body = Callable[[Any], AsyncIterator[Any]]
 
-
-def _drafter_body(task: CodingTask, responders: list[Responder]) -> _Body:
-
-    async def draft(inp: Any) -> AsyncIterator[Any]:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
-        context = str(inp.get("context", "")) if hasattr(inp, "get") else ""
-        prompt = task.spec
-        if context:
-            prompt += (
-                "\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
-                f"The gate output was:\n{context}"
-            )
-        reply = await responders[slot % len(responders)].respond(ModelRequest(prompt=prompt))
-        yield reply.usage
-        yield Candidate(round=rnd, slot=slot, response=reply.text)
-
-    def draft_failed(inp: Any, exc: Exception) -> Candidate:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
-        return Candidate(
-            round=rnd, slot=slot, response=f"[model call failed: {describe_error(exc)}]"
+class CodingFlow(Topology):
+    def __init__(
+        self,
+        task: CodingTask | None = None,
+        *,
+        responders: Sequence[Responder],
+        n: int = 3,
+        max_rounds: int = 2,
+        timeout: float = 60.0,
+        environment: Mapping[str, str] | None = None,
+        deterministic: bool = False,
+    ) -> None:
+        job = kvstore_task() if task is None else task
+        rounds = BestOfN(
+            n=n,
+            max_rounds=max_rounds,
+            draft_body=_drafter_body(job, responders),
+            validate_body=_validator_body(job, timeout, environment),
+            judge_body=_judge_body(n, max_rounds),
+            deterministic=deterministic,
+        )
+        super().__init__(
+            includes=(rounds,),
+            initial=(Initial(rounds.producers[0], None),),
+            termination=any_of(
+                threshold_count(Solved.__name__, 1),
+                threshold_count(Exhausted.__name__, 1),
+                quiescence(),
+            ),
         )
 
-    return on_failure(draft, emit=draft_failed)
+
+def _drafter_body(task: CodingTask, responders: Sequence[Responder]) -> Body:
+    async def draft(given: dict[str, object]) -> AsyncIterator[Candidate | ModelUsage]:
+        asked = convert(given, Draft)
+        responder = responders[asked.slot % len(responders)]
+        reply = await responder.respond(ModelRequest(prompt=_prompt(task, asked.context)))
+        yield reply.usage
+        yield Candidate(round=asked.round, slot=asked.slot, response=reply.text)
+
+    return on_failure(draft, emit=_failed_draft)
+
+
+def _prompt(task: CodingTask, failures: str) -> str:
+    if not failures:
+        return task.spec
+    return (
+        f"{task.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
+        f"The gate output was:\n{failures}"
+    )
+
+
+def _failed_draft(given: dict[str, object], error: Exception) -> Candidate:
+    asked = convert(given, Draft)
+    response = f"[model call failed: {describe_error(error)}]"
+    return Candidate(round=asked.round, slot=asked.slot, response=response)
 
 
 def _validator_body(
     task: CodingTask, timeout: float, environment: Mapping[str, str] | None
-) -> _Body:
-
-    async def validate(inp: Any) -> AsyncIterator[Verdict]:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
-        response = str(inp.get("response", "")) if hasattr(inp, "get") else ""
-        artifacts = {**sanitize_candidate_artifacts(parse_artifacts(response)), **task.fixtures}
+) -> Body:
+    async def validate(given: dict[str, object]) -> AsyncIterator[Verdict]:
+        candidate = convert(given, Candidate)
+        drafted = sanitize_candidate_artifacts(parse_artifacts(candidate.response))
         result = await asyncio.to_thread(
-            run_gate, artifacts, task.gate, timeout=timeout, environment=environment
+            run_gate,
+            {**drafted, **task.fixtures},
+            task.gate,
+            timeout=timeout,
+            environment=environment,
         )
         yield Verdict(
-            round=rnd,
-            slot=slot,
+            round=candidate.round,
+            slot=candidate.slot,
             passed=result.passed,
             returncode=result.returncode,
             summary=result.summary,
@@ -74,56 +112,17 @@ def _validator_body(
     return validate
 
 
-def _judge_body(n: int, max_rounds: int) -> _Body:
-
-    async def judge(inp: Any) -> AsyncIterator[Any]:
-        rnd = int(inp.get("round", 1)) if hasattr(inp, "get") else 1
-        verdicts = list(inp.get("verdicts", [])) if hasattr(inp, "get") else []
-        passing = [v for v in verdicts if v["passed"]]
-        if passing:
-            yield Solved(round=rnd, slot=int(passing[0]["slot"]))
-        elif rnd < max_rounds:
-            failures = "\n\n".join(
-                f"[candidate {v['slot']}] gate exit {v['returncode']}\n{v['summary']}"
-                for v in verdicts
-            )
-            for i in range(n):
-                yield Draft(round=rnd + 1, slot=i, context=failures)
-        else:
-            yield Exhausted(rounds=rnd)
+def _judge_body(n: int, max_rounds: int) -> Body:
+    async def judge(given: dict[str, object]) -> AsyncIterator[Solved | Draft | Exhausted]:
+        judged = convert(given, JudgedRound)
+        for decided in decide_round(judged, n=n, max_rounds=max_rounds, told=_failed_gate):
+            yield decided
 
     return judge
 
 
-def coding_flow_topology(
-    task: CodingTask | None = None,
-    *,
-    responders: list[Responder],
-    n: int = 3,
-    max_rounds: int = 2,
-    timeout: float = 60.0,
-    environment: Mapping[str, str] | None = None,
-    deterministic: bool = False,
-) -> Topology:
-    job = task or kvstore_task()
-    rounds = BestOfN(
-        n=n,
-        max_rounds=max_rounds,
-        draft_body=_drafter_body(job, responders),
-        validate_body=_validator_body(job, timeout, environment),
-        judge_body=_judge_body(n, max_rounds),
-        deterministic=deterministic,
-    )
-    seeder = rounds.producers[0]
-    return Topology(
-        initial=(Initial(seeder, None),),
-        termination=any_of(
-            threshold_count("Solved", 1),
-            threshold_count("Exhausted", 1),
-            quiescence(),
-        ),
-        includes=(rounds,),
-    )
+def _failed_gate(verdict: Verdict) -> str:
+    return f"[candidate {verdict.slot}] gate exit {verdict.returncode}\n{verdict.summary}"
 
 
 def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:

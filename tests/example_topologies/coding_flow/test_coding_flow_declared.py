@@ -5,13 +5,13 @@
 from __future__ import annotations
 
 from substrate.topology.definition import Topology
-from example_topologies.coding_flow import coding_flow_topology
+from example_topologies.coding_flow import CodingFlow
 from example_topologies.coding_flow.topology import ci_responders
 from example_topologies.coding_flow.task import kvstore_task
 
 
 def test_coding_flow_is_a_topology_composing_the_fragment() -> None:
-    topo = coding_flow_topology(kvstore_task(), responders=ci_responders(kvstore_task(), 1), n=1)
+    topo = CodingFlow(kvstore_task(), responders=ci_responders(kvstore_task(), 1), n=1)
     assert isinstance(topo, Topology)
     assert [p.kind for p in topo.producers] == ["seeder", "drafter", "validator", "judge"]
     assert [t.id for t in topo.triggers] == ["draft", "validate", "judge"]
