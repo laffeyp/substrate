@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-The 31 files that test the topology of the session as a whole, its events, its errors or the import of its modules go to the top of `tests/topologies/session/`. The script that finds the tests of a changed file looks for them where they are now. The working agreement says how `tests/` is laid out. `tests/orchestration/` holds the two files that nothing places.
+The 31 files that test the topology of the session as a whole, its events, its errors or the import of its modules go to the top of `tests/topologies/session/`. The script that finds the tests of a changed file looks for them where they are now. The working agreement says how `tests/` is laid out. `tests/orchestration/` holds the two files that card 957 takes out.
 
 ## prerequisites
 
@@ -21,7 +21,7 @@ The 31 files that test the topology of the session as a whole, its events, its e
 
 - `../standards/python-form.md`, rules 10 and 14
 - `../sdd-kit-3/AGENTS.md`
-- `../substrate/process/planning/2026-12-16-refactor-direction/pass-5/DECK-app-tests-layout.md`, "The map", `topologies/session/` and "Not placed"
+- `../substrate/process/planning/2026-12-16-refactor-direction/pass-5/DECK-app-tests-layout.md`, "The map", `topologies/session/` and the three files placed by the supervisor's ruling
 - `scripts/checks/smallest_test_set.ts`
 - `tests/orchestration/test_modules_import_alone.py`, `ROOT`
 - `WORKING_AGREEMENT.md`, the row of the Python tests
@@ -240,7 +240,7 @@ Every test that the form places stands in its folder, and `tests/` is laid out a
 
 Today `testsOfChangedData` looks for the tests of `topologies/session/prompt_assembly/` in `tests/orchestration/prompt_assembly/`, which has never been there, and finds none. It finds them now.
 
-`tests/conftest.py` keeps `"orchestration"` in `LIMITED_FOLDERS` while two files are there. Whoever places them takes the word out.
+`tests/conftest.py` keeps `"orchestration"` in `LIMITED_FOLDERS` while two files are there. Card 957 takes them and the word out.
 
 `test_golden_master.py` compares the records of the session's two declarations, `session` and `daily`.
 

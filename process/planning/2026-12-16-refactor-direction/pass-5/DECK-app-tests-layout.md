@@ -1,8 +1,8 @@
-# Deck: the app's tests go to their folders, cards 941–955
+# Deck: the app's tests go to their folders, cards 941–957
 
 The groups `app-tests-daemon` (145 files) and `app-tests-session` (230 files) of `CHUNKS.md`, and the 17 test files that earlier cards of pass 5 add. The cards move the files and change the paths that follow. They change no test's body but for a path, an import, a limit of time or a comment. The cards are written against substrate-ui `c8944615` and take each file as cards 381 to 900 leave it.
 
-All are committed in substrate-ui and run in the order of their numbers, after 900. The writers who bring the bodies to the standard come after 955, and quote each file at the place the map gives.
+All but 956 are committed in substrate-ui; 956 is committed in substrate, before 957. They run in the order of their numbers, after 900. Numbers 958 to 960 are unused. The writers who bring the bodies to the standard come after 957, and quote each file at the place the map gives.
 
 ## Concerns
 
@@ -582,15 +582,15 @@ With them go the data of `orchestration/fixtures/`: `characterization/`, `heads/
 | `orchestration/test_modules_import_alone.py` | |
 | `orchestration/vocabulary/test_refusals.py` | |
 
-### Not placed
+### The three files placed by the supervisor's ruling — 956 and 957
 
-| Path, where it stays | Why |
-| --- | --- |
-| `orchestration/background_work/test_background_four_steps.py` | It calls the background tasks and `bash` of `substrate_tools`, and nothing of the app. The module it checks is in the other repository |
-| `orchestration/session/test_parked_session_record_sources_agree.py` | It calls substrate's projections of a record, on the app's parked session, and nothing of the app |
-| `test_substrate_import_boundary.py` | It reads the modules at the root of the repository, `server.py` and `signals_gen.py`. The form has no folder of tests for the root |
+| Old path | New place | Why |
+| --- | --- | --- |
+| `orchestration/background_work/test_background_four_steps.py` | substrate, `tests/substrate_tools/test_background_server.py` | It checks the tools of `substrate_tools` and nothing of the app. 956 writes it there, 957 takes it out here |
+| `orchestration/session/test_parked_session_record_sources_agree.py` | `topologies/session/session_records/`, by 957; the name stays | It checks that a session's record reads the same from each source |
+| `test_substrate_import_boundary.py` | the top of `tests/`, where it stands; no card moves it | It checks the modules at the root, as `tests/test_structure.py` does in substrate |
 
-Each is a question for the supervisor. The first two keep `tests/orchestration/` alive, and the word `"orchestration"` in `LIMITED_FOLDERS` of `tests/conftest.py`. The third stands at the top of `tests/` as it did. Their paths in the settings are right as they are, so a ruling takes one `git mv` for each and the edits that name them.
+Card 957 leaves no `tests/orchestration/`, and asserts so.
 
 Three tests check a helper or a fixture of the tests. The form names no test in `support/` or `fixtures/`, but its rule does: a test goes to the folder of the module it checks. So `test_no_escape_guard.py` is in `support/`, and `test_ci_topology_empty_turns.py` and `test_scripted_session_declaration.py` in `fixtures/`, where the first of the two stood before.
 
@@ -598,7 +598,7 @@ Three tests check a helper or a fixture of the tests. The form names no test in 
 
 Run from the root of substrate-ui at `c8944615`.
 
-**S1. The files.** `git ls-files 'tests/*.py' | wc -l`: 375, as `CHUNKS.md` lists them. The "Files created" of cards 381 to 900 add 17. The map has 391 rows: 374 and 17. `tests/language/__init__.py` is the one file that goes.
+**S1. The files.** `git ls-files 'tests/*.py' | wc -l`: 375, as `CHUNKS.md` lists them. The "Files created" of cards 381 to 900 add 17. The map has 391 rows: 374 and 17. `tests/language/__init__.py` goes, and one test goes to substrate, so 390 files are left in the app.
 
 **S2. How the tests import.** `pytest.ini` names no import mode, so it is `prepend`. `git ls-files 'tests/*.py' | xargs -n1 basename | sort | uniq -d`: `conftest.py` and `test_catalog.py`. The second stood twice, and `tests/language/__init__.py` kept the two apart. Unique names hold in every other folder, and after card 950 in all.
 
@@ -631,6 +631,8 @@ Run from the root of substrate-ui at `c8944615`.
 | 953 | the-tests-of-the-sessions-and-their-records-have-their-folders | 39 | 941–943, 945, 950 |
 | 954 | the-tests-of-the-turn-the-views-and-the-vocabulary-have-their-folders | 24 | 941–943, 950–953 |
 | 955 | the-tests-of-the-session-itself-have-their-folder | 31 | 941–954 |
+| 956 | a-server-in-the-background-is-tested-with-the-tools, in substrate | one new test | 061, 065, 066, 081, 324 |
+| 957 | the-old-folder-of-the-session-tests-is-gone | one, and one removed | 942, 943, 953, 955, 956 |
 
 Every card writes down the names pytest collects before it moves a file, and compares them after. Two runs of the collection at `c8944615` gave the same 2,301 names.
 
@@ -658,7 +660,7 @@ A move that commands make whole is one card (direction 25), so a card holds more
 
 ## The ten sets for the next writers
 
-By whole folders. The lines are those of `c8944615`, with the new files as their cards write them: 49,475 in all, 4,948 for a set on the average.
+By whole folders. The lines are those of `c8944615`, with the new files as their cards write them: 49,398 in all, 4,940 for a set on the average.
 
 | Set | Folders under `tests/` | Files | Lines |
 | --- | --- | --- | --- |
@@ -666,12 +668,12 @@ By whole folders. The lines are those of `c8944615`, with the new files as their
 | 2 | `backend/workspace/` (3,713), `backend/applications/` (700) | 32 | 4,413 |
 | 3 | the top of `backend/` (2,054), `backend/drivers/` (778), `backend/runs/` (1,297), `backend/application_services/` (1,258) | 34 | 5,387 |
 | 4 | `command_line/` (1,117), `harness/` (724), `scripts/` (2,509) | 34 | 4,350 |
-| 5 | `conftest.py` (192), `support/` (1,549), `fixtures/` (453), `topologies/session/language_analysis/` with its two folders (1,440), `views/` (820), `producers/` (57), `session_vocabulary/` (378), the three files not placed (203) | 56 | 5,092 |
+| 5 | the top of `tests/`: `conftest.py` (192) and `test_substrate_import_boundary.py` (72); `support/` (1,549), `fixtures/` (453), `topologies/session/language_analysis/` with its two folders (1,440), `views/` (820), `producers/` (57), `session_vocabulary/` (378) | 54 | 4,961 |
 | 6 | `topologies/session/prompt_assembly/` with its two folders | 46 | 5,061 |
 | 7 | the top of `topologies/session/` | 36 | 4,781 |
 | 8 | `topologies/session/build_and_review_runs/` (1,956), `child_session_delegation/` (1,758), `turn_execution/` (1,239) | 32 | 4,953 |
 | 9 | `topologies/session/model_drivers/` (2,451), `session_tools/` (1,747) | 27 | 4,198 |
-| 10 | `topologies/session/session_management/` with its two folders (2,260), `session_records/` with `run_lineage/` (647), `session_inputs/` (908), `workspace_access/` (421) | 39 | 4,236 |
+| 10 | `topologies/session/session_management/` with its two folders (2,260), `session_records/` with `run_lineage/` (701), `session_inputs/` (908), `workspace_access/` (421) | 40 | 4,290 |
 
 - Set 1 is one folder, and cannot be cut by whole folders. It is 42 per cent over the average.
 - Sets 1, 5, 6, 7 and 10 have more than the 35 files of S1.
@@ -704,14 +706,22 @@ Each is moved whole to the folder of the first. The next writers cut them.
 
 ## Cross-package
 
-- **The supervisor.** `RUNBOOK.md` of this planning folder, "With a real model", names three tests at their old places. After card 952 they are `tests/topologies/session/model_drivers/test_harness_driver_profiles.py`, `tests/topologies/session/prompt_assembly/test_length_tone_real_model.py` and `tests/topologies/session/prompt_assembly/test_compaction_real_drivers.py`.
-- **`closing`.** The structure test of the app meets a test in `tests/support/`, two in `tests/fixtures/`, and the three files not placed. `tests/` has folders inside folders, as the package has.
+- **`closing`, the runbook.** `RUNBOOK.md` of this planning folder, "With a real model", names three tests at their old places:
+
+| Old path | New path | Card |
+| --- | --- | --- |
+| `tests/orchestration/drivers/test_harness_driver_profiles.py` | `tests/topologies/session/model_drivers/test_harness_driver_profiles.py` | 952 |
+| `tests/orchestration/prompts/test_length_tone_real_model.py` | `tests/topologies/session/prompt_assembly/test_length_tone_real_model.py` | 951 |
+| `tests/orchestration/prompts/test_compaction_real_drivers.py` | `tests/topologies/session/prompt_assembly/test_compaction_real_drivers.py` | 951 |
+
+- **`closing`, the structure test.** It meets a test in `tests/support/`, two in `tests/fixtures/`, and `test_substrate_import_boundary.py` at the top of `tests/`. `tests/` has folders inside folders, as the package has.
+- **Substrate.** Card 956 adds one test to `tests/substrate_tools/`. It starts `curl`, as no other test there does.
 - **`harness`.** Cards 901 to 939 are written with `_quit_daemon` and `_damaged_record`, and run first. Card 941 changes those imports. `observe.py` keeps `tests` on its path.
 - **The next writers.** The line `tests/**` of `ruff.toml` stays as card 900 leaves it. `test_language_lines.py` has a `ROOT` that nothing reads. Several docstrings still tell of sprints.
 
 ## Not done
 
-- No card was applied to a tree, and no card's commands were run as a whole. Their checks are first run by the builder.
+- No card was applied to a tree, and no card's commands were run as a whole. Their checks are first run by the builder. The new test of 956 was run alone, under today's module names.
 - The tests with a live model are collected by the cards and not run. They run at the close (G1).
 
 ## How it was read, and the probes
@@ -729,4 +739,5 @@ Probes, in the scratch folder:
 - A tree of typed files with `backend/`, `command_line/`, `topologies/session/` and `scripts/` beside folders of tests of the same names. Each import found the package, `scripts.generate` was found through two folders named `scripts`, and `from session_records import …` found the module beside its test with a folder `session_records/` elsewhere on the path. Two tests of one name stopped the collection with "import file mismatch".
 - A git repository of typed files for the command that rewrites the paths of moved files. It changed the paths, a file name in prose and the import inside a string; it left a row that opens with a date and a path of `../substrate/`.
 - The check of the limit, on the same files: exit 0 where each test has a mark, 3 where one has none.
-- A script read the `git mv` lines of the fifteen cards and followed them in memory. Every file ends where the map says, the counts in the cards are right, and no path meets another. It also passed the shell blocks through `bash -n`. It changed no card.
+- The new file of 956, typed there with the names of today's substrate: one test passed in 0.13 seconds, and ruff's check and format found nothing. Card 081 was read whole for the test beside it.
+- A script read the `git mv` lines of cards 941 to 955 and followed them in memory. Every file ends where the map says, the counts in the cards are right, and no path meets another. It also passed the shell blocks through `bash -n`. It changed no card.

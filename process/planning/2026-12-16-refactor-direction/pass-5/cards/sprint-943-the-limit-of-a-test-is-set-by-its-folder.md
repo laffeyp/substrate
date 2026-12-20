@@ -239,7 +239,7 @@ A test's folder says whether it has the limit of 30 seconds, and one file names 
 
 Tests that leave `tests/orchestration/` for a folder that is not named take their limit with them: card 947 gives three files a mark, and `test_parked_session_resumes.py` has one.
 
-`"orchestration"` stays in the list until the folder is gone. The deck says what is still in it after card 955.
+`"orchestration"` stays in the list until the folder is gone. Card 957 takes both out.
 
 ## self-review checklist
 
