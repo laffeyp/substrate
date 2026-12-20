@@ -10,7 +10,7 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 
 | Stage | Group | Files | Writers | Cards | Starts | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | core-and-models | 49 | 2 | 001–060 | at once | `models/` to `substrate_language_models`, `evaluation/` to `substrate_assays`, `substrate_home` to `utils.py`; the settings every later move uses |
+| 1 | core-and-models | 49 | 2 | 001–060 | at once | `models/` to `substrate_language_models`, `evaluation/` to `substrate_assays`, `substrate_home` to `utils.py`; `append_input` and what `start_producer` returns; the settings every later move uses |
 | 1 | tools | 29 | 1 | 061–110 | after core-and-models | `tools/` to `substrate_tools`, with `runner.py` |
 | 1 | testing-and-commands | 48 | 2 | 111–160 | after tools | `substrate_testing` and `substrate_command_line` |
 | 2 | example-topologies | 76 | 3 | 161–220 | after testing-and-commands | `examples/` becomes `example_topologies/`; the four come in as classes |
@@ -19,7 +19,7 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 2 | substrate-tests-and-scripts | 109 | 4 | 301–360 | after testing-and-commands | every code on for `scripts/` and `tests/`; rule 21 |
 | 3 | app-imports | 252 | 1 | 401–440 | after the substrate groups | the app imports the new packages; `substrate_boundary.py` and `session_errors.py` go |
 | 3 | session-forms | 38 | 2 | 441–500 | after app-imports | Predicates, the input Producer, Topologies composed, `SessionTopology`; `Topology.baseline` unused |
-| 3 | session-prompts-and-drivers | 34 | 1 | 501–550 | after session-forms | the prompt fragments as Topologies; class `Driver`; faces |
+| 3 | session-prompts-and-drivers | 34 | 1 | 501–550 | after session-forms | class `Driver`; the errors; faces |
 | 3 | session-records-and-language | 60 | 2 | 551–600 | after session-forms | the new imports, faces, docstrings, rules 11 to 21 |
 | 4 | backend | 45 | 2 | 601–650 | after the session groups | `daemon/` to `backend/`, `launch/` to `backend/applications/`; the driver routes |
 | 4 | electron-hosts | 11 | 1 | 651–690 | at once, beside the substrate groups | the four long files cut |
@@ -1840,4 +1840,4 @@ They move with their folder, or only a path or an import in them changes, by the
 | harness | `harness/shakeout`, `harness/flows`, `harness/gates`, `harness/measurements`, `harness/pixel`, `harness/probes`, `harness/fixtures` in substrate-ui | 261 |
 | closing | `tests/test_encoding.py`, `tests/test_exceptions.py`, `tests/test_guides_import.py`, `tests/test_installed_public_examples.py`, `tests/test_public_api.py`, `tests/conftest.py`, `conftest.py`, `demo.sh` in substrate | 8 |
 | harness | the modules at the top of `harness/`, `electron-builder.config.js`, `vite.config.ts`, `vulture_whitelist.py` in substrate-ui | 19 |
-| none | `src/substrate/` but for the packages that leave, `utils.py`, `__init__.py` and `__main__.py`: the core, which this pass does not change | 75 |
+| none | `src/substrate/` but for the packages that leave, `utils.py`, `__init__.py`, `__main__.py`, and the modules of `append_input` and `start_producer`: the rest of the core does not change | 72 |

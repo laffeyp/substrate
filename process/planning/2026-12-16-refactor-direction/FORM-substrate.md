@@ -150,7 +150,7 @@ src/
 | Leaves | To | Note |
 | --- | --- | --- |
 | `models/` | `substrate_language_models` | the name says what it holds (comment 20) |
-| `tools/` | `substrate_tools` | `runner.py` runs a tool and returns a plain result; it imports no topology |
+| `tools/` | `substrate_tools` | `runner.py` holds class `ToolRunner(tools)`, one for each run, as `tool_runner` makes one state for each today. Its `run(tool, arguments, call_id, step)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. It imports no topology and knows no event |
 | `testing_support/`, `conformance/` | `substrate_testing` | its face lists its modules and imports none, so nothing loads pytest; `calculator.py` only re-exports the calculator of the tools, and goes |
 | `cli/` | `substrate_command_line` | the console script `substrate` is its entry point |
 | `evaluation/assay_format.py` | `substrate_assays` | the app's assay page and `research/` both read it, so it stays installed |
@@ -170,6 +170,15 @@ In the first row, `research` may import the other two.
 
 A card that moves a package changes, in the same commit, every setting that names it: `packages` and the sdist list in `pyproject.toml`, `mypy`'s `files`, `root_packages` and the contracts, the ruff ignores, `check_package_names.py`, `check_string_loads.sh`, the commit hook and CI. The old module path stays as a re-export until the last importer has moved, and goes before the pass closes. Its tests move from `tests/<area>/` to `tests/<new package>/`; `tests/support/` stays shared.
 
+### The core
+
+Two things change in it, both for events from outside a run:
+
+- **`append_input(record_root, initial) -> int`**, in `topology/at_rest.py`, is the new form of `append_at_rest`, which pass 3 replaced by no function. It takes an `Initial` of an input Producer in place of a bare event, and writes the Producer's start, its event and its end. Everything else is `append_at_rest`'s: it takes the lock, refuses with `RecordNotAtRestError` a folder with no record and a record that ends with neither a pause nor `RunFinalised`, opens the next run of a finalised record with the `RunStarted` it had, states the pause again, and returns the seq of the event. `RecordNotAtRestError` goes to `record/exceptions.py` and stays.
+- **`Runtime.start_producer`** returns the instance it starts, so that a caller can find its event on the record.
+
+`append_at_rest` is deprecated beside them, and goes in pass 6 with the other old forms.
+
 ### The example topologies
 
 `examples/` becomes `example_topologies/`, and the four of `src/substrate/topologies/` come into it. The wheel installs it. The tree under "The examples" keeps its shape and its names, and these folders are added or change:
@@ -181,11 +190,49 @@ A card that moves a package changes, in the same commit, every setting that name
 | `coding_flow/` | class `CodingFlow`, its `gate.py` and its `task.py` | `topologies/coding_flow/` |
 | `tool_loop/` | class `ToolLoop`, which takes a model step and any tools; its `events.py`, `model_step.py` and `script.py`; its command gives it the calculator | `topologies/tool_loop/`, `examples/tool_loop/` |
 
+Their modules:
+
+```
+example_topologies/
+  best_of_n/
+    __init__.py
+    events.py                 from contracts.py
+    topology.py
+  code_review/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    topology.py
+    records/
+  coding_flow/
+    __init__.py
+    __main__.py
+    ci_configuration.py       with ci_responders and walkthrough_responders
+    command_line.py
+    gate.py
+    task.py
+    topology.py
+    records/
+  tool_loop/
+    __init__.py
+    __main__.py
+    ci_configuration.py
+    command_line.py
+    events.py
+    model_step.py
+    script.py
+    topology.py
+    records/
+```
+
+`best_of_n/` is an engine, as `conversation/` is: it is configured and not run, and has no command, configuration or record of its own.
+
 Each of the four functions becomes the named class (comment 31) and takes everything the function takes today. There is one version of each.
 
 These import another example topology, and the import contract names them: the four that configure `conversation/`; `best_of_n_verified/` and `coding_flow/`, which configure `best_of_n/`; `fanout_review/`, which configures `code_review/`; `code_evolution/`, which uses the gate and the task of `coding_flow/`.
 
-`ToolCallOrigin` and the field `origin` leave the tool loop for the session, which alone sets them, and the committed records of the tool loop are written again for it. The loop keeps `ToolProgress`, because it records the output of a tool as it comes; the session declares its own.
+`ToolCallOrigin` and the field `origin` leave the tool loop for the session, which alone sets them, and the committed records of the tool loop are written again for it. The loop keeps `ToolProgress`, because it records the output of a tool as it comes; the session declares its own. In both, the `tool` Producer declares `ToolProgress` among its events and yields one for each `ToolOutput`, before its `ToolResult`, so the order on the record is the order in which they came. `emit_tool_progress` and `INJECTED_EVENT_KINDS` go: nothing is sent into the run from outside it any more.
 
 The tests go from `tests/topologies/<name>/` and `tests/examples/` to `tests/example_topologies/<name>/`. `tests/test_structure.py` reads the new names in the commit that makes them.
 
@@ -419,7 +466,7 @@ The `layers` contract in `pyproject.toml` is the statement of them, and `lint-im
 
 ## Paths substrate-ui imports
 
-Each keeps working until pass 5 moves substrate-ui to the new one; pass 6 removes it. The list is the output of this command, run in substrate-ui:
+Each keeps working until pass 5 moves substrate-ui to the new one; pass 6 removes it. The paths of the packages that leave go before pass 5 closes. The list is the output of this command, run in substrate-ui:
 
 ```
 git grep -hoP '^\s*(from|import) \Ksubstrate\b[\w.]*' -- '*.py' ':(exclude)_deprecated' ':(exclude)runs' ':(exclude)process' | sort | uniq -c

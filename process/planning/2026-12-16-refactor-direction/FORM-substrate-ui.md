@@ -31,13 +31,15 @@ src/
   window_host/        from electron/window_host/, a utility process
   service_host/       from electron/service_host/, a utility process
   shared/             what more than one process reads: menu_commands.ts, signals.gen.ts
+  tsconfig.json       from electron/tsconfig.json: main, preload and the two hosts, built into dist-main
 ```
 
 - `electron/main/application.ts` is folded into `src/main/index.ts` and the modules it calls, so that the entry does something (comment 23).
 - `main/daemon_process.ts` and `main/daemon_readiness.ts` are `main/backend_process.ts` and `main/backend_readiness.ts`.
+- The root `tsconfig.json` checks `src/renderer` and the specs. `scripts/tsconfig.json` stays in `scripts/` and takes in its folders.
 - A spec stands in `__tests__/` beside what it tests, as today.
 
-**Files over 500 lines** are cut by what each piece does (*Extract Class*, *Extract Function*; react.dev, "Thinking in React"): `App.tsx`, `service_host/files.ts`, `window_host/main.ts`, `service_host/search.ts`, `EditorArea.tsx`, `WorkspaceSearch.tsx`, `StudioPage.tsx`, `Dialogs.tsx`, `window_host/requests.ts`, `FileTree.tsx`. Generated files (`*.gen.ts`, `signals_gen.py`) and the harness's fixtures are not judged. `harness/file_service_parity.ts`, `harness/gate_index.ts` and `scripts/sync-kernel.sh` (555 lines) are cut too.
+**Files over 500 lines** are cut by what each piece does (*Extract Class*, *Extract Function*; react.dev, "Thinking in React"): `App.tsx`, `service_host/files.ts`, `window_host/main.ts`, `service_host/search.ts`, `EditorArea.tsx`, `WorkspaceSearch.tsx`, `StudioPage.tsx`, `Dialogs.tsx`, `window_host/requests.ts`, `FileTree.tsx`. Generated files (`*.gen.ts`, `signals_gen.py`) and the harness's fixtures are not judged. `harness/file_service_parity.ts`, `harness/gate_index.ts` and `scripts/sync-kernel.sh` (557 lines) are cut too.
 
 ## The Python
 
@@ -62,23 +64,29 @@ topologies/
 
 | Today | Becomes | Why |
 | --- | --- | --- |
-| `build_and_review_runs/topology_fragment.py` | a Topology that the session includes; so do the prompt fragments | `Fragment` goes (the plan) |
-| a driver, today a name string in `roster.py` and `cli_catalog.py` | `model_drivers/driver.py`, class `Driver`; its routes in `backend/drivers/` read it | comment 22 |
-| `session_errors.py` | `RECORD_TORN` in `backend/exchange.py`; the others in `backend/sessions/`, in the module that answers with them | a constant is in the module it configures (rule 7) |
-| `substrate_boundary.py` | gone; each name is imported from its own home | the import contract already holds the app to public names |
+| `build_and_review_runs/topology_fragment.py` | `build_and_review_runs/report_topology.py`, class `ReportTopology(Topology)`, which the session includes | `Fragment` goes (the plan). The prompt fragments are events of the session and stay |
+| a driver, today a name string and a dict of 15 keys in `cli_catalog.py` | `model_drivers/driver.py`: the frozen Structs `Driver`, with its name and those 15 keys as typed fields, `ModelFamily` and `ModelPin`, which its `versions` hold. `cli_catalog.py` keeps `KNOWN_CLI_ADAPTERS`, now `dict[str, Driver]`; `roster.py` and the routes in `backend/drivers/` read it | comment 22 |
+| `session_errors.py` | `RECORD_TORN` in `backend/exchange.py`; the other four in `backend/sessions/lifecycle.py`, because several route modules answer with them | a constant is in the module it configures (rule 7) |
+| `substrate_boundary.py` | gone; each name is imported from its own home | every substrate name it gathers is public |
 | `demo_topologies.py`, `gen_demo_records.py` | `scripts/generate/` | they make records for tests |
 
-**Input from outside.** One input Producer, `SESSION_INPUT` in `session_inputs/input_producer.py`, emits every event that comes from outside a run. `append.py`, `interrupt.py`, `dispatcher.py` and `run_table.py` keep what they do, and each hands its event to that Producer:
+**Input from outside.** One input Producer, `SESSION_INPUT` in `session_inputs/input_producer.py`, emits every event that comes from outside a run: `UserMessage`, `SessionEndRequested`, `InterruptRequested`, `FileWritten` and `TopologyRunStarted`. `SESSION_EXTERNAL` goes. `append.py`, `interrupt.py`, `dispatcher.py` and `run_table.py` keep what they do, and each hands its event to that Producer:
 
 | Case | Today | After |
 | --- | --- | --- |
 | a message that begins a later turn | `Runtime.resume(resume_event=…)` | `Runtime.resume_with(topology, Initial(SESSION_INPUT, event))` |
 | an event for a run that is live | `Runtime.inject_event(event)` | `Runtime.start_producer(Initial(SESSION_INPUT, event))` |
-| an event for a record with no run, such as a file saved in the editor | `append_at_rest` | `resume_with` on a Topology that holds only `SESSION_INPUT` and pauses when it is done; the waits and locks of `append.py` stay |
+| an event for a record with no run, such as a file saved in the editor | `append_at_rest(root, event)` | `append_input(root, Initial(SESSION_INPUT, event))`; its refusals, the seq it returns, and the waits and locks of `append.py` stay |
 
-**Interrupts stop what they stop today.** A hard interrupt cancels the live model, or else the live tool; a soft one cancels the model, and during a tool only records `InterruptRequested`, through `SESSION_INPUT`. The child named by `record_root`, the interrupt that arrives before the loop is up, the time limit, the quit and the runs of `one_shot_runs.py` all stay. The cancel itself stays `Runtime.cancel_producer`, which ends one Producer; the policy's cancel-others would end every one.
+Two things follow from an event that has a Producer:
 
-- **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them, with the names and fields they have, so that old records read. `emit_tool_progress` is in `session_tools/`.
+- **A Trigger asks whose end it answers.** `skill_on_prompt_trigger`, `model_on_prompt_trigger`, `model_on_skill_trigger` and `return_on_language_trigger` answer the end of any Producer today. Each also asks `producer_kind_of(c)`: the session prompt for the first two, the skill fragment, and the language Producer. Otherwise the end of `SESSION_INPUT` starts the model a second time.
+- **`append.py` says `live` when the event is on the record, and not before.** `start_producer` puts a start in the queue, and the run can pause before the event comes. `append.py` waits for the event of the instance it started; if the turn ends without it, it writes at rest. One call still writes the event once or not at all.
+
+**Interrupts stop what they stop today.** A hard interrupt cancels the live model, or else the live tool; a soft one cancels the model, and during a tool only records `InterruptRequested`, through `SESSION_INPUT`. The child named by `record_root`, the interrupt that arrives before the loop is up, the time limit, the quit and the runs of `one_shot_runs.py` all stay. The cancel itself stays `Runtime.cancel_producer`, which ends one Producer; the policy's cancel-others would end every one but the sender.
+
+- **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them, with the names and fields they have, so that old records read. The session's `tool` Producer yields `ToolProgress` itself, as the tool loop's does. `scripts/gen_kinds.py` finds every kind among the events the Producers declare.
+- **The baseline.** `session_records/views.py` reads it from `SessionStarted`, and from `RunStarted` in a record whose `SessionStarted` has none, so the Structure page keeps its rows.
 - **Faces.** No `__init__.py` is empty. The face of `topologies/session/` names `SessionTopology`, its configuration and its events (comments 28 and 29). A folder whose modules stand in more than one layer of the contract `session-layers` is a collection: its `__all__` lists its modules and it imports none (rule 5), because a full face there makes the imports circular. `tests/orchestration/test_modules_import_alone.py` proves each one. The line of `WORKING_AGREEMENT.md` that asks for empty files goes.
 
 ## What goes
@@ -125,11 +133,12 @@ One folder for each purpose (comment 26; CPython's `Tools/`):
 
 ## Layers
 
-The contracts of `.importlinter` stand, with `daemon` renamed `backend` and `launch` renamed `backend.applications`, which is the lowest layer of `backend` and imports no other module of it. `session_management/program_dependencies.py` names the types of `launch/` today; it declares Protocols with the methods it uses instead, so that `topologies` imports nothing of `backend`. Two contracts are added: nothing in `topologies/` imports `example_topologies`, and nothing in the app's Python imports `substrate_testing`, or `substrate_command_line` but for its `interpreter`.
+The contracts of `.importlinter` stand, with `daemon` renamed `backend` and `launch` renamed `backend.applications`, which is the lowest layer of `backend` and imports no other module of it. In `session-below-daemon`, `launch` leaves the sources, because that layer holds it now. `session_management/program_dependencies.py` names the types of `launch/` today; it declares Protocols with the methods it uses instead, so that `topologies` imports nothing of `backend`. Two contracts are added: nothing in `topologies/` imports `example_topologies`, and nothing in the app's Python imports `substrate_testing`, or `substrate_command_line` but for its `interpreter`.
 
 **What a move takes with it.** The card that moves a folder changes in the same commit every file that names it by path:
-- a path worked out from a file's own place: `PROGRAM_ROOT` and `MODULE_NAME` in `language_analysis/child_process.py`, `daemon/paths.py`, `electron/main/install_identity.ts`, the `parent.parent` of the scripts, `tests/conftest.py`;
+- a path worked out from a file's own place: `daemon/paths.py`, `electron/main/install_identity.ts`, the `parent.parent` of the scripts, `tests/conftest.py`;
 - the page the server answers at `/`;
+- a package named in a string: `"launch"` in `catalog.py` and in `guidance_bundles/bundles.py`, which reads the bundles of `backend.applications` by that name, and `"examples.…"` in `builders.py` and the `run_*` scripts;
 - the settings: `.pre-commit-config.yaml`, `.importlinter`, `.dependency-cruiser.cjs` and its known violations, `eslint.config.mjs` and its suppressions, `knip.jsonc`, `.jscpd.json`, `.nycrc.json`, `stryker.config.json`, `setup.cfg`, `.coveragerc`, `vite.config.ts`, the `tsconfig.json` files, `package.json`, `electron-builder.config.js`, `vulture_whitelist.py`, CI, and substrate's commit hook;
 - the data of the checks: everything under `scripts/baselines/`, `dead_code_baseline.json`, `complexity_baseline.json`, `harness/library/product_imports.json`;
 - the commands in `README.md`, the runbooks and `docs/`.
@@ -138,11 +147,26 @@ A check that finds none of its files fails, so that a move cannot leave one read
 
 ## What the app bundles
 
-One wheel, `substrate-kernel`, which `scripts/release/fetch-python-runtime.sh` builds and `sync-kernel.sh` checks. It holds each import package of substrate. The scripts that name `substrate` and `examples` one by one name every package of the wheel: the folders kept loose on disk, the import gate, the digests, the check for uncommitted changes in `release.sh` and `electron/main/build_commits.ts`, and `install-local-substrate.sh`.
+One wheel, `substrate-kernel`, which `scripts/release/fetch-python-runtime.sh` builds and `sync-kernel.sh` checks. It holds each import package of substrate. The scripts that name `substrate` and `examples` one by one name every package of the wheel: the folders kept loose on disk, the import gate (which passes over `substrate_testing` but for its `conformance`, because the test helpers import pytest), the digests, the check for uncommitted changes in `release.sh` and `electron/main/build_commits.ts`, and `install-local-substrate.sh`.
 
 ## Errors, internal code, tooling
 
-- The app's errors have no common base today. Each area keeps its own in its `exceptions.py` (rule 6).
+- The app's errors have no common base today. Each package keeps its own in its `exceptions.py` (rule 6), and a name that does not end in `Error` gains it (N818):
+
+| Package | `exceptions.py` holds |
+| --- | --- |
+| `command_line/` | `DaemonNotRunningError`, `DaemonError` |
+| `backend/` | `BodyTooLargeError`, `BadContentLengthError` |
+| `backend/workspace/` | `SearchQueryError`, `WorkspaceConflictError` |
+| `backend/applications/` | `ManifestError` |
+| `topologies/session/` | the refusals, which the server and the tools both read: `UnknownApplicationError`, `SessionApplicationError`, `MissingInputError`, `NoBuilderError`, `BuilderFailedError`, `UnknownRunError`, `StoppingError`. `session_vocabulary/refusals.py` goes |
+| `language_analysis/` | `ChildAbandonedError`, `ChildrenStoppedError`, `ChildDiedError` |
+| `prompt_assembly/guidance_bundles/` | `BundleError` and its four, `TemplateError` |
+| `session_management/session_catalog/` | `NameCollisionError` |
+| `turn_execution/` | `SessionEndedMidTurnError`, `SessionBusyError`, `FreshSessionRequiresUserMessageError`, `TornRecordOnResumeError` |
+| `workspace_access/` | `WorkspaceEscapeError` |
+
+  A name that reaches the trace or a wire answer as text keeps its old text there.
 - No internal subpackage. No module carries a leading underscore.
 - The ruff codes of the standard, the structure test and the import contracts run in the commit hook and CI. A code the code still breaks is named in `per-file-ignores`, and the card that mends the last module of a folder takes it out.
 - The app's Python has no consumer outside the repository.
