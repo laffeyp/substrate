@@ -4,18 +4,17 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from substrate.event import Event
-from substrate.record.record_reader import read_range
 from substrate.exceptions import RecordGapError
-from substrate.record import record_reader as reader_mod
-from substrate.record import record_writer as record_mod
-from substrate.record.record_reader import read_record, sealed_segments
+from substrate.record import record_writer
+from substrate.record.record_reader import read_range, read_record, sealed_segments
 from substrate.record.record_writer import RecordWriter
+from tests.record.opened_segments import keep_opened_segments
 
 
 def _note(seq: int, words: int) -> Event:
@@ -30,7 +29,7 @@ def _note(seq: int, words: int) -> Event:
 
 
 def _write(root: Path, n: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 600)
+    monkeypatch.setattr(record_writer, "SEGMENT_MAX_BYTES", 600)
     rec = RecordWriter(root)
     for seq in range(n):
         rec.append(_note(seq, words=10))
@@ -54,18 +53,14 @@ def test_segments_before_the_range_are_not_read(
 ) -> None:
     root = tmp_path / "rec"
     _write(root, 60, monkeypatch)
-    opened: list[str] = []
-    real = reader_mod._read_bytes_nofollow
+    opened = keep_opened_segments(monkeypatch)
 
-    def spy(path: Path) -> Any:
-        opened.append(Path(path).name)
-        return real(path)
-
-    monkeypatch.setattr(reader_mod, "_read_bytes_nofollow", spy)
     list(read_range(root, 55, 59))
-    sealed = [p.name for p in sealed_segments(root)]
-    assert sealed[0] not in opened, opened
-    assert len(opened) < len(sealed), (opened, sealed)
+
+    names = [segment.name for segment in opened]
+    sealed = [path.name for path in sealed_segments(root)]
+    assert sealed[0] not in names, names
+    assert len(names) < len(sealed), (names, sealed)
 
 
 def test_a_range_past_the_end_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -85,16 +80,17 @@ def test_a_range_in_one_large_hot_segment_reads_from_the_end(
     rec.close()
     assert sealed_segments(root) == []
     read: list[int] = []
-    real_read = reader_mod.os.read
+    read_file = os.read
 
-    def counting_read(fd: int, n: int) -> bytes:
-        data = real_read(fd, n)
+    def read_and_count(fd: int, n: int) -> bytes:
+        data = read_file(fd, n)
         read.append(len(data))
         return data
 
-    monkeypatch.setattr(reader_mod.os, "read", counting_read)
-    got = list(read_range(root, 19_990, 19_999))
-    monkeypatch.setattr(reader_mod.os, "read", real_read)
+    with monkeypatch.context() as patched:
+        patched.setattr(os, "read", read_and_count)
+        got = list(read_range(root, 19_990, 19_999))
+
     assert [e["seq"] for e in got] == list(range(19_990, 20_000))
     size = sum(f.stat().st_size for f in root.glob("events-*.jsonl"))
     assert sum(read) < size / 4, (sum(read), size)
