@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 331 to 348 (mend the last findings of the two folders)
+- 331 to 348 and 1151 (mend the last findings of the two folders)
 - 324 (narrows `"tests/**"`, and gives the two folders entries of their own)
 
 ## context_files

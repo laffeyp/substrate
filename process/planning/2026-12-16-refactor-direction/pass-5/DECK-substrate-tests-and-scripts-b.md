@@ -66,7 +66,8 @@ The other codes find nothing, `S110` and `BLE001` among them.
 | 336 | each-frame-is-checked-by-itself | finish | `test_framing.py`, `test_read_first_envelope.py` | none |
 | 337 | damage-and-a-full-disk-come-from-outside | finish | `test_record_integrity.py`, `test_damage_inside_a_record.py` | none |
 | 338 | two-records-are-compared-case-by-case | finish | `test_record_comparator.py`, `test_unsupported_frame_version.py` | none |
-| 339 | a-scout-says-how-long-it-looks | finish | `record_topologies.py`, `test_inspect.py` | none |
+| 1151 | stop-the-record-follower-after-its-test | repair | `test_record_runs.py` | 338, with 331 and 332 built |
+| 339 | a-scout-says-how-long-it-looks | finish | `record_topologies.py`, `test_inspect.py` | 1151 |
 | 340 | a-record-for-a-test-is-written-in-one-place | finish | `test_record_writer.py` | none |
 | 341 | the-tests-of-a-record-at-rest-say-what-they-take | finish | `test_append_at_rest.py`, `test_run_finalised_is_terminal.py` | 337 |
 | 342 | a-budget-is-declared-without-a-warning | finish | `test_budget.py`, `test_budget_wall_seconds.py` | 112 |
@@ -76,16 +77,16 @@ The other codes find nothing, `S110` and `BLE001` among them.
 | 346 | the-repr-is-looked-for-where-errors-are-recorded | finish | `test_errors_name_the_value.py`, `test_resume.py` | 112 |
 | 347 | two-tests-of-a-run-import-at-their-top | finish | `test_failure_frames.py`, `test_robustness_storage_and_cooldown.py` | 112 |
 | 348 | every-lifecycle-event-has-a-case | finish | `test_lifecycle_structs.py` | none |
-| 349 | the-codes-are-on-for-the-tests-of-the-record-and-the-runtime | finish | `pyproject.toml` | 324, 331–348 |
+| 349 | the-codes-are-on-for-the-tests-of-the-record-and-the-runtime | finish | `pyproject.toml` | 324, 331–348, 1151 |
 | 350 | the-lifecycle-events-are-tested-with-the-events | move | `test_lifecycle_structs.py` to `tests/event/`; a line of `names.json` in substrate-ui | 186, 348 |
 
 One file is changed by two cards of this deck: `test_lifecycle_structs.py`, by 348 and then 350. Card 350 does not meet writer a's cards: of 301 to 316 none names `tests/event/`.
 
 ## Coverage of the 50 files
 
-The table above names the 32 files that a card changes. The other 18 were read whole and need no change:
+The table above names the 33 files that a card changes, including 1151's repair discovered during the build. The other 17 were read whole and need no change:
 
-- `tests/record/`: `frames.py`, `test_input_check.py`, `test_locking.py`, `test_read_last_envelope.py`, `test_record_runs.py`, `test_replay.py`, `test_runs_on_a_record.py`, `test_sidecar.py`, `projections/test_summary.py`
+- `tests/record/`: `frames.py`, `test_input_check.py`, `test_locking.py`, `test_read_last_envelope.py`, `test_replay.py`, `test_runs_on_a_record.py`, `test_sidecar.py`, `projections/test_summary.py`
 - `tests/runtime/`: `robustness_topologies.py`, `test_cancel_before_start.py`, `test_cancel_others.py`, `test_hold_resumed_run_start.py`, `test_liveness.py`, `test_producer_timeout_error.py`, `test_robustness_failures.py`, `test_robustness_ingestion.py`, `test_runtime.py`
 
 Tests that join or split are named in their cards (333, 334, 336, 338, 342, 345, 348), with where each assertion stands. Card 337 makes an append fail with the error of a full disk in place of a planted `FrameTooLargeError`.

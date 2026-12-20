@@ -35,7 +35,7 @@ Card 180 is superseded under E5 by 1141 and 1142. They add the destination model
 | Line | Cards, in order | Repository | Waits for |
 | --- | --- | --- | --- |
 | G | 221–226, 1146–1148, 228–250, 261–290 | substrate | F |
-| H | 301–324, 331–349 | substrate | F |
+| H | 301–324, 331–338, 1151, 339–349 | substrate | F |
 | I | 350, then 325 | substrate and substrate-ui; substrate-ui | G, H |
 | J | 1143, 1144, 1145, 402–420 | substrate-ui | F |
 
@@ -44,6 +44,8 @@ G and H share `pyproject.toml` alone, in other lines: 250 and 289, 324 and 349. 
 Card 401 is superseded under E5 by 1143–1145, independently reviewed in `DECK-recut-401.md`. J uses a fixed sibling substrate snapshot, with its development tools installed, for the whole line.
 
 Card 227 is superseded under E5 by 1146–1148, independently reviewed in `DECK-recut-227.md`. They run between 226 and 228, with every numbered formatting action before its checks.
+
+Card 1151 repairs the unowned follower found during 339's broader checks. It runs between 338 and 339, with review and preservation evidence in `DECK-record-follower.md`. Card 339 remains active.
 
 ## 4. The app, one line
 

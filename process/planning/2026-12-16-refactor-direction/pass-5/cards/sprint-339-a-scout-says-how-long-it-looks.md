@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 1151 (stops the earlier test's follower before the shared record-suite checks)
 
 ## context_files
 
