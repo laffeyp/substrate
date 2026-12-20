@@ -23,24 +23,16 @@ echo "pre-commit: ruff check"
 # subsumes. Zero rationale-less BLE001 sites remain as of ee7054c6; this
 # gate makes drift loud rather than silent.
 echo "pre-commit: BLE001-rationale gate"
-if grep -rn 'noqa: BLE001[[:space:]]*$' src/ tests/ 2>/dev/null; then
+if grep -rn 'noqa: BLE001[[:space:]]*$' src/ examples/ tests/ 2>/dev/null; then
   echo "  ^^ BLE001 sites above have no rationale. Add '— <boundary or class list>' after the noqa."
   fail=1
 fi
 
-# REVIEW-2026-08-28 Q1 gate: mypy strict on `src/substrate`. The BLACKBOARD
-# claimed "mypy strict clean" 111 times across 2026-06 through 2026-08; at
-# review open, mypy strict was returning 10 errors across 6 files. The
-# check runs in about 4 seconds when the cache is warm. Adding it to the
-# pre-commit gate closes the "green is not proven" class named in memory
-# `be-your-own-skeptic-green-is-not-proven`. `scripts/ci_local.sh` runs
-# the full stack (pytest + lint-imports + conformance); this gate keeps
-# mypy at every commit.
-echo "pre-commit: mypy --strict src/substrate"
+echo "pre-commit: mypy"
 UV="$(command -v uv || echo .venv/bin/uv)"
 MYPY_LOG="$(mktemp -t substrate-mypy.XXXXXX)"  # its own temp file, not a shared /tmp path (F293)
 trap 'rm -f "$MYPY_LOG"' EXIT
-if ! "$UV" run mypy --strict src/substrate > "$MYPY_LOG" 2>&1; then
+if ! "$UV" run mypy > "$MYPY_LOG" 2>&1; then
   tail -15 "$MYPY_LOG"
   echo "  ^^ mypy strict violations. Fix or add a scoped [tool.mypy.overrides] entry with justification."
   fail=1
@@ -66,7 +58,7 @@ echo "pre-commit: status-literal-comparison gate"
 UI_SRC=""
 [ -d ../substrate-ui ] && UI_SRC="$(ls ../substrate-ui/*.py) ../substrate-ui/scripts ../substrate-ui/web"
 # shellcheck disable=SC2086
-bash scripts/check_status_literals.sh src/ scripts/ $UI_SRC || fail=1
+bash scripts/check_status_literals.sh src/ examples/ scripts/ $UI_SRC || fail=1
 
 [ "$fail" -ne 0 ] && echo "pre-commit FAILED — fix the above (or: git commit --no-verify to override deliberately)"
 exit $fail
