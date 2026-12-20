@@ -1951,3 +1951,8 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 
 - **substrate:** `pyproject.toml`, `uv.lock`, `.githooks/pre-commit`, `.github/workflows/`, `scripts/ci_local.sh`, and `Dockerfile.arena`, which copies `src` and `scripts` and runs the tool loop: the card that moves the loop makes it copy `example_topologies/` too.
 - **substrate-ui:** `pyproject.toml`, `uv.lock`, `.importlinter`, `.pre-commit-config.yaml`, `.github/workflows/`, `package.json`, the `tsconfig.json` files, `vite.config.ts`, `electron-builder.config.js`, `eslint.config.mjs`, `eslint-suppressions.json`, `.dependency-cruiser.cjs`, `.dependency-cruiser-known-violations.json`, `knip.jsonc`, `.jscpd.json`, `.nycrc.json`, `stryker.config.json`, `mypy.ini`, `ruff.toml`, `setup.cfg`, `.coveragerc`, `pytest.ini`, `vulture_whitelist.py`, `scripts/baselines/`, `scripts/dead_code_baseline.json`, `scripts/complexity_baseline.json`, `harness/library/product_imports.json`, `WORKING_AGREEMENT.md`. `scripts/baselines/names.json` also names files of substrate by path, and the app's commit hook reads it, so a card that moves one of those changes its line there in the same step.
+
+## For the build order
+
+- The app's commit hook reads substrate's files by path, in `scripts/baselines/names.json` and `private_imports.json`. From card 014 to card 137 those paths are the old ones, and the hook refuses every commit in substrate-ui. `electron-hosts`, `window-app` and `window-editor` need nothing of substrate, so they are built first, or beside a substrate that stands before card 014.
+- `window-app` and `window-editor` both change `eslint-suppressions.json`, and `electron-hosts` does too. They are merged one after another.
