@@ -3,5 +3,6 @@
 """The instruments that listen to a conversation, and the scoring of what the grader finds."""
 
 from .exceptions import ScoringError
+from .scoring import ScoringRule, select_scoring_rule
 
-__all__ = ["ScoringError"]
+__all__ = ["ScoringError", "ScoringRule", "select_scoring_rule"]
