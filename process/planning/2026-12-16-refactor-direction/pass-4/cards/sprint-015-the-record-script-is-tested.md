@@ -204,6 +204,8 @@ The six tests pass.
 
 `scripts` is importable because `pythonpath = ["."]` is in pytest's settings and a folder without `__init__.py` is a namespace package, as `tests.support` is for the tests.
 
+`tests/support/pause_resume.py` holds a Topology that pauses, and it does not serve here. It takes its approval in the deprecated form, `external=(ApprovalGranted,)`, and declares no Producer of that event, so `Topology.resume(record_root, Initial(...))`, which the test is to show, refuses it. Pass 6 removes that form. Card 046 writes a like Topology for `substrate resume`, which loads it by name from the test's own file.
+
 The input of the Producer that holds the inner run is the name of the inner record, not its path. The input is written into the outer record, and a path would differ between the committed record and a fresh one.
 
 ## self-review checklist

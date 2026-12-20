@@ -1,6 +1,6 @@
-# Deck: shared, cards 001–016
+# Deck: shared, cards 001–018
 
-The group is what every example calls, the tools' settings, and `producer/failure.py`. The cards are written against `9e291616` of substrate and `c74168a0` of substrate-ui. Cards 017–040 are unused.
+The group is what every example calls, the tools' settings, and `producer/failure.py`. The cards are written against `9e291616` of substrate and `c74168a0` of substrate-ui. Cards 017 and 018 were added after the review and quote `27931d79`. Cards 019–040 are unused.
 
 No earlier card of pass 4 changes a file of this group. Where one card of the group changes a file after another, it quotes the file as the earlier card leaves it.
 
@@ -107,6 +107,16 @@ def require_models(*models: str) -> None
 
 A test marked `realmodel` calls it first, with every model it uses: `require_models("llama3.2:1b", "qwen2.5:7b-instruct")`. It skips the test when Ollama cannot be reached or one of them is absent. It asks the server that `OllamaResponder` asks, `OLLAMA_BASE_URL` or the local one. The import is `from tests.support.ollama_models import require_models`.
 
+### `Remembers`, in `tests/support/model_call_stubs.py` (card 018)
+
+```python
+class Remembers(Says):
+    def __init__(self, text: str) -> None
+    requests: list[ModelRequest]
+```
+
+A stand-in Responder that answers `text` every time and keeps each request, in order. A test that checks a prompt reads `model.requests[0].prompt`. `Says(text)`, beside it, answers and keeps nothing.
+
 ### Writing a record, and proving it, in a card
 
 The scripts name a new example `examples.<name>`. `U` is `uv run --locked --extra dev --python 3.12`.
@@ -129,6 +139,8 @@ From the plan, pass 4, and `CHUNKS.md`:
 4. `--model` hands a name to the adapters; the models do not change.
 5. The record scripts find the new examples by their folders, keep old and new of one name apart, and write a run that pauses and is resumed and a run that holds another's record.
 6. mypy, the import contracts, the commit hook's own checks and the source distribution take in `examples/`.
+
+From direction 29, by the review: the fault that the last line of `pass-3/CLOSE.md` names in `try_canonical` is mended in this pass.
 
 ## Searches
 
@@ -189,6 +201,10 @@ tests/topologies/coding_flow/test_coding_flow.py:152
 
 Each writes out `http://localhost:11434/v1`, which `ollama_base_url` gives.
 
+### S6. Text that is not valid Unicode
+
+`git grep -nE 'try_canonical|_stringify_non_canonical|CanonicalizationError|SafeCanonical' -- src tests research`, at `27931d79`. What is recorded passes through `try_canonical` in `bus/resolution.py`, `producer/start.py`, `runtime/external_event.py` and `termination/terminator.py`, and `_check` in `encoding.py` is the one place under them all. `record/framing.py:66` already turns the failure into a `TornFrameError` when a record is read, and does not change.
+
 ### Found by reading
 
 - Both scripts hold a source as one factory and one path, so neither can run `resume`, nor find a record a run writes beside its own. Card 014.
@@ -220,6 +236,8 @@ Leaves first: the function, then what imports it; the dependency, then the modul
 | 15 | `gen_topology_records.py` knows only the old examples, one run and one record each | 014, 015 |
 | 16 | `diff_regenerated_records.py` likewise | 014 |
 | 17 | no one place where a real-model test asks for its models; three groups of examples need it | 016 |
+| 18 | a lone surrogate in an event ends the run: as a dict key `try_canonical` raises, and as a value its `raw` cannot be recorded | 017 |
+| 19 | no shared stand-in model keeps what it was asked; cards 113, 114 and 250 each wrote one | 018 |
 
 Files of the group that need no change: `docs/api.md`, which names `on_failure` and no module path; `scripts/ci_local.sh` and `.github/workflows/ci.yml`, which read their folders from `pyproject.toml`.
 
@@ -243,6 +261,8 @@ Files of the group that need no change: `docs/api.md`, which names `on_failure` 
 | 014 | the-record-scripts-find-the-examples | finish | `scripts/gen_topology_records.py`, `scripts/diff_regenerated_records.py` | none |
 | 015 | the-record-script-is-tested | add | `tests/scripts/test_gen_topology_records.py` | 014 |
 | 016 | a-real-model-test-asks-for-its-models | add | `tests/support/ollama_models.py` | none |
+| 017 | text-that-is-not-unicode-is-refused | finish | `src/substrate/encoding.py`, `tests/runtime/test_robustness_ingestion.py` | none |
+| 018 | a-stand-in-model-keeps-what-it-was-asked | add | `tests/support/model_call_stubs.py` | none |
 
 Card 001 also changes one line of the tree in `FORM-substrate.md` (checklist F4). A module and its test are two cards where the module's card also changes `examples/__init__.py`, so that no card has three files.
 
@@ -264,6 +284,10 @@ Card 001 also changes one line of the tree in `FORM-substrate.md` (checklist F4)
 | How the contracts hold examples that are not written yet | an independence contract over `examples.*` | no other group edits `pyproject.toml`; import-linter documentation, wildcards |
 
 Every module's place is fixed by the form. No card puts one elsewhere.
+
+**What stands in two groups on purpose.** The exit codes of a status and the default folder `runs/<uuid>` are written in card 006, for the examples, and in cards 043 and 045, for `substrate run`. An example imports no `substrate.cli`: the form says so, and the contract "examples do not import CLI" checks it. The command line imports no example. So neither can take them from the other, and the examples follow the command's values.
+
+`_records`, the sorted names of the records in a folder, is one line in the tests of cards 015 and 325, and stays in both. Cards 015 and 046 each write a small Topology that pauses; the notes of card 015 say why `tests/support/pause_resume.py` does not serve.
 
 ## Cross-package
 
@@ -296,6 +320,7 @@ Each on files typed for it in the scratchpad, outside any copy of the tree (K3).
 - A Topology of one Producer under a policy that always continues: `RunStatus.FAILED`.
 - ruff's format and lint, the latter under the project's settings, and mypy on `command_line.py`, `prompts.py` and `responders.py`: the new text of cards 006–011, 014 and 015 as typed. The tests in those cards were not run; the build is their test.
 - httpx 0.28.1, for card 016: a refused connection raises `ConnectError`, which, like a timeout, is an `HTTPError`; a reply of `{"data": null}` reads as `None`. ruff's format and lint pass the card's text as typed; its two assertions that run the function were not run.
+- What a run does today with a lone surrogate, as a key and as a value: it ends `failed`, `kernel_error`, in both. Then the text of card 017 with an import hook in the place of `substrate.encoding`: 540 tests passed, the two new cases among them, which fail on today's module. ruff and mypy pass it. Card 018's class answered and kept the request.
 - `scripts/diff_regenerated_records.py` as it stands at `9e291616`: 12 of 12 records match, in 0.6 seconds.
 
 The old blocks of the fifteen cards were searched for in the files, each as the earlier cards leave it. Every one stands there once, but for the two lines of card 001 that the card says are two.
