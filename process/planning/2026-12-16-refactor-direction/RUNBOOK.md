@@ -30,6 +30,8 @@ Lines G, H and J are under way in `/private/tmp/claude-501/s/501545528651/scratc
 
 On GitHub each pass is the branch `refactor/pass-N` of both repositories: passes 1 to 4 as they closed, and pass 5 as far as it stands (`git push origin pass5:refactor/pass-5`). The Architect approved this on 2026-12-20. Nothing is merged to `main`.
 
+Current E5 hold: G is clean at `3f959162` after 226. Card 227 stopped twice, first for a lost error-reporting boundary and then because its builder skipped the prescribed formatter. `writer_recut_227` is preparing smaller cards in 1146–1150; none is approved for building until independent review and the supervisor's build-order update. H and J continue independently. Builders execute every numbered action, fenced command and inline assertion in written order; extracting only one form of command is not execution of the card.
+
 ## What to read, in order, each in full
 
 Everything here is in this folder unless a path says otherwise. `<root>` is `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration`.
