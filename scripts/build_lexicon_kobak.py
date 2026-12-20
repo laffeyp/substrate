@@ -21,51 +21,69 @@ import gzip
 import hashlib
 import math
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 COMMIT = "53db991afc251782106cd817a1c3fa47a4d41781"
 REPO = "https://github.com/berenslab/llm-excess-vocab"
-EXPECTED = {"all": 379, "rare": 291}
+YEAR = 2024
+LEAST_FREQUENCY = 1e-4
+LEAST_GAP = 0.01
+RARE_BELOW = 0.02
+WORDS_IN_THE_PAPER = 379
+RARE_WORDS_IN_THE_PAPER = 291
+
+
+def _rows_of_counts(path: Path) -> list[list[str]]:
+    with gzip.open(path, "rt", encoding="utf-8") as file:
+        return list(csv.reader(file))
+
+
+def _annotated_kinds(path: Path) -> dict[str, str]:
+    with path.open(encoding="utf-8") as file:
+        return {row["word"]: row["type"] for row in csv.DictReader(file)}
+
+
+def _yearly_frequencies(rows: list[list[str]]) -> Iterator[tuple[str, dict[int, float]]]:
+    header, *counted, totals = rows
+    years = [int(year) for year in header[1:]]
+    for word, *counts in counted:
+        yield (
+            word,
+            {
+                year: (int(count) + 1) / (int(total) + 1)
+                for year, count, total in zip(years, counts, totals[1:], strict=True)
+            },
+        )
+
+
+def _is_plain_word(word: str) -> bool:
+    return len(word) >= 4 and all("a" <= letter <= "z" for letter in word)
+
+
+def _is_in_excess(frequencies: dict[int, float]) -> bool:
+    frequency = frequencies[YEAR]
+    if frequency < LEAST_FREQUENCY or frequencies[YEAR - 1] < LEAST_FREQUENCY:
+        return False
+    two_years_before, three_years_before = frequencies[YEAR - 2], frequencies[YEAR - 3]
+    expected = two_years_before + max((two_years_before - three_years_before) * 2, 0.0)
+    least_log_ratio = math.log10(2) - (math.log10(frequency) + 4) * (math.log10(2) / 4)
+    return math.log10(frequency / expected) > least_log_ratio or frequency - expected > LEAST_GAP
+
+
+def excess_style_words(rows: list[list[str]], kinds: dict[str, str]) -> list[tuple[str, float]]:
+    return [
+        (word, frequencies[YEAR])
+        for word, frequencies in _yearly_frequencies(rows)
+        if _is_plain_word(word) and kinds.get(word) == "style" and _is_in_excess(frequencies)
+    ]
 
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def select(counts_path: Path, annotations_path: Path) -> tuple[list[str], list[str]]:
-    with gzip.open(counts_path, "rt", encoding="utf-8") as f:
-        rows = list(csv.reader(f))
-    years = [int(y) for y in rows[0][1:]]
-    totals = [int(v) for v in rows[-1][1:]]
-    col = {y: i for i, y in enumerate(years)}
-    with open(annotations_path, encoding="utf-8") as f:
-        kind = {r["word"]: r["type"] for r in csv.DictReader(f)}
-
-    target, cutoff = 2024, 1e-4
-    style: list[tuple[str, float]] = []
-    for row in rows[1:-1]:
-        word = row[0]
-        if len(word) < 4 or not all("a" <= ch <= "z" for ch in word):
-            continue
-        freq = [(int(v) + 1) / (totals[i] + 1) for i, v in enumerate(row[1:])]
-        p, p1 = freq[col[target]], freq[col[target - 1]]
-        if p < cutoff or p1 < cutoff:
-            continue
-        q2, q3 = freq[col[target - 2]], freq[col[target - 3]]
-        projection = q2 + max((q2 - q3) * 2, 0.0)
-        ratio, diff = p / projection, p - projection
-        line = math.log10(2) - (math.log10(p) + 4) * (math.log10(2) / 4)
-        if math.log10(ratio) > line or diff > 0.01:
-            if kind.get(word) == "style":
-                style.append((word, p))
-    words = sorted(w for w, _ in style)
-    rare = sorted(w for w, p in style if p < 0.02)
-    return words, rare
-
-
-def _write(
-    path: Path, name: str, description: str, words: list[str], inputs: dict[str, str]
-) -> None:
+def _lexicon(name: str, description: str, words: list[str], inputs_sha256: str) -> str:
     lines = [
         "[lexicon]",
         f'name = "{name}"',
@@ -80,40 +98,47 @@ def _write(
         'built_by = "scripts/build_lexicon_kobak.py"',
         "construction = \"Repeats the selection in the authors' scripts/03-figures.ipynb (cells 3, 7, 12, 25-26) on "
         "their yearly counts and their style annotations; the result equals the notebook's saved output.\"",
-        f'inputs_sha256 = {{ yearly_counts = "{inputs["counts"]}", excess_words = "{inputs["annotations"]}" }}',
+        f"inputs_sha256 = {inputs_sha256}",
         "",
         "[entries]",
         "words = [",
-        *[f'  "{w}",' for w in words],
+        *[f'  "{word}",' for word in words],
         "]",
         "",
     ]
-    path.write_text("\n".join(lines), encoding="utf-8")
+    return "\n".join(lines)
 
 
-def main(argv: list[str]) -> int:
-    counts, annotations, out = Path(argv[1]), Path(argv[2]), Path(argv[3])
-    words, rare = select(counts, annotations)
-    if (len(words), len(rare)) != (EXPECTED["all"], EXPECTED["rare"]):
+def main(arguments: list[str]) -> int:
+    counts, annotations, folder = (Path(argument) for argument in arguments[1:4])
+    chosen = excess_style_words(_rows_of_counts(counts), _annotated_kinds(annotations))
+    words = sorted(word for word, _ in chosen)
+    rare = sorted(word for word, frequency in chosen if frequency < RARE_BELOW)
+    if (len(words), len(rare)) != (WORDS_IN_THE_PAPER, RARE_WORDS_IN_THE_PAPER):
         print(
-            f"selection gave {len(words)} and {len(rare)}, the paper reports 379 and 291",
+            f"selection gave {len(words)} and {len(rare)}, the paper reports "
+            f"{WORDS_IN_THE_PAPER} and {RARE_WORDS_IN_THE_PAPER}",
             file=sys.stderr,
         )
         return 1
-    inputs = {"counts": _sha256(counts), "annotations": _sha256(annotations)}
-    _write(
-        out / "kobak_style_2024.toml",
-        "kobak-style-2024",
-        "The 379 PubMed excess words of 2024 the authors annotated as style words.",
-        words,
-        inputs,
+    inputs = f'{{ yearly_counts = "{_sha256(counts)}", excess_words = "{_sha256(annotations)}" }}'
+    (folder / "kobak_style_2024.toml").write_text(
+        _lexicon(
+            "kobak-style-2024",
+            "The 379 PubMed excess words of 2024 the authors annotated as style words.",
+            words,
+            inputs,
+        ),
+        encoding="utf-8",
     )
-    _write(
-        out / "kobak_style_2024_rare.toml",
-        "kobak-style-2024-rare",
-        "The 291 excess style words of 2024 with a 2024 frequency below 0.02: the paper's rare set, figure S6.",
-        rare,
-        inputs,
+    (folder / "kobak_style_2024_rare.toml").write_text(
+        _lexicon(
+            "kobak-style-2024-rare",
+            "The 291 excess style words of 2024 with a 2024 frequency below 0.02: the paper's rare set, figure S6.",
+            rare,
+            inputs,
+        ),
+        encoding="utf-8",
     )
     print(f"kobak: {len(words)} style words, {len(rare)} rare")
     return 0
