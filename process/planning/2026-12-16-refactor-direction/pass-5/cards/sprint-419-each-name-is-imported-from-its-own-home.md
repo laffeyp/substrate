@@ -291,7 +291,31 @@ def test_a_module_at_the_root_imports_public_names_alone(path: Path) -> None:
     assert [module for module in sorted(imported_modules(path)) if is_closed(module)] == []
 ```
 
-5. **`WORKING_AGREEMENT.md`**. These seven prose blocks are inline substrings of their paragraphs. Replace each once, excluding the closing fence's preceding newline, and keep the rest of the paragraph unchanged. The row of the daemon's modules. Old:
+5. **`tests/test_workspace_temp_paths_093c.py`**, after step 1 has updated its imports. The retained-workspace fixture must not depend on this checkout being outside a temporary directory. Old:
+
+```python
+def test_recent_workspaces_hides_stored_temp_rows(tmp_path: Path) -> None:
+    real = Path(__file__).resolve().parent.parent
+```
+
+New:
+
+```python
+def test_recent_workspaces_hides_stored_temp_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = Path("/Users/someone/Documents/project")
+    is_directory = Path.is_dir
+
+    def directory_exists(path: Path) -> bool:
+        return path == real or is_directory(path)
+
+    monkeypatch.setattr(Path, "is_dir", directory_exists)
+```
+
+Only the outside filesystem existence check is stood in for. Keep both assertions: the real temporary path is hidden and the explicit non-temporary fixture is retained. No directory outside the test is created. Format the changed test before checks: `uv run --project . ruff format tests/test_workspace_temp_paths_093c.py`.
+
+6. **`WORKING_AGREEMENT.md`**. These seven prose blocks are inline substrings of their paragraphs. Replace each once, excluding the closing fence's preceding newline, and keep the rest of the paragraph unchanged. The row of the daemon's modules. Old:
 
 ```
 top-level modules such as `server.py` and `substrate_boundary.py` are not in grimp's graph, so that contract does not see them;
@@ -421,6 +445,8 @@ sh -c 'cp server.py "$TMPDIR/server.py.kept"; printf "import substrate.utils\n" 
 Nothing in the app names `substrate_boundary`, and each name is imported from the module that defines it.
 
 ## notes
+
+E5 correction, 2026-12-20: the broader test run correctly filtered the checkout under `/private/tmp`, exposing a test that assumed its own repository was a non-temporary workspace. It now supplies an explicit non-temporary path and stands in only for `Path.is_dir`; the actual path classifier and all retained/hidden assertions still run. Card 953 no longer needs a repository-relative locator for this test.
 
 The two tests of `test_substrate_import_boundary.py` named the path this card removes (C12). What they asked stays asked: no module at the root imports a private module of substrate. The file keeps its name, which `CHUNKS.md` lists for `app-tests-daemon`.
 

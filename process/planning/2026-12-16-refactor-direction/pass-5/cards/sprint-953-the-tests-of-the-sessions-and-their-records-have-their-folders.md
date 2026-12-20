@@ -24,7 +24,7 @@ Four folders of `topologies/session/` get their folder of tests: `session_manage
 - `../standards/python-form.md`, rule 10
 - `../sdd-kit-3/AGENTS.md`
 - `../substrate/process/planning/2026-12-16-refactor-direction/pass-5/DECK-app-tests-layout.md`, "The map", the seven folders
-- `tests/orchestration/registry/test_manifest_on_disk.py`, `tests/orchestration/opening/test_claude_code_transcript.py`, `tests/orchestration/session/test_session_record_turns.py`, `tests/test_attachment_marks_452.py`, `tests/test_workspace_temp_paths_093c.py`, the lines with `__file__`
+- `tests/orchestration/registry/test_manifest_on_disk.py`, `tests/orchestration/opening/test_claude_code_transcript.py`, `tests/orchestration/session/test_session_record_turns.py`, `tests/test_attachment_marks_452.py`, the lines with `__file__`
 
 ## signal contract
 
@@ -51,7 +51,7 @@ Four folders of `topologies/session/` get their folder of tests: `session_manage
 
 ### Files modified
 
-- by commands: five of the moved tests, `scripts/checks/baselines/names.json`, `WORKING_AGREEMENT.md`, one comment in `src/renderer/`
+- by commands: four of the moved tests, `scripts/checks/baselines/names.json`, `WORKING_AGREEMENT.md`, one comment in `src/renderer/`
 
 ### Edits
 
@@ -121,7 +121,7 @@ git grep -Ilz 'test' -- "${LIVE[@]}" | xargs -0 perl -pi -e '
 ```
 perl -pi -e 's{(Path\(__file__\)(?:\.resolve\(\))?)\.parents\[2\](?= / "fixtures")}{$1.parents[4]}' tests/topologies/session/session_management/session_catalog/test_manifest_on_disk.py tests/topologies/session/session_management/session_creation/test_claude_code_transcript.py
 perl -pi -e 's{(Path\(__file__\)\.resolve\(\))\.parents\[2\](?= / "fixtures")}{$1.parents[3]}' tests/topologies/session/session_records/test_session_record_turns.py
-perl -pi -e 's{Path\(__file__\)\.resolve\(\)\.parent\.parent}{Path(__file__).resolve().parents[4]}' tests/topologies/session/session_inputs/test_attachment_marks.py tests/topologies/session/workspace_access/test_workspace_temp_paths.py
+perl -pi -e 's{Path\(__file__\)\.resolve\(\)\.parent\.parent}{Path(__file__).resolve().parents[4]}' tests/topologies/session/session_inputs/test_attachment_marks.py
 ```
 
 5. The format of what changed, and the new files known to git:
@@ -148,7 +148,7 @@ bash -c 'uv run --project . python -m pytest tests --collect-only -q -p no:cache
 sh -c 'cd tests/topologies/session && for pair in session_management:9 session_management/session_catalog:10 session_management/session_creation:3 session_records:4 session_records/run_lineage:2 session_inputs:6 workspace_access:5; do folder=${pair%%:*}; test "$(git ls-files "$folder" | grep -cE "^$folder/[^/]+\.py$")" -eq "${pair##*:}" || { echo "$folder"; exit 1; }; done'
 ```
 
-- Each of the five places is right:
+- Each of the four places is right:
 
 ```
 uv run --project . python - <<'PY'
@@ -161,7 +161,6 @@ for name, up, inside in (
     ("session_management/session_creation/test_claude_code_transcript.py", 4, "fixtures"),
     ("session_records/test_session_record_turns.py", 3, "fixtures"),
     ("session_inputs/test_attachment_marks.py", 4, "src/renderer"),
-    ("workspace_access/test_workspace_temp_paths.py", 4, "topologies/session"),
 ):
     test = folder / name
     assert re.findall(r"parents\[(\d)\]", test.read_text()) == [str(up)], name
@@ -201,6 +200,8 @@ None; the card changes no behavior.
 The tests of the sessions, their records, their inputs and their workspaces stand each in the folder of what they check.
 
 ## notes
+
+Card 419's correction gives the temporary-path test an explicit non-temporary fixture, so it no longer derives a workspace from `__file__`. Its move remains among the same 39 files; only the obsolete locator rewrite and locator assertion leave this card.
 
 `test_running_handles.py` calls the interrupter in every case, so it stands with the inputs. `test_interrupt_during_bootstrap.py` does too.
 
