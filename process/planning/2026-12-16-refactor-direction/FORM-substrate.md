@@ -358,7 +358,9 @@ example_topologies/
     templates/
   code_review/
     __init__.py
+    __main__.py
     ci_configuration.py
+    command_line.py
     topology.py
     records/
   code_synthesis/

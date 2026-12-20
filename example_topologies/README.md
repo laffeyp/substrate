@@ -36,6 +36,7 @@ uv run python -m example_topologies.debate --model llama3.2:1b --topic "Cities s
 | `adversarial_pair` | a writer revises a text after each flaw a finder names, for a set number of attempts | `--max-attempts` |
 | `best_of_n_verified` | several drafts of one answer are verified, and a round that fails corrects the next | `--task`, `--candidates`, `--rounds` |
 | `code_evolution` | a model mutates programs; a gate and a cost score them, and the cheapest breed the next generation | `--generations`, `--candidates`, `--elite-size`, `--patience`, `--timeout` |
+| `code_review` | one reviewer for each role reads a file, and a judge decides when enough have | the file, `--roles`, `--slow-roles`, `--linger`, `--quorum` |
 | `code_synthesis` | code is checked while it is written, in a run inside another run | `--task`, `--inner-root` |
 | `coding_flow` | several models write a program, a gate tests each, and a round that fails is corrected | `--candidates`, `--rounds`, `--timeout` |
 | `debate` | two speakers argue the opposite sides of one claim | `--topic`, `--rounds` |
