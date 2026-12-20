@@ -24,6 +24,8 @@ New and old forms stand side by side from pass 3 to pass 6, on purpose: a new fo
 
 Pass 5 began with 629 cards. Under E5, cards 116 and 134 each stopped twice and were recut into two cards, one file each, with independent review: 1124–1125 replace 116, and 1126–1127 replace 134. Cards 116 and 134 are superseded and are not built; the active count is 631. `pass-5/DECK-recut-116.md` and `pass-5/DECK-recut-134.md` hold the records.
 
+Build progress, 2026-12-20: **180 of 631 active cards are committed. Lines A–E of `pass-5/BUILD-ORDER.md` are merged into `pass5`**: the substrate merge is `4a18ed74`, and the substrate-ui merge is `8efc78af`. The substrate integration passed 1,932 tests (4 skipped, 25 deselected); the session-event integration passed 442 (16 deselected). Their lint, type, import and structural checks passed. The next work is line F: 161–185 in substrate, then 186 in substrate-ui. The full pass-close checks (G1) remain for the end of the pass.
+
 On GitHub each pass is the branch `refactor/pass-N` of both repositories: passes 1 to 4 as they closed, and pass 5 as far as it stands (`git push origin pass5:refactor/pass-5`). The Architect approved this on 2026-12-20. Nothing is merged to `main`.
 
 ## What to read, in order, each in full
