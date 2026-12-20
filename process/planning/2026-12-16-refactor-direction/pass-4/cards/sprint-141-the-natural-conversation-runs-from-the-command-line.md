@@ -14,8 +14,9 @@ pass_kind: functional
 ## prerequisites
 
 - 006 (creates `examples/command_line.py`)
-- 010 (creates `examples/responders.py`)
+- 110 (creates the score command, which the second assertion runs)
 - 140 (creates the stand-ins and the prompts)
+- 145 (creates `examples/conversation/responders.py`)
 
 ## context_files
 
@@ -65,8 +66,8 @@ from argparse import ArgumentParser
 from collections.abc import Sequence
 
 from examples.command_line import model_flags, run_example
-from examples.conversation import TURN_MAX_TOKENS
-from examples.responders import model_responder
+from examples.conversation.responders import speaker_responders
+from substrate import RegistrationError
 
 from .ci_configuration import PROMPTS, STAND_INS
 from .topology import INSTRUMENTS, ROUNDS, TOPIC, NaturalConversation
@@ -85,18 +86,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="run without the common ground, the repair cue and the grader",
     )
     arguments = parser.parse_args(argv)
-    model = arguments.model
-    speakers = (
-        STAND_INS if model is None else [model_responder(model, max_tokens=TURN_MAX_TOKENS)] * 2
-    )
-    conversation = NaturalConversation(
-        *speakers,
-        prompts=PROMPTS,
-        topic=arguments.topic,
-        rounds=arguments.rounds,
-        deterministic=model is None,
-        instruments=arguments.instruments,
-    )
+    try:
+        conversation = NaturalConversation(
+            *speaker_responders(arguments.model, STAND_INS),
+            prompts=PROMPTS,
+            topic=arguments.topic,
+            rounds=arguments.rounds,
+            deterministic=arguments.model is None,
+            instruments=arguments.instruments,
+        )
+    except RegistrationError as error:
+        parser.error(str(error))
     return run_example(conversation.run(arguments.root))
 ```
 
@@ -132,10 +132,11 @@ Card 143 observes the flags and the record of a run.
 
 ## rules
 
-- 12: the shared parent parser, `run_example` and `model_responder` do all but the three flags; argparse's `store_const` turns `--bare` into no instruments, so no boolean is carried.
-- 14: the choice between a model and the stand-ins is made once, here.
+- 12: the shared parent parser, `speaker_responders` and `run_example` do all but the three flags; argparse's `store_const` turns `--bare` into no instruments, so no boolean is carried.
+- 14: the class is handed Responders and instruments, and no flag.
 - 16: the defaults of the flags are the constants of `topology.py`.
 - 18: this module is the edge; the Topology reads no flag.
+- 19: a number of rounds the Topology refuses is told to the user by the parser, before a record is begun.
 
 ## done criteria
 

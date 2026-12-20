@@ -189,7 +189,7 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 ```
 conversation/
   __init__.py
-  events.py              Turn and the engine's other events, which the instruments also read
+  events.py              Turn and the View of every Turn, which the instruments also read
   topology.py
   responders.py          the two sides' Responders: the stand-ins, or one model for both
   score.py

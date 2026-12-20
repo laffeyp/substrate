@@ -121,6 +121,8 @@ async def test_the_same_stand_ins_give_the_same_record(tmp_path):
 # Copyright (C) 2026 Peter Laffey
 """Tests that the flags of the two analysts reach their run."""
 
+import pytest
+
 from examples.intel_asymmetry import JointCall
 from examples.intel_asymmetry.command_line import main
 from tests.support.recorded_events import recorded
@@ -133,12 +135,21 @@ def test_the_analysts_run_for_the_rounds_they_are_given(tmp_path, capsys):
 
     assert capsys.readouterr().out == f"{root}\n"
     assert [call.analyst for call in recorded(root, JointCall)] == [1, 2, 1, 2]
+
+
+def test_analysts_without_a_round_are_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit) as refused:
+        main(["--root", str(tmp_path / "analysts"), "--rounds", "0"])
+
+    assert refused.value.code == 2
+    assert "at least 1 round" in capsys.readouterr().err
+    assert not (tmp_path / "analysts").exists()
 ```
 
 ### Content assertions
 
 - `sh -c 'test "$(grep -cE "^(async )?def test_" tests/examples/intel_asymmetry/test_topology.py)" -eq 4'`
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/intel_asymmetry/test_command_line.py)" -eq 1'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/intel_asymmetry/test_command_line.py)" -eq 2'`
 
 ### Command exit codes
 
@@ -155,6 +166,7 @@ def test_the_analysts_run_for_the_rounds_they_are_given(tmp_path, capsys):
 ### Expected runtime signals
 
 - Six `Turn` and six `JointCall` over three rounds, each call from the speaker it names.
+- `--rounds 0` ends with exit code 2 and the reason on standard error, and leaves no record.
 
 ## rules
 
@@ -162,7 +174,7 @@ def test_the_analysts_run_for_the_rounds_they_are_given(tmp_path, capsys):
 
 ## done criteria
 
-The five tests, ten cases, pass.
+The six tests, eleven cases, pass.
 
 ## notes
 

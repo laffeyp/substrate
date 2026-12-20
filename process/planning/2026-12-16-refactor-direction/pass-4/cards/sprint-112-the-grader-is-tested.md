@@ -62,6 +62,7 @@ import pytest
 from examples.conversation import Conversation, Speaker, Turn
 from examples.conversation.instruments import Grade, Grader, ScoringRule, losses_by_speaker
 from examples.prompts import prompt_environment
+from substrate import RunStatus
 from substrate.models.deterministic_responder import DeterministicResponder
 from tests.support.recorded_events import recorded
 
@@ -75,9 +76,10 @@ def _conversation(*instruments):
     )
 
 
-async def test_every_turn_is_graded_once(tmp_path):
-    await _conversation(Grader()).run(tmp_path)
+async def test_every_turn_is_graded_once_and_the_run_ends(tmp_path):
+    result = await _conversation(Grader()).run(tmp_path)
 
+    assert result.status is RunStatus.FINALISED
     graded = [(grade.speaker, grade.round) for grade in recorded(tmp_path, Grade)]
     assert graded == [(turn.speaker, turn.round) for turn in recorded(tmp_path, Turn)]
     assert len(graded) == 6

@@ -59,6 +59,7 @@ pass_kind: observation
 
 import pytest
 
+from examples.conversation import Turn
 from examples.conversation.instruments import CommonGround, Grade, Repair
 from examples.natural_conversation.command_line import main
 from tests.support.ollama_models import require_models
@@ -79,6 +80,10 @@ def test_only_the_run_with_instruments_holds_their_events(tmp_path):
     for finding in (CommonGround, Repair, Grade):
         assert recorded(tmp_path / "with", finding)
         assert recorded(tmp_path / "bare", finding) == []
+    for run in ("with", "bare"):
+        turns = recorded(tmp_path / run, Turn)
+        assert len(turns) == 6
+        assert not any(turn.text.startswith("stub[") for turn in turns)
 ```
 
 ### Content assertions
@@ -100,6 +105,7 @@ def test_only_the_run_with_instruments_holds_their_events(tmp_path):
 ### Expected runtime signals
 
 - `CommonGround`, `Repair` and `Grade` in the first record, and none of them in the second.
+- Six `Turn` in each record, none of them a stand-in's.
 
 ## rules
 
@@ -110,6 +116,8 @@ def test_only_the_run_with_instruments_holds_their_events(tmp_path):
 The test passes where the model is, and skips with its reason where it is not.
 
 ## notes
+
+Every text of the example's stand-ins begins `stub[`, so the last assertion fails when `--model` is not obeyed. That the Responder asks the model it was given the name of is tested in card 145.
 
 The old test asked that any one of the three events be in the first record; this one asks for each. This is the example's real-model walkthrough. The old test stands until the closing group removes its file.
 

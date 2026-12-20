@@ -103,6 +103,8 @@ async def test_another_topic_makes_another_debate(tmp_path):
 # Copyright (C) 2026 Peter Laffey
 """Tests that the flags of the debate reach its run."""
 
+import pytest
+
 from examples.conversation import Turn
 from examples.debate.command_line import main
 from tests.support.recorded_events import recorded
@@ -122,12 +124,21 @@ def test_the_topic_flag_reaches_the_debate(tmp_path):
     main(["--root", str(tmp_path / "tea"), "--rounds", "1", "--topic", "Tea is best."])
 
     assert recorded(tmp_path / "default", Turn) != recorded(tmp_path / "tea", Turn)
+
+
+def test_a_debate_of_no_rounds_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit) as refused:
+        main(["--root", str(tmp_path / "debate"), "--rounds", "0"])
+
+    assert refused.value.code == 2
+    assert "at least 1 round" in capsys.readouterr().err
+    assert not (tmp_path / "debate").exists()
 ```
 
 ### Content assertions
 
 - `sh -c 'test "$(grep -cE "^(async )?def test_" tests/examples/debate/test_topology.py)" -eq 3'`
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/debate/test_command_line.py)" -eq 2'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/debate/test_command_line.py)" -eq 3'`
 
 ### Command exit codes
 
@@ -144,6 +155,7 @@ def test_the_topic_flag_reaches_the_debate(tmp_path):
 ### Expected runtime signals
 
 - Six `Turn` over three rounds, four over two; the place of the record alone on standard output.
+- `--rounds 0` ends with exit code 2 and the reason on standard error, and leaves no record.
 
 ## rules
 
@@ -151,7 +163,7 @@ def test_the_topic_flag_reaches_the_debate(tmp_path):
 
 ## done criteria
 
-The five tests pass.
+The six tests, seven cases, pass.
 
 ## notes
 

@@ -148,7 +148,7 @@ The seven tests pass, and the old file is gone.
 
 The removal is the one `CHUNKS.md` orders: a test moves with its example (C12). Where each old test went: `test_brier_endpoints` to the first; `test_log_loss_and_spherical_calibrated_to_zero` to the second and third; `test_input_validation` to the fourth; `test_registry_and_selection` to the fifth and sixth; `test_rule_is_proper` to the seventh.
 
-The old module stays until the closing group and is still run by the old golden-master test.
+The old module stays until the closing group. The old golden-master test imports it and calls no rule of it, so once cards 112 and 115 are built too no test runs the old rules.
 
 ## self-review checklist
 

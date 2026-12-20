@@ -1,6 +1,6 @@
-# Deck: conversations, cards 101–144
+# Deck: conversations, cards 101–145
 
-The group is the conversation engine, its instruments, its score, the four examples that configure it (`debate`, `intel_asymmetry`, `natural_conversation`, `prisoners_dilemma`), their five committed records and the seven files of `tests/examples/conversation/`. The cards are written against `14874fa1`, with cards 001–016 built. Cards 145–160 are unused.
+The group is the conversation engine, its instruments, its score, the four examples that configure it (`debate`, `intel_asymmetry`, `natural_conversation`, `prisoners_dilemma`), their five committed records and the seven files of `tests/examples/conversation/`. The cards are written against `14874fa1`, with cards 001–018 built. Cards 146–160 are unused. The cards were corrected after the review of 2026-12-19; 145 is the one it added.
 
 Every new file is written beside the old one, which stays until the closing group. The seven old test files go in this group, each in or after the card that writes its successor.
 
@@ -75,8 +75,9 @@ prisoners_dilemma.py:32,36,41
 | `grader.py:39`, `score.py:51` | the speaker and round are joined into `claim`, and the score command takes the text apart | 16 | 107, 110 |
 | `scoring.py:15–32` | `Prediction` and `Outcome` carry a `claim` no rule reads | 11 | 104 |
 | `scoring.py:43–71` | three classes without state | 13, 15 | 104 |
-| `engine.py:141–145` | a speaker that converges asks its model first and drops the answer | 14 | 109 |
-| `engine.py:55` | one function makes stand-ins or model adapters by a flag | 14, 18 | 109, 119, 120 |
+| `engine.py:69,143–145,159,203` | `converge_at`, `Converged` and the threshold that waits for it; the one caller is a test | 11 | 102, 109, 114 |
+| `engine.py:158` | `max_rounds` of 0 or less lets one speaker speak once, and the run finalises | 19 | 109, and the flags in 120, 127, 134, 141 |
+| `engine.py:55` | one function makes stand-ins or model adapters by a flag | 14, 18 | 145; the stand-ins in 119, 126, 133, 140 |
 | `engine.py:73` | the outcome function takes a round it never reads | 11 | 109 |
 | `intel_asymmetry.py:33` | a confidence of three digits held to 0 or more | 11 | 132 |
 | `prisoners_dilemma.py:17`, `intel_asymmetry.py:17`, `repair.py:16` | a fixed set of words typed `str` | 16 | 106, 125, 132 |
@@ -88,7 +89,7 @@ Leaves first: the events, the instruments, the engine, then the examples that co
 | # | Instance | Card |
 | --- | --- | --- |
 | 1 | `_payloads` of `test_real_model_demos.py`, needed by the tests of every example | 101 |
-| 2 | `engine.py`: `Turn`, `Converged`, `TRANSCRIPT` | 102 |
+| 2 | `engine.py`: `Turn`, `TRANSCRIPT`; `Converged` is not written again | 102 |
 | 3 | `instruments/exceptions.py` | 103 |
 | 4 | `instruments/scoring.py` | 104 |
 | 5 | `instruments/common_ground.py`, and its wiring in `natural_conversation.py:50–58` | 105 |
@@ -110,6 +111,7 @@ Leaves first: the events, the instruments, the engine, then the examples that co
 | 21 | `test_conversation_demos.py` | 121, 128, 135; removed in 137 |
 | 22 | `test_natural_conversation_ablation.py` | 142 |
 | 23 | the four tests of the group in `test_real_model_demos.py` | 122, 129, 136, 144 |
+| 24 | `engine.py:55–60`, `speakers`, and `TURN_MAX_TOKENS` | 145 |
 
 ## Cards
 
@@ -127,42 +129,45 @@ Leaves first: the events, the instruments, the engine, then the examples that co
 | 110 | the-score-of-a-record | add | `conversation/score.py` | 107, 109 |
 | 111 | the-scoring-rules-are-tested | add | `test_scoring.py`; `test_instruments_scoring.py` goes | 104, 109 |
 | 112 | the-grader-is-tested | add | `test_grader.py`; `test_instruments_grader.py` goes | 101, 109 |
-| 113 | the-instruments-reach-the-next-speaker | add | `test_instruments.py`; `test_conversation_declared.py` goes | 101, 109 |
-| 114 | the-turns-are-tested | add | `test_topology.py`; `test_conversation_engine.py` goes | 101, 109 |
+| 113 | the-instruments-reach-the-next-speaker | add | `test_instruments.py`; `test_conversation_declared.py` goes | 018, 101, 109 |
+| 114 | the-turns-are-tested | add | `test_topology.py`; `test_conversation_engine.py` goes | 018, 101, 109 |
 | 115 | the-score-command-is-tested | add | `test_score.py`; `test_score_command.py` goes | 110 |
 | 116 | the-debate-has-its-first-side | add | `debate/templates/rules.j2`, `pro.j2` | 108 |
 | 117 | the-debate-has-its-second-side | add | `debate/templates/con.j2` | 116 |
 | 118 | a-debate-is-a-topology | add | `debate/topology.py`, `debate/__init__.py` | 109, 116, 117 |
 | 119 | the-debate-has-its-record | add | `debate/ci_configuration.py`, its record | 014, 118 |
-| 120 | the-debate-runs-from-the-command-line | add | `debate/command_line.py`, `debate/__main__.py` | 006, 010, 119 |
+| 120 | the-debate-runs-from-the-command-line | add | `debate/command_line.py`, `debate/__main__.py` | 006, 012, 119, 145 |
 | 121 | the-debate-is-tested | add | `debate/test_topology.py`, `test_command_line.py` | 101, 120 |
 | 122 | a-model-argues-both-sides | add | `debate/test_real_model.py` | 016, 101, 120 |
 | 123 | the-dilemma-has-its-payoffs | add | `prisoners_dilemma/templates/payoffs.j2`, `alpha.j2` | 108 |
 | 124 | bravo-has-a-brief | add | `prisoners_dilemma/templates/bravo.j2` | 123 |
 | 125 | the-dilemma-is-a-topology | add | `prisoners_dilemma/topology.py`, `__init__.py` | 109, 123, 124 |
 | 126 | the-dilemma-has-its-record | add | `prisoners_dilemma/ci_configuration.py`, its record | 014, 125 |
-| 127 | the-dilemma-runs-from-the-command-line | add | `prisoners_dilemma/command_line.py`, `__main__.py` | 006, 010, 126 |
+| 127 | the-dilemma-runs-from-the-command-line | add | `prisoners_dilemma/command_line.py`, `__main__.py` | 006, 126, 145 |
 | 128 | the-dilemma-is-tested | add | `prisoners_dilemma/test_topology.py`, `test_command_line.py` | 101, 127 |
 | 129 | a-model-decides-the-dilemma | add | `prisoners_dilemma/test_real_model.py` | 016, 101, 127 |
 | 130 | the-analysts-share-a-question | add | `intel_asymmetry/templates/question.j2`, `rules.j2` | 108 |
 | 131 | each-analyst-has-a-brief | add | `intel_asymmetry/templates/humint.j2`, `sigint.j2` | 130 |
 | 132 | the-fusion-cell-is-a-topology | add | `intel_asymmetry/topology.py`, `__init__.py` | 109, 130, 131 |
 | 133 | the-fusion-cell-has-its-record | add | `intel_asymmetry/ci_configuration.py`, its record | 014, 132 |
-| 134 | the-fusion-cell-runs-from-the-command-line | add | `intel_asymmetry/command_line.py`, `__main__.py` | 006, 010, 133 |
+| 134 | the-fusion-cell-runs-from-the-command-line | add | `intel_asymmetry/command_line.py`, `__main__.py` | 006, 133, 145 |
 | 135 | the-fusion-cell-is-tested | add | `intel_asymmetry/test_topology.py`, `test_command_line.py` | 101, 134 |
 | 136 | a-model-makes-the-calls | add | `intel_asymmetry/test_real_model.py` | 016, 101, 134 |
 | 137 | the-old-demo-tests-go | remove | `test_conversation_demos.py` | 121, 128, 135 |
 | 138 | the-natural-conversation-has-a-brief | add | `natural_conversation/templates/speaker.j2` | 108 |
 | 139 | the-natural-conversation-is-a-topology | add | `natural_conversation/topology.py`, `__init__.py` | 109, 138 |
 | 140 | the-natural-conversation-has-its-records | add | `natural_conversation/ci_configuration.py`, its two records | 014, 139 |
-| 141 | the-natural-conversation-runs-from-the-command-line | add | `natural_conversation/command_line.py`, `__main__.py` | 006, 010, 140 |
+| 141 | the-natural-conversation-runs-from-the-command-line | add | `natural_conversation/command_line.py`, `__main__.py` | 006, 110, 140, 145 |
 | 142 | what-the-instruments-change-is-tested | add | `natural_conversation/test_topology.py`; `test_natural_conversation_ablation.py` goes | 101, 140 |
 | 143 | the-flags-of-the-natural-conversation-are-tested | add | `natural_conversation/test_command_line.py` | 101, 141 |
 | 144 | a-model-converses-with-and-without-instruments | add | `natural_conversation/test_real_model.py` | 016, 101, 141 |
+| 145 | one-choice-of-who-speaks | add | `conversation/responders.py`, `conversation/test_responders.py` | 010, 109 |
 
 A record is written by the record script and is counted as one file, as `uv.lock` is in cards 004 and 005. `instruments/__init__.py` changes in five cards, one name at a time, as `examples/__init__.py` does in cards 006, 008 and 010. Each card quotes it as the one before leaves it.
 
-After card 109 the four examples touch no file in common. Cards 116–122, 123–129, 130–136 and 138–144 can be built side by side (E2); card 137 waits for the first three.
+The build order is 101 to 115, then 145, then 116 to 144. Card 145 is needed by 120, 127, 134 and 141.
+
+After card 145 the four examples touch no file in common. Cards 116–122, 123–129, 130–136 and 138–144 can be built side by side (E2); card 137 waits for the first three.
 
 `tests/test_structure.py` does not read `examples/` until a card of the closing group, so no card here names it. The commit hook runs it all the same.
 
@@ -175,6 +180,9 @@ After card 109 the four examples touch no file in common. Cards 116–122, 123�
 | Where `TRANSCRIPT` is | `conversation/events.py` | rule 11; the form says the instruments read that module, and in `topology.py` it would make a cycle |
 | Where an example's system prompt is rendered, and how it reaches the model | the class renders it and sends it in `ModelRequest.system` | rule 14: `--topic` reaches a stand-in as well as a model, so it is never a flag the example ignores; the adapter sends the same two messages either way |
 | The instruments' Responder | none | rules 11 and 14: no answer was ever used |
+| What becomes of `converge_at`, which only a test calls | it goes, with `Converged`, its termination and that test | the plan, "Code there that nothing calls is used or deleted"; it governs C12, which keeps tests of behavior that stays |
+| Where the choice between the stand-ins and a model is made | `speaker_responders` in `conversation/responders.py`, reached by its path and not from the face, so that no `topology.py` loads the model adapter | the form; rules 12 and 18 |
+| What a conversation of no rounds does | `Conversation` refuses it with `RegistrationError`, and `main()` tells it through `parser.error` | rule 19; cards 246 and 299 do the same |
 | The fields of `Grade` | `speaker` in the place of `claim` | rule 16 |
 | The form of the scoring rules | an Enum and a table of functions | rule 13, whose example is this one |
 | How `natural_conversation` runs without instruments | the caller hands over `INSTRUMENTS` or nothing; the flag is `--bare` | rule 14, "Remove Flag Argument"; the form names the record `bare.record` |
@@ -193,6 +201,9 @@ Each of the five records is made again, by design (C9):
 - The input of a speaker is the Struct `TurnRequest`; it was a dict with `speaker_id` and `prior_turns`.
 - The View is `kind-buffer-turn`; it was `transcript`. The Triggers stand in the order of the speakers.
 - The stand-ins' answers differ, because they are drawn from the whole prompt and the system prompt is now in it. The choices in the dilemma and the analysts' calls may differ with them.
+- A speaker declares no `Converged`, and the termination is `quiescence` alone.
+- The recorded name of a speaker's body is `_turn_body.<locals>.speaker`; it was `_speaker_factory.<locals>.speaker`.
+- The schemas of `Decision`, `JointCall` and `Repair` name their fixed words as an Enum.
 - With the instruments: their Producers are `keep-common-ground`, `detect-misalignment` and `grade-turn`, pinned before to `common-ground`, `repair` and `grader`; a Slot holds the event itself; a `Grade` has `speaker`.
 
 The prompts did not change: all eight system prompts and the prompts of a turn render to the old text (see Probes).
@@ -224,12 +235,16 @@ Each in the scratchpad, outside any copy of the tree (K3).
 
 - A small Topology typed for the purpose: the Triggers of an included Topology answer in the order of `includes`; a Struct staged by a Route reaches the next input typed; a body's nested function gives the kind `speaker-1`.
 - A typed template: what `{% if %}` with `+%}` does to the newline after it.
-- The code of cards 006, 008, 010, 016 and 101–144, read from the cards into an empty folder: ruff under the project's settings, ruff's format, the three codes of the pass, mypy strict over `examples/`, and `strip_comments.py --check`. All pass.
+- After the review, cards 006–012, 014, 016, 018 and 101–145 were carried out in build order on a full copy of the commit, with its own index and environment:
+  - Each card's own commands, on the files as that card leaves them: 223 ran, 223 exit 0. The old test files were really removed, and the record steps ran where the cards now put them.
+  - mypy, ruff, its format, the three codes over `examples/`, `lint-imports` and `strip_comments.py --check` over the whole copy: exit 0.
+  - `diff_regenerated_records.py` over all 16 topologies, twice: no difference.
+  - `pytest tests/examples tests/test_structure.py -m "not realmodel"`: 397 passed.
+  - The four live tests on `qwen2.5:7b-instruct` and `llama3.2:1b`: 4 passed in 30 s.
+  - On a second copy, with `--model` ignored the four live tests fail, each at the line that asks whether a stand-in spoke, and so does the second test of card 145. With the cut to 40 characters taken out one test of card 113 fails. With the check of the rounds taken out six cases fail.
 - The templates of the cards against the constants of the old modules: the eight system prompts and the four forms of a turn's prompt are equal, character for character.
-- 61 content assertions that start no Topology and read no record: all exit 0 on that folder.
-- The assertion of card 101, against the committed record `tests/fixtures/records/every_lifecycle_kind.record`: exit 0.
 
-Not run: the tests in the cards, the record scripts, the commands that start an example, and the real-model tests. The build is their test (direction 25).
+Not run: `uv run --locked` itself, for which an environment of the same packages stood in; the commit hook as a whole; and the full suite outside `tests/examples`.
 
 ## Files read
 

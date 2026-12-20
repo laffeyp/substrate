@@ -73,10 +73,10 @@ from .topology import PrisonersDilemma
 
 RECORDS = Path(__file__).parent / "records"
 PROMPTS = prompt_environment("examples.prisoners_dilemma", "examples.conversation")
-_ANSWERS = ["STAY SILENT", "TALK"]
+ANSWERS = ["STAY SILENT", "TALK"]
 STAND_INS = (
-    DeterministicResponder(seed=0, menu=_ANSWERS),
-    DeterministicResponder(seed=1, menu=_ANSWERS),
+    DeterministicResponder(seed=0, menu=ANSWERS),
+    DeterministicResponder(seed=1, menu=ANSWERS),
 )
 
 
@@ -88,6 +88,13 @@ async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult
 RUNS = {"ci_mode": ci_mode}
 ```
 
+**`examples/prisoners_dilemma/records/ci_mode.record/`**: run these two from the root of the repository, in this order, before the assertions, which read the record. No line of the record is typed by hand.
+
+```
+uv run --locked --extra dev --python 3.12 python scripts/gen_topology_records.py examples.prisoners_dilemma
+git add examples/prisoners_dilemma
+```
+
 ### Content assertions
 
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.prisoners_dilemma.ci_configuration import RECORDS, RUNS; assert list(RUNS) == ['ci_mode']"`
@@ -96,10 +103,6 @@ RUNS = {"ci_mode": ci_mode}
 
 ### Command exit codes
 
-In this order:
-
-- `uv run --locked --extra dev --python 3.12 python scripts/gen_topology_records.py examples.prisoners_dilemma` returns 0
-- `git add examples/prisoners_dilemma` returns 0
 - `sh -c 'uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py --base "$(git write-tree)" examples.prisoners_dilemma'` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check examples/prisoners_dilemma` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check examples/prisoners_dilemma` returns 0
@@ -127,7 +130,7 @@ The dilemma has a committed CI record that a fresh run matches.
 
 ## notes
 
-The record is new by design (C9), for the reasons of card 119. The stand-in picks from the menu by the whole prompt, the system prompt included, so a prisoner's choice may differ from the old record's; every answer of the menu is a decision.
+The record is new by design (C9), in the seven ways card 119 lists, and in the schema of `Decision`, whose `choice` is now an Enum of two words. The stand-in picks from the menu by the whole prompt, the system prompt included, so a prisoner's choice may differ from the old record's; every answer of the menu is a decision.
 
 ## self-review checklist
 

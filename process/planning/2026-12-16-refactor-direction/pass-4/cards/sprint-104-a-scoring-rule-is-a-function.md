@@ -34,7 +34,7 @@ pass_kind: functional
 
 ### Invariants
 
-- Each rule gives the same loss as the old class for the same two numbers.
+- Each rule gives the loss of the old class for the same two numbers: the Brier and log losses the same number, the spherical loss to within the rounding of its square root.
 
 ## artifact contract
 
@@ -160,7 +160,7 @@ A caller scores two numbers with one call and a member of the Enum.
 
 `Prediction` and `Outcome` go. Each carried a `claim` that no rule read, beside one number; `calibration_loss` takes the two numbers and makes the same two checks. The old `epsilon` was never given another value, so it is a constant.
 
-`math.hypot(p, 1 - p)` is the square root the old spherical rule wrote out.
+`math.hypot(p, 1 - p)` takes the place of the square root the old spherical rule wrote out, `math.sqrt(p * p + (1.0 - p) * (1.0 - p))`, and rounds differently in the last place: over 303 pairs of numbers 41 losses differ, by 2.2e-16 at most.
 
 ## self-review checklist
 

@@ -108,6 +108,8 @@ async def test_a_decision_is_read_from_what_a_prisoner_says(tmp_path, answer, ch
 # Copyright (C) 2026 Peter Laffey
 """Tests that the flags of the prisoner's dilemma reach its run."""
 
+import pytest
+
 from examples.prisoners_dilemma import Decision
 from examples.prisoners_dilemma.command_line import main
 from tests.support.recorded_events import recorded
@@ -126,12 +128,21 @@ def test_the_prisoners_may_be_given_more_rounds(tmp_path):
     main(["--root", str(tmp_path), "--rounds", "2"])
 
     assert [decision.prisoner for decision in recorded(tmp_path, Decision)] == [1, 2, 1, 2]
+
+
+def test_a_dilemma_of_no_rounds_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit) as refused:
+        main(["--root", str(tmp_path / "dilemma"), "--rounds", "0"])
+
+    assert refused.value.code == 2
+    assert "at least 1 round" in capsys.readouterr().err
+    assert not (tmp_path / "dilemma").exists()
 ```
 
 ### Content assertions
 
 - `sh -c 'test "$(grep -cE "^(async )?def test_" tests/examples/prisoners_dilemma/test_topology.py)" -eq 3'`
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/prisoners_dilemma/test_command_line.py)" -eq 2'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/prisoners_dilemma/test_command_line.py)" -eq 3'`
 
 ### Command exit codes
 
@@ -148,6 +159,7 @@ def test_the_prisoners_may_be_given_more_rounds(tmp_path):
 ### Expected runtime signals
 
 - Two `Turn` and two `Decision`, each `Decision` from the speaker it names; no `Decision` from an answer that holds neither word.
+- `--rounds 0` ends with exit code 2 and the reason on standard error, and leaves no record.
 
 ## rules
 
@@ -155,7 +167,7 @@ def test_the_prisoners_may_be_given_more_rounds(tmp_path):
 
 ## done criteria
 
-The five tests, eight cases, pass.
+The six tests, nine cases, pass.
 
 ## notes
 

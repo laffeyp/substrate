@@ -83,6 +83,13 @@ async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult
 RUNS = {"ci_mode": ci_mode}
 ```
 
+**`examples/debate/records/ci_mode.record/`**: run these two from the root of the repository, in this order, before the assertions, which read the record. No line of the record is typed by hand.
+
+```
+uv run --locked --extra dev --python 3.12 python scripts/gen_topology_records.py examples.debate
+git add examples/debate
+```
+
 ### Content assertions
 
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.debate.ci_configuration import RECORDS, RUNS; assert list(RUNS) == ['ci_mode']"`
@@ -91,10 +98,6 @@ RUNS = {"ci_mode": ci_mode}
 
 ### Command exit codes
 
-In this order:
-
-- `uv run --locked --extra dev --python 3.12 python scripts/gen_topology_records.py examples.debate` returns 0
-- `git add examples/debate` returns 0
 - `sh -c 'uv run --locked --extra dev --python 3.12 python scripts/diff_regenerated_records.py --base "$(git write-tree)" examples.debate'` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check examples/debate` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check examples/debate` returns 0
@@ -122,7 +125,17 @@ The debate has a committed CI record that a fresh run matches.
 
 ## notes
 
-The record is new by design (C9). It differs from the old one in four ways: the input is `TurnRequest`, the View has its standard name, the Triggers stand in the order of the speakers, and the stand-in's texts are drawn from the system prompt as well as the turn. The old record stays in `src/substrate/examples/debate/` until the closing group.
+The record is new by design (C9). It differs from the old one in seven ways:
+
+- The input of a speaker is `TurnRequest`.
+- The View has its standard name.
+- The Triggers stand in the order of the speakers.
+- The stand-ins' texts are drawn from the system prompt as well as the turn.
+- A speaker declares no `Converged`.
+- The termination is `quiescence` alone.
+- The body's recorded name is `_turn_body.<locals>.speaker`, where it was `_speaker_factory.<locals>.speaker`.
+
+The old record stays in `src/substrate/examples/debate/` until the closing group.
 
 A `DeterministicResponder` keeps nothing between calls, so one pair serves every run.
 

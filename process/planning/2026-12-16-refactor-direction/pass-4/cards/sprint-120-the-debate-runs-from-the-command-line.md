@@ -14,8 +14,9 @@ pass_kind: functional
 ## prerequisites
 
 - 006 (creates `examples/command_line.py`)
-- 010 (creates `examples/responders.py`)
+- 012 (gives `lint-imports` the contract of the examples)
 - 119 (creates the stand-ins and the prompts)
+- 145 (creates `examples/conversation/responders.py`)
 
 ## context_files
 
@@ -65,8 +66,8 @@ from argparse import ArgumentParser
 from collections.abc import Sequence
 
 from examples.command_line import model_flags, run_example
-from examples.conversation import TURN_MAX_TOKENS
-from examples.responders import model_responder
+from examples.conversation.responders import speaker_responders
+from substrate import RegistrationError
 
 from .ci_configuration import PROMPTS, STAND_INS
 from .topology import ROUNDS, TOPIC, Debate
@@ -77,17 +78,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--topic", default=TOPIC, help="the claim the two sides argue")
     parser.add_argument("--rounds", type=int, default=ROUNDS, help="the turns each side takes")
     arguments = parser.parse_args(argv)
-    model = arguments.model
-    speakers = (
-        STAND_INS if model is None else [model_responder(model, max_tokens=TURN_MAX_TOKENS)] * 2
-    )
-    debate = Debate(
-        *speakers,
-        prompts=PROMPTS,
-        topic=arguments.topic,
-        rounds=arguments.rounds,
-        deterministic=model is None,
-    )
+    try:
+        debate = Debate(
+            *speaker_responders(arguments.model, STAND_INS),
+            prompts=PROMPTS,
+            topic=arguments.topic,
+            rounds=arguments.rounds,
+            deterministic=arguments.model is None,
+        )
+    except RegistrationError as error:
+        parser.error(str(error))
     return run_example(debate.run(arguments.root))
 ```
 
@@ -124,18 +124,17 @@ Card 121 observes the flags and the record of a run.
 
 ## rules
 
-- 12: the shared parent parser, `run_example` and `model_responder` do all but the two flags.
-- 14: the choice between a model and the stand-ins is made once, here, and the class is handed Responders.
+- 12: the shared parent parser, `speaker_responders` and `run_example` do all but the two flags.
+- 14: the class is handed Responders, and no flag.
 - 16: the defaults of the flags are the constants of `topology.py`.
 - 18: this module is the edge; the Topology reads no flag.
+- 19: a number of rounds the Topology refuses is told to the user by the parser, before a record is begun.
 
 ## done criteria
 
 The debate runs with `python -m examples.debate` and its own flags.
 
 ## notes
-
-One Responder serves both sides, because each turn brings its own system prompt and a Responder keeps nothing of a call.
 
 `lint-imports` runs because this is the first example under the contract of card 012 that imports `conversation/` and the three shared modules.
 

@@ -15,7 +15,7 @@ pass_kind: observation
 
 - 016 (creates `tests/support/ollama_models.py`)
 - 101 (creates `tests/support/recorded_events.py`)
-- 134 (creates the command line)
+- 134 (creates the command line, after the menu of card 133)
 
 ## context_files
 
@@ -59,7 +59,9 @@ pass_kind: observation
 
 import pytest
 
+from examples.conversation import Turn
 from examples.intel_asymmetry import JointCall
+from examples.intel_asymmetry.ci_configuration import ANSWERS
 from examples.intel_asymmetry.command_line import main
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
@@ -77,6 +79,7 @@ def test_an_analyst_makes_a_calibrated_call(tmp_path):
     calls = recorded(tmp_path / "run", JointCall)
     assert calls
     assert all(0 <= call.confidence <= 100 for call in calls)
+    assert any(turn.text not in ANSWERS for turn in recorded(tmp_path / "run", Turn))
 ```
 
 ### Content assertions
@@ -97,7 +100,7 @@ def test_an_analyst_makes_a_calibrated_call(tmp_path):
 
 ### Expected runtime signals
 
-- At least one `JointCall`, its confidence from 0 to 100.
+- At least one `JointCall`, its confidence from 0 to 100, and a `Turn` whose text is not an answer of the stand-ins' menu.
 
 ## rules
 
@@ -108,6 +111,8 @@ def test_an_analyst_makes_a_calibrated_call(tmp_path):
 The test passes where the model is, and skips with its reason where it is not.
 
 ## notes
+
+A stand-in says nothing but the two answers of its menu, so the last assertion fails when `--model` is not obeyed. That the Responder asks the model it was given the name of is tested in card 145.
 
 The old test also asked that a call come from the analyst it names; card 135 tests that. This is the example's real-model walkthrough. The old test stands until the closing group removes its file.
 

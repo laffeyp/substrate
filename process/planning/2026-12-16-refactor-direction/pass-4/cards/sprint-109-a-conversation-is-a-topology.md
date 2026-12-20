@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`examples/conversation/topology.py` is created. `Conversation(Topology)` takes the speakers, the prompts, the number of rounds and the instruments, and runs the turns round-robin until the rounds are spent or a speaker converges. This card finishes the package's face.
+`examples/conversation/topology.py` is created. `Conversation(Topology)` takes the speakers, the prompts, the number of rounds and the instruments, and runs the turns round-robin until the rounds are spent. This card finishes the package's face.
 
 ## prerequisites
 
@@ -33,7 +33,7 @@ pass_kind: architecture
 
 ### Emits
 
-- `Turn` and `Converged`, and the outcome event an example gives; no tag of the locked vocabulary is added
+- `Turn`, and the outcome event an example gives; no tag of the locked vocabulary is added
 
 ### Consumes
 
@@ -44,6 +44,7 @@ pass_kind: architecture
 - The order of the turns, the 700 characters a recorded Turn keeps, and the removal of a leading `S1:` are as before.
 - An outcome is read from the whole answer, not from the Turn that was cut.
 - An instrument fires before the next speaker does.
+- A conversation has at least two speakers and one round.
 
 ## artifact contract
 
@@ -72,36 +73,26 @@ from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from jinja2 import Environment
 from msgspec import Struct
 
-from substrate import (
-    Ctx,
-    Initial,
-    Predicate,
-    Producer,
-    RegistrationError,
-    Topology,
-    Trigger,
-    any_of,
-    quiescence,
-    threshold_count,
-)
+from substrate import Ctx, Initial, Predicate, Producer, RegistrationError, Topology, Trigger
 from substrate.models.model_call import ModelRequest, Responder
 
-from .events import TRANSCRIPT, Converged, Turn
+from .events import TRANSCRIPT, Turn
 from .instruments import COMMON_GROUND, REPAIR, CommonGround, Repair
 
-TURN_MAX_TOKENS = 1024
 TURN_MAX_CHARACTERS = 700
 _SPEAKER_LABELS = re.compile(r"^\s*(S\d+:\s*)+")
 
 
-class Speaker(Struct, frozen=True):
-    responder: Responder
-    system: str
+class Speaker:
+    def __init__(self, responder: Responder, *, system: str) -> None:
+        self.responder = responder
+        self.system = system
 
 
-class Outcome(Struct, frozen=True):
-    event: type[Struct]
-    read: Callable[[str, int], Struct | None]
+class Outcome:
+    def __init__(self, event: type[Struct], read: Callable[[str, int], Struct | None]) -> None:
+        self.event = event
+        self.read = read
 
 
 class TurnRequest(Struct, frozen=True):
@@ -120,17 +111,17 @@ class Conversation(Topology):
         prompts: Environment,
         rounds: int,
         deterministic: bool = False,
-        converge_at: tuple[int, int] | None = None,
         outcome: Outcome | None = None,
         instruments: Iterable[Topology] = (),
     ) -> None:
         if len(speakers) < 2:
             raise RegistrationError("a conversation needs at least 2 speakers")
-        emits: tuple[type[Struct], ...] = (Turn, Converged)
+        if rounds < 1:
+            raise RegistrationError("a conversation needs at least 1 round")
         producers = tuple(
             Producer(
-                _turn_body(speaker, prompts, converge_at, outcome),
-                emits if outcome is None else (*emits, outcome.event),
+                _turn_body(speaker, prompts, outcome),
+                (Turn,) if outcome is None else (Turn, outcome.event),
                 key=number,
                 deterministic=deterministic,
             )
@@ -146,21 +137,14 @@ class Conversation(Topology):
         )
         super().__init__(
             initial=(Initial(producers[0], TurnRequest(speaker=1, round=1)),),
-            termination=any_of(threshold_count(Converged.__name__, 1), quiescence()),
             includes=(*instruments, turn_taking),
         )
 
 
 def _turn_body(
-    speaking: Speaker,
-    prompts: Environment,
-    converge_at: tuple[int, int] | None,
-    outcome: Outcome | None,
+    speaking: Speaker, prompts: Environment, outcome: Outcome | None
 ) -> Callable[[TurnRequest], AsyncIterator[Struct]]:
     async def speaker(request: TurnRequest) -> AsyncIterator[Struct]:
-        if (request.speaker, request.round) == converge_at:
-            yield Converged(by=request.speaker)
-            return
         model_request = ModelRequest(prompt=_prompt(prompts, request), system=speaking.system)
         answer = await speaking.responder.respond(model_request)
         text = _SPEAKER_LABELS.sub("", answer.text)
@@ -211,25 +195,25 @@ def _turn_trigger(
 **`examples/conversation/__init__.py`**, the last three lines, as card 102 creates them. Old:
 
 ```python
-from .events import Converged, Turn
+from .events import Turn
 
-__all__ = ["Converged", "Turn"]
+__all__ = ["Turn"]
 ```
 
 New:
 
 ```python
-from .events import Converged, Turn
-from .topology import TURN_MAX_TOKENS, Conversation, Outcome, Speaker
+from .events import Turn
+from .topology import Conversation, Outcome, Speaker
 
-__all__ = ["TURN_MAX_TOKENS", "Conversation", "Converged", "Outcome", "Speaker", "Turn"]
+__all__ = ["Conversation", "Outcome", "Speaker", "Turn"]
 ```
 
 ### Content assertions
 
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.conversation import Conversation, Outcome, Speaker, Turn"`
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.conversation.instruments.scoring import ScoringRule"`
-- `sh -c '! grep -nE "Fragment|KindBuffer|walkthrough|\bAny\b|substrate.examples" -r examples/conversation --include=*.py'`
+- `sh -c '! grep -rnE "Fragment|KindBuffer|walkthrough|[Cc]onverge|\bAny\b|substrate.examples" examples/conversation --include=*.py'`
 
 ### Command exit codes
 
@@ -240,15 +224,17 @@ __all__ = ["TURN_MAX_TOKENS", "Conversation", "Converged", "Outcome", "Speaker",
 
 ## observation contract
 
-Card 114 observes the order of the turns, the end of the rounds, convergence, the outcome and the replay.
+Card 114 observes the order of the turns, the end of the rounds, the two refusals, the outcome and the replay.
 
 ## rules
 
-- 12: `Topology.includes`, `Predicate` and its `&`, `any_of`, `threshold_count` and `kind_buffer` do what the engine wrote by hand or through `Fragment`.
-- 14: the constructor names its parts, the body takes one turn, and `_prompt` words it. Convergence returns first, before a model is asked for an answer nobody reads.
-- 15: the parts are handed to `super().__init__`, and the class sets no attribute.
-- 16: the input is a frozen Struct, not a dict read with `get`.
+- 11: `converge_at`, its event and its termination are not written again, because no example calls them.
+- 12: `Topology.includes`, `Predicate` and its `&`, and `kind_buffer` do what the engine wrote by hand or through `Fragment`. A Topology without a termination of its own ends when it is quiescent.
+- 14: the constructor names its parts, the body takes one turn, and `_prompt` words it.
+- 15: the parts are handed to `super().__init__`, and the class sets no attribute. `Speaker` and `Outcome` show their own constructors.
+- 16: the input is written into the record, so it is a frozen Struct. A `Speaker` holds a live Responder and an `Outcome` a function; neither is written out, so they are classes.
 - 18: the Responders and the templates are handed in.
+- 19: too few speakers or rounds are refused when the conversation is made, before anything is recorded.
 
 ## done criteria
 
@@ -256,9 +242,13 @@ Card 114 observes the order of the turns, the end of the rounds, convergence, th
 
 ## notes
 
+The old engine could end early: `converge_at` named the speaker and the round at which one would record `Converged`. Its one caller was a test, and no example, flag or configuration gave it a value. The plan governs: "Code there that nothing calls is used or deleted". So the parameter, the event and the threshold that waited for it go, and card 114 says what becomes of the test.
+
 `includes` appends the included parts after the class's own, in order. The turn-taking is therefore an included part too, after the instruments, so that their Triggers answer a Turn before the next speaker's does. Were the order the other way, a fast speaker would answer before the common ground of the last Turn was staged. A probe with one instrument showed the order the engine has today.
 
 The system prompt goes to the model in `ModelRequest.system`, where the old engine gave it to the Responder's constructor. `OllamaResponder` sends the same two messages either way. The example's class words its own system prompts, so a topic reaches the stand-in as well as a model; a flag that only a real model heard would be a flag the example ignores (rule 14). The stand-in's answer is drawn from the whole prompt, so its texts in the new records differ from the old ones.
+
+The old engine took 0 rounds or fewer, let the first speaker speak once and finalised as if all were well.
 
 `deterministic` is a fact the caller states about the Responders, recorded with each Producer and read by replay Level 3a. It changes nothing the class does.
 

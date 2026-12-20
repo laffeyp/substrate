@@ -77,6 +77,7 @@ def test_the_debate_moves_on_without_echo(tmp_path):
     turns = recorded(tmp_path / "run", Turn)
     assert [turn.speaker for turn in turns] == [1, 2, 1, 2]
     assert len({turn.text for turn in turns}) == len(turns)
+    assert not any(turn.text.startswith("stub[") for turn in turns)
 ```
 
 ### Content assertions
@@ -97,7 +98,7 @@ def test_the_debate_moves_on_without_echo(tmp_path):
 
 ### Expected runtime signals
 
-- Four `Turn`, speakers 1, 2, 1, 2, with four different texts.
+- Four `Turn`, speakers 1, 2, 1, 2, with four different texts, none of them a stand-in's.
 
 ## rules
 
@@ -108,6 +109,8 @@ def test_the_debate_moves_on_without_echo(tmp_path):
 The test passes where the model is, and skips with its reason where it is not.
 
 ## notes
+
+Every text of the debate's stand-ins begins `stub[`, so the last assertion fails when `--model` is not obeyed. That the Responder asks the model it was given the name of is tested in card 145.
 
 This is the debate's real-model walkthrough, which the plan's gate asks for. The old test in `test_real_model_demos.py` stands until the closing group removes the file.
 

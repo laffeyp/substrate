@@ -5,11 +5,11 @@ phase: 4
 pass_kind: architecture
 ---
 
-# Sprint 102 — the events of a conversation have their module
+# Sprint 102 — the Turn of a conversation has its module
 
 ## scope
 
-The package `examples/conversation/` is created with `events.py`, which holds `Turn`, `Converged` and the View of every Turn so far. The engine and its instruments both read them, so they stand in a module that imports neither.
+The package `examples/conversation/` is created with `events.py`, which holds `Turn` and the View of every Turn so far. The engine and its instruments both read them, so they stand in a module that imports neither.
 
 ## prerequisites
 
@@ -27,7 +27,7 @@ The package `examples/conversation/` is created with `events.py`, which holds `T
 
 ### Emits
 
-- none; the module declares two application events, which the engine of card 109 emits
+- none; the module declares one application event, which the engine of card 109 emits
 
 ### Consumes
 
@@ -35,7 +35,7 @@ The package `examples/conversation/` is created with `events.py`, which holds `T
 
 ### Invariants
 
-- The fields of `Turn` and `Converged` are those of the old engine.
+- The fields of `Turn` are those of the old engine.
 
 ## artifact contract
 
@@ -55,7 +55,7 @@ The package `examples/conversation/` is created with `events.py`, which holds `T
 ```python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The events of a conversation, and the View of its Turns that the engine and instruments read."""
+"""The Turn of a conversation, and the View of its Turns that the engine and instruments read."""
 
 from __future__ import annotations
 
@@ -70,10 +70,6 @@ class Turn(Struct, frozen=True):
     round: int
 
 
-class Converged(Struct, frozen=True):
-    by: int
-
-
 TRANSCRIPT = kind_buffer(Turn)
 ```
 
@@ -84,14 +80,14 @@ TRANSCRIPT = kind_buffer(Turn)
 # Copyright (C) 2026 Peter Laffey
 """The turn-based conversation that four of the examples configure."""
 
-from .events import Converged, Turn
+from .events import Turn
 
-__all__ = ["Converged", "Turn"]
+__all__ = ["Turn"]
 ```
 
 ### Content assertions
 
-- `uv run --locked --extra dev --python 3.12 python -c "from examples.conversation import Converged, Turn"`
+- `uv run --locked --extra dev --python 3.12 python -c "from examples.conversation import Turn"`
 
 ### Command exit codes
 
@@ -102,19 +98,21 @@ __all__ = ["Converged", "Turn"]
 
 ## observation contract
 
-Card 114 observes both events in the record of a conversation.
+Card 114 observes the Turns in the record of a conversation.
 
 ## rules
 
 - 11: what a Turn is, is stated once, below everything that reads it.
 - 12: `kind_buffer` takes the place of a View built by hand over `KindBuffer`, and gives typed Turns.
-- 16: each event is a frozen Struct.
+- 16: the event is a frozen Struct.
 
 ## done criteria
 
 The engine and the instruments can import a Turn and the transcript without importing each other.
 
 ## notes
+
+The old engine's second event, `Converged`, is not written again: no example could record one. Card 109 gives the reason.
 
 `TRANSCRIPT` takes its standard name, `kind-buffer-turn`, where the old View was pinned to `transcript`. The new records show it.
 

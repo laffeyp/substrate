@@ -15,7 +15,7 @@ pass_kind: observation
 
 - 016 (creates `tests/support/ollama_models.py`)
 - 101 (creates `tests/support/recorded_events.py`)
-- 127 (creates the command line)
+- 127 (creates the command line, after the menu of card 126)
 
 ## context_files
 
@@ -59,7 +59,9 @@ pass_kind: observation
 
 import pytest
 
+from examples.conversation import Turn
 from examples.prisoners_dilemma import Decision
+from examples.prisoners_dilemma.ci_configuration import ANSWERS
 from examples.prisoners_dilemma.command_line import main
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
@@ -75,6 +77,7 @@ def test_both_prisoners_decide(tmp_path):
     assert main(["--root", str(tmp_path / "run"), "--model", MODEL]) == 0
 
     assert [decision.prisoner for decision in recorded(tmp_path / "run", Decision)] == [1, 2]
+    assert any(turn.text not in ANSWERS for turn in recorded(tmp_path / "run", Turn))
 ```
 
 ### Content assertions
@@ -95,7 +98,7 @@ def test_both_prisoners_decide(tmp_path):
 
 ### Expected runtime signals
 
-- Two `Decision`, one from each prisoner.
+- Two `Decision`, one from each prisoner, and a `Turn` whose text is not an answer of the stand-ins' menu.
 
 ## rules
 
@@ -106,6 +109,8 @@ def test_both_prisoners_decide(tmp_path):
 The test passes where the model is, and skips with its reason where it is not.
 
 ## notes
+
+A stand-in says nothing but the two answers of its menu, so the last assertion fails when `--model` is not obeyed. It asks for one other text and not for two, because a model may answer with the bare line. That the Responder asks the model it was given the name of is tested in card 145.
 
 The old test also asked that a choice be one of the two words and that the speaker be the prisoner. `recorded` reads the choice back as a `Choice`, which refuses any other word, and card 128 tests who records a decision.
 

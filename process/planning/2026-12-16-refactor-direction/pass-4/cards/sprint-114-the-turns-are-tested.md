@@ -9,10 +9,11 @@ pass_kind: observation
 
 ## scope
 
-`tests/examples/conversation/test_topology.py` is created and takes the place of `test_conversation_engine.py`, which is removed. It checks the order of the turns, the end of the rounds, convergence, the outcome, what a Turn keeps of an answer, what a model is asked, and the replay.
+`tests/examples/conversation/test_topology.py` is created and takes the place of `test_conversation_engine.py`, which is removed. It checks the order of the turns, the end of the rounds, what a conversation refuses, the outcome, what a Turn keeps of an answer, what a model is asked, and the replay.
 
 ## prerequisites
 
+- 018 (adds `Remembers` to `tests/support/model_call_stubs.py`)
 - 101 (creates `tests/support/recorded_events.py`)
 - 109 (creates `Conversation`)
 
@@ -21,6 +22,7 @@ pass_kind: observation
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `tests/examples/conversation/test_conversation_engine.py`
+- `tests/support/model_call_stubs.py`, as card 018 leaves it
 - `examples/conversation/topology.py`, as card 109 creates it
 
 ## signal contract
@@ -35,7 +37,7 @@ pass_kind: observation
 
 ### Invariants
 
-- Every behavior the old file checked is checked here.
+- Every behavior the old file checked is checked here, but for the early end at `converge_at`, which card 109 takes out.
 
 ## artifact contract
 
@@ -59,27 +61,17 @@ pass_kind: observation
 import pytest
 from msgspec import Struct
 
-from examples.conversation import Conversation, Converged, Outcome, Speaker, Turn
+from examples.conversation import Conversation, Outcome, Speaker, Turn
 from examples.prompts import prompt_environment
 from substrate import RegistrationError, RunStatus, assert_replayable, first_divergence
 from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelResponse, ModelUsage
+from tests.support.model_call_stubs import Remembers
 from tests.support.recorded_events import recorded
 
 
 class Verdict(Struct, frozen=True):
     speaker: int
     word: str
-
-
-class _FixedModel:
-    def __init__(self, text):
-        self._text = text
-        self.requests = []
-
-    async def respond(self, request):
-        self.requests.append(request)
-        return ModelResponse(text=self._text, usage=ModelUsage("fixed", 0, 0, 0))
 
 
 def _read_verdict(text, speaker):
@@ -115,27 +107,25 @@ async def test_three_speakers_take_turns_in_order(tmp_path):
     assert _order(tmp_path) == [(1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2)]
 
 
-async def test_a_speaker_that_converges_ends_the_conversation(tmp_path):
-    result = await _conversation(rounds=5, converge_at=(1, 2)).run(tmp_path)
-
-    assert result.status is RunStatus.FINALISED
-    assert _order(tmp_path) == [(1, 1), (2, 1)]
-    assert recorded(tmp_path, Converged) == [Converged(by=1)]
-
-
 def test_one_speaker_is_no_conversation():
     with pytest.raises(RegistrationError, match="at least 2 speakers"):
         _conversation(1)
 
 
+@pytest.mark.parametrize("rounds", [0, -3])
+def test_a_conversation_of_no_rounds_is_refused(rounds):
+    with pytest.raises(RegistrationError, match="at least 1 round"):
+        _conversation(rounds=rounds)
+
+
 async def test_a_turn_drops_the_label_a_model_puts_before_its_answer(tmp_path):
-    await _conversation(model=_FixedModel(" S1: S2: I agree."), rounds=1).run(tmp_path)
+    await _conversation(model=Remembers(" S1: S2: I agree."), rounds=1).run(tmp_path)
 
     assert [turn.text for turn in recorded(tmp_path, Turn)] == ["I agree.", "I agree."]
 
 
 async def test_an_outcome_is_read_past_the_end_of_the_recorded_turn(tmp_path):
-    model = _FixedModel("x" * 800 + " end")
+    model = Remembers("x" * 800 + " end")
 
     await _conversation(model=model, rounds=1, outcome=Outcome(Verdict, _read_verdict)).run(
         tmp_path
@@ -146,7 +136,7 @@ async def test_an_outcome_is_read_past_the_end_of_the_recorded_turn(tmp_path):
 
 
 async def test_an_answer_without_an_outcome_records_none(tmp_path):
-    model = _FixedModel("I am still thinking.")
+    model = Remembers("I am still thinking.")
 
     await _conversation(model=model, rounds=1, outcome=Outcome(Verdict, _read_verdict)).run(
         tmp_path
@@ -156,7 +146,7 @@ async def test_an_answer_without_an_outcome_records_none(tmp_path):
 
 
 async def test_a_model_is_asked_with_its_system_prompt_and_the_turns_so_far(tmp_path):
-    model = _FixedModel("Tides.")
+    model = Remembers("Tides.")
 
     await _conversation(model=model, rounds=1).run(tmp_path)
 
@@ -202,25 +192,27 @@ async def test_the_record_of_a_conversation_replays(tmp_path, level):
 
 ### Input fixtures
 
-- `DeterministicResponder`s, and a stand-in that gives one answer and keeps what it was asked.
+- `DeterministicResponder`s, and a `Remembers`, which gives one answer and keeps what it was asked.
 
 ### Expected runtime signals
 
 - Two speakers over three rounds: six `Turn`, one `TriggerFired` for each, then `substrate.RunFinalised`.
-- Convergence at speaker 1, round 2: two `Turn`, one `Converged`.
 - An answer of 804 characters that ends with the outcome: a `Turn` of 700 and the outcome event.
 
 ## rules
 
+- 12: `Remembers` and `recorded` are the suite's own helpers.
 - 21: each test checks one behavior, through the class and its record. The model is the one thing replaced.
 
 ## done criteria
 
-The ten tests, eleven cases, pass, and the old file is gone.
+The ten tests, twelve cases, pass, and the old file is gone.
 
 ## notes
 
-`CHUNKS.md` orders the removal (C12). Of the old tests, `test_round_robin_runs_to_budget` is the first here, `test_convergence_stops_early` the third, `test_n_speakers_round_robin` the second, and `test_conversation_is_deterministic_and_replays_level_2` the last two.
+`CHUNKS.md` orders the removal (C12). Of the old tests, `test_round_robin_runs_to_budget` is the first here, `test_n_speakers_round_robin` the second, and `test_conversation_is_deterministic_and_replays_level_2` the last two.
+
+`test_convergence_stops_early` has no successor. C12 keeps every test but one that names a path the card moves, and the plan says "Code there that nothing calls is used or deleted". The two meet here: this test was the only caller of `converge_at`, so the behavior existed for its test alone. The plan governs the pass and the checklist serves it, so the test goes with the behavior.
 
 Level 3a is refused when a Producer is not declared deterministic, so its case also checks that `deterministic` reaches the record. The six decisions are the initial start and the five Triggers that fired.
 
