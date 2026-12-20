@@ -10,7 +10,7 @@ import threading
 import time
 from enum import Enum, auto
 from pathlib import Path
-from typing import Annotated, Any, Final, NamedTuple
+from typing import Annotated, Any, Final
 
 from msgspec import Meta, Struct
 
@@ -54,9 +54,18 @@ class _Ending(Enum):
     GOES_ON = auto()
 
 
-class _Shown(NamedTuple):
-    text: str
-    is_cut: bool
+class _Shown:
+    def __init__(self, text: str, *, is_cut: bool) -> None:
+        self._text = text
+        self._is_cut = is_cut
+
+    @property
+    def text(self) -> str:
+        return self._text
+
+    @property
+    def is_cut(self) -> bool:
+        return self._is_cut
 
 
 class _LineReports:
