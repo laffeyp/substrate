@@ -316,10 +316,10 @@ The tests go from `tests/topologies/<name>/` and `tests/examples/` to `tests/exa
 
 ## The examples
 
-The top-level `examples/` folder of the repository: a package that the wheel installs beside `substrate`, run as `python -m examples.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them. The structure test reads this block; `records/` and `templates/` are listed without their files.
+The top-level `example_topologies/` folder of the repository: a package that the wheel installs beside `substrate`, run as `python -m example_topologies.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them. The structure test reads this block; `records/` and `templates/` are listed without their files.
 
 ```
-examples/
+example_topologies/
   README.md
   __init__.py
   py.typed
@@ -515,13 +515,13 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 - An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
 - Files, programs and the choice of a model stay at the edge (rule 18): in `command_line.py`, `ci_configuration.py`, `responders.py`, `prompts.py`, `conversation/responders.py` and `conversation/score.py`. A `topology.py` is handed what it needs. One Producer runs a program, because that is its work: the evaluator of `code_evolution/`, which runs the gate.
 - Jinja2 is in the optional extra `examples`, as the plan says, and in `dev`, which every check installs.
-- `examples/` is checked as the library is: ruff, mypy, the import contracts, the structure test and the commit hook all read it, and the source distribution holds it.
-- The tests are `tests/examples/<name>/test_<what>.py`.
+- `example_topologies/` is checked as the library is: ruff, mypy, the import contracts, the structure test and the commit hook all read it, and the source distribution holds it.
+- The tests are `tests/example_topologies/<name>/test_<what>.py`.
 
 ## Package faces (rule 5)
 
 - Every `__init__.py` imports its package's public names and lists them in `__all__`. It names what code outside the package imports, the types those names take or return, and the package's own errors. What only the package or its tests use is left out (rule 11).
-- `examples/` and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
+- `example_topologies/` and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
 - A face leaves out a name that one of its own modules bears: `replay` in `record/`, `model_step` and `tool_runner` in `topologies/tool_loop/`.
 - `producer/__init__.py` does not name `embedded`, `topology_producer`, `error_to_event` or `input_producer`. The first three stand above the parts in the layers, and the first two would load the record for every module that needs only `Producer`. All four are reached by their module paths, and the public names among them from `substrate`.
 - A module that is only run with `python -m` is a command, and no face names it.

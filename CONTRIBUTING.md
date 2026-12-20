@@ -50,7 +50,7 @@ SUBSTRATE_PERF_GATE=1 uv run pytest tests/substrate_testing/conformance/test_per
 
 or the default `uv run substrate conformance` without `--no-perf`.
 
-`docs/api.md` is written by hand, and its `###` headings hold every name in `substrate.__all__`, each once. A change to the public names changes the page in the same commit; `tests/test_public_api.py` fails when the two differ. Each example has its committed run records in `examples/<name>/records/`. `uv run python scripts/gen_topology_records.py examples.<name>` writes them again, and `uv run python scripts/diff_regenerated_records.py` proves that fresh runs still match the committed records of every example, of `code_review` and of `swebench_repair`. The records in `tests/fixtures/records/` are written by `scripts/gen_fixture_records.py`.
+`docs/api.md` is written by hand, and its `###` headings hold every name in `substrate.__all__`, each once. A change to the public names changes the page in the same commit; `tests/test_public_api.py` fails when the two differ. Each example has its committed run records in `example_topologies/<name>/records/`. `uv run python scripts/gen_topology_records.py example_topologies.<name>` writes them again, and `uv run python scripts/diff_regenerated_records.py` proves that fresh runs still match the committed records of every example, of `code_review` and of `swebench_repair`. The records in `tests/fixtures/records/` are written by `scripts/gen_fixture_records.py`.
 
 ## Post-1.0 deferrals
 

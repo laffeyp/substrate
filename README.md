@@ -83,19 +83,19 @@ As you can see here, it's possible to get a precise yet legible implementation o
 
 ## Run an example
 
-[`examples/`](examples/README.md) holds 18 topologies that run from the command line, among them a
+[`example_topologies/`](example_topologies/README.md) holds 18 topologies that run from the command line, among them a
 debate, a pipeline that retries and pauses for a person, a search for better programs, the Game of
 Life and a word count. The package installs them with the extra `examples`. From a
 checkout, this runs a debate and replays it:
 
 ```sh
 uv sync --locked --extra examples
-uv run --locked python -m examples.debate --root /tmp/substrate-debate
+uv run --locked python -m example_topologies.debate --root /tmp/substrate-debate
 uv run --locked python -m substrate replay /tmp/substrate-debate --level 2
 ```
 
 The two speakers are stand-ins that call no model. `--model llama3.2:1b` puts a model on this machine
-in their place. See the [examples](examples/README.md), the [tutorial](docs/tutorial.md), and the
+in their place. See the [examples](example_topologies/README.md), the [tutorial](docs/tutorial.md), and the
 [topology and runtime model](docs/architecture/topology-and-runtime.md).
 
 ## Install
@@ -124,14 +124,14 @@ scripts/ci_local.sh
 | [tutorial.md](docs/tutorial.md) | Start here. Install to a running topology. |
 | [demo.md](docs/demo.md) | Three topologies annotated against their records. |
 | [adding-a-topology.md](docs/adding-a-topology.md) | Write a topology, test it and add it to the examples. |
-| [examples/](examples/README.md) | The examples, their commands and their records. |
+| [example_topologies/](example_topologies/README.md) | The examples, their commands and their records. |
 | [walkthroughs/](docs/walkthroughs/README.md) | The three reference topologies, run with a live model. |
 | [replay.md](docs/replay.md) | The replay fidelity levels. |
 | [api.md](docs/api.md) | The public API surface. |
 
 ## Layout
 
-`src/substrate/` is the installed library. Its primitives, `topology/` and `record/` form the computation core; `runtime/` holds deprecated paths; `models/`, `tools/` and `topologies/` are adapters and ready-made topologies around it. `examples/` holds the examples, which are not installed. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-19-substrate-r7.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
+`src/substrate/` is the installed library. Its primitives, `topology/` and `record/` form the computation core; `runtime/` holds deprecated paths; `models/`, `tools/` and `topologies/` are adapters and ready-made topologies around it. `example_topologies/` holds the examples, which are not installed. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-19-substrate-r7.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
 
 | Spec | Path |
 |---|---|

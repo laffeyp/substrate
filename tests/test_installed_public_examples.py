@@ -35,7 +35,7 @@ import sysconfig
 from pathlib import Path
 
 import substrate
-from examples.prompts import prompt_environment
+from example_topologies.prompts import prompt_environment
 from substrate import RUN_FINALISED, RUN_STARTED, read_first_envelope, read_last_envelope
 from substrate_language_models.token_count import count_tokens
 from substrate.topologies.code_review.ci_configuration import RECORD
@@ -51,10 +51,10 @@ assert all(entry and not Path(entry).resolve().is_relative_to(checkouts) for ent
 assert all(Path(entry).resolve() != Path.cwd().resolve() for entry in sys.path)
 
 for name in ("best_of_n_verified", "fanout_review", "research_sweep"):
-    module = importlib.import_module(f"examples.{name}")
+    module = importlib.import_module(f"example_topologies.{name}")
     assert Path(module.__file__).resolve().is_relative_to(site_packages), module.__file__
 for name in ("best_of_n_verified", "research_sweep"):
-    assert prompt_environment(f"examples.{name}").list_templates(), name
+    assert prompt_environment(f"example_topologies.{name}").list_templates(), name
 assert importlib.util.find_spec("substrate.examples") is None
 assert count_tokens("A packaged tokenizer.") > 0
 

@@ -352,7 +352,7 @@ hundred Producers and several hundred events: that's the scale the design must s
 legible.
 
 (There are several example topologies the designer can run for variety, each with
-`python -m examples.<name>` from a checkout of the substrate repository: a turn-taking debate,
+`python -m example_topologies.<name>` from a checkout of the substrate repository: a turn-taking debate,
 a driver/navigator pair writing code, a writer/critic refinement loop, a recursive
 task decomposition, an instrumented conversation. Each has the same underlying shape — Producers
 reacting to a shared timeline — but a different silhouette, which is useful for pressure-testing
@@ -407,7 +407,7 @@ Command-line reader (each has a programmatic equivalent the UI would call direct
 - `inspect` — provenance ("why did this Producer exist," the ancestry chain), a single event,
   the decisions in a seq range, or a diff against another record.
 - `replay` — re-execute a record and verify it reproduces.
-- `python -m examples.conversation.score RECORD`, from a checkout — score the grades that the
+- `python -m example_topologies.conversation.score RECORD`, from a checkout — score the grades that the
   natural conversation's grader left on a record.
 
 Everything the UI needs to show is reachable through this surface. The design problem is

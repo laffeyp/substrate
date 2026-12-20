@@ -5,10 +5,11 @@
 Usage:
     uv run python scripts/gen_topology_records.py [NAME ...]
 
-NAME is a topology: `examples.debate` is the one in the folder `examples/debate/`. The others are
-`code_review` and `swebench_repair`. With no NAME all are run. Each run starts from the topology's
-CI configuration, and the new records take the place of those in its `records/` folder. The
-wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is stable.
+NAME is a topology: `example_topologies.debate` is the one in `example_topologies/debate/`. The
+others are `code_review` and `swebench_repair`. With no NAME all are run. Each run starts from the
+topology's CI configuration, and the new records take the place of those in its `records/` folder.
+The wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is
+stable.
 """
 
 from __future__ import annotations
@@ -71,7 +72,7 @@ def record_sources() -> dict[str, RecordSource]:
     return {
         "code_review": _topology_source(ci_configuration, RECORD),
         "swebench_repair": _topology_source(swebench_repair_ci, SWEBENCH_REPAIR_RECORD),
-    } | example_sources(REPO / "examples")
+    } | example_sources(REPO / "example_topologies")
 
 
 def chosen_sources(names: Sequence[str]) -> dict[str, RecordSource]:

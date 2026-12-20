@@ -36,8 +36,8 @@ implementation module.
 | `agents` model responders | `models/` |
 | `agents/tools` | `tools/` |
 | Reusable tool-loop/code-review/coding-flow compositions | `topologies/` |
-| The examples in `src/substrate/examples/` | The top-level `examples/`, a package of its own in the same distribution |
-| `substrate.examples.best_of_n_verified`, `fanout_review` and `research_sweep` | `examples.best_of_n_verified`, `examples.fanout_review` and `examples.research_sweep`; their manifests and templates are in Substrate UI |
+| The examples in `src/substrate/examples/` | The top-level `example_topologies/`, a package of its own in the same distribution |
+| `substrate.examples.best_of_n_verified`, `fanout_review` and `research_sweep` | `example_topologies.best_of_n_verified`, `example_topologies.fanout_review` and `example_topologies.research_sweep`; their manifests and templates are in Substrate UI |
 | Library language-analysis feature | Substrate UI `topologies/session/language/analysis/` |
 
 The table summarizes ownership, not a compatibility alias scheme. Removed source paths are

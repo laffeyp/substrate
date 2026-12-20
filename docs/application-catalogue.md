@@ -1,7 +1,7 @@
 # Application catalogue
 
 What each example is for, and which are worth building next. The examples are in the repository's
-`examples/`, and [their guide](../examples/README.md) gives the commands and the records. The
+`example_topologies/`, and [their guide](../example_topologies/README.md) gives the commands and the records. The
 ready-made topologies that a program can import are in `src/substrate/topologies/`. Substrate UI's
 own program, the session, is in that repository's `topologies/session/` and uses the public library.
 
@@ -20,9 +20,9 @@ comes out: bake "short turns, acknowledge the other speaker" into the system
 prompt, or post-hoc stitch two monologues together. The shape arrives because the
 prompt wrote it. Pull the prompt and it disappears.
 
-The natural conversation makes the distinction runnable. `python -m examples.natural_conversation`
+The natural conversation makes the distinction runnable. `python -m example_topologies.natural_conversation`
 runs with its instruments, and with `--bare` without them. The committed records of the two are
-`examples/natural_conversation/records/ci_mode.record` and `bare.record`. Same prompts, different
+`example_topologies/natural_conversation/records/ci_mode.record` and `bare.record`. Same prompts, different
 dynamics. The delta is the substrate.
 
 ## The axes a topology varies (the design space)
@@ -34,7 +34,7 @@ asymmetry · round cadence · output type per role.
 
 ## Built
 
-Each is run with `python -m examples.<name>`.
+Each is run with `python -m example_topologies.<name>`.
 
 | Example | Structural driver (what it instruments) | Parts it exercises |
 |---|---|---|
@@ -65,7 +65,7 @@ run and folds the answer back.
 
 Three instruments listen to the natural conversation: the **common ground** (Clark's shared state
 accretes per turn), **repair** (Schegloff's other-initiated repair) and the **grader**, which grades
-each turn. `python -m examples.conversation.score` then scores the grades of a record by a proper
+each turn. `python -m example_topologies.conversation.score` then scores the grades of a record by a proper
 rule: Brier, log loss or spherical.
 
 ## Candidates worth building next (ranked by coverage × emergence, deferred)

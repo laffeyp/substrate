@@ -167,22 +167,22 @@ The catalogue's rule of thumb: a Producer is a **model** only where the work is 
 
 ## Add it to the examples
 
-A topology of one's own is run by its module path, `substrate run --topology-module path/to/review_poll.py:topology`, where the attribute is a `Topology` value. An example is a folder of the repository's [`examples/`](../examples/README.md) and runs by its own command, `python -m examples.<name>`. `examples/debate/` is a small one to copy.
+A topology of one's own is run by its module path, `substrate run --topology-module path/to/review_poll.py:topology`, where the attribute is a `Topology` value. An example is a folder of the repository's [`example_topologies/`](../example_topologies/README.md) and runs by its own command, `python -m example_topologies.<name>`. `example_topologies/debate/` is a small one to copy.
 
 1. **Write the topology as a named class.** `topology.py` holds `class ReviewPoll(Topology)`. Its `__init__` takes the topology's own parameters, the Responders among them, builds the parts and hands them to `super().__init__(...)`. It opens no file and chooses no model. `__init__.py` imports the class and its public events.
-2. **Put the prompts in files.** Each is a Jinja2 template in `templates/`, and the class is handed the environment that reads them, `prompt_environment` of `examples/prompts.py`.
-3. **Give it its command.** `command_line.py` holds the arguments and `main()`. `--root`, which every example takes, and `--model`, which one that calls a model takes, come from `examples/command_line.py`, and the model a name stands for from `examples/responders.py`. `__main__.py` calls `main()`.
-4. **Commit a CI record.** `ci_configuration.py` offers `RUNS`, the runs on deterministic stand-ins, and `RECORDS`, the folder of their records. `uv run python scripts/gen_topology_records.py examples.<name>` writes them. The record holds run ids, instance ids and times, so its bytes change with every run; equivalence is by D-8, not byte identity, and a test compares a fresh run with the committed record that way.
-5. **Test what it claims.** The tests are in `tests/examples/<name>/`. Run the topology and read its record. Assert substance, that the claim happened, and not only that an event exists.
+2. **Put the prompts in files.** Each is a Jinja2 template in `templates/`, and the class is handed the environment that reads them, `prompt_environment` of `example_topologies/prompts.py`.
+3. **Give it its command.** `command_line.py` holds the arguments and `main()`. `--root`, which every example takes, and `--model`, which one that calls a model takes, come from `example_topologies/command_line.py`, and the model a name stands for from `example_topologies/responders.py`. `__main__.py` calls `main()`.
+4. **Commit a CI record.** `ci_configuration.py` offers `RUNS`, the runs on deterministic stand-ins, and `RECORDS`, the folder of their records. `uv run python scripts/gen_topology_records.py example_topologies.<name>` writes them. The record holds run ids, instance ids and times, so its bytes change with every run; equivalence is by D-8, not byte identity, and a test compares a fresh run with the committed record that way.
+5. **Test what it claims.** The tests are in `tests/example_topologies/<name>/`. Run the topology and read its record. Assert substance, that the claim happened, and not only that an event exists.
 6. **If it calls a model, test it with one.** `test_real_model.py` is marked `realmodel`. It skips when the model is absent, fails when the model is present and the claim is not shown, and reads the claim from the record with a deterministic check. Never an LLM-as-judge.
 
-Then the folder takes its line in `__all__` of `examples/__init__.py`, its row in `examples/README.md` and its branch in the tree that `tests/test_structure.py` reads.
+Then the folder takes its line in `__all__` of `example_topologies/__init__.py`, its row in `example_topologies/README.md` and its branch in the tree that `tests/test_structure.py` reads.
 
 ## Where to look
 
 - `src/substrate/topologies/code_review/topology.py` — canonical template (roles, adjudication, cancellation).
-- `examples/README.md` — the examples, their commands and their records.
-- `examples/pipeline/topology.py` — a named class with a retry, a Route, a pause and an input Producer.
+- `example_topologies/README.md` — the examples, their commands and their records.
+- `example_topologies/pipeline/topology.py` — a named class with a retry, a Route, a pause and an input Producer.
 - `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial` and their fields.
 - `src/substrate/topologies/coding_flow/topology.py` — a `Topology` that includes `best_of_n_topology`.
 - `docs/api.md` — the full public surface: the firing policies, the standard Views and policies, the record/inspection functions.

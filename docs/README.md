@@ -8,7 +8,7 @@ A reading order, not an alphabetical pile. If you're new, follow the **Learn** p
 |---|---|
 | [`tutorial.md`](tutorial.md) | **Start here.** Go from install to a running two-Producer topology, step by step. |
 | [`demo.md`](demo.md) | See what the runtime does on real runs — the record *is* the run, read back. |
-| [`../examples/README.md`](../examples/README.md) | Run one of the examples, with stand-ins or with a live model. |
+| [`../example_topologies/README.md`](../example_topologies/README.md) | Run one of the examples, with stand-ins or with a live model. |
 | [`walkthroughs/`](walkthroughs/README.md) | See what the three reference topologies show with a live model, and where in the record. |
 | [`adding-a-topology.md`](adding-a-topology.md) | Write your own topology against the public names in `substrate`, for stand-ins and live models. |
 

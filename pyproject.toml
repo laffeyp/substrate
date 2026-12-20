@@ -73,6 +73,7 @@ packages = [
   "src/substrate_language_models",
   "src/substrate_testing",
   "src/substrate_tools",
+  "example_topologies",
   "examples",
 ]
 
@@ -87,6 +88,7 @@ include = [
   "src/substrate_language_models",
   "src/substrate_testing",
   "src/substrate_tools",
+  "/example_topologies",
   "/examples",
   "tests",
   "README.md",
@@ -202,6 +204,7 @@ files = [
   "src/substrate_language_models",
   "src/substrate_testing",
   "src/substrate_tools",
+  "example_topologies",
   "examples",
 ]
 
@@ -235,7 +238,7 @@ root_packages = [
   "substrate_language_models",
   "substrate_testing",
   "substrate_tools",
-  "examples",
+  "example_topologies",
 ]
 include_external_packages = true
 
@@ -351,7 +354,7 @@ allow_indirect_imports = true
 name = "general computation imports no adapters, concrete topologies, examples or research"
 type = "forbidden"
 source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate_testing.conformance"]
-forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "examples", "research"]
+forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "example_topologies", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -378,14 +381,14 @@ allow_indirect_imports = true
 name = "adapters import no product topology, examples or CLI"
 type = "forbidden"
 source_modules = ["substrate_language_models", "substrate_tools"]
-forbidden_modules = ["substrate.topologies", "examples", "substrate_command_line", "research"]
+forbidden_modules = ["substrate.topologies", "example_topologies", "substrate_command_line", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "reusable topologies import no examples, research or CLI"
 type = "forbidden"
 source_modules = ["substrate.topologies"]
-forbidden_modules = ["examples", "research", "substrate_command_line"]
+forbidden_modules = ["example_topologies", "research", "substrate_command_line"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -399,14 +402,14 @@ source_modules = [
   "substrate_testing",
   "substrate_tools",
 ]
-forbidden_modules = ["examples", "topologies", "launch", "daemon", "server", "orchestration", "research"]
+forbidden_modules = ["example_topologies", "topologies", "launch", "daemon", "server", "orchestration", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "the packages beside the core stand in layers, and the core imports none of them"
 type = "layers"
 layers = [
-  "examples | substrate_command_line",
+  "example_topologies | substrate_command_line",
   "substrate_testing",
   "substrate_tools",
   "substrate_assays | substrate_language_models",
@@ -427,20 +430,20 @@ ignore_imports = [
 [[tool.importlinter.contracts]]
 name = "examples do not import CLI"
 type = "forbidden"
-source_modules = ["examples"]
+source_modules = ["example_topologies"]
 forbidden_modules = ["substrate_command_line"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "an example imports no other example but the conversation engine"
+name = "an example topology imports no other but the engine it configures"
 type = "independence"
-modules = ["examples.*"]
+modules = ["example_topologies.*"]
 ignore_imports = [
-  "examples.** -> examples.command_line",
-  "examples.ci_configurations -> examples.**",
-  "examples.** -> examples.prompts",
-  "examples.** -> examples.recorded_events",
-  "examples.** -> examples.responders",
-  "examples.** -> examples.conversation",
-  "examples.** -> examples.conversation.**",
+  "example_topologies.** -> example_topologies.command_line",
+  "example_topologies.ci_configurations -> example_topologies.**",
+  "example_topologies.** -> example_topologies.prompts",
+  "example_topologies.** -> example_topologies.recorded_events",
+  "example_topologies.** -> example_topologies.responders",
+  "example_topologies.** -> example_topologies.conversation",
+  "example_topologies.** -> example_topologies.conversation.**",
 ]

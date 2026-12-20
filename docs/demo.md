@@ -2,7 +2,7 @@
 
 A guided read of three committed records. `uv run bash demo.sh` prints everything this page talks
 about, and calls no model. The Producers in these runs were deterministic stand-ins, so running an
-example again, `python -m examples.ensemble`, writes the same events in the same order. The run id,
+example again, `python -m example_topologies.ensemble`, writes the same events in the same order. The run id,
 the instance ids and the times differ (the D-8 relation). The record *is* the run; it is read back.
 
 The vocabulary, since every line uses it:
@@ -26,8 +26,8 @@ bookkeeping). All cite sequence numbers. `conformance` is the release gate.
 ## 1. Ensemble and adjudicator
 
 ```
-substrate tail   examples/ensemble/records/ci_mode.record
-substrate replay examples/ensemble/records/ci_mode.record --level 2
+substrate tail   example_topologies/ensemble/records/ci_mode.record
+substrate replay example_topologies/ensemble/records/ci_mode.record --level 2
 ```
 
 Five Producers, `answer-m0` to `answer-m4`, race on the same question. A Trigger starts the
@@ -54,8 +54,8 @@ verified.
 ## 2. Retry, escalate, pause for a person
 
 ```
-substrate tail   examples/pipeline/records/ci_mode.record
-substrate replay examples/pipeline/records/ci_mode.record --level 2
+substrate tail   example_topologies/pipeline/records/ci_mode.record
+substrate replay example_topologies/pipeline/records/ci_mode.record --level 2
 ```
 
 Four rows are transformed, and three of them have a fault. Each fault is legible.
@@ -79,8 +79,8 @@ Four rows are transformed, and three of them have a fault. Each fault is legible
 ## 3. Code checked while it is written
 
 ```
-substrate tail   examples/code_synthesis/records/ci_mode_inner.record
-substrate replay examples/code_synthesis/records/ci_mode_inner.record --level 2
+substrate tail   example_topologies/code_synthesis/records/ci_mode_inner.record
+substrate replay example_topologies/code_synthesis/records/ci_mode_inner.record --level 2
 ```
 
 One Producer writes two functions, a few characters at a time, so that each function is split between
@@ -97,7 +97,7 @@ chunks. The first one is announced and checked while the second is still being w
   them.
 
 This record is of a run inside another run. The outer one,
-`examples/code_synthesis/records/ci_mode.record`, has one event of its own, `OuterArtifact`, and
+`example_topologies/code_synthesis/records/ci_mode.record`, has one event of its own, `OuterArtifact`, and
 none of the events of the writing. That is composition: a Topology inside a Producer, with a record
 of its own.
 
@@ -109,8 +109,8 @@ Every decision is on the log, so a record can be asked why any Producer exists. 
 differ in every record, so the first command finds the Producer that published the artifact:
 
 ```
-substrate tail examples/code_synthesis/records/ci_mode_inner.record --kind ArtifactReady
-substrate inspect examples/code_synthesis/records/ci_mode_inner.record --producer "publish[01J...]" --ancestry
+substrate tail example_topologies/code_synthesis/records/ci_mode_inner.record --kind ArtifactReady
+substrate inspect example_topologies/code_synthesis/records/ci_mode_inner.record --producer "publish[01J...]" --ancestry
 ```
 
 The answer is a chain. `publish` was started by the firing of
@@ -158,5 +158,5 @@ With a pip install (`pip3 install --upgrade substrate-kernel`, then `python3 -m 
 `substrate conformance` runs the release gate without a checkout.
 
 These records are of stand-ins. [The walkthroughs](walkthroughs/README.md) run the same three
-topologies with a model on this machine, and [the examples](../examples/README.md) are all run the
+topologies with a model on this machine, and [the examples](../example_topologies/README.md) are all run the
 same way.

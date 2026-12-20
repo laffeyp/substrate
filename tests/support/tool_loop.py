@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from examples.tool_loop.script import Call, add_then_multiply, listed, scripted_step
+from example_topologies.tool_loop.script import Call, add_then_multiply, listed, scripted_step
 from substrate.utils import substrate_home
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.calculator import CALCULATOR

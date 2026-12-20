@@ -2,9 +2,9 @@
 
 The `tool_loop` topology (`src/substrate/topologies/tool_loop/`) is the classic agent loop —
 a model that calls tools, reads results, and calls again until it answers — expressed as a
-Substrate topology. The example `examples/tool_loop/` runs it with a calculator:
-`python -m examples.tool_loop`, and `--model` for a live model. Its committed record is read with
-`substrate tail examples/tool_loop/records/ci_mode.record`.
+Substrate topology. The example `example_topologies/tool_loop/` runs it with a calculator:
+`python -m example_topologies.tool_loop`, and `--model` for a live model. Its committed record is read with
+`substrate tail example_topologies/tool_loop/records/ci_mode.record`.
 
 The reason it is worth writing down where it goes: in Substrate the loop, the history, the
 error handling, and the replay are the runtime's job, not the topology's. A hand-written agent
@@ -64,7 +64,7 @@ cancels the siblings (this is exactly what `code_review` does when the judge fir
 
 ## 2. Human-in-the-loop approval before irreversible tools
 
-**Status: sketch. Mechanism: `pause_await_input`, which `examples/pipeline/` uses.**
+**Status: sketch. Mechanism: `pause_await_input`, which `example_topologies/pipeline/` uses.**
 
 The standard guidance for agents that take real actions — delete data, send money, push code —
 is a checkpoint: pause for human review before the irreversible step. In Substrate a pause is a
@@ -87,8 +87,8 @@ termination = any_of(
 ```
 
 This is the same mechanism the pipeline uses to pause on `RetryExhausted` and resume on an
-operator's override. `examples/pipeline/records/ci_mode.record` shows a pause and a resumption on one
-continuous seq sequence. `python -m examples.pipeline --root runs/pipeline` runs to the pause, and the
+operator's override. `example_topologies/pipeline/records/ci_mode.record` shows a pause and a resumption on one
+continuous seq sequence. `python -m example_topologies.pipeline --root runs/pipeline` runs to the pause, and the
 same command with `--override 2` resumes that record in a second process. The approval, the pause, and
 the resumed action are all on the record: an auditable trail of who approved what, when, and what ran
 as a result.
@@ -120,12 +120,12 @@ call replayable, is a research instrument as much as a product.
 
 A tool does not have to be a leaf. A `delegate` tool can start a *sub-topology* — its own
 tool-loop with its own model and tools — and return that sub-run's `FinalAnswer` as the
-`ToolResult`. `examples/code_synthesis/` already runs an inner topology inside a Producer and exports
+`ToolResult`. `example_topologies/code_synthesis/` already runs an inner topology inside a Producer and exports
 only its result onto the outer run, with no inner kinds leaking across the boundary; a sub-agent is
 that pattern with a tool-loop inside.
 
 If instead the delegation is recursive — an agent that spawns agents that spawn agents — it is
-the one recursive Trigger of `examples/recursive_decomposition/`: the spawn tree falls out of a single
+the one recursive Trigger of `example_topologies/recursive_decomposition/`: the spawn tree falls out of a single
 Trigger and a depth budget, with no per-depth wiring. Either way the sub-agent's full trace is on
 a record, parented to the call that spawned it (`trace_ancestry` walks the lineage).
 
@@ -164,7 +164,7 @@ No separate eval harness is required; the thing that ran the agent already wrote
 
 ## 7. Error-recovery policies: compose the loop with the cascade
 
-**Status: sketch. Mechanism: the retry, the escalation and the pause of `examples/pipeline/`, over `ToolResult(ok=False)`.**
+**Status: sketch. Mechanism: the retry, the escalation and the pause of `example_topologies/pipeline/`, over `ToolResult(ok=False)`.**
 
 Today the model reads a failed call as a result and may try again, and three failures in a row end
 the loop with a reported failure. The richer behavior is the pipeline's error cascade applied to tool
