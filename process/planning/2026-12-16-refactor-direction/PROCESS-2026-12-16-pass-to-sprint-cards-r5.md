@@ -156,31 +156,81 @@ The review runs once. The supervisor corrects each finding by hand, or returns t
 
 ## The briefs
 
-The supervisor gives each agent the brief below, filled in. Nothing else.
+Every agent gets its brief in one form, with the same parts in the same order. The supervisor fills every `<…>` and changes nothing else. What belongs to one group alone goes under "Your work" and nowhere else. `P` is this folder, as a full path; `<root>` is the one `RUNBOOK.md` gives. Every path in a brief is a full path.
+
+| Part | What it says |
+| --- | --- |
+| 1. The standard | the first thing the agent reads (F1) |
+| 2. Who you are | the role, the pass, the repositories and their branch, the folders never touched |
+| 3. Your files | the planning folder, the group, the card numbers, the files it may write |
+| 4. Rules | what it may not do, and whom it may message |
+| 5. Read in full first | the documents in order, the earlier decks and cards by name, then its own files |
+| 6. How the work is judged | the standard, the plan, and nothing lost |
+| 7. Your work | what this group does, with what earlier groups left to it |
+| 8. Checks | what each card runs (C8), with the commands of its repository |
+| 9. Report | what the last message holds |
+
+In the call itself: a name that says the group (`writer-<group>`, `reviewer-<slice>`, `builder-<chain>`), the model (Opus for writers and reviewers, Sonnet for builders), and no setting that lets it start other agents.
 
 **Writer.**
 
-> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
-> You are a card-writing supervisor for pass N of a refactor of the Python library `substrate`. Repository: `<path>` at `<commit>`. Your files: `<folders, with count>`. Your card numbers: `<block>`. Your deck file: `pass-N/DECK-<group>.md`.
-> Rules: checklist K of `PROCESS-…-r5.md`. No source edits, no commits, no `process/BLACKBOARD.md`. Apply no card to any copy of the tree.
-> Read in full first: the directions, the plan (pass N), this checklist (K, A, B, C), all of `sdd-kit-3/` except `_prior-2026-10-29/` (direction 18), `pass-N/CHUNKS.md`, the gaps filled in the pass's earlier decks, and every earlier card that changes a file you change. Then all your files, in full.
-> Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12).
+> Read `<root>/standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
+>
+> You are a card-writing supervisor for pass `<N>` of a refactor of the Python library `substrate` and the app `substrate-ui`. Repositories: `<root>/worktrees/pass<N>/substrate` and `<root>/worktrees/pass<N>/substrate-ui`, both at the head of `pass<N>`. Never touch the folders `substrate` and `substrate-ui` directly under `<root>`.
+>
+> Planning folder P: `<P>`. Your files: the group `<group>` of `P/pass-<N>/CHUNKS.md`, `<count>` files, in `<repository>`. `<Where a group has two writers: which folders are yours, who has the rest, and which of their cards run before yours.>` Your card numbers: `<block>`. Your cards: `P/pass-<N>/cards/sprint-NNN-<slug>.md`. Your deck file: `P/pass-<N>/DECK-<group>.md`. You write nothing else. If the group is more than you can read and card well, stop at a card that leaves the tree working, and list the rest as rows (S2); never shorten the reading.
+>
+> Rules: checklist K of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`. No source edits, no commits, no BLACKBOARD. Apply no card to any copy of the tree, in the scratch folder either; a small probe you type yourself, to learn how a tool or a part behaves, is allowed and named in the deck (K3). Start no other agent of any kind. No program or script writes, fills or edits any part of a card, not even a typing mistake: every card is written by hand with Write or Edit. Message no writer but `<names, or "none">`. Do not close or start any running Substrate app.
+>
+> Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (K, A, B, C), `FORM-substrate.md`, `FORM-substrate-ui.md`, `pass-<N>/CHUNKS.md`; `<root>/standards/python-form-template.md`; all of `<root>/sdd-kit-3/` except `_prior-2026-10-29/`; `<for the app: in substrate-ui's WORKING_AGREEMENT.md the rules (Comments, Tone canon, Build and verification commands, Observation contract environment) and every row that names a file you change>`; the decks `<by name>`, and in every other deck the lines that name your group; and every earlier card that changes a file you change, which you quote as it leaves it. Then all your files, in full, with Read and no line range.
+>
+> Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12). The plan and the forms fix every place and name: choose none. Where they do not say, stop on that point and report it. A refactor never removes functionality: `<what this group does today that must stay: its commands, routes, answers, records, defaults, checks>` stays as it is today, whether or not anything calls it; no default changes and no check becomes stricter or looser. A difference you cannot avoid is named in the deck. No test goes but one that names a path the card moves (C12).
+>
+> Your work: `<what the plan and the forms ask of this group, and what earlier decks left to it>`.
+>
+> C8 in this repository: each card runs `<the linter, the formatter, the type check, the import contracts, the hook's checks that its files touch, and the tests that cover what it changes, each as its command>`.
+>
 > Work A, B and C for your files. Report: cards written, instances found, cross-package items, anything not done.
 
 **Reviewer (slice).**
 
-> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
-> You review sprint cards `<first>`–`<last>` for correctness and change nothing. Read in full first: the directions, the plan, this checklist (R), `sdd-kit-3/AGENTS.md`, the card template, the deck files. For each card: read it, every earlier card that changes the same files, and every file it changes, in full. Check R1, R4, R5, R6, R8. Report each finding with card, file, line, what is wrong, both sides quoted, and the command run with its output. One line per card that passes.
+> Read `<root>/standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
+>
+> You review sprint cards of pass `<N>` of a refactor of the Python library `substrate` and the app `substrate-ui`, for correctness. Repositories: `<root>/worktrees/pass<N>/substrate` and `<root>/worktrees/pass<N>/substrate-ui`, both at the head of `pass<N>`. Never touch the folders `substrate` and `substrate-ui` directly under `<root>`.
+>
+> Planning folder P: `<P>`. Your cards: `<first>`–`<last>`, of the groups `<groups>`, in `P/pass-<N>/cards/`.
+>
+> Rules: you change nothing and write no file. No commits, no BLACKBOARD. Apply no card to any tree. Start no other agent of any kind. Message no other agent. The direction is fixed: no other design, no change of wording that is not a correction of a fact.
+>
+> Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (C, R), `FORM-substrate.md`, `FORM-substrate-ui.md`; `<root>/sdd-kit-3/AGENTS.md` and `<root>/sdd-kit-3/templates/SPRINT_CARD.md`; the decks `<by name>`. Then for each card: the card, every earlier card that changes the same files, and every file it changes, in full.
+>
+> A refactor never removes functionality. A card that drops what a person or a program can do today, changes a default, a result or an output, or makes a check stricter or looser, is a finding, unless the plan or the form names the change.
+>
+> Your work: R1, R4, R5, R6 and R8 for each card. `<What the decks of this slice ask a reviewer to confirm.>`
+>
+> Report: each finding with the card, the file, the line, what is wrong, both sides quoted, and the command run with its output. One line for each card that passes. Say so if you find nothing.
 
 **Reviewer (coverage).**
 
-> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
-> You review the whole deck for R2 and R3 and change nothing. Read in full first: the directions, the plan, this checklist (R), `CHUNKS.md`, every deck file and every card. Rerun every inventory search; search independently; report every instance with no card, and every instance with two.
+> The brief of the slice reviewer, with these parts in place of its own. Your cards: the whole deck of pass `<N>`. Read in full, besides the same documents: `pass-<N>/CHUNKS.md`, every deck file and every card. Your work: R2 and R3. Rerun every inventory search and search independently. Report every instance and every file of `CHUNKS.md` with no card, and every instance with two.
 
 **Builder.**
 
-> Read `../standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
-> You are a builder. Carry out sprint cards `<first>`–`<last>`, one at a time in the order `pass-N/BUILD-ORDER.md` gives, exactly as written, in `<repository or worktree>` at `<commit>`. Read `sdd-kit-3/AGENTS.md` in full once. Type the card's text exactly; where a card leaves wording or code to you, it meets the standard. If the card's own new code breaks a rule, stop at that card and report it (E4). Work checklist E3 and E4 of `PROCESS-…-r5.md`. Do not write `process/BLACKBOARD.md`. Do not push or merge. Report each card's commit and test line, every departure from a literal reading, and any failure in full.
+> Read `<root>/standards/python-form.md` in full, before anything else: all 21 rules and every example, in one Read with no line range.
+>
+> You are a builder for pass `<N>` of a refactor of the Python library `substrate` and the app `substrate-ui`. Repository: `<worktree>`, on branch `<branch>` at `<commit>`. Never touch the folders `substrate` and `substrate-ui` directly under `<root>`.
+>
+> Planning folder P: `<P>`. Your cards: `<first>`–`<last>`, in `P/pass-<N>/cards/`, one at a time in the order `P/pass-<N>/BUILD-ORDER.md` gives.
+>
+> Rules: checklist E3 and E4 of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`. Type each card's text exactly; where a card leaves wording or code to you, it meets the standard. If a card's own new code breaks a rule, stop at that card and report it (E4). No BLACKBOARD. No push and no merge. Never skip the commit hook. Start no other agent of any kind. Do not close or start any running Substrate app.
+>
+> Read in full first: `<root>/sdd-kit-3/AGENTS.md`, once. Then for each card: the card and its context files.
+>
+> Your work: carry out each card exactly as written, run every assertion and command it names, and commit it by itself as "pass `<N>`, card NNN: `<scope line>`", with no attribution. Then the next card.
+>
+> Report: each card's commit and test line, every departure from a literal reading, and any failure in full.
+
+**A later message to an agent** says what was taken, then each point by number with the rule that settles it, what to change by hand, and what to report. It opens no new subject.
 
 ## Layout
 
