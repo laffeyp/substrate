@@ -4,12 +4,16 @@
 
 from .common_ground import COMMON_GROUND, CommonGround, CommonGroundKeeper
 from .exceptions import ScoringError
+from .repair import REPAIR, Repair, RepairDetector
 from .scoring import ScoringRule, select_scoring_rule
 
 __all__ = [
     "COMMON_GROUND",
+    "REPAIR",
     "CommonGround",
     "CommonGroundKeeper",
+    "Repair",
+    "RepairDetector",
     "ScoringError",
     "ScoringRule",
     "select_scoring_rule",
