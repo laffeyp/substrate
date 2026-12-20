@@ -182,7 +182,7 @@ Ordered. Each ≤ 2 files / one concept except sprint 3 (the check bundle) which
 2. **The banned-token list for the register target.** Committed with the target file; whichever list ships at v1 is what the run grades against. The list should include every offender in the reviewer's memory file plus Orwell's specific bans; the exact final list is Architect-signed before commit.
 3. **The Anglo-Saxon wordlist.** Public lists exist (Roget's, Bailey's) with different coverage. Pick one and commit its hash. A future ablation can swap and re-grade.
 4. **The Architect's rating cadence for the ratification sample.** 36 pairs at 10% of 360 responses is manageable in one sitting; if the Architect defers, the judge signal is not trusted and the report ships mechanical-only.
-5. **Where the topology lives in the bundled catalogue.** `topologies/output_conformance/` is the proposed home; a name change (`conformance_probe`, `register_ablation`, `intervention_effect`) is up for the vocabulary session.
+5. **Where the topology lives.** `topologies/output_conformance/`, beside the ready-made topologies, is the proposed home; a name change (`conformance_probe`, `register_ablation`, `intervention_effect`) is up for the vocabulary session.
 
 ## 14. Fold status
 

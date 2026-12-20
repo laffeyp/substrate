@@ -2,7 +2,7 @@
 
 *Status: research document. Future directions, not a build plan. Author: reviewer, 2026-08-09. Companion to `output-conformance-design.md`, which specs the first entry in the measurement-probe category. This document catalogues topologies worth building against substrate, ranked and specified enough for an Architect to pick the next one, but not detailed enough to be a sprint chain. Read `README.md`, `adding-a-topology.md`, `benchmarking-design-round1.md` and `-round2.md` first — the primitives and the assay contract are the vocabulary this document assumes.*
 
-*The bundled catalogue as of 2026-08 covers about half of what substrate is architecturally capable of expressing. The gaps are named here.*
+*The examples and the ready-made topologies as of 2026-08 cover about half of what substrate is architecturally capable of expressing. The gaps are named here.*
 
 ---
 
@@ -20,14 +20,17 @@ Anything that fails one of these is an application, a script, or a paper — not
 
 Named so the gaps below are legible. Grouped by category.
 
-- **Measurement / graded competition.** `swebench_solver`. One benchmark, one solver. Application-shaped, not a general instrument.
-- **Composition.** `debate`, `adversarial_pair`, `code_review`, `pair_coding`, `natural_conversation`, `natural_conversation_bare`.
-- **Search / decomposition.** `recursive_decomposition`.
-- **Discipline / correction.** `best_of_n`, `coding_flow`, `code_evolution`.
-- **Simulation / multi-agent dynamics.** `prisoners_dilemma`, `intel_asymmetry`, `game_of_life`, `game_of_life_glider`.
+- **Measurement / graded competition.** The SWE-bench solver, in `research/swebench/solver/`. One benchmark, one solver. Application-shaped, not a general instrument.
+- **Composition.** `ensemble`, `debate`, `adversarial_pair`, `code_review`, `fanout_review`, `pair_coding`, `natural_conversation`, `research_sweep`, `code_synthesis`.
+- **Search / decomposition.** `recursive_decomposition`, `code_evolution`.
+- **Discipline / correction.** `best_of_n`, `best_of_n_verified`, `coding_flow`, `pipeline`.
+- **Simulation / multi-agent dynamics.** `prisoners_dilemma`, `intel_asymmetry`, `game_of_life`.
 - **Tool use.** `tool_loop`.
+- **No model at all.** `word_count`, `k_means`, and `game_of_life` again.
 
-The measurement category is where substrate has one specific application (`swebench_solver`) and zero general instruments. Discipline has best-of-N and correction but no reasoning-discipline enforcers. Search has decomposition but no explored-and-pruned reasoning. Composition is well-covered. Simulation is well-covered.
+`best_of_n`, `code_review`, `coding_flow` and `tool_loop` are ready-made topologies of the library, in `src/substrate/topologies/`. The others are examples, in `examples/`.
+
+The measurement category is where substrate has one specific application (the SWE-bench solver) and zero general instruments. Discipline has best-of-N and correction but no reasoning-discipline enforcers. Search has decomposition but no explored-and-pruned reasoning. Composition is well-covered. Simulation is well-covered.
 
 ## 2. Category A — Measurement probes
 
@@ -309,9 +312,9 @@ Take a compound topology. Systematically remove one producer or one trigger at a
 
 ### E2. `topology_composition_probe`
 
-Measure whether composing topology A with topology B (via `embedded_substrate`) produces measurably better outcomes than either alone on a shared case set.
+Measure whether composing topology A with topology B (via `topology_producer`) produces measurably better outcomes than either alone on a shared case set.
 
-*What it does.* Empirically grounds the composition claim substrate's `embedded_substrate` primitive makes.
+*What it does.* Empirically grounds the composition claim substrate's `topology_producer` makes.
 *Literature.* None; the composition primitive is substrate-specific.
 *Cost.* Medium.
 *Priority.* Medium.
@@ -358,7 +361,7 @@ The topology respects a budget (time, tokens, calls) and adapts reasoning depth 
 
 ## 8. Category G — Multi-agent research topologies
 
-Substrate already has `prisoners_dilemma`, `intel_asymmetry`, `game_of_life`, `game_of_life_glider`. These are the same class. What follows adds axes the existing four do not cover.
+Substrate already has `prisoners_dilemma`, `intel_asymmetry` and `game_of_life`. These are the same class. What follows adds axes the existing three do not cover.
 
 ### G1. `emergent_language`
 
@@ -429,7 +432,7 @@ N documents in, one synthesis with citations out. Per-document extractor produce
 
 ### H3. `long_horizon_planning`
 
-Decompose a high-level goal into subgoals. Spawn sub-topologies per subgoal (via `embedded_substrate`). Aggregate results. Handle inter-subgoal dependencies via routes on the shared log.
+Decompose a high-level goal into subgoals. Spawn sub-topologies per subgoal (via `topology_producer`). Aggregate results. Handle inter-subgoal dependencies via routes on the shared log.
 
 *What it does.* The multi-step-plan-and-execute pattern as a real topology, not a demo.
 *Literature.* Wang et al. 2023 ("Voyager"), Yao et al. 2022 ("ReAct") for the base pattern.
@@ -449,7 +452,7 @@ From a task specification, the model generates a curriculum of examples that wou
 
 Patterns that appear in more than one category and would benefit from a shared substrate primitive.
 
-- **Multi-model access as first-class.** A5, B3, B4, G1–G5 all require calling different model families on the same task. `adapters/ensemble.py` (sprint 157) is the seed; a first-class multi-model dispatcher would unblock the whole cluster.
+- **Multi-model access as first-class.** A5, B3, B4, G1–G5 all require calling different model families on the same task. `EnsembleResponder`, in `src/substrate/models/ensemble_responder.py`, is the seed; a first-class multi-model dispatcher would unblock the whole cluster.
 - **Case-set curation is the work.** A2, A6, A7, C-series, D-series — the topology is often light and the case set is the load-bearing artifact. A `case_bank` type with typed cases, ground-truth fields, and contamination-date metadata would serve every category. A shared library of curated case banks would compound value across studies.
 - **Human-in-the-loop as a primitive.** D2, F1, F2 all need a working pattern for typed halts + resume-on-reply. F1's design is a prerequisite for the others.
 - **Judge reliability as a prerequisite.** A8 gates B4 and any judge-based composition. Building A8 first raises the trust ceiling on every downstream judged topology.
@@ -464,14 +467,14 @@ Not a plan. Ordering criteria the Architect can apply.
 - **Highest architectural fit.** C1 (`tree_of_thought`), E1 (`topology_ablation`). These are the topologies where substrate's log-first, dynamic-trigger design is uniquely suited; building them showcases what the runtime is for.
 - **Prerequisite chains.** F1 unblocks D2, F2. A8 unblocks confident use of judges in any composition. Multi-model dispatcher unblocks A5, B3, B4, G-series.
 
-A defensible first slate of five, chosen against these criteria: A1 + A2 (measurement probes that every LLM deployment needs), B1 (published-effect anti-hallucination), E1 (meta-tool that pays back every future ablation), C1 (the topology that shows off the runtime). Five topologies, all in categories the bundled catalogue does not yet cover, each of which either measures something no single call can or exploits substrate's dynamic topology in a way checkpoint-based runtimes cannot express.
+A defensible first slate of five, chosen against these criteria: A1 + A2 (measurement probes that every LLM deployment needs), B1 (published-effect anti-hallucination), E1 (meta-tool that pays back every future ablation), C1 (the topology that shows off the runtime). Five topologies, all in categories the examples do not yet cover, each of which either measures something no single call can or exploits substrate's dynamic topology in a way checkpoint-based runtimes cannot express.
 
 ## 12. What is missing from this catalogue
 
 Named so the gaps in this document are legible.
 
 - **RL-adjacent topologies.** Reward modelling, preference elicitation, iterative-fine-tuning-driving-topologies are absent. Substrate has no first-class training seam; adding these requires a design conversation.
-- **Multi-modal topologies.** Every entry above is text-in, text-out. Vision, audio, video producers exist in principle; no bundled topology exercises them.
+- **Multi-modal topologies.** Every entry above is text-in, text-out. Vision, audio, video producers exist in principle; no example exercises them.
 - **Real-time / streaming-graded topologies.** Everything above is batch. A topology graded on streaming behaviour (latency, first-token time, streaming coherence) would need a different oracle class.
 - **Adversarial-safety topologies.** A6 is the seed; a full family (jailbreak-resistance, prompt-injection-defence, output-filtering) deserves its own catalogue.
 - **Long-running / persistent-state topologies.** Everything above is per-run. Topologies that maintain state across many runs — knowledge accumulation, model-of-user learning — need substrate's cross-record composition, which is post-1.0.
@@ -480,4 +483,4 @@ Each of the five is a research direction of its own. This document catalogues to
 
 ---
 
-*Research directions authored 2026-08-09 after `output-conformance-design.md`. Twelve categories, forty-plus topologies named. The bundled catalogue as of 2026-08 covers about half of what substrate is architecturally capable of expressing; the other half is here. Additions welcome; nothing here is a build commitment. When a topology moves to build, it gets its own design doc in the style of `output-conformance-design.md` or `swebench-solver-design.md`.*
+*Research directions authored 2026-08-09 after `output-conformance-design.md`. Twelve categories, forty-plus topologies named. The examples and the ready-made topologies as of 2026-08 cover about half of what substrate is architecturally capable of expressing; the other half is here. Additions welcome; nothing here is a build commitment. When a topology moves to build, it gets its own design doc in the style of `output-conformance-design.md` or `swebench-solver-design.md`.*
