@@ -57,11 +57,11 @@ CODEX_JSON: Final[str] = "codex-json"
 CURSOR_STREAM_JSON: Final[str] = "cursor-stream-json"
 
 
-def _text(content: Any) -> str:
+def _text(content: object) -> str:
     if isinstance(content, str):
         return content
     if isinstance(content, list):
-        return "".join(str(p.get("text", "")) for p in content if isinstance(p, dict))
+        return "".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
     return "" if content is None else json.dumps(content)
 
 
@@ -70,6 +70,12 @@ def _input_tokens(usage: dict[str, Any]) -> int:
         int(usage.get(k) or 0)
         for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
     )
+
+
+def _reply_text(result: dict[str, Any]) -> str:
+    if result.get("is_error"):
+        raise HarnessStreamError(str(result.get("result") or result.get("subtype")))
+    return str(result.get("result") or "")
 
 
 class _Parser:
@@ -97,53 +103,62 @@ class ClaudeStreamParser(_Parser):
 
     def _event(self, event: dict[str, Any]) -> list[StreamItem]:
         kind = event.get("type")
-        items: list[StreamItem] = []
-        if kind == "assistant" and self._first_call is None:
-            call_usage = (event.get("message") or {}).get("usage")
-            if isinstance(call_usage, dict):
-                self._first_call = _input_tokens(call_usage) or None
-        if kind in ("assistant", "user"):
-            for part in (event.get("message") or {}).get("content") or []:
-                if not isinstance(part, dict):
-                    continue
-                if part.get("type") == "tool_use":
-                    items.append(
-                        StreamToolCall(
-                            call_id=str(part.get("id", "")),
-                            tool=str(part.get("name", "?")),
-                            args=dict(part.get("input") or {}),
-                        )
-                    )
-                elif part.get("type") == "tool_result":
-                    items.append(
-                        StreamToolResult(
-                            call_id=str(part.get("tool_use_id", "")),
-                            ok=not part.get("is_error", False),
-                            output=_text(part.get("content")),
-                        )
-                    )
-                elif kind == "assistant" and part.get("type") == "thinking":
-                    if part.get("thinking"):
-                        items.append(StreamThinking(str(part["thinking"])))
-                elif kind == "assistant" and part.get("type") == "text":
-                    if part.get("text"):
-                        items.append(StreamText(str(part["text"])))
-        elif kind == "result":
-            if event.get("is_error"):
-                raise HarnessStreamError(str(event.get("result") or event.get("subtype")))
-            self.final_text = str(event.get("result") or "")
-            usage = event.get("usage") or {}
-            prompt = _input_tokens(usage)
-            windows = [
-                int(m.get("contextWindow") or 0)
-                for m in (event.get("modelUsage") or {}).values()
-                if isinstance(m, dict)
-            ]
-            window = max(windows) if windows and max(windows) > 0 else None
-            items.append(
-                StreamUsage(prompt, int(usage.get("output_tokens") or 0), window, self._first_call)
-            )
-        return items
+        if kind == "result":
+            return [self._end(event)]
+        if kind not in ("assistant", "user"):
+            return []
+        message = event.get("message") or {}
+        if kind == "assistant":
+            self._keep_first_call(message.get("usage"))
+        parts = [part for part in message.get("content") or [] if isinstance(part, dict)]
+        items = [_claude_item(kind, part) for part in parts]
+        return [item for item in items if item is not None]
+
+    def _keep_first_call(self, usage: object) -> None:
+        if self._first_call is None and isinstance(usage, dict):
+            self._first_call = _input_tokens(usage) or None
+
+    def _end(self, result: dict[str, Any]) -> StreamUsage:
+        self.final_text = _reply_text(result)
+        usage = result.get("usage") or {}
+        return StreamUsage(
+            prompt_tokens=_input_tokens(usage),
+            completion_tokens=int(usage.get("output_tokens") or 0),
+            context_window=_claude_context_window(result.get("modelUsage") or {}),
+            first_call_prompt_tokens=self._first_call,
+        )
+
+
+def _claude_item(kind: str, part: dict[str, Any]) -> StreamItem | None:
+    part_type = part.get("type")
+    if part_type == "tool_use":
+        return StreamToolCall(
+            call_id=str(part.get("id", "")),
+            tool=str(part.get("name", "?")),
+            args=dict(part.get("input") or {}),
+        )
+    if part_type == "tool_result":
+        return StreamToolResult(
+            call_id=str(part.get("tool_use_id", "")),
+            ok=not part.get("is_error", False),
+            output=_text(part.get("content")),
+        )
+    if kind != "assistant":
+        return None
+    if part_type == "thinking" and part.get("thinking"):
+        return StreamThinking(str(part["thinking"]))
+    if part_type == "text" and part.get("text"):
+        return StreamText(str(part["text"]))
+    return None
+
+
+def _claude_context_window(usage_by_model: dict[str, Any]) -> int | None:
+    windows = [
+        int(usage.get("contextWindow") or 0)
+        for usage in usage_by_model.values()
+        if isinstance(usage, dict)
+    ]
+    return max(windows, default=0) or None
 
 
 _CODEX_ITEM_COMPLETED: Final[str] = "completed"
@@ -166,7 +181,7 @@ class CodexJsonParser(_Parser):
         kind = event.get("type")
         if kind in ("turn.failed", "error"):
             detail = event.get("error") or event.get("message") or event
-            raise HarnessStreamError(json.dumps(detail) if not isinstance(detail, str) else detail)
+            raise HarnessStreamError(detail if isinstance(detail, str) else json.dumps(detail))
         if kind == "turn.completed":
             usage = event.get("usage") or {}
             return [
@@ -174,29 +189,31 @@ class CodexJsonParser(_Parser):
                     int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)
                 )
             ]
-        if kind not in ("item.started", "item.completed"):
+        if kind == "item.started":
+            return self._start(event.get("item") or {})
+        if kind == "item.completed":
+            return self._complete(event.get("item") or {})
+        return []
+
+    def _start(self, item: dict[str, Any]) -> list[StreamItem]:
+        item_type, item_id = str(item.get("type", "")), str(item.get("id", ""))
+        if item_type not in _CODEX_TOOL_ITEMS or item_id in self._started:
             return []
-        item = event.get("item") or {}
-        item_type = str(item.get("type", ""))
-        item_id = str(item.get("id", ""))
-        if item_type == "agent_message" and kind == "item.completed":
+        self._started.add(item_id)
+        tool = item_type
+        if item_type == "mcp_tool_call":
+            tool = f"{item.get('server', '?')}.{item.get('tool', '?')}"
+        args = {name: item[name] for name in _CODEX_TOOL_ITEMS[item_type] if name in item}
+        return [StreamToolCall(call_id=item_id, tool=tool, args=args)]
+
+    def _complete(self, item: dict[str, Any]) -> list[StreamItem]:
+        item_type, item_id = str(item.get("type", "")), str(item.get("id", ""))
+        if item_type == "agent_message":
             self.final_text = str(item.get("text", "")).strip()
             return [StreamText(self.final_text)] if self.final_text else []
         if item_type not in _CODEX_TOOL_ITEMS:
             return []
-        items: list[StreamItem] = []
-        if item_id not in self._started:
-            self._started.add(item_id)
-            tool = (
-                f"{item.get('server', '?')}.{item.get('tool', '?')}"
-                if item_type == "mcp_tool_call"
-                else item_type
-            )
-            args = {k: item.get(k) for k in _CODEX_TOOL_ITEMS[item_type] if k in item}
-            items.append(StreamToolCall(call_id=item_id, tool=tool, args=args))
-        if kind == "item.completed":
-            items.append(self._result(item_id, item_type, item))
-        return items
+        return [*self._start(item), self._result(item_id, item_type, item)]
 
     @staticmethod
     def _result(item_id: str, item_type: str, item: dict[str, Any]) -> StreamToolResult:
@@ -223,50 +240,59 @@ class CodexJsonParser(_Parser):
 class CursorStreamParser(_Parser):
     def _event(self, event: dict[str, Any]) -> list[StreamItem]:
         kind = event.get("type")
+        if kind == "result":
+            return [self._end(event)]
         if kind == "thinking":
-            delta = event.get("text")
-            if event.get("subtype") == "delta" and delta:
-                return [StreamThinking(str(delta))]
-            return []
+            text = event.get("text")
+            return [StreamThinking(str(text))] if event.get("subtype") == "delta" and text else []
         if kind == "assistant":
+            parts = (event.get("message") or {}).get("content") or []
             return [
                 StreamText(str(part["text"]))
-                for part in (event.get("message") or {}).get("content") or []
+                for part in parts
                 if isinstance(part, dict) and part.get("type") == "text" and part.get("text")
             ]
         if kind == "tool_call":
-            body = event.get("tool_call") or {}
-            name = next((k for k in body if k.endswith("ToolCall")), None)
-            if name is None:
-                return []
-            call = body[name] or {}
-            call_id = str(event.get("call_id", ""))
-            tool = name[: -len("ToolCall")]
-            if name == "mcpToolCall":
-                tool = str((call.get("args") or {}).get("name") or tool)
-            if event.get("subtype") == "started":
-                return [
-                    StreamToolCall(call_id=call_id, tool=tool, args=dict(call.get("args") or {}))
-                ]
-            if event.get("subtype") == "completed":
-                result = call.get("result") or {}
-                success = result.get("success")
-                if isinstance(success, dict):
-                    output = success.get("stdout")
-                    if output is None:
-                        output = success.get("diffString") or json.dumps(success)
-                    exit_code = success.get("exitCode", 0)
-                    return [StreamToolResult(call_id, exit_code in (0, None), str(output))]
-                return [StreamToolResult(call_id, False, json.dumps(result))]
-            return []
-        if kind == "result":
-            if event.get("is_error"):
-                raise HarnessStreamError(str(event.get("result") or event.get("subtype")))
-            self.final_text = str(event.get("result") or "")
-            usage = event.get("usage") or {}
-            prompt = int(usage.get("inputTokens") or 0) + int(usage.get("cacheReadTokens") or 0)
-            return [StreamUsage(prompt, int(usage.get("outputTokens") or 0))]
+            item = _cursor_tool_item(event)
+            return [] if item is None else [item]
         return []
+
+    def _end(self, result: dict[str, Any]) -> StreamUsage:
+        self.final_text = _reply_text(result)
+        usage = result.get("usage") or {}
+        return StreamUsage(
+            prompt_tokens=int(usage.get("inputTokens") or 0)
+            + int(usage.get("cacheReadTokens") or 0),
+            completion_tokens=int(usage.get("outputTokens") or 0),
+        )
+
+
+def _cursor_tool_item(event: dict[str, Any]) -> StreamToolCall | StreamToolResult | None:
+    body = event.get("tool_call") or {}
+    name = next((key for key in body if key.endswith("ToolCall")), None)
+    if name is None:
+        return None
+    call = body[name] or {}
+    call_id = str(event.get("call_id", ""))
+    if event.get("subtype") == "completed":
+        return _cursor_tool_result(call_id, call.get("result") or {})
+    if event.get("subtype") != "started":
+        return None
+    args = dict(call.get("args") or {})
+    tool = name.removesuffix("ToolCall")
+    if name == "mcpToolCall":
+        tool = str(args.get("name") or tool)
+    return StreamToolCall(call_id=call_id, tool=tool, args=args)
+
+
+def _cursor_tool_result(call_id: str, result: dict[str, Any]) -> StreamToolResult:
+    success = result.get("success")
+    if not isinstance(success, dict):
+        return StreamToolResult(call_id, ok=False, output=json.dumps(result))
+    output = success.get("stdout")
+    if output is None:
+        output = success.get("diffString") or json.dumps(success)
+    return StreamToolResult(call_id, ok=success.get("exitCode", 0) in (0, None), output=str(output))
 
 
 _PARSERS: Final[dict[str, type[_Parser]]] = {
