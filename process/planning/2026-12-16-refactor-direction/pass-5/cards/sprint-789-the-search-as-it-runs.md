@@ -351,7 +351,7 @@ Then `npx prettier --write web/editor/use_workspace_search.ts web/editor/Workspa
 ### Content assertions
 
 - `grep -n "^export function useWorkspaceSearch(" web/editor/use_workspace_search.ts`
-- `sh -c '! grep -nE "daemonEvents|onBufferEdit|EDITOR_SEARCH_QUERIED|setResult" web/editor/WorkspaceSearch.tsx'`
+- `sh -c '! grep -nE "daemonEvents|onBufferEdit|Signal\.EDITOR_SEARCH_QUERIED|setResult" web/editor/WorkspaceSearch.tsx'` (the opening comment names the signal until card 793)
 - `python3 -c "import json; json.load(open('eslint-suppressions.json'))"`
 
 ### Command exit codes
