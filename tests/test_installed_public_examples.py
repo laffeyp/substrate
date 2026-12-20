@@ -37,8 +37,7 @@ import tomllib
 from pathlib import Path
 
 import substrate
-from substrate import RUN_FINALISED, RUN_STARTED, Topology, read_first_envelope, read_last_envelope
-from substrate.examples import ci_configurations
+from substrate import RUN_FINALISED, RUN_STARTED, read_first_envelope, read_last_envelope
 from substrate.models.token_count import count_tokens
 from substrate.topologies.code_review.ci_configuration import RECORD
 
@@ -52,15 +51,7 @@ assert not Path.cwd().resolve().is_relative_to(checkouts)
 assert all(entry and not Path(entry).resolve().is_relative_to(checkouts) for entry in sys.path)
 assert all(Path(entry).resolve() != Path.cwd().resolve() for entry in sys.path)
 
-for name in (
-    "best_of_n_verified",
-    "code_evolution",
-    "conversation.score",
-    "fanout_review",
-    "research_sweep",
-    "spec_references.walkthrough",
-    "tool_loop.calculator",
-):
+for name in ("best_of_n_verified", "fanout_review", "research_sweep"):
     module = importlib.import_module(f"substrate.examples.{name}")
     assert Path(module.__file__).resolve().is_relative_to(site_packages), module.__file__
 
@@ -79,29 +70,35 @@ for name in ("best_of_n_verified", "code_review", "research_sweep"):
     assert template.read_text(encoding="utf-8").strip()
 assert count_tokens("A packaged tokenizer.") > 0
 
-assert len(ci_configurations.CI_CONFIGURATIONS) == 10
-records = [RECORD, ci_configurations.record_path("tool_loop")]
-for name, factory in ci_configurations.CI_CONFIGURATIONS.items():
-    assert isinstance(factory(), Topology), name
-    records.append(ci_configurations.record_path(name))
-for record in records:
-    assert record.resolve().is_relative_to(site_packages), record
-    assert (record / "manifest.json").is_file(), record
-    first = read_first_envelope(record)
-    last = read_last_envelope(record)
-    assert first and first["kind"] == RUN_STARTED, record
-    assert last and last["kind"] == RUN_FINALISED, record
+assert RECORD.resolve().is_relative_to(site_packages), RECORD
+assert (RECORD / "manifest.json").is_file(), RECORD
+first = read_first_envelope(RECORD)
+last = read_last_envelope(RECORD)
+assert first and first["kind"] == RUN_STARTED, RECORD
+assert last and last["kind"] == RUN_FINALISED, RECORD
 
 assert importlib.util.find_spec("substrate.language") is None
-for name in ("daemon", "launch", "orchestration", "server", "substrate_ui", "topologies"):
+for name in (
+    "daemon",
+    "examples",
+    "launch",
+    "orchestration",
+    "server",
+    "substrate_ui",
+    "topologies",
+):
     assert importlib.util.find_spec(name) is None, name
 assert "substrate-ui" not in {
     dist.metadata["Name"].lower().replace("_", "-") for dist in importlib.metadata.distributions()
 }
 
-module = Path(ci_configurations.__file__).resolve()
-assert module.is_relative_to(site_packages), module
-print(json.dumps({"module": str(module), "record": str(ci_configurations.record_path("debate"))}))
+print(json.dumps({"record": str(RECORD)}))
+"""
+
+_REVIEW = """
+from substrate.topologies.code_review.ci_configuration import ci_configuration
+
+topology = ci_configuration()
 """
 
 
@@ -186,12 +183,14 @@ def test_installed_public_examples(tmp_path: Path) -> None:
     )
 
     cli = str(venv / "bin" / "substrate")
-    fresh = tmp_path / "debate.record"
+    module = tmp_path / "review.py"
+    module.write_text(_REVIEW, encoding="utf-8")
+    fresh = tmp_path / "review.record"
     output = _run(
         cli,
         "run",
         "--topology-module",
-        f"{paths['module']}:debate",
+        f"{module}:topology",
         "--root",
         str(fresh),
         "--strict",
