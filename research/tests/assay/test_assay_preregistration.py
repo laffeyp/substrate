@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -219,30 +220,30 @@ def test_arms_fingerprint_omitting_params_matches_older_shape():
     assert no_params == empty_params
 
 
-def test_guard_rejects_reroll_of_arm_params_via_params_by_arm():
-    import tempfile
-
+def test_guard_rejects_reroll_of_arm_params_via_params_by_arm(tmp_path):
     arm = _stub_arm("solver")
     locked_hash = arms_fingerprint([arm], params_by_arm={"solver": {"models": ["m1"], "n": 3}})
-    with tempfile.TemporaryDirectory() as td:
-        p = _write_preg(Path(td), arms_hash=locked_hash)
-        with pytest.raises(PreregistrationViolationError, match="arms_mismatch"):
-            guard(p, [arm], params_by_arm={"solver": {"models": ["m1"], "n": 5}})
-        pre = guard(p, [arm], params_by_arm={"solver": {"models": ["m1"], "n": 3}})
-        assert pre.arms_hash == locked_hash
+    path = _write_preg(tmp_path, arms_hash=locked_hash)
+
+    with pytest.raises(PreregistrationViolationError, match="arms_mismatch"):
+        guard(path, [arm], params_by_arm={"solver": {"models": ["m1"], "n": 5}})
+
+    pre = guard(path, [arm], params_by_arm={"solver": {"models": ["m1"], "n": 3}})
+    assert pre.arms_hash == locked_hash
 
 
-def test_fingerprint_matches_bare_json_dumps_bytes():
-    import hashlib
-    import json as _json
-
-    for cfg in [
+@pytest.mark.parametrize(
+    "configuration",
+    [
         {"models": ["m1", "m2"], "n": 3, "margin": 0.10},
         {"assay_kind": "swebench", "arm_name": "solver", "role": "full"},
         {"nested": {"a": 1, "b": [1, 2, 3]}, "top": "value"},
-    ]:
-        expected = hashlib.sha256(_json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]
-        assert fingerprint(cfg) == expected
+    ],
+)
+def test_fingerprint_matches_bare_json_dumps_bytes(configuration):
+    written = json.dumps(configuration, sort_keys=True).encode()
+
+    assert fingerprint(configuration) == hashlib.sha256(written).hexdigest()[:12]
 
 
 def test_arms_fingerprint_raises_on_stale_params_by_arm_key():
@@ -253,15 +254,12 @@ def test_arms_fingerprint_raises_on_stale_params_by_arm_key():
         arms_fingerprint([arm], params_by_arm={"solver": {"n": 3}, "solver_OLD_NAME": {"n": 5}})
 
 
-def test_check_arms_match_raises_on_stale_params_via_guard():
-    import tempfile
-
+def test_check_arms_match_raises_on_stale_params_via_guard(tmp_path):
     arm = _stub_arm("solver")
-    correct = arms_fingerprint([arm])
-    with tempfile.TemporaryDirectory() as td:
-        p = _write_preg(Path(td), arms_hash=correct)
-        with pytest.raises(ValueError, match="no matching arm"):
-            guard(p, [arm], params_by_arm={"the_arm_i_meant_to_pass_params_for": {"n": 3}})
+    path = _write_preg(tmp_path, arms_hash=arms_fingerprint([arm]))
+
+    with pytest.raises(ValueError, match="no matching arm"):
+        guard(path, [arm], params_by_arm={"the_arm_i_meant_to_pass_params_for": {"n": 3}})
 
 
 def test_arm_param_keys_constant_names_the_reroll_surface():
