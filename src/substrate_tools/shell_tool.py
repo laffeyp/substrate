@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
 import time
 from pathlib import Path
@@ -13,7 +12,7 @@ from typing import Annotated, Any, Final
 
 from msgspec import Meta, Struct
 
-from substrate_tools.background_tasks import Task, TaskStatus, TaskTable, read_since
+from substrate_tools.background_tasks import Task, TaskStatus, TaskTable, kill_group, read_since
 from substrate_tools.tool import ToolContext
 from substrate_tools.utils import as_boolean
 
@@ -43,10 +42,7 @@ BASH_MAX_TIMEOUT_S: Final[float] = 600.0
 
 
 def kill_process_group(proc: subprocess.Popen[Any]) -> None:
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
+    kill_group(proc.pid)
 
 
 _BASH_STDOUT_BYTES = 48000
@@ -86,12 +82,10 @@ def bash(
         task_id=task_id,
         owner=owner,
         command=command,
-        pid=proc.pid,
-        pgid=proc.pid,
+        proc=proc,
         stdout_file=out_path,
         stderr_file=err_path,
         started_at=time.time(),
-        proc=proc,
     )
     if background:
         tasks.add(task)
@@ -227,7 +221,7 @@ def bash_stop(
     owner: str, tasks: TaskTable, args: BashStop, ctx: ToolContext | None = None
 ) -> dict[str, Any]:
     task = tasks.get(owner, str(args.task_id))
-    tasks.stop(task, "stopped with bash_stop", by_model=True)
+    tasks.stop_for_the_model(task, "stopped with bash_stop")
     return task.describe()
 
 

@@ -11,13 +11,23 @@ import subprocess
 import threading
 import time
 import uuid
+from collections import defaultdict
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 OUTPUT_CAP_BYTES = 5 * 1024**3
 _MONITOR_INTERVAL_S = 1.0
+_PS_SECONDS = 5
+_END_SECONDS = 5
+
+
+class _Process(NamedTuple):
+    pid: int
+    parent: int
+    group: int
 
 
 def _group_alive(pgid: int) -> bool:
@@ -30,33 +40,33 @@ def _group_alive(pgid: int) -> bool:
     return True
 
 
-def _descendants(root_pids: set[int], pgid: int) -> set[int]:
+def kill_group(pgid: int) -> None:
+    with suppress(ProcessLookupError, PermissionError):
+        os.killpg(pgid, signal.SIGKILL)
+
+
+def _running_processes() -> list[_Process]:
     try:
-        out = subprocess.run(
-            ["ps", "-axo", "pid=,ppid=,pgid="], capture_output=True, text=True, timeout=5
+        listing = subprocess.run(
+            ["ps", "-axo", "pid=,ppid=,pgid="], capture_output=True, text=True, timeout=_PS_SECONDS
         ).stdout
     except (OSError, subprocess.TimeoutExpired):
-        return set()
-    parent: dict[int, int] = {}
-    members: set[int] = set()
-    for line in out.splitlines():
-        parts = line.split()
-        if len(parts) != 3:
-            continue
-        pid, ppid, pg = (int(p) for p in parts)
-        parent[pid] = ppid
-        if pg == pgid:
-            members.add(pid)
-    found = set(members)
-    seeds = root_pids | members
-    for pid in parent:
-        cur, hops = pid, 0
-        while cur in parent and hops < 64:
-            if cur in seeds:
-                found.add(pid)
-                break
-            cur, hops = parent[cur], hops + 1
-    return found
+        return []
+    rows = [line.split() for line in listing.splitlines()]
+    return [_Process(*map(int, row)) for row in rows if len(row) == 3]
+
+
+def _family(processes: list[_Process], leader: int) -> set[int]:
+    children: defaultdict[int, list[int]] = defaultdict(list)
+    for process in processes:
+        children[process.parent].append(process.pid)
+    family = {process.pid for process in processes if leader in (process.pid, process.group)}
+    waiting = [leader, *family]
+    while waiting:
+        started = [pid for pid in children[waiting.pop()] if pid not in family]
+        family.update(started)
+        waiting.extend(started)
+    return family
 
 
 class TaskStatus(StrEnum):
@@ -70,36 +80,34 @@ class Task:
     task_id: str
     owner: str
     command: str
-    pid: int
-    pgid: int
+    proc: subprocess.Popen[bytes]
     stdout_file: Path
     stderr_file: Path
     started_at: float
-    proc: subprocess.Popen[bytes] | None = None
     ended_at: float | None = None
     exit_code: int | None = None
     stopped_because: str = ""
     reported: bool = False
 
+    @property
+    def pid(self) -> int:
+        return self.proc.pid
+
     def poll(self) -> TaskStatus:
         if self.stopped_because:
             return TaskStatus.STOPPED
-        leader_done = self.proc is None or self.proc.poll() is not None
-        if self.proc is not None and self.proc.returncode is not None:
-            self.exit_code = self.proc.returncode
-        if leader_done and not _group_alive(self.pgid):
-            if self.ended_at is None:
-                self.ended_at = time.time()
-            return TaskStatus.EXITED
-        return TaskStatus.RUNNING
+        self.exit_code = self.proc.poll()
+        if self.exit_code is None or _group_alive(self.pid):
+            return TaskStatus.RUNNING
+        if self.ended_at is None:
+            self.ended_at = time.time()
+        return TaskStatus.EXITED
 
     def output_bytes(self) -> int:
         size = 0
-        for f in (self.stdout_file, self.stderr_file):
-            try:
-                size += f.stat().st_size
-            except OSError:
-                pass
+        for file in (self.stdout_file, self.stderr_file):
+            with suppress(OSError):
+                size += file.stat().st_size
         return size
 
     def describe(self) -> dict[str, Any]:
@@ -125,23 +133,23 @@ class TaskTable:
         self._lock = threading.Lock()
         self._monitor: threading.Thread | None = None
 
-    def _dir_for(self, owner: str) -> Path:
-        d = self._base / hashlib.sha1(owner.encode(), usedforsecurity=False).hexdigest()[:16]
-        d.mkdir(parents=True, exist_ok=True)
-        return d
+    def _folder_of(self, owner: str) -> Path:
+        folder = self._base / hashlib.sha1(owner.encode(), usedforsecurity=False).hexdigest()[:16]
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
 
     def new_files(self, owner: str) -> tuple[str, Path, Path]:
         task_id = "bg_" + uuid.uuid4().hex[:8]
-        d = self._dir_for(owner)
-        out, err = d / f"{task_id}.out", d / f"{task_id}.err"
-        out.touch()
-        err.touch()
-        return task_id, out, err
+        folder = self._folder_of(owner)
+        stdout_file, stderr_file = folder / f"{task_id}.out", folder / f"{task_id}.err"
+        stdout_file.touch()
+        stderr_file.touch()
+        return task_id, stdout_file, stderr_file
 
     def discard_files(self, task: Task, *, keep: frozenset[Path] = frozenset()) -> None:
-        for f in (task.stdout_file, task.stderr_file):
-            if f not in keep:
-                f.unlink(missing_ok=True)
+        for file in (task.stdout_file, task.stderr_file):
+            if file not in keep:
+                file.unlink(missing_ok=True)
 
     def add(self, task: Task) -> Task:
         with self._lock:
@@ -156,45 +164,41 @@ class TaskTable:
             raise KeyError(f"no background task {task_id!r} for this owner")
         return task
 
-    def tasks_of(self, owner: str) -> list[Task]:
+    def _every_task(self) -> list[Task]:
         with self._lock:
-            return [t for t in self._tasks.values() if t.owner == owner]
+            return list(self._tasks.values())
 
-    def stop(self, task: Task, because: str, *, by_model: bool = False) -> None:
+    def tasks_of(self, owner: str) -> list[Task]:
+        return [task for task in self._every_task() if task.owner == owner]
+
+    def stop(self, task: Task, because: str) -> None:
         if task.poll() != TaskStatus.RUNNING:
             return
-        if by_model:
-            task.reported = True
-        pids = _descendants({task.pid}, task.pgid)
-        try:
-            os.killpg(task.pgid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
-        for pid in pids:
-            try:
+        family = _family(_running_processes(), task.pid)
+        kill_group(task.pid)
+        for pid in family:
+            with suppress(ProcessLookupError, PermissionError):
                 os.kill(pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
-        if task.proc is not None:
-            try:
-                task.proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                pass
+        with suppress(subprocess.TimeoutExpired):
+            task.proc.wait(timeout=_END_SECONDS)
         task.stopped_because = because
         task.ended_at = time.time()
 
+    def stop_for_the_model(self, task: Task, because: str) -> None:
+        if task.poll() == TaskStatus.RUNNING:
+            task.reported = True
+        self.stop(task, because)
+
     def stop_owner(self, owner: str, because: str) -> int:
-        tasks = [t for t in self.tasks_of(owner) if t.poll() == TaskStatus.RUNNING]
-        for t in tasks:
-            self.stop(t, because)
-        return len(tasks)
+        return self._stop_running(self.tasks_of(owner), because)
 
     def stop_all(self, because: str) -> int:
-        with self._lock:
-            tasks = list(self._tasks.values())
-        running = [t for t in tasks if t.poll() == TaskStatus.RUNNING]
-        for t in running:
-            self.stop(t, because)
+        return self._stop_running(self._every_task(), because)
+
+    def _stop_running(self, tasks: list[Task], because: str) -> int:
+        running = [task for task in tasks if task.poll() == TaskStatus.RUNNING]
+        for task in running:
+            self.stop(task, because)
         return len(running)
 
     def _ensure_monitor(self) -> None:
@@ -207,46 +211,49 @@ class TaskTable:
     def _watch(self) -> None:
         while True:
             time.sleep(_MONITOR_INTERVAL_S)
-            with self._lock:
-                tasks = list(self._tasks.values())
-            for t in tasks:
-                if t.poll() == TaskStatus.RUNNING and t.output_bytes() > self._cap:
-                    note = f"\n[bash: stopped after its output passed {self._cap} bytes]\n"
-                    try:
-                        with t.stderr_file.open("a") as f:
-                            f.write(note)
-                    except OSError:
-                        pass
-                    self.stop(t, f"its output passed {self._cap} bytes")
+            for task in self._every_task():
+                if task.poll() == TaskStatus.RUNNING and task.output_bytes() > self._cap:
+                    self._stop_over_cap(task)
+
+    def _stop_over_cap(self, task: Task) -> None:
+        passed = f"its output passed {self._cap} bytes"
+        with suppress(OSError), task.stderr_file.open("a") as file:
+            file.write(f"\n[bash: stopped after {passed}]\n")
+        self.stop(task, passed)
 
     def drain_ended(self, owner: str, tail_chars: int = 500) -> list[dict[str, Any]]:
-        out: list[dict[str, Any]] = []
-        for t in self.tasks_of(owner):
-            if t.reported or t.poll() == TaskStatus.RUNNING:
-                continue
-            t.reported = True
-            info = t.describe()
-            info["stdout_tail"] = _tail(t.stdout_file, tail_chars)
-            info["stderr_tail"] = _tail(t.stderr_file, tail_chars)
-            out.append(info)
-        return out
+        ended = [
+            task
+            for task in self.tasks_of(owner)
+            if not task.reported and task.poll() != TaskStatus.RUNNING
+        ]
+        for task in ended:
+            task.reported = True
+        return [
+            {
+                **task.describe(),
+                "stdout_tail": _tail(task.stdout_file, tail_chars),
+                "stderr_tail": _tail(task.stderr_file, tail_chars),
+            }
+            for task in ended
+        ]
 
 
 def _tail(path: Path, chars: int) -> str:
     try:
         size = path.stat().st_size
-        with path.open("rb") as f:
-            f.seek(max(0, size - chars * 4))
-            return f.read().decode("utf-8", "replace")[-chars:]
+        with path.open("rb") as file:
+            file.seek(max(0, size - chars * 4))
+            return file.read().decode("utf-8", "replace")[-chars:]
     except OSError:
         return ""
 
 
 def read_since(path: Path, offset: int, limit: int) -> tuple[str, int]:
     try:
-        with path.open("rb") as f:
-            f.seek(offset)
-            data = f.read(limit)
+        with path.open("rb") as file:
+            file.seek(offset)
+            data = file.read(limit)
     except OSError:
         return "", offset
     return data.decode("utf-8", "replace"), offset + len(data)
