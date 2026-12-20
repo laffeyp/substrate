@@ -1,8 +1,8 @@
-# Deck: substrate-tests-and-scripts, writer b, cards 331–349
+# Deck: substrate-tests-and-scripts, writer b, cards 331–350
 
-The files are `tests/record/` (27) and `tests/runtime/` (23), 50 of the 109 that `CHUNKS.md` lists under "substrate-tests-and-scripts". Writer a has the rest. The cards are written against substrate `28afd394` and quote each file as cards 001 to 186 and 381 to 394 leave it. Cards 350–360 are unused, and no row is left unwritten.
+The files are `tests/record/` (27) and `tests/runtime/` (23), 50 of the 109 that `CHUNKS.md` lists under "substrate-tests-and-scripts". Writer a has the rest. The cards are written against substrate `28afd394` and quote each file as cards 001 to 186 and 381 to 394 leave it. Cards 351–360 are unused, and no row is left unwritten.
 
-All cards are committed in substrate.
+All cards are committed in substrate; 350 also changes one line in substrate-ui.
 
 ## Concerns
 
@@ -36,7 +36,7 @@ The other codes find nothing, `S110` and `BLE001` among them.
 
 ### S3. Who imports these files
 
-`git grep -nE 'tests[./](record|runtime)'` outside both folders and `process/`: nothing. Inside them, `test_damage_inside_a_record.py:27` imported `Note` from a test of the other folder. Card 337.
+`git grep -nE 'tests[./](record|runtime)'` outside both folders and `process/`: `scripts/gen_fixture_records.py:17`, which imports three names of `record_topologies.py`. Inside them, `test_damage_inside_a_record.py:27` imported `Note` from a test of the other folder. Card 337.
 
 ### Found by reading
 
@@ -76,9 +76,10 @@ The other codes find nothing, `S110` and `BLE001` among them.
 | 346 | the-repr-is-looked-for-where-errors-are-recorded | finish | `test_errors_name_the_value.py`, `test_resume.py` | 112 |
 | 347 | two-tests-of-a-run-import-at-their-top | finish | `test_failure_frames.py`, `test_robustness_storage_and_cooldown.py` | 112 |
 | 348 | every-lifecycle-event-has-a-case | finish | `test_lifecycle_structs.py` | none |
-| 349 | the-codes-are-on-for-the-tests-of-the-record-and-the-runtime | finish | `pyproject.toml` | 331–348, and writer a's card for the same block |
+| 349 | the-codes-are-on-for-the-tests-of-the-record-and-the-runtime | finish | `pyproject.toml` | 324, 331–348 |
+| 350 | the-lifecycle-events-are-tested-with-the-events | move | `test_lifecycle_structs.py` to `tests/event/`; a line of `names.json` in substrate-ui | 186, 348 |
 
-No file is changed by two cards of this deck.
+One file is changed by two cards of this deck: `test_lifecycle_structs.py`, by 348 and then 350. Card 350 does not meet writer a's cards: of 301 to 316 none names `tests/event/`.
 
 ## Coverage of the 50 files
 
@@ -93,16 +94,17 @@ Tests that join or split are named in their cards (333, 334, 336, 338, 342, 345,
 
 `"tests/**"` in `pyproject.toml` is one block for every folder of `tests/`. Ruff adds up the ignores of every pattern that matches a file, so no added line can turn a code on: the block itself must be narrowed.
 
-- **Writer a's card runs first**, and leaves the two folders' codes on two lines of their own, each written as one line: `"tests/record/**" = […]` and `"tests/runtime/**" = […]`. Card 349 takes those two lines out and touches nothing else. This is state A of the card.
-- **If no card of 301–330 narrows the block**, card 349 splits it, and the codes stay aside for every other folder by name. This is state B.
+Writer a's card 324 narrows it. It leaves `"tests/**"` with `INP001` and the codes of bandit that the standard does not name, and adds an entry for `"tests/record/**"` and one for `"tests/runtime/**"`, each with the twelve codes set aside. Card 349 runs after it, takes those two entries out and touches nothing else. Card 324 was not on disk when this was written; its text is as its writer gave it.
 
-When this deck was written, cards 301 to 314 stood and none of them named the block; nor did `DECK-substrate-tests-and-scripts-a.md` stand. Card 349 must not run before a card of writer a that quotes the block as it is today.
+`*` in these patterns also matches `/`, so an entry `"tests/*.py"` would turn its codes off in every folder again.
 
-`*` in these patterns also matches `/`. `"tests/*.py"` would turn the codes off in every folder again; `"tests/{conftest,test_*}.py"` matches the files at the top alone.
+`scripts/gen_fixture_records.py` imports `RECORDS_DIRECTORY`, `TOPOLOGIES` and `committed_record` from `tests/record/record_topologies.py`. Card 339 changes none of the three.
 
 ## Cross-package
 
-Files outside the group that a card changes: `pyproject.toml`, by 349.
+Files outside the group that a card changes: `pyproject.toml`, by 349, and `scripts/baselines/names.json` of substrate-ui, by 350.
+
+The app's two gates on names and private imports hold files of both folders by path. Both fail for a higher count or a file that is gone, and neither for a lower count. The gate's own functions, read over the blocks of cards 331 to 348 that parse by themselves, find no new abbreviated name. `private_imports.json` still holds five private imports in four files that cards 332 to 334 take out; a card that writes that baseline again drops the four lines.
 
 For pass 6: the tests of both folders make their runs with `Runtime(…).run`, and most import from `runtime/execution.py`, `producer/definition.py` and `topology/definition.py`. None of that breaks a rule of 11 to 21, and these cards leave it. `test_append_at_rest.py`, `test_external_event.py` and `test_inject_event.py` test old forms alone, and go with them.
 
@@ -118,7 +120,7 @@ For pass 6: the tests of both folders make their runs with `Runtime(…).run`, a
 ## To report
 
 - **One spy on the library stays.** `test_damage_inside_a_record.py` counts the calls of `framing.verify_line`, a public function. How often a line is verified is all that its two tests ask, and nothing outside the library shows it. No code of ruff's sees it, so it has no ignore.
-- **Three files test a module of another folder.** `test_inspect.py` and `test_record_comparator.py` test `record/projections/`, and `test_lifecycle_structs.py` tests `event/lifecycle.py`. Rule 10 would put them in `tests/record/projections/` and `tests/event/`. Neither the plan nor the form names the move, so no card makes it.
+- **Two files stay where they are, by the supervisor's ruling.** `test_inspect.py` and `test_record_comparator.py` test `record/projections/`. Rule 10 mirrors the area, and the projections are in the area `record`. `test_lifecycle_structs.py` tests another area, and card 350 moves it.
 
 ## How it was read, and the probes
 
@@ -128,7 +130,7 @@ Probes:
 
 - The sites that write a repr: none in any module card 346 lists.
 - Lines typed in a shell, on records in a temporary folder: a full disk ends the run as failed, with the seqs 0 to 3 and no gap; `replay` verifies no decision for a digest that is a path, and `BlobStore.get` refuses it; a range at the end of a record opens 2 segments where 15 are sealed; `Record.open` opens one segment of a committed record.
-- Ruff on five small files: the patterns of card 349 leave findings in `tests/record/` and `tests/runtime/` alone.
+- Ruff on a few small files: an entry `"tests/*.py"` also matches `tests/record/a.py`, and a probe file given to ruff by standard input, as card 349 gives it, exits 1 where the codes are on.
 - Every old block was looked up in the file it is quoted from, with the rewrite of card 112 made in memory. The new blocks that parse by themselves were checked for format over standard input, and the whole files for the codes too.
 
 No card was applied to any copy of the tree. A script that would have written the changed test files to the scratch folder and run them there was refused by the session's permissions, so the tests these cards write have not been run. The new blocks that begin or end inside a statement have not been through `ruff format`.

@@ -14,13 +14,13 @@ pass_kind: architecture
 ## prerequisites
 
 - 331 to 348 (mend the last findings of the two folders)
-- the card of 301–330 that narrows `"tests/**"`, if there is one; this card runs after it
+- 324 (narrows `"tests/**"`, and gives the two folders entries of their own)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `pyproject.toml`
+- `pyproject.toml`, as card 324 leaves it
 - `process/planning/2026-12-16-refactor-direction/pass-5/DECK-substrate-tests-and-scripts-b.md`, "The settings, and writer a"
 
 ## signal contract
@@ -49,40 +49,11 @@ pass_kind: architecture
 
 ### Edits
 
-The table `[tool.ruff.lint.per-file-ignores]` is in one of two states, and one edit applies.
-
-**A. The two folders have lines of their own.** A card of 301–330 has narrowed the block and left them. The line that begins `"tests/record/**" =` and the line that begins `"tests/runtime/**" =` go, each whole.
-
-**B. The block stands as it is today.** Old:
+In the table `[tool.ruff.lint.per-file-ignores]`, the two entries that card 324 adds go, each whole, however its list is broken into lines:
 
 ```toml
-"tests/**" = [
-  "S101", "S102", "S108", "S310", "S110", "BLE001",
-  "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-```
-
-New:
-
-```toml
-"tests/**" = ["S101", "S102", "S108", "S310", "INP001"]
-"tests/{bus,event,example_topologies,predicate,producer,route,scripts}/**" = [
-  "S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"tests/{support,termination,topology,trigger,view}/**" = [
-  "S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"tests/substrate_*/**" = [
-  "S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"tests/{conftest,test_*}.py" = [
-  "S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
+"tests/record/**" = ["S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401", "SLF001", "FBT001"]
+"tests/runtime/**" = ["S110", "BLE001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011", "ANN401", "SLF001", "FBT001"]
 ```
 
 ### Content assertions
@@ -113,7 +84,7 @@ A new finding in either folder fails the commit hook.
 
 `S101`, `S102`, `S108` and `S310` are not codes of the standard. Tests assert and write scratch paths by design, and the line for them stays.
 
-In ruff's patterns `*` matches `/` too. `"tests/*.py"` would set the codes aside in both folders again, so the files at the top of `tests/` are matched by how their names begin.
+In ruff's patterns `*` matches `/` too, so an entry `"tests/*.py"` would set its codes aside in both folders again. The two assertions with a probe file would show it.
 
 `S110` and `BLE001` are codes of the standard, and neither folder has a finding of them.
 
