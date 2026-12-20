@@ -7,13 +7,13 @@
 # Usage: check_string_loads.sh   (exit 1 and print file:line for each hit)
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
-FILES="$(git ls-files -- 'src/substrate/*.py' ':(exclude)src/substrate/cli')"
+FILES="$(git ls-files -- 'src/*.py' ':(exclude)src/substrate/cli')"
 if [ -z "$FILES" ]; then
-  echo "check_string_loads: no tracked .py file under src/substrate outside cli/"
+  echo "check_string_loads: no tracked .py file under src outside src/substrate/cli/"
   exit 1
 fi
 RE='(^|[^A-Za-z0-9_])(import_module|__import__|spec_from_file_location)([^A-Za-z0-9_]|$)'
-HITS="$(git grep --cached -nE "$RE" -- 'src/substrate/*.py' ':(exclude)src/substrate/cli')"
+HITS="$(git grep --cached -nE "$RE" -- 'src/*.py' ':(exclude)src/substrate/cli')"
 if [ -n "$HITS" ]; then
   echo "$HITS"
   echo "  ^^ string loads (import_module, __import__, spec_from_file_location) are allowed only in src/substrate/cli/."
