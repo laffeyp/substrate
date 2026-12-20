@@ -1,72 +1,49 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The bash tool leaves the names it is given out of the shell it starts, and keeps the rest."""
+"""Tests that bash leaves the names it is given out of the shell it starts, and keeps the rest."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from substrate_tools.shell_tool import Bash
 from substrate_tools.background_tasks import TaskTable
-from substrate.utils import substrate_home
-from substrate_tools.suite import file_and_shell_suite
-from tests.support.shell_exclusions import SHELL_EXCLUSIONS
+from substrate_tools.shell_tool import Bash, bash
 from tests.support.python_home import BUNDLE
-
-SHOW = 'printf "%s" "${PYTHONHOME-unset}"'
-
-
-@pytest.fixture
-def exclusions_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for var in sorted(SHELL_EXCLUSIONS):
-        monkeypatch.setenv(var, str(tmp_path / f"value-of-{var}"))
+from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 
-def _assert_var_not_set(stdout: str, var: str) -> None:
-    lines = stdout.splitlines()
-    assert not any(line.startswith(f"{var}=") for line in lines), (
-        f"{var} leaked into the shell environment"
+def _answer(root: Path, command: str) -> dict[str, Any]:
+    return bash(
+        root,
+        "test",
+        TaskTable(root / "bash"),
+        Bash(command),
+        environment_exclusions=SHELL_EXCLUSIONS,
     )
 
 
-def test_bash_leaves_excluded_names_out(exclusions_set: None, tmp_path: Path) -> None:
-    out = file_and_shell_suite(
-        tmp_path,
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )["bash"].run(Bash("env | sort"))
-    stdout = str(out.get("stdout", ""))
-    for var in SHELL_EXCLUSIONS:
-        _assert_var_not_set(stdout, var)
+@pytest.fixture
+def names_in_the_shell(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, str]:
+    for name in SHELL_EXCLUSIONS:
+        monkeypatch.setenv(name, "left out")
+    monkeypatch.setenv("KEEP_ME", "still-here")
+    output = str(_answer(tmp_path, "env")["stdout"])
+    return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
 
 
-def test_bash_keeps_other_variables(exclusions_set: None, tmp_path: Path) -> None:
-    import os
-
-    os.environ["KEEP_ME"] = "still-here"
-    try:
-        out = file_and_shell_suite(
-            tmp_path,
-            owner="test",
-            tasks=TaskTable(substrate_home() / "bash"),
-            environment_exclusions=SHELL_EXCLUSIONS,
-        )["bash"].run(Bash("env | sort"))
-        stdout = str(out.get("stdout", ""))
-        assert "KEEP_ME=still-here" in stdout
-        for var in SHELL_EXCLUSIONS:
-            _assert_var_not_set(stdout, var)
-    finally:
-        os.environ.pop("KEEP_ME", None)
+def test_the_names_given_are_left_out_of_the_shell(names_in_the_shell: dict[str, str]) -> None:
+    assert names_in_the_shell.keys().isdisjoint(SHELL_EXCLUSIONS)
 
 
-def test_a_sessions_bash_gets_no_home(released: None, tmp_path: Path) -> None:
-    out = file_and_shell_suite(
-        tmp_path,
-        owner="test",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )["bash"].run(Bash(SHOW))
-    assert "unset" in str(out) and BUNDLE not in str(out)
+def test_every_other_name_stays_in_the_shell(names_in_the_shell: dict[str, str]) -> None:
+    assert names_in_the_shell["KEEP_ME"] == "still-here"
+
+
+def test_a_shell_gets_no_python_home_once_the_program_released_its_own(
+    released: None, tmp_path: Path
+) -> None:
+    answer = _answer(tmp_path, 'printf "%s" "${PYTHONHOME-unset}"')
+    assert "unset" in str(answer) and BUNDLE not in str(answer)

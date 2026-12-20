@@ -6,22 +6,30 @@ from __future__ import annotations
 
 import os
 import signal
-import threading
 import time
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Queue
 
+import msgspec
 import pytest
 
+from substrate.testing_support.tool_arguments import cancel_ctx
 from substrate_tools.background_tasks import TaskTable
-from substrate.utils import substrate_home
 from substrate_tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
-from substrate.testing_support.tool_arguments import cancel_ctx, positional
 
-OWNER = "test:bash_deadline_101"
-TASKS = TaskTable(substrate_home() / "bash")
+OWNER = "test"
 
 
-def _alive(pid: int) -> bool:
+@pytest.fixture
+def tasks(tmp_path: Path) -> Iterator[TaskTable]:
+    table = TaskTable(tmp_path / "bash")
+    yield table
+    table.stop_all("test teardown")
+
+
+def _is_alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -29,73 +37,63 @@ def _alive(pid: int) -> bool:
     return True
 
 
-def test_background_child_holding_the_pipe_does_not_block(tmp_path: Path) -> None:
-    pidfile = tmp_path / "child.pid"
-    t0 = time.monotonic()
-    out = bash(
-        tmp_path, OWNER, TASKS, positional(Bash, [f"sleep 30 & echo $! > {pidfile}; echo hi"])
-    )
-    elapsed = time.monotonic() - t0
-    child = int(pidfile.read_text())
-    try:
-        assert elapsed < 5, f"bash waited {elapsed:.1f} s on a backgrounded child"
-        assert out["exit"] == 0 and out["stdout"] == "hi\n"
-        assert out["background_task_id"].startswith("bg_")
-        assert _alive(child), "a backgrounded child keeps running, as in a terminal"
-    finally:
-        TASKS.stop_owner(OWNER, "test teardown")
+def test_a_background_child_that_holds_the_pipe_does_not_hold_the_call(
+    tmp_path: Path, tasks: TaskTable
+) -> None:
+    pid_file = tmp_path / "child.pid"
+    started = time.monotonic()
+
+    answer = bash(tmp_path, OWNER, tasks, Bash(f"sleep 30 & echo $! > {pid_file}; echo hi"))
+
+    assert time.monotonic() - started < 5
+    assert (answer["exit"], answer["stdout"]) == (0, "hi\n")
+    assert answer["background_task_id"].startswith("bg_")
+    assert _is_alive(int(pid_file.read_text())), "a child goes on, as in a terminal"
 
 
-def test_deadline_kills_the_command_and_everything_it_started(tmp_path: Path) -> None:
-    pidfile = tmp_path / "child.pid"
-    t0 = time.monotonic()
-    out = bash(
-        tmp_path,
-        OWNER,
-        TASKS,
-        positional(Bash, [f"sleep 30 & echo $! > {pidfile}; echo started; sleep 30", 1]),
-    )
-    elapsed = time.monotonic() - t0
-    assert elapsed < 5, f"a 1 s deadline took {elapsed:.1f} s"
-    assert out["timed_out"] is True
-    assert out["stdout"] == "started\n", "output before the deadline comes back"
-    assert "killed after 1 s" in out["stderr"]
+def test_a_deadline_kills_the_command_and_everything_it_started(
+    tmp_path: Path, tasks: TaskTable
+) -> None:
+    pid_file = tmp_path / "child.pid"
+    command = f"sleep 30 & echo $! > {pid_file}; echo started; sleep 30"
+    started = time.monotonic()
+
+    answer = bash(tmp_path, OWNER, tasks, Bash(command, timeout_s=1))
+
+    assert time.monotonic() - started < 5
+    assert answer["timed_out"] is True
+    assert answer["stdout"] == "started\n", "output before the deadline comes back"
+    assert "killed after 1 s" in answer["stderr"]
     time.sleep(0.2)
-    assert not _alive(int(pidfile.read_text())), "the backgrounded child died with the group"
+    assert not _is_alive(int(pid_file.read_text()))
 
 
-def test_timeout_bounds(tmp_path: Path) -> None:
-    for bad in (0, -1, BASH_MAX_TIMEOUT_S + 1):
-        with pytest.raises(ValueError, match="timeout_s"):
-            bash(tmp_path, OWNER, TASKS, positional(Bash, ["true", bad]))
+@pytest.mark.parametrize("seconds", [0, -1, BASH_MAX_TIMEOUT_S + 1])
+def test_a_time_limit_out_of_bounds_is_refused(
+    tmp_path: Path, tasks: TaskTable, seconds: float
+) -> None:
+    with pytest.raises(ValueError, match="timeout_s must be in"):
+        bash(tmp_path, OWNER, tasks, Bash("true", timeout_s=seconds))
 
 
-def test_a_full_stderr_pipe_does_not_deadlock(tmp_path: Path) -> None:
-    out = bash(
-        tmp_path,
-        OWNER,
-        TASKS,
-        positional(
-            Bash, ["python3 -c \"import sys; sys.stderr.write('x' * 200000); print('done')\""]
-        ),
-    )
-    assert out["exit"] == 0 and out["stdout"] == "done\n"
+def test_a_full_stderr_does_not_hold_the_command(tmp_path: Path, tasks: TaskTable) -> None:
+    command = "python3 -c \"import sys; sys.stderr.write('x' * 200000); print('done')\""
+
+    answer = bash(tmp_path, OWNER, tasks, Bash(command))
+
+    assert (answer["exit"], answer["stdout"]) == (0, "done\n")
 
 
-def test_killing_the_registered_group_ends_the_call(tmp_path: Path) -> None:
-    hooks: list = []
-    box: dict = {}
+def test_a_cancel_ends_the_command_and_the_call(tmp_path: Path, tasks: TaskTable) -> None:
+    hooks: Queue[Callable[[], None]] = Queue()
+    context = msgspec.structs.replace(cancel_ctx([]), on_cancel=hooks.put)
+    with ThreadPoolExecutor() as pool:
+        started = time.monotonic()
+        call = pool.submit(bash, tmp_path, OWNER, tasks, Bash("sleep 30"), context)
+        kill = hooks.get(timeout=5)
 
-    def call() -> None:
-        box["out"] = bash(tmp_path, OWNER, TASKS, positional(Bash, ["sleep 30"]), cancel_ctx(hooks))
+        kill()
 
-    worker = threading.Thread(target=call)
-    t0 = time.monotonic()
-    worker.start()
-    while not hooks and time.monotonic() - t0 < 5:
-        time.sleep(0.05)
-    hooks[0]()
-    worker.join(5)
-    assert not worker.is_alive(), "the tool thread returned once its process group died"
-    assert time.monotonic() - t0 < 5
-    assert box["out"]["exit"] == -signal.SIGKILL
+        answer = call.result(timeout=5)
+        assert time.monotonic() - started < 5
+        assert answer["exit"] == -signal.SIGKILL
