@@ -77,7 +77,7 @@ from example_topologies.tool_loop import (
     listed,
     scripted_step,
 )
-from substrate import all_divergences
+from substrate import RunStatus, Topology, all_divergences, read_record
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import ProducerEmittedInvalidEvent, ProducerFailed, ProducerStarted
 from substrate_testing.time_budget import run_as_recorded
@@ -99,13 +99,18 @@ def _tool(run, *, deterministic):
     return Tool("probe", "probe()", deterministic, run)
 
 
+@pytest.mark.timeout(15)
 async def test_the_model_calls_the_tools_and_answers(tmp_path):
-    events = await run_as_recorded(tmp_path, _usual_loop)
+    result = await _usual_loop().run(tmp_path)
+    events = list(read_record(tmp_path))
 
     calls = [(call.tool, call.args) for call in recorded(tmp_path, ToolCall)]
     started = {start.producer.kind for start in recorded(tmp_path, ProducerStarted)}
     assert calls == [("add", [2, 3]), ("mul", [5, 4])]
+    assert result.status is RunStatus.FINALISED
     assert [result.output for result in recorded(tmp_path, ToolResult)] == [5, 20]
+    assert all(result.ok for result in recorded(tmp_path, ToolResult))
+    assert len(firings(events, "continue")) == 2
     assert recorded(tmp_path, FinalAnswer) == [FinalAnswer(text="20", steps=2)]
     assert started == {"model", "tool"}
     assert events[-1]["kind"] == RUN_FINALISED
@@ -128,12 +133,15 @@ async def test_the_loop_makes_the_calls_of_the_script_it_is_given(tmp_path):
     assert [result.output for result in recorded(tmp_path, ToolResult)] == [42, 2, 4]
 
 
+@pytest.mark.timeout(15)
 @pytest.mark.parametrize("max_steps", [1, 3])
 async def test_the_loop_ends_on_an_answer_when_its_steps_are_spent(tmp_path, max_steps):
     calls = [("add", [1, 1])] * 9
 
-    events = await run_as_recorded(tmp_path, lambda: _loop(*calls, max_steps=max_steps))
+    result = await _loop(*calls, max_steps=max_steps).run(tmp_path)
+    events = list(read_record(tmp_path))
 
+    assert result.status is RunStatus.FINALISED
     assert len(recorded(tmp_path, ToolCall)) == max_steps
     assert len(firings(events, "continue")) == max_steps - 1
     assert len(firings(events, "wrap-up")) == 1
@@ -154,6 +162,7 @@ async def test_a_loop_without_steps_makes_one_call_and_answers(tmp_path, max_ste
     assert events[-1]["kind"] == RUN_FINALISED
 
 
+@pytest.mark.timeout(15)
 @pytest.mark.parametrize(
     ("call", "error"),
     [
@@ -162,25 +171,30 @@ async def test_a_loop_without_steps_makes_one_call_and_answers(tmp_path, max_ste
     ],
 )
 async def test_a_call_that_fails_is_a_result_and_ends_the_script(tmp_path, call, error):
-    await _loop(call, ("add", [1, 1])).run(tmp_path)
+    run = await _loop(call, ("add", [1, 1])).run(tmp_path)
 
     (result,) = recorded(tmp_path, ToolResult)
     (answer,) = recorded(tmp_path, FinalAnswer)
+    assert run.status is RunStatus.FINALISED
+    assert len(recorded(tmp_path, ToolCall)) == 1
     assert (result.ok, result.output, result.error) == (False, "", error)
     assert answer.text == f"stopped after 1 failed tool call(s): {error}"
     assert recorded(tmp_path, ProducerFailed) == []
 
 
+@pytest.mark.timeout(15)
 async def test_an_answer_that_cannot_be_recorded_is_a_failed_result(tmp_path):
     tools = {"probe": _tool(lambda arguments, context: float("nan"), deterministic=False)}
 
-    await _loop(("probe", []), tools=tools).run(tmp_path)
+    run = await _loop(("probe", []), tools=tools).run(tmp_path)
 
+    assert run.status is RunStatus.FINALISED
     assert [result.ok for result in recorded(tmp_path, ToolResult)] == [False]
     assert recorded(tmp_path, ProducerFailed) == []
     assert recorded(tmp_path, ProducerEmittedInvalidEvent) == []
 
 
+@pytest.mark.timeout(15)
 async def test_two_runs_write_the_same_events(tmp_path):
     first = await run_as_recorded(tmp_path / "first", _usual_loop)
     second = await run_as_recorded(tmp_path / "second", _usual_loop)
@@ -188,9 +202,17 @@ async def test_two_runs_write_the_same_events(tmp_path):
     assert all_divergences(first, second) == []
 
 
+async def test_three_runs_write_the_same_events(tmp_path):
+    first = await run_as_recorded(tmp_path / "first", _usual_loop)
+    for number in (2, 3):
+        other = await run_as_recorded(tmp_path / f"run-{number}", _usual_loop)
+        assert all_divergences(first, other) == []
+
+
 def test_the_loop_names_its_parts_and_starts_with_the_model():
     loop = _usual_loop()
 
+    assert isinstance(loop, Topology)
     assert [producer.kind for producer in loop.producers] == ["model", "tool"]
     assert loop.producers[1].emits == (ToolProgress, ToolResult)
     assert [trigger.id for trigger in loop.triggers] == ["run-tool", "continue", "wrap-up"]
@@ -223,12 +245,13 @@ import zlib
 import pytest
 
 from example_topologies.tool_loop import ToolLoop, ToolProgress, ToolResult, listed, scripted_step
-from substrate import BlobRef, read_record
+from substrate import BlobRef, RunStatus, read_record
 from substrate.encoding import canonical_bytes
 from substrate.event.lifecycle import PredicateQuarantined, ProducerFailed
 from substrate.record.blobstore import BlobStore
 from substrate.topology.run_result import CURRENT_RUNTIME, current_record_root
 from substrate_tools import Tool
+from substrate_tools.tool import ToolContext
 from tests.support.host_tools import requires_sips
 from tests.support.recorded_events import recorded
 from tests.support.tool_argument_suite import file_and_shell_tools
@@ -237,11 +260,14 @@ CAP_BYTES = 48_000
 
 
 def _loop(tools, *calls):
-    return ToolLoop(model_step=scripted_step(listed(calls)), tools=tools, max_steps=8)
+    return ToolLoop(
+        model_step=scripted_step(listed(calls)), tools=tools, deterministic=False, max_steps=8
+    )
 
 
 async def _results(folder, *calls):
-    await _loop(file_and_shell_tools(folder), *calls).run(folder / "run")
+    run = await _loop(file_and_shell_tools(folder), *calls).run(folder / "run")
+    assert run.status is RunStatus.FINALISED
     assert recorded(folder / "run", ProducerFailed) == []
     return recorded(folder / "run", ToolResult)
 
@@ -256,6 +282,7 @@ def _red_png(width, height):
     )
 
 
+@pytest.mark.timeout(20)
 async def test_a_file_is_written_read_and_edited(tmp_path):
     results = await _results(
         tmp_path,
@@ -271,19 +298,23 @@ async def test_a_file_is_written_read_and_edited(tmp_path):
     assert "search text not found" in results[4].error
 
 
+@pytest.mark.timeout(20)
 async def test_an_edit_that_fits_two_places_changes_nothing(tmp_path):
     code = tmp_path / "code.py"
     code.write_text("x = 1\ny = x = 12\n", encoding="utf-8")
 
     (result,) = await _results(tmp_path, ("edit_file", ["code.py", "x = 1", "x = 99"]))
 
+    assert not result.ok
     assert "not unique" in result.error
     assert code.read_text(encoding="utf-8") == "x = 1\ny = x = 12\n"
 
 
+@pytest.mark.timeout(20)
 async def test_a_call_without_an_argument_names_it(tmp_path):
     (result,) = await _results(tmp_path, ("write_file", ["x.txt"]))
 
+    assert not result.ok
     assert result.error == "write_file: missing required argument(s): text"
 
 
@@ -295,15 +326,18 @@ async def test_a_second_write_is_refused_in_one_run_and_not_in_the_next(tmp_path
     )
 
     for number in (1, 2):
-        await loop.run(tmp_path / f"run-{number}")
+        run = await loop.run(tmp_path / f"run-{number}")
+        assert run.status is RunStatus.FINALISED
 
     for number in (1, 2):
         first, second = recorded(tmp_path / f"run-{number}", ToolResult)
         assert first.ok
+        assert not second.ok
         assert second.error.startswith("you already wrote app.py and have not run or read it")
     assert (tmp_path / "app.py").read_text(encoding="utf-8") == "v1"
 
 
+@pytest.mark.timeout(20)
 async def test_an_answer_too_large_for_the_record_does_not_stop_the_loop(tmp_path):
     files = [f"{'long' * 50}_{number}.py" for number in range(250)]
     for name in files:
@@ -313,9 +347,14 @@ async def test_an_answer_too_large_for_the_record_does_not_stop_the_loop(tmp_pat
 
     assert result.ok
     assert result.step == 0
+    (payload,) = [
+        frame["payload"] for frame in read_record(tmp_path / "run") if frame["kind"] == "ToolResult"
+    ]
+    assert "step" in payload and "$blob" not in payload
     assert recorded(tmp_path / "run", PredicateQuarantined) == []
 
 
+@pytest.mark.timeout(20)
 @pytest.mark.parametrize("line", ["the quick brown fox jumped", "\u6587" * 60, '"\\\t' * 30])
 async def test_a_long_read_is_cut_by_the_bytes_it_takes_on_the_record(tmp_path, line):
     (tmp_path / "long.txt").write_text(f"{line}\n" * 3000, encoding="utf-8")
@@ -325,10 +364,14 @@ async def test_a_long_read_is_cut_by_the_bytes_it_takes_on_the_record(tmp_path, 
     assert result.output.startswith(f"1\t{line}\n")
     assert "read_file('long.txt', " in result.output
     assert result.output.endswith(" for the rest")
+    assert "too large to inline" not in result.output
+    assert "narrow the request" not in result.output
+    assert len(result.output.encode("utf-8")) <= CAP_BYTES
     assert len(canonical_bytes(result.output)) <= CAP_BYTES
 
 
 @requires_sips
+@pytest.mark.timeout(20)
 async def test_the_pixels_of_an_image_are_kept_beside_the_record(tmp_path):
     image = tmp_path / "red.png"
     image.write_bytes(_red_png(32, 16))
@@ -342,12 +385,15 @@ async def test_the_pixels_of_an_image_are_kept_beside_the_record(tmp_path):
     ]
     blob = BlobRef(sha256=output["$blob"], bytes=output["bytes"])
     assert set(output) == {"$blob", "bytes", "width", "height"}
+    assert output["$blob"].startswith("sha256:")
+    assert "PNG" not in str(output)
     assert (output["width"], output["height"]) == (32, 16)
     assert BlobStore(tmp_path / "run").get(blob) == image.read_bytes()
 
 
+@pytest.mark.timeout(30)
 async def test_the_lines_of_a_command_are_recorded_before_its_result(tmp_path):
-    command = "echo one; sleep 0.1; echo two; sleep 0.1; printf 'no newline'"
+    command = "echo one; sleep 0.2; echo two; sleep 0.2; printf 'tail-no-newline'"
 
     (result,) = await _results(tmp_path, ("bash", [command]))
 
@@ -360,41 +406,61 @@ async def test_the_lines_of_a_command_are_recorded_before_its_result(tmp_path):
     assert progress == [
         ToolProgress("c0", "bash", 0, "one\n", 0),
         ToolProgress("c0", "bash", 0, "two\n", 4),
-        ToolProgress("c0", "bash", 0, "no newline", 8, eof=True),
+        ToolProgress("c0", "bash", 0, "tail-no-newline", 8, eof=True),
     ]
     assert [frame["kind"] for frame in frames] == ["ToolProgress"] * 3 + ["ToolResult"]
     assert {frame["producer"]["kind"] for frame in frames} == {"tool"}
     assert result.output["stdout"] == "".join(piece.chunk for piece in progress)
 
 
+@pytest.mark.timeout(30)
 async def test_a_command_that_ends_its_last_line_reports_its_end_by_itself(tmp_path):
-    await _results(tmp_path, ("bash", ["echo one; echo two"]))
+    command = "echo one; sleep 0.05; echo two; sleep 0.05; echo three"
+    (result,) = await _results(tmp_path, ("bash", [command]))
 
     progress = recorded(tmp_path / "run", ToolProgress)
-    assert [(piece.chunk, piece.eof) for piece in progress] == [
-        ("one\n", False),
-        ("two\n", False),
-        ("", True),
-    ]
+    chunks = [piece for piece in progress if not piece.eof]
+    ends = [piece for piece in progress if piece.eof]
+    assert len(chunks) >= 3
+    assert len(ends) == 1
+    assert ends[0].chunk == ""
+    offset = 0
+    for piece in chunks:
+        assert piece.offset == offset
+        offset += len(piece.chunk)
+    stdout = "".join(piece.chunk for piece in chunks)
+    assert result.output["stdout"] == stdout
+    assert all(line in stdout for line in ("one\n", "two\n", "three\n"))
+    assert {
+        frame["producer"]["kind"]
+        for frame in read_record(tmp_path / "run")
+        if frame["kind"] == "ToolProgress"
+    } == {"tool"}
 
 
+@pytest.mark.timeout(30)
 async def test_a_tool_is_told_of_its_call_and_its_run(tmp_path):
     told = {}
 
     def probe(arguments, context):
+        assert isinstance(context, ToolContext)
         told["call"] = context.call_id
         told["root"] = context.record_root
         told["is_this_run"] = (
             context.runtime is CURRENT_RUNTIME.get() is not None
             and context.record_root == str(current_record_root())
         )
-        context.report_progress("half", offset=0, eof=False)
+        context.report_progress("ab", offset=0, eof=False)
+        context.report_progress("cde", offset=2, eof=False)
         return "ok"
 
     await _loop({"probe": Tool("probe", "probe()", False, probe)}, ("probe", [])).run(tmp_path)
 
     assert told == {"call": "c0", "root": str(tmp_path), "is_this_run": True}
-    assert recorded(tmp_path, ToolProgress) == [ToolProgress("c0", "probe", 0, "half", 0)]
+    assert recorded(tmp_path, ToolProgress) == [
+        ToolProgress("c0", "probe", 0, "ab", 0),
+        ToolProgress("c0", "probe", 0, "cde", 2),
+    ]
 ```
 
 **`research/tests/assay/test_assay_oracle.py`**. Old:
@@ -468,6 +534,8 @@ The tests run the loop with real files and commands and read its record.
 The folder has five files of tests: the topology, the model's step, the real tools, the command and the live model.
 
 ## notes
+
+E5 correction, 2026-12-20: the first preservation stop found missing limits and assertions. The replacement retains the original 15-, 20- and 30-second markers, finalised run statuses, successful calculator results and two continuation firings, declared Topology type, separate three-run comparison, two context progress pieces, three-line newline stream and exact `tail-no-newline` stream, and image and large-output checks. The helper for real-tool runs checks status for every caller, and those loops retain `deterministic=False`. The explicitly described state and cancel-hook replacements below are unchanged.
 
 Where the old tests are now. In `test_topology.py`: the seven it had; `test_tool_loop_runs_to_final_answer`, `test_failed_tool_is_an_observation_not_a_crash`, `test_step_budget_ends_on_a_final_answer`, `test_tool_loop_is_deterministic` and `test_run_is_reproducible`, `test_non_encodable_tool_output_is_an_observation_not_an_emit_crash`, and the two of the declaration. In `test_real_tools.py`: the file that is written, read and edited, the edit that fits two places, the call without an argument, the second write, the large answer, the two of a long read, the image, the two of the reports of `bash` and the context.
 
