@@ -6,14 +6,13 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from msgspec import Struct
 
-from research.assay.oracle import Oracle, Result
+from research.assay.oracle import Envelope, Oracle, Result
 from research.assay.suite import Arm, Case, Suite
 from substrate import Runtime, read_record
 from substrate_assays.assay_format import CellSource, Verdict
@@ -27,30 +26,28 @@ class UsageTotals(Struct, frozen=True):
     estimated: bool
 
 
-def _sum_usage(record: Sequence[Mapping[str, Any]]) -> UsageTotals:
-    usages = [e["payload"] for e in record if e["kind"] == "ModelUsage"]
+def _sum_usage(record: Sequence[Envelope]) -> UsageTotals:
+    usages = [event["payload"] for event in record if event["kind"] == "ModelUsage"]
     return UsageTotals(
-        prompt_tokens=sum(int(u["prompt_tokens"]) for u in usages),
-        completion_tokens=sum(int(u["completion_tokens"]) for u in usages),
-        inference_ms=sum(int(u["wall_ms"]) for u in usages),
+        prompt_tokens=sum(int(usage["prompt_tokens"]) for usage in usages),
+        completion_tokens=sum(int(usage["completion_tokens"]) for usage in usages),
+        inference_ms=sum(int(usage["wall_ms"]) for usage in usages),
         model_calls=len(usages),
-        estimated=any(bool(u.get("estimated", False)) for u in usages),
+        estimated=any(bool(usage.get("estimated", False)) for usage in usages),
     )
 
 
-def project_reproduction_for_selected(record: Sequence[Mapping[str, Any]]) -> str:
-    selected = [e["payload"] for e in record if e["kind"] == "SelectedPatch"]
+def project_reproduction_for_selected(record: Sequence[Envelope]) -> str:
+    selected = [event["payload"] for event in record if event["kind"] == "SelectedPatch"]
     if not selected:
         return ""
     slot = int(selected[-1].get("slot", -1))
     matching = [
-        e["payload"]
-        for e in record
-        if e["kind"] == "TestResults" and int(e["payload"].get("slot", -2)) == slot
+        event["payload"]
+        for event in record
+        if event["kind"] == "TestResults" and int(event["payload"].get("slot", -2)) == slot
     ]
-    if not matching:
-        return ""
-    return str(matching[-1].get("reproduction", ""))
+    return str(matching[-1].get("reproduction", "")) if matching else ""
 
 
 @dataclass(frozen=True)
@@ -73,8 +70,7 @@ async def run_arm_on_case(
     started = time.monotonic()
     await Runtime(root).run(topology)
     elapsed_ms = int((time.monotonic() - started) * 1000)
-    record: list[Mapping[str, Any]] = list(read_record(root))
-    result = await asyncio.to_thread(oracle.grade, record, case.ground_truth)
+    record, result = await asyncio.to_thread(_graded_record, root, case, oracle)
     return CaseResult(
         arm=arm.name,
         role=arm.role,
@@ -86,6 +82,11 @@ async def run_arm_on_case(
         root=str(root),
         reproduction=project_reproduction_for_selected(record),
     )
+
+
+def _graded_record(root: Path | str, case: Case, oracle: Oracle) -> tuple[list[Envelope], Result]:
+    record: list[Envelope] = list(read_record(root))
+    return record, oracle.grade(record, case.ground_truth)
 
 
 async def run_suite(suite: Suite, root_dir: Path | str, *, trials: int = 1) -> list[CaseResult]:
@@ -170,7 +171,7 @@ async def run_suite_with_salvage(
 
             if salv is not None and salv.exists():
                 try:
-                    events: list[Mapping[str, Any]] = list(read_record(salv))
+                    events: list[Envelope] = list(read_record(salv))
                     grade = suite.oracle.grade(events, case.ground_truth)
                     outcome = CellOutcome(
                         arm=arm,
