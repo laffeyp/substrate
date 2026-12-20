@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 101 (creates `recorded`)
 - 177, 178 (the class and its template)
 
@@ -74,6 +75,7 @@ from substrate import all_divergences
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import ProducerStarted
 from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 from substrate.testing_support.time_budget import run_as_recorded
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
@@ -131,6 +133,7 @@ async def test_every_subtask_of_the_last_depth_is_solved(tmp_path, depth, fanout
 
     started = [start.producer.kind for start in recorded(tmp_path, ProducerStarted)]
     assert len(recorded(tmp_path, SolutionReached)) == fanout**depth
+    assert len(recorded(tmp_path, ModelUsage)) == fanout**depth
     assert started.count("solver") == sum(fanout**level for level in range(1, depth + 1))
 
 

@@ -28,7 +28,7 @@ pass_kind: architecture
 
 ### Emits
 
-- `Artifact`, `Challenge`, when `ci_mode` is run
+- `Artifact`, `Challenge`, `ModelUsage`, when `ci_mode` is run
 
 ### Consumes
 

@@ -13,6 +13,7 @@ The solver's prompt is a template file, with the text of the old module.
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 177 (creates the package)
 
 ## context_files

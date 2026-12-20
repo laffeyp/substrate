@@ -72,17 +72,23 @@ from .topology import RecursiveDecomposition
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
+    parser = _parser()
+    arguments = parser.parse_args(argv)
     model = arguments.model
-    decomposition = RecursiveDecomposition(
-        arguments.task,
-        solver=SOLVER if model is None else model_responder(model),
-        prompts=prompt_environment("examples.recursive_decomposition"),
-        depth=arguments.depth,
-        fanout=arguments.fanout,
-        depth_budget=arguments.depth_budget,
-        deterministic=model is None,
-    )
+    solver = SOLVER if model is None else model_responder(model)
+    prompts = prompt_environment("examples.recursive_decomposition")
+    try:
+        decomposition = RecursiveDecomposition(
+            arguments.task,
+            solver=solver,
+            prompts=prompts,
+            depth=arguments.depth,
+            fanout=arguments.fanout,
+            depth_budget=arguments.depth_budget,
+            deterministic=model is None,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     return run_example(decomposition.run(arguments.root))
 
 
@@ -135,6 +141,7 @@ Card 183 observes the command.
 
 - 11: `__main__.py` knows only `main`.
 - 12: the parent parser, the run and the Responder are the shared ones.
+- 19: a number the class refuses is told as a usage error, with argparse's exit code 2, before anything runs.
 
 ## done criteria
 

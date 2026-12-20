@@ -9,7 +9,7 @@ pass_kind: observation
 
 ## scope
 
-Two test files are created in `tests/examples/adversarial_pair/`: one runs the command with its flags, the other runs the pair on a live model and reads its claim from the record.
+Two test files are created in `tests/examples/adversarial_pair/`: one runs the command with its flags, the other runs it with `--model` on a live model and reads from the record that this model answered, and the claim.
 
 ## prerequisites
 
@@ -60,16 +60,26 @@ Two test files are created in `tests/examples/adversarial_pair/`: one runs the c
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of the adversarial pair runs it for the attempts it is given."""
 
+import pytest
+
 from examples.adversarial_pair import Artifact
 from examples.adversarial_pair.command_line import main
 from tests.support.recorded_events import recorded
 
 
-def test_the_command_runs_the_attempts_it_is_given(tmp_path):
-    exit_code = main(["--root", str(tmp_path), "--max-attempts", "1"])
+@pytest.mark.parametrize(("attempts", "versions"), [("0", [0]), ("1", [0, 1])])
+def test_the_command_runs_the_attempts_it_is_given(tmp_path, attempts, versions):
+    exit_code = main(["--root", str(tmp_path), "--max-attempts", attempts])
 
     assert exit_code == 0
-    assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == [0, 1]
+    assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == versions
+
+
+def test_fewer_than_no_attempts_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["--root", str(tmp_path), "--max-attempts", "-1"])
+
+    assert "max_attempts must be >= 0, got -1" in capsys.readouterr().err
 ```
 
 **`tests/examples/adversarial_pair/test_real_model.py`**, the whole new file:
@@ -81,10 +91,10 @@ def test_the_command_runs_the_attempts_it_is_given(tmp_path):
 
 import pytest
 
-from examples.adversarial_pair import AdversarialPair, Artifact, Challenge
-from examples.prompts import prompt_environment
-from examples.responders import model_responder
+from examples.adversarial_pair import Artifact, Challenge
+from examples.adversarial_pair.command_line import main
 from substrate.event.lifecycle import InjectionApplied
+from substrate.models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 
@@ -94,29 +104,13 @@ _MODEL = "qwen2.5:7b-instruct"
 
 
 @pytest.mark.timeout(180)
-async def test_the_model_names_a_flaw_in_each_version_until_the_attempts_are_spent(tmp_path):
+def test_the_model_names_a_flaw_in_each_version_until_the_attempts_are_spent(tmp_path):
     require_models(_MODEL)
-    prompts = prompt_environment("examples.adversarial_pair")
-    pair = AdversarialPair(
-        writer=model_responder(
-            _MODEL,
-            system=prompts.get_template("writer_system.j2").render(),
-            temperature=0.7,
-            max_tokens=256,
-            seed=0,
-        ),
-        finder=model_responder(
-            _MODEL,
-            system=prompts.get_template("finder_system.j2").render(),
-            max_tokens=256,
-            seed=0,
-        ),
-        prompts=prompts,
-        max_attempts=2,
-    )
 
-    await pair.run(tmp_path)
+    exit_code = main(["--root", str(tmp_path), "--model", _MODEL, "--max-attempts", "2"])
 
+    assert exit_code == 0
+    assert {usage.model for usage in recorded(tmp_path, ModelUsage)} == {_MODEL}
     challenges = recorded(tmp_path, Challenge)
     assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == [0, 1, 2]
     assert [challenge.version for challenge in challenges] == [0, 1, 2]
@@ -138,23 +132,23 @@ async def test_the_model_names_a_flaw_in_each_version_until_the_attempts_are_spe
 
 ### Input fixtures
 
-- The flags `--root` and `--max-attempts 1`, and the model `qwen2.5:7b-instruct` in Ollama.
+- The flags `--root` and `--max-attempts`, with 0, 1 and -1, and the model `qwen2.5:7b-instruct` in Ollama.
 
 ### Expected runtime signals
 
-- The command writes versions 0 and 1. The model's run writes versions 0, 1 and 2, and a flaw of more than 15 characters for each.
+- The command writes version 0, or versions 0 and 1; fewer than no attempts are a usage error. The model's run writes versions 0, 1 and 2, a flaw of more than 15 characters for each, and no `ModelUsage` but the named model's.
 
 ## rules
 
-- 21: the test replaces nothing of the project; the one test calls `main` as `__main__.py` does.
+- 21: the test replaces nothing of the project; both files call `main` as `__main__.py` does.
 
 ## done criteria
 
-Both tests pass where the model is present, and the second is skipped, with its reason, where it is not.
+All tests pass where the model is present, and the live one is skipped, with its reason, where it is not.
 
 ## notes
 
-The second test is `test_adversarial_pair_real_findings_and_bounded_loop`, with its settings. The old check that a finding holds no `issue@v` looked for a stand-in that no longer exists.
+The live test is `test_adversarial_pair_real_findings_and_bounded_loop`. It goes through the command, with the command's settings and not the old test's, so that a `--model` that does nothing fails it. The old check that a finding holds no `issue@v` looked for a stand-in that no longer exists.
 
 ## self-review checklist
 

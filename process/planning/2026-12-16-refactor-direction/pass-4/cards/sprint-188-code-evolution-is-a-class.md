@@ -143,6 +143,8 @@ class CodeEvolution(Topology):
         candidates: int = 4,
         deterministic: bool = False,
     ) -> None:
+        if candidates < 1:
+            raise ValueError(f"candidates must be >= 1, got {candidates}")
         seed = Producer(_seeder(candidates), (Spawn,), deterministic=deterministic)
         mutate = Producer(
             _mutator(task, responders, prompts), (Genome, ModelUsage), deterministic=deterministic
@@ -292,8 +294,9 @@ Cards 190, 191, 193 and 195 observe the class.
 
 - 11: what nobody passed is deleted: the parameters `timeout`, `environment` and `cost_fn`.
 - 12: `Join`, `kind_buffer`, `Predicate` and the termination recipes; the gate and the task of `coding_flow`.
-- 16: an input is a Struct or the event itself. `Fitness.cost` is `None` for a program that failed, so `correct` is not stored beside it.
+- 16: an input is a Struct or the event itself. `Fitness.cost` is `None` for a program that failed its gate or cannot be measured. Neither is bred from, so `correct` is not stored beside it.
 - 18: the one program this module runs is the gate, which the form allows its evaluator.
+- 19: fewer than one candidate is refused before anything runs.
 
 ## done criteria
 
@@ -301,7 +304,9 @@ The class builds its parts from typed parameters, and the selection and the cost
 
 ## notes
 
-`Spawn.parents` holds the parent programs, where the old event held their code and their ids in two tuples. `Exhausted.best_cost` is gone: a search that ends so has no program that passed, so it was always 1,000,000,000.
+`Spawn.parents` holds the parent programs, where the old event held their code and their ids in two tuples. `Exhausted.best_cost` is gone: a search that ends so has no program with a cost, so it was always 1,000,000,000.
+
+One outcome differs from the old module. A program that passes its gate and holds no Python that can be read has no cost, so a search that finds only such programs ends in `Exhausted`, where the old one ended in `Evolved` at 1,000,000,000. No task of the example reaches this: each gate imports the candidate's Python.
 
 The Triggers are `mutate-on-spawn`, `evaluate-on-genome` and `breed-ready-on-fitness`. The last was `breed-on-fitness`; it now carries the name of its Predicate.
 

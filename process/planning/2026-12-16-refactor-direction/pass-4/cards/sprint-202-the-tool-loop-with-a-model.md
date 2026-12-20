@@ -9,11 +9,10 @@ pass_kind: observation
 
 ## scope
 
-Two test files are created in `tests/examples/tool_loop/`: one runs the command with its flags, the other runs the loop on a live model and reads from the record that the tools gave the answer.
+Two test files are created in `tests/examples/tool_loop/`: one runs the command with its flags, the other runs it with `--model` on a live model, with a task the stand-in does not know, and reads from the record that the tools gave the answer.
 
 ## prerequisites
 
-- 010 (creates `model_responder`)
 - 016 (creates `require_models`)
 - 101 (creates `recorded`)
 - 200 (creates the command)
@@ -73,6 +72,13 @@ def test_the_command_calls_tools_for_the_steps_it_is_given(tmp_path, max_steps, 
 
     assert exit_code == 0
     assert [call.tool for call in recorded(tmp_path, ToolCall)] == tools
+
+
+def test_no_steps_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["--root", str(tmp_path), "--max-steps", "0"])
+
+    assert "max_steps must be >= 1, got 0" in capsys.readouterr().err
 ```
 
 **`tests/examples/tool_loop/test_real_model.py`**, the whole new file:
@@ -84,9 +90,7 @@ def test_the_command_calls_tools_for_the_steps_it_is_given(tmp_path, max_steps, 
 
 import pytest
 
-from examples.responders import model_responder
-from examples.tool_loop import ToolLoop
-from examples.tool_loop.ci_configuration import TASK
+from examples.tool_loop.command_line import main
 from substrate.topologies.tool_loop import FinalAnswer, ToolResult
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
@@ -97,16 +101,17 @@ _MODEL = "qwen2.5:7b-instruct"
 
 
 @pytest.mark.timeout(180)
-async def test_the_model_answers_with_what_its_tools_gave(tmp_path):
+def test_the_model_answers_a_task_the_stand_in_does_not_know(tmp_path):
     require_models(_MODEL)
+    task = ["--task", "Use the tools to work out (7 + 8) * 3."]
 
-    await ToolLoop(TASK, model=model_responder(_MODEL, seed=0)).run(tmp_path)
+    exit_code = main(["--root", str(tmp_path), "--model", _MODEL, *task])
 
     results = [(result.tool, result.output) for result in recorded(tmp_path, ToolResult)]
-    answers = recorded(tmp_path, FinalAnswer)
-    assert ("mul", 20) in results
-    assert len(answers) == 1
-    assert "20" in answers[0].text
+    (answer,) = recorded(tmp_path, FinalAnswer)
+    assert exit_code == 0
+    assert ("mul", 45) in results
+    assert "45" in answer.text
 ```
 
 ### Content assertions
@@ -123,23 +128,25 @@ async def test_the_model_answers_with_what_its_tools_gave(tmp_path):
 
 ### Input fixtures
 
-- The command with one step and with four, and the model `qwen2.5:7b-instruct` in Ollama.
+- The command with one step, with four and with none, and the model `qwen2.5:7b-instruct` in Ollama.
 
 ### Expected runtime signals
 
-- `add` alone, then `add` and `mul`; from the model, a `mul` that gives 20 and a `FinalAnswer` that says so.
+- `add` alone, then `add` and `mul`; no steps is a usage error. From the model, a `mul` that gives 45 and a `FinalAnswer` that says so.
 
 ## rules
 
-- 21: the one test calls `main` as `__main__.py` does; both read the record.
+- 21: both files call `main` as `__main__.py` does, and read the record.
 
 ## done criteria
 
-Both tests pass where the model is present, and the second is skipped, with its reason, where it is not.
+All tests pass where the model is present, and the live one is skipped, with its reason, where it is not.
 
 ## notes
 
-The old example had no test with a real model, and the plan's gate asks for one. A probe of the library's loop on this model, seed and task gave 5, 20 and an answer that names 20. `llama3.2:1b` passed the tool a schema in place of a number, so the test does not use it.
+The old example had no test with a real model, and the plan's gate asks for one. The library's tool loop records no `ModelUsage`, so this record does not name the model. The task shows instead that a model answered: the stand-in gives 5, 20 and "20" whatever it is asked, so a `--model` that does nothing fails the test.
+
+`llama3.2:1b` passed the tool a schema in place of a number, so the test does not use it.
 
 ## self-review checklist
 

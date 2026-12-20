@@ -9,20 +9,19 @@ pass_kind: observation
 
 ## scope
 
-`tests/examples/recursive_decomposition/test_real_model.py` is created. It runs the decomposition on a live model and reads from the record that the last depth was reached and solved.
+`tests/examples/recursive_decomposition/test_real_model.py` is created. It runs the command with `--model` on a live model and reads from the record that this model answered, and that the last depth was reached and solved.
 
 ## prerequisites
 
-- 010 (creates `model_responder`)
 - 016 (creates `require_models`)
 - 101 (creates `recorded`)
-- 177, 178 (the class and its template)
+- 181 (creates the command)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `examples/recursive_decomposition/topology.py`, as card 177 creates it
+- `examples/recursive_decomposition/topology.py` and `command_line.py`, as cards 177 and 181 create them
 - `tests/support/ollama_models.py`, as card 016 creates it
 - `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/test_real_model_demos.py`, lines 160–174
@@ -62,13 +61,9 @@ pass_kind: observation
 
 import pytest
 
-from examples.prompts import prompt_environment
-from examples.recursive_decomposition import (
-    RecursiveDecomposition,
-    SolutionReached,
-    SubtaskProposed,
-)
-from examples.responders import model_responder
+from examples.recursive_decomposition import SolutionReached, SubtaskProposed
+from examples.recursive_decomposition.command_line import main
+from substrate.models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 
@@ -78,18 +73,13 @@ _MODEL = "llama3.2:1b"
 
 
 @pytest.mark.timeout(180)
-async def test_the_model_solves_the_subtasks_of_the_last_depth(tmp_path):
+def test_the_model_solves_the_subtasks_of_the_last_depth(tmp_path):
     require_models(_MODEL)
-    decomposition = RecursiveDecomposition(
-        "build an auth feature",
-        solver=model_responder(_MODEL),
-        prompts=prompt_environment("examples.recursive_decomposition"),
-        depth=2,
-        fanout=2,
-    )
 
-    await decomposition.run(tmp_path)
+    exit_code = main(["--root", str(tmp_path), "--model", _MODEL, "--depth", "2", "--fanout", "2"])
 
+    assert exit_code == 0
+    assert {usage.model for usage in recorded(tmp_path, ModelUsage)} == {_MODEL}
     assert max(subtask.depth for subtask in recorded(tmp_path, SubtaskProposed)) == 2
     assert recorded(tmp_path, SolutionReached)
 ```
@@ -112,7 +102,7 @@ async def test_the_model_solves_the_subtasks_of_the_last_depth(tmp_path):
 
 ### Expected runtime signals
 
-- Subtasks down to depth 2, and a `SolutionReached` from the model.
+- Subtasks down to depth 2, a `SolutionReached`, and no `ModelUsage` but the named model's.
 
 ## rules
 
@@ -124,7 +114,7 @@ The test passes where the model is present, and is skipped, with its reason, whe
 
 ## notes
 
-It is `test_recursion_reaches_depth_bound`, with its model and its numbers.
+It is `test_recursion_reaches_depth_bound`, with its model and its numbers. It goes through the command, so that a `--model` that does nothing fails it.
 
 ## self-review checklist
 

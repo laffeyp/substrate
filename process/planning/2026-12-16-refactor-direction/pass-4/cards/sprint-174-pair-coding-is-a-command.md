@@ -73,17 +73,22 @@ from .topology import PairCoding
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
+    parser = _parser()
+    arguments = parser.parse_args(argv)
+    prompts = prompt_environment("examples.pair_coding")
     driver, navigator = _responders(arguments.model)
-    pair = PairCoding(
-        arguments.task,
-        driver=driver,
-        navigator=navigator,
-        prompts=prompt_environment("examples.pair_coding"),
-        chunks=arguments.chunks,
-        file_path=arguments.file,
-        deterministic=arguments.model is None,
-    )
+    try:
+        pair = PairCoding(
+            arguments.task,
+            driver=driver,
+            navigator=navigator,
+            prompts=prompts,
+            chunks=arguments.chunks,
+            file_path=arguments.file,
+            deterministic=arguments.model is None,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     return run_example(pair.run(arguments.root))
 
 
@@ -143,6 +148,7 @@ Card 176 observes the command.
 - 11: `__main__.py` knows only `main`.
 - 12: the parent parser, the run and the Responder are the shared ones.
 - 14: `main` names its steps.
+- 19: a number the class refuses is told as a usage error, with argparse's exit code 2, before anything runs.
 
 ## done criteria
 

@@ -28,7 +28,7 @@ The package `examples/pair_coding/` is created with `topology.py`, which holds t
 
 ### Emits
 
-- `CodeChunk` (file_path, text, chunk_index), `Suggestion` (file_path, anchor_seq, rationale), when the class is run
+- `CodeChunk` (file_path, text, chunk_index), `Suggestion` (file_path, anchor_seq, rationale), and `ModelUsage`, the library's, before each, when the class is run
 
 ### Consumes
 
@@ -90,7 +90,7 @@ from substrate import (
     Trigger,
     kind_buffer,
 )
-from substrate.models.model_call import ModelRequest, Responder
+from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 
 _RATIONALE_LENGTH = 120
 
@@ -138,11 +138,15 @@ class PairCoding(Topology):
         file_path: str = "solution.py",
         deterministic: bool = False,
     ) -> None:
+        if chunks < 1:
+            raise ValueError(f"chunks must be >= 1, got {chunks}")
         drive = Producer(
-            _driver(driver, prompts, task, file_path), (CodeChunk,), deterministic=deterministic
+            _driver(driver, prompts, task, file_path),
+            (CodeChunk, ModelUsage),
+            deterministic=deterministic,
         )
         navigate = Producer(
-            _navigator(navigator, prompts), (Suggestion,), deterministic=deterministic
+            _navigator(navigator, prompts), (Suggestion, ModelUsage), deterministic=deterministic
         )
         super().__init__(
             producers=(drive, navigate),
@@ -183,9 +187,9 @@ def _driver_turn(context: Ctx[Suggestion]) -> DriverTurn:
 
 def _driver(
     responder: Responder, prompts: Environment, task: str, file_path: str
-) -> Callable[[DriverTurn], AsyncIterator[CodeChunk]]:
+) -> Callable[[DriverTurn], AsyncIterator[ModelUsage | CodeChunk]]:
 
-    async def drive(turn: DriverTurn) -> AsyncIterator[CodeChunk]:
+    async def drive(turn: DriverTurn) -> AsyncIterator[ModelUsage | CodeChunk]:
         prompt = prompts.get_template("drive.j2").render(
             task=task,
             file_path=file_path,
@@ -193,6 +197,7 @@ def _driver(
             suggestion=turn.suggestion.rationale if turn.suggestion else "",
         )
         reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
         yield CodeChunk(file_path=file_path, text=reply.text, chunk_index=len(turn.written))
 
     return drive
@@ -200,11 +205,12 @@ def _driver(
 
 def _navigator(
     responder: Responder, prompts: Environment
-) -> Callable[[NavigatorTurn], AsyncIterator[Suggestion]]:
+) -> Callable[[NavigatorTurn], AsyncIterator[ModelUsage | Suggestion]]:
 
-    async def navigate(turn: NavigatorTurn) -> AsyncIterator[Suggestion]:
+    async def navigate(turn: NavigatorTurn) -> AsyncIterator[ModelUsage | Suggestion]:
         prompt = prompts.get_template("navigate.j2").render(chunk=turn.chunk.text)
         reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
         yield Suggestion(
             file_path=turn.chunk.file_path,
             anchor_seq=turn.anchor_seq,
@@ -235,6 +241,7 @@ Cards 172, 173, 175 and 176 observe the class.
 - 12: `kind_buffer`, `Slot`, `Route`, `Predicate`, the default policies of Trigger and Topology.
 - 16: an input is a Struct. The index of a chunk is the count of those before it.
 - 18: prompts and models are handed in.
+- 19: fewer than one chunk is refused before anything runs, because the run begins with one.
 
 ## done criteria
 
@@ -245,6 +252,8 @@ The class builds its parts from typed parameters, and what the driver's model an
 In the old module the driver asked its model, threw the answer away, and emitted the next of a list of chunks given beforehand. Its `task` was read by nothing. Both are now used: the driver's prompt holds the task, the code so far and the suggestion, and its answer is the chunk. `chunks` is the number of them.
 
 What nothing read is deleted: the event `ChunkBoundary`, whose `kind` was always "function"; `Suggestion.suggested_text`, which was always null; and the code so far in the navigator's input.
+
+Each body yields the usage of its model call, as `code_evolution` did already. It names the model, so the record says which model answered.
 
 The Producers are now `drive` and `navigate`, the View `kind-buffer-code-chunk` and the Slot `suggestion`.
 

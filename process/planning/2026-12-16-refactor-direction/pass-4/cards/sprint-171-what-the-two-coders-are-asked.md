@@ -13,6 +13,7 @@ The two prompts of pair coding are template files. The navigator's renders to th
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 170 (creates the package)
 
 ## context_files

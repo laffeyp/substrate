@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 101 (creates `recorded`)
 - 170, 171 (the class and its templates)
 
@@ -70,6 +71,7 @@ from substrate import all_divergences
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import InjectionApplied, ProducerStarted
 from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 from substrate.testing_support.time_budget import run_as_recorded
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
@@ -94,8 +96,15 @@ async def test_the_driver_writes_the_chunks_it_is_asked_for_in_order(tmp_path, c
 
     written = [chunk.chunk_index for chunk in recorded(tmp_path, CodeChunk)]
     assert written == list(range(chunks))
+    assert len(recorded(tmp_path, ModelUsage)) == 2 * chunks
     assert len(firings(events, "next-chunk")) == chunks - 1
     assert events[-1]["kind"] == RUN_FINALISED
+
+
+@pytest.mark.parametrize("chunks", [0, -1])
+def test_fewer_than_one_chunk_is_refused(chunks):
+    with pytest.raises(ValueError, match=f"chunks must be >= 1, got {chunks}"):
+        _pair(chunks)
 
 
 async def test_each_chunk_starts_the_driver_once_and_the_navigator_once(tmp_path):
@@ -161,7 +170,7 @@ def test_a_later_prompt_holds_the_code_so_far_and_the_suggestion():
 ### Content assertions
 
 - `sh -c 'test ! -e tests/examples/test_pair_coding.py'`
-- `sh -c 'test "$(grep -cE "^(async )?def test_" tests/examples/pair_coding/test_topology.py)" -eq 7'`
+- `sh -c 'test "$(grep -cE "^(async )?def test_" tests/examples/pair_coding/test_topology.py)" -eq 8'`
 
 ### Command exit codes
 
@@ -173,7 +182,7 @@ def test_a_later_prompt_holds_the_code_so_far_and_the_suggestion():
 
 ### Input fixtures
 
-- The pair on two stand-ins, with 1, 3 and 10 chunks.
+- The pair on two stand-ins, with 1, 3 and 10 chunks, and with 0 and -1, which are refused.
 
 ### Expected runtime signals
 
@@ -186,11 +195,11 @@ def test_a_later_prompt_holds_the_code_so_far_and_the_suggestion():
 
 ## done criteria
 
-The seven tests, nine cases in all, pass, and the old file is gone.
+The eight tests, eleven cases in all, pass, and the old file is gone.
 
 ## notes
 
-C12, the old checks and their new places: the count of chunks, their order and the end of the run are in the first test; the starts of driver and navigator in the second; the Route and the carried suggestion in the fourth.
+C12, the old checks and their new places: the count of chunks, their order and the end of the run are in the first test; the starts of driver and navigator in the third; the Route and the carried suggestion in the fifth. The second checks that fewer than one chunk is refused, where the old driver wrote nothing for an empty list.
 
 The cases of 1 and 10 chunks and the repeated run take over the tests of pair coding in `test_topology_pressure.py`, which the closing group removes.
 

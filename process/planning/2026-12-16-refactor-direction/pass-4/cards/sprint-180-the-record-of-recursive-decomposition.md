@@ -25,7 +25,7 @@ pass_kind: observation
 
 ### Emits
 
-- `SubtaskProposed`, six times; `SolutionReached`, four times; the lifecycle events of one run
+- `SubtaskProposed`, six times; `SolutionReached` and `ModelUsage`, four times each; the lifecycle events of one run
 
 ### Consumes
 
@@ -79,7 +79,7 @@ The committed record is what the CI configuration writes, and it replays.
 
 ## notes
 
-The frames differ from the old record by design (C9): the planner is handed the task and the solver the whole `SubtaskProposed`, and the qualified names of the bodies changed. The prompt did not change.
+The frames differ from the old record by design (C9): the planner is handed the task and the solver the whole `SubtaskProposed`, the usage of each model call is recorded, and the qualified names of the bodies changed. The prompt did not change.
 
 ## self-review checklist
 

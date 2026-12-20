@@ -2,7 +2,7 @@
 
 The group is five examples that call a model in a loop: the adversarial pair, pair coding, recursive decomposition, code evolution and the tool loop, with their records and tests. The cards are written against `14874fa1`. The commits since then, to `71775885`, add cards and change no code. Cards 205–220 are unused.
 
-No earlier card of pass 4 changes a file of this group. The cards use what cards 004, 006, 008, 010, 014 and 016 create, as `DECK-shared.md` states it.
+No earlier card of pass 4 changes a file of this group. The cards use what cards 004, 006, 008, 010, 012, 014 and 016 create, as `DECK-shared.md` states it.
 
 ## Concerns
 
@@ -70,52 +70,52 @@ The old modules and records stay until the closing group removes them.
 
 ## Cards
 
-Every card that renders a prompt, runs a record script or uses a shared module also names the shared card that creates it.
+Every card that renders a prompt, runs a record script or uses a shared module names the shared card that creates it, or reaches it through a card it names.
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
 | 161 | the-adversarial-pair-is-a-class | add | `adversarial_pair/__init__.py`, `topology.py` | 004, 006 |
-| 162 | what-the-writer-is-asked | add | `write.j2`, `revise.j2` | 161 |
-| 163 | what-the-finder-is-asked | add | `find.j2`, `finder_system.j2` | 161 |
-| 164 | who-the-writer-is | add | `writer_system.j2` | 161 |
+| 162 | what-the-writer-is-asked | add | `write.j2`, `revise.j2` | 008, 161 |
+| 163 | what-the-finder-is-asked | add | `find.j2`, `finder_system.j2` | 008, 161 |
+| 164 | who-the-writer-is | add | `writer_system.j2` | 008, 161 |
 | 165 | the-adversarial-pair-without-a-model | add | `ci_configuration.py` | 008, 014, 161–163 |
 | 166 | the-record-of-the-adversarial-pair | add | `records/ci_mode.record/` | 165 |
-| 167 | the-adversarial-pair-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 162–165 |
-| 168 | the-adversarial-pair-is-tested | add | `test_topology.py`; the old test removed | 101, 161–163 |
+| 167 | the-adversarial-pair-is-a-command | add | `command_line.py`, `__main__.py` | 006, 008, 010, 012, 162–165 |
+| 168 | the-adversarial-pair-is-tested | add | `test_topology.py`; the old test removed | 008, 101, 161–163 |
 | 169 | the-adversarial-pair-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 101, 167 |
 | 170 | pair-coding-is-a-class | add | `pair_coding/__init__.py`, `topology.py` | 004, 006 |
-| 171 | what-the-two-coders-are-asked | add | `drive.j2`, `navigate.j2` | 170 |
+| 171 | what-the-two-coders-are-asked | add | `drive.j2`, `navigate.j2` | 008, 170 |
 | 172 | pair-coding-without-a-model | add | `ci_configuration.py` | 008, 014, 170, 171 |
 | 173 | the-record-of-pair-coding | add | `records/ci_mode.record/` | 172 |
 | 174 | pair-coding-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 171, 172 |
-| 175 | pair-coding-is-tested | add | `test_topology.py`; the old test removed | 101, 170, 171 |
+| 175 | pair-coding-is-tested | add | `test_topology.py`; the old test removed | 008, 101, 170, 171 |
 | 176 | pair-coding-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 101, 174 |
 | 177 | recursive-decomposition-is-a-class | add | `recursive_decomposition/__init__.py`, `topology.py` | 004, 006 |
-| 178 | what-the-solver-is-asked | add | `solve.j2` | 177 |
+| 178 | what-the-solver-is-asked | add | `solve.j2` | 008, 177 |
 | 179 | recursive-decomposition-without-a-model | add | `ci_configuration.py` | 008, 014, 177, 178 |
 | 180 | the-record-of-recursive-decomposition | add | `records/ci_mode.record/` | 179 |
 | 181 | recursive-decomposition-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 178, 179 |
-| 182 | recursive-decomposition-is-tested | add | `test_topology.py`; the old test removed | 101, 177, 178 |
+| 182 | recursive-decomposition-is-tested | add | `test_topology.py`; the old test removed | 008, 101, 177, 178 |
 | 183 | the-command-of-recursive-decomposition-is-tested | add | `test_command_line.py`; the declared test removed | 101, 181, 182 |
-| 184 | recursive-decomposition-with-a-model | add | `test_real_model.py` | 010, 016, 101, 177, 178 |
+| 184 | recursive-decomposition-with-a-model | add | `test_real_model.py` | 016, 101, 181 |
 | 185 | what-a-program-costs | add | `code_evolution/__init__.py`, `cost.py` | 006 |
 | 186 | the-cost-of-a-program-is-tested | add | `test_cost.py` | 185 |
 | 187 | which-programs-breed-and-when-it-ends | add | `selection.py`, `test_selection.py` | 185 |
 | 188 | code-evolution-is-a-class | add | `topology.py`, `__init__.py` | 004, 185, 187 |
-| 189 | what-the-mutating-model-is-asked | add | `mutate.j2` | 188 |
+| 189 | what-the-mutating-model-is-asked | add | `mutate.j2` | 008, 188 |
 | 190 | code-evolution-without-a-model | add | `ci_configuration.py` | 008, 014, 188, 189 |
 | 191 | the-record-of-code-evolution | add | `records/ci_mode.record/` | 190 |
 | 192 | code-evolution-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 187, 189, 190 |
-| 193 | the-generations-of-code-evolution-are-tested | add | `test_topology.py`; the old test removed | 101, 186–189 |
+| 193 | the-generations-of-code-evolution-are-tested | add | `test_topology.py`; the old test removed | 008, 101, 186–189 |
 | 194 | the-command-of-code-evolution-is-tested | add | `test_command_line.py`; the declared test removed | 101, 192, 193 |
-| 195 | code-evolution-with-a-model | add | `test_real_model.py`; the join test removed | 010, 016, 101, 193 |
+| 195 | code-evolution-with-a-model | add | `test_real_model.py`; the join test removed | 008, 010, 016, 101, 192, 193 |
 | 196 | the-old-task-of-code-evolution-goes | remove | `tests/examples/code_evolution_task.py` | 194, 195 |
 | 197 | the-tool-loop-example-is-a-class | add | `tool_loop/__init__.py`, `topology.py` | 006 |
 | 198 | the-tool-loop-without-a-model | add | `ci_configuration.py` | 014, 197 |
 | 199 | the-record-of-the-tool-loop | add | `records/ci_mode.record/` | 198 |
 | 200 | the-tool-loop-is-a-command | add | `command_line.py`, `__main__.py` | 006, 010, 198 |
 | 201 | the-tool-loop-example-is-tested | add | `test_topology.py` | 101, 197, 198 |
-| 202 | the-tool-loop-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 010, 016, 101, 200 |
+| 202 | the-tool-loop-with-a-model | add | `test_command_line.py`, `test_real_model.py` | 016, 101, 200 |
 | 203 | the-tests-own-their-scripted-loop | retarget | `tests/support/tool_loop.py`, `test_tool_loop_declared.py` | 199, 201 |
 | 204 | the-name-map-of-the-old-tool-loop-goes | remove | `tests/golden/name_map_tool_loop_387.json` | 203 |
 
@@ -136,13 +136,15 @@ A record is one folder that the script writes, and is counted as one thing.
 | `walkthrough_model_step` and its constants | `--model` and `--task` of the tool loop's command, and a real-model test | the plan names this choice |
 | The flags of each example | `--max-attempts`; `--task`, `--chunks`, `--file`; `--task`, `--depth`, `--fanout`, `--depth-budget`; `--generations`, `--candidates`, `--elite-size`, `--patience`; `--task`, `--max-steps` | each is a parameter the example already had |
 | Real-model tests for `code_evolution` and `tool_loop`, which had none | cards 195 and 202 | the plan's gate |
+| Which numbers an example refuses | every value at which it did something other than what its flag says: fewer than 0 attempts; fewer than 1 chunk, depth, fan-out, generation, candidate, patience or step; a budget or an elite below 0. The class raises `ValueError`, and the command tells it through `parser.error`. 0 attempts, a budget of 0 and an elite of 0 do what they say and stay | rule 19; the form cards 246 and 299 give it |
+| How a record says which model answered | the bodies of the adversarial pair, pair coding and recursive decomposition yield the `ModelUsage` of each call, as `code_evolution` did already | rule 12; a live test must fail when `--model` does nothing. The library's tool loop records none, so its live test asks a task the stand-in does not know |
 | Where the scripted model step of the tests lives | `tests/support/tool_loop.py` | rule 7 |
 
 Every module's place is fixed by the form. No card puts one elsewhere.
 
 ## What changes in the records
 
-All five are made by design (C9). The inputs are Structs. The cards name the Views, Slots, Producers and Trigger ids that changed. `code_evolution` gets its first record. The prompts render to the old text, but for the driver's in `pair_coding`.
+All five are made by design (C9). The inputs are Structs. Three records gain a `ModelUsage` for each model call. The cards name the Views, Slots, Producers and Trigger ids that changed. `code_evolution` gets its first record. The prompts render to the old text, but for the driver's in `pair_coding`.
 
 ## Cross-package
 
@@ -172,7 +174,16 @@ Each in the scratchpad, outside any copy of the tree (K3).
 - The templates, rendered there: each gives the text its card or test states.
 - The three old blocks of card 203 each stand once in their files; the new text passes ruff.
 
-Not run: the tests in the cards, the new Topologies, the record scripts, the commands and the new real-model tests. The build is their test (direction 25).
+After the review, on copies of the cards' files in the scratchpad, with the cards as they now stand:
+
+- Tests without a model: 73 passed. Live tests: 6 passed, in 36 seconds.
+- With `--model` made to do nothing in the five commands, the live tests as first written all passed. As they stand, one fails for each example. The sixth, which hands `code_evolution` a task of its own, does not go through the command and passes.
+- Each number flag at 0 and at -1: refused, or does what it says.
+- With `best` changed to ignore the cost, `test_the_best_is_the_cheapest` fails.
+- The five records, written once and compared twice with fresh runs: 5 of 5 match both times. Each replays at Level 2.
+- ruff, its format, the three codes of the pass, mypy strict over `examples/`, the import contracts and `strip_comments.py --check`: all pass. 163 commands of cards 161–202, as written: all exit 0.
+
+Not run on these copies: `tests/test_structure.py`, which reads the repository, and card 203, which did not change and which the review ran.
 
 ## Files read
 

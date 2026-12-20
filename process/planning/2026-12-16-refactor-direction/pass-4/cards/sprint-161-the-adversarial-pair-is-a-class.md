@@ -28,7 +28,7 @@ The package `examples/adversarial_pair/` is created with `topology.py`, which ho
 
 ### Emits
 
-- `Artifact` (text, version), `Challenge` (issue, version), when the class is run
+- `Artifact` (text, version), `Challenge` (issue, version), and `ModelUsage`, the library's, before each, when the class is run
 
 ### Consumes
 
@@ -90,7 +90,7 @@ from substrate import (
     Trigger,
     kind_latest,
 )
-from substrate.models.model_call import ModelRequest, Responder
+from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 
 _ARTIFACT_LENGTH = 200
 _ISSUE_LENGTH = 120
@@ -133,8 +133,14 @@ class AdversarialPair(Topology):
         max_attempts: int = 3,
         deterministic: bool = False,
     ) -> None:
-        write = Producer(_writer(writer, prompts), (Artifact,), deterministic=deterministic)
-        find = Producer(_finder(finder, prompts), (Challenge,), deterministic=deterministic)
+        if max_attempts < 0:
+            raise ValueError(f"max_attempts must be >= 0, got {max_attempts}")
+        write = Producer(
+            _writer(writer, prompts), (Artifact, ModelUsage), deterministic=deterministic
+        )
+        find = Producer(
+            _finder(finder, prompts), (Challenge, ModelUsage), deterministic=deterministic
+        )
         super().__init__(
             producers=(write, find),
             views=(_LATEST_ARTIFACT,),
@@ -163,11 +169,12 @@ def _next_assignment(context: Ctx[Challenge]) -> Assignment:
 
 def _writer(
     responder: Responder, prompts: Environment
-) -> Callable[[Assignment], AsyncIterator[Artifact]]:
+) -> Callable[[Assignment], AsyncIterator[ModelUsage | Artifact]]:
 
-    async def write(assignment: Assignment) -> AsyncIterator[Artifact]:
+    async def write(assignment: Assignment) -> AsyncIterator[ModelUsage | Artifact]:
         prompt = _writing_prompt(prompts, assignment)
         reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
         yield Artifact(text=reply.text[:_ARTIFACT_LENGTH], version=assignment.version)
 
     return write
@@ -183,11 +190,12 @@ def _writing_prompt(prompts: Environment, assignment: Assignment) -> str:
 
 def _finder(
     responder: Responder, prompts: Environment
-) -> Callable[[Artifact], AsyncIterator[Challenge]]:
+) -> Callable[[Artifact], AsyncIterator[ModelUsage | Challenge]]:
 
-    async def find(artifact: Artifact) -> AsyncIterator[Challenge]:
+    async def find(artifact: Artifact) -> AsyncIterator[ModelUsage | Challenge]:
         prompt = prompts.get_template("find.j2").render(artifact=artifact.text)
         reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
         yield Challenge(issue=_named_issue(reply.text), version=artifact.version)
 
     return find
@@ -219,6 +227,7 @@ Cards 165, 166, 168 and 169 observe the class.
 - 14: the caller hands over the two Responders; the flag `walkthrough`, which chose them, is gone.
 - 16: an input is a Struct. The version of an assignment is worked out from the artifact before it.
 - 18: prompts and models are handed in.
+- 19: fewer than no attempts are refused before anything runs. No attempts are allowed: the writer writes once and revises nothing.
 
 ## done criteria
 
@@ -229,6 +238,8 @@ The class builds its parts from typed parameters and imports no adapter.
 `Challenge.severity` goes. It was worked out from the bytes of `issue`, so it said nothing the issue did not, and nothing read it.
 
 The Slot holds the `Challenge` itself. The finder is handed the `Artifact`. The bodies are still named `write` and `find`, so the kinds of the Producers and the id `find-on-artifact` stay.
+
+Each body now yields the usage of its model call, as `code_evolution` did already. It names the model, so the record says which model answered.
 
 ## self-review checklist
 

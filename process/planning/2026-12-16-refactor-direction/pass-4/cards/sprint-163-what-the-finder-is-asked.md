@@ -13,6 +13,7 @@ The finder's prompt and its system prompt are template files, with the text of t
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 161 (creates the package)
 
 ## context_files

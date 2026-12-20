@@ -29,7 +29,7 @@ pass_kind: architecture
 
 ### Emits
 
-- `CodeChunk`, `Suggestion`, when `ci_mode` is run
+- `CodeChunk`, `Suggestion`, `ModelUsage`, when `ci_mode` is run
 
 ### Consumes
 

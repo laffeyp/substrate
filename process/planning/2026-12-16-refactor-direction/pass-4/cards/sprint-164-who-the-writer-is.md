@@ -13,6 +13,7 @@ The writer's system prompt is a template file, with the text of the old module.
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 161 (creates the package)
 
 ## context_files

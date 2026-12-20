@@ -71,14 +71,18 @@ from .topology import ToolLoop
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
-    model = arguments.model
-    loop = ToolLoop(
-        arguments.task,
-        model=scripted_model() if model is None else model_responder(model),
-        max_steps=arguments.max_steps,
-        deterministic=model is None,
-    )
+    parser = _parser()
+    arguments = parser.parse_args(argv)
+    model = scripted_model() if arguments.model is None else model_responder(arguments.model)
+    try:
+        loop = ToolLoop(
+            arguments.task,
+            model=model,
+            max_steps=arguments.max_steps,
+            deterministic=arguments.model is None,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     return run_example(loop.run(arguments.root))
 
 
@@ -129,6 +133,7 @@ Card 202 observes the command.
 
 - 11: `__main__.py` knows only `main`.
 - 12: the parent parser, the run and the Responder are the shared ones.
+- 19: a number the class refuses is told as a usage error, with argparse's exit code 2, before anything runs.
 
 ## done criteria
 

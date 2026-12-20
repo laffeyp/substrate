@@ -29,7 +29,7 @@ The package `examples/recursive_decomposition/` is created with `topology.py`, w
 
 ### Emits
 
-- `SubtaskProposed` (task_id, task, parent_task_id, depth), `SolutionReached` (task_id, solution), `DepthBudgetExceeded` (at_task_id, depth, budget), when the class is run
+- `SubtaskProposed` (task_id, task, parent_task_id, depth), `SolutionReached` (task_id, solution), `DepthBudgetExceeded` (at_task_id, depth, budget), and `ModelUsage`, the library's, before each `SolutionReached`, when the class is run
 
 ### Consumes
 
@@ -91,7 +91,7 @@ from jinja2 import Environment
 from msgspec import Struct
 
 from substrate import Ctx, Initial, Predicate, Producer, Topology, Trigger
-from substrate.models.model_call import ModelRequest, Responder
+from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 
 
 class SubtaskProposed(Struct, frozen=True):
@@ -135,6 +135,9 @@ class RecursiveDecomposition(Topology):
         depth_budget: int = 4,
         deterministic: bool = False,
     ) -> None:
+        _refuse_below(1, "depth", depth)
+        _refuse_below(1, "fanout", fanout)
+        _refuse_below(0, "depth_budget", depth_budget)
         planner = Producer(
             _planner(fanout),
             (SubtaskProposed,),
@@ -143,7 +146,7 @@ class RecursiveDecomposition(Topology):
         )
         subtask_solver = Producer(
             _solver(solver, prompts, depth, fanout),
-            (SubtaskProposed, SolutionReached),
+            (SubtaskProposed, SolutionReached, ModelUsage),
             name=_ProducerName.SOLVER,
             deterministic=deterministic,
         )
@@ -176,6 +179,11 @@ class RecursiveDecomposition(Topology):
         )
 
 
+def _refuse_below(least: int, name: str, number: int) -> None:
+    if number < least:
+        raise ValueError(f"{name} must be >= {least}, got {number}")
+
+
 def _is_within(depth_budget: int) -> Predicate[Ctx[SubtaskProposed]]:
     return Predicate(lambda context: context.event.depth <= depth_budget)
 
@@ -193,15 +201,18 @@ def _planner(fanout: int) -> Callable[[str], AsyncIterator[SubtaskProposed]]:
 
 def _solver(
     responder: Responder, prompts: Environment, depth: int, fanout: int
-) -> Callable[[SubtaskProposed], AsyncIterator[SubtaskProposed | SolutionReached]]:
+) -> Callable[[SubtaskProposed], AsyncIterator[SubtaskProposed | ModelUsage | SolutionReached]]:
 
-    async def solve(subtask: SubtaskProposed) -> AsyncIterator[SubtaskProposed | SolutionReached]:
+    async def solve(
+        subtask: SubtaskProposed,
+    ) -> AsyncIterator[SubtaskProposed | ModelUsage | SolutionReached]:
         if subtask.depth < depth:
             for part in range(fanout):
                 yield _part_of(subtask, part)
             return
         prompt = prompts.get_template("solve.j2").render(task=subtask.task)
         reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
         yield SolutionReached(task_id=subtask.task_id, solution=reply.text)
 
     return solve
@@ -250,6 +261,7 @@ Cards 179, 180, 182 and 183 observe the class.
 - 14: the flag `runaway`, which switched the solver between two jobs, is gone.
 - 16: the planner is handed the task, and the solver and the guard the event `SubtaskProposed` itself.
 - 18: prompts and the model are handed in.
+- 19: a depth or a fan-out below 1 is refused, because the planner's subtasks are at depth 1 and a task cut into nothing is never solved. So is a budget below 0. A budget of 0 is allowed: no solver starts, and the guard records each subtask.
 
 ## done criteria
 
@@ -258,6 +270,8 @@ The class builds its parts from typed parameters, and a run whose depth is over 
 ## notes
 
 In the old module `max_depth` was both the depth at which a solver stops cutting and the depth the Trigger allows, so a flag was needed to show the budget at work. `depth` and `depth_budget` are those two facts. A recursion that runs away is one with `depth` over `depth_budget`. The default budget is the old default, 4; the default depth is that of the CI configuration, 2.
+
+The solver yields the usage of its model call, as `code_evolution` did already. It names the model, so the record says which model answered.
 
 ## self-review checklist
 

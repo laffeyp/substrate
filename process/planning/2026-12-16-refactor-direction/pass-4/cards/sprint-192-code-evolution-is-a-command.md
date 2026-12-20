@@ -75,19 +75,26 @@ from .topology import CodeEvolution
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
-    evolution = CodeEvolution(
-        TASK,
-        responders=[_responder(arguments.model)],
-        prompts=prompt_environment("examples.code_evolution"),
-        selection=Selection(
+    parser = _parser()
+    arguments = parser.parse_args(argv)
+    responder = _responder(arguments.model)
+    prompts = prompt_environment("examples.code_evolution")
+    try:
+        selection = Selection(
             max_generations=arguments.generations,
             elite_size=arguments.elite_size,
             patience=arguments.patience,
-        ),
-        candidates=arguments.candidates,
-        deterministic=arguments.model is None,
-    )
+        )
+        evolution = CodeEvolution(
+            TASK,
+            responders=[responder],
+            prompts=prompts,
+            selection=selection,
+            candidates=arguments.candidates,
+            deterministic=arguments.model is None,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     return run_example(evolution.run(arguments.root))
 
 
@@ -148,6 +155,7 @@ Card 194 observes the command.
 
 - 11: `__main__.py` knows only `main`.
 - 12: the parent parser, the run and the Responder are the shared ones.
+- 19: a number the two classes refuse is told as a usage error, with argparse's exit code 2, before anything runs.
 
 ## done criteria
 

@@ -29,7 +29,7 @@ pass_kind: architecture
 
 ### Emits
 
-- `SubtaskProposed`, `SolutionReached`, when `ci_mode` is run
+- `SubtaskProposed`, `SolutionReached`, `ModelUsage`, when `ci_mode` is run
 
 ### Consumes
 

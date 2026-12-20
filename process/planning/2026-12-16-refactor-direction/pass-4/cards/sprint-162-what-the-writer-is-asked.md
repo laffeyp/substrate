@@ -13,6 +13,7 @@ The two prompts of the writer, the first and the revision, are template files. E
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 161 (creates the package)
 
 ## context_files

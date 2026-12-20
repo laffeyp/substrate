@@ -85,6 +85,8 @@ class ToolLoop(Topology):
     def __init__(
         self, task: str, *, model: Responder, max_steps: int = 4, deterministic: bool = False
     ) -> None:
+        if max_steps < 1:
+            raise ValueError(f"max_steps must be >= 1, got {max_steps}")
         loop = tool_loop_topology(
             model_step=model_step(model, CALCULATOR, task),
             tools=CALCULATOR,
@@ -113,6 +115,7 @@ Cards 198, 199, 201 and 202 observe the class.
 
 - 12: the loop, its model step and the tools are the library's.
 - 14: the caller hands over the model; a scripted step and a live one are no longer two functions.
+- 19: fewer than one step is refused before anything runs, because the loop lets the model call a tool before it looks at the limit.
 
 ## done criteria
 

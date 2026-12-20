@@ -72,6 +72,9 @@ class Program(Struct, frozen=True):
 
 class Selection:
     def __init__(self, *, max_generations: int = 4, elite_size: int = 2, patience: int = 3) -> None:
+        _refuse_below(1, "max_generations", max_generations)
+        _refuse_below(0, "elite_size", elite_size)
+        _refuse_below(1, "patience", patience)
         self._max_generations = max_generations
         self._elite_size = elite_size
         self._patience = patience
@@ -89,6 +92,11 @@ class Selection:
 
 def best(programs: Sequence[Program]) -> Program | None:
     return min(programs, key=_rank, default=None)
+
+
+def _refuse_below(least: int, name: str, number: int) -> None:
+    if number < least:
+        raise ValueError(f"{name} must be >= {least}, got {number}")
 
 
 def _rank(program: Program) -> tuple[int, int, int]:
@@ -121,6 +129,32 @@ def test_the_elite_is_the_cheapest_programs_cheapest_first():
     elite = Selection(elite_size=2).elite(programs)
 
     assert [program.code for program in elite] == ["b", "a"]
+
+
+def test_an_elite_of_none_has_no_parents():
+    programs = _one_program_for_each_generation(50, 30)
+
+    assert Selection(elite_size=0).elite(programs) == ()
+
+
+@pytest.mark.parametrize(
+    ("limits", "message"),
+    [
+        ({"max_generations": 0}, "max_generations must be >= 1, got 0"),
+        ({"elite_size": -1}, "elite_size must be >= 0, got -1"),
+        ({"patience": 0}, "patience must be >= 1, got 0"),
+    ],
+    ids=["no-generation", "elite-below-none", "no-patience"],
+)
+def test_a_limit_that_cannot_be_kept_is_refused(limits, message):
+    with pytest.raises(ValueError, match=message):
+        Selection(**limits)
+
+
+def test_the_best_is_the_cheapest():
+    dear, cheap = Program(gen=1, slot=0, code="", cost=50), Program(gen=2, slot=0, code="", cost=20)
+
+    assert best([dear, cheap]) == cheap
 
 
 def test_the_best_of_equal_cost_is_the_earliest():
@@ -157,7 +191,7 @@ def test_the_search_goes_on(costs, gen):
 
 ### Content assertions
 
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/code_evolution/test_selection.py)" -eq 6'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/code_evolution/test_selection.py)" -eq 9'`
 
 ### Command exit codes
 
@@ -178,14 +212,17 @@ None beyond the tests of the card.
 - 15: `Selection` joins the three limits with the answers that depend on them. `best` depends on none, so it is a function.
 - 16: a `Program` has passed its gate, so no field says whether it has.
 - 18: the module takes values and returns values.
+- 19: a limit that cannot be kept is refused when the `Selection` is made.
 
 ## done criteria
 
-The six tests, nine cases in all, pass.
+The nine tests, fourteen cases in all, pass.
 
 ## notes
 
-C12, the five tests of `_decide` and their new places: the best at the last generation is in the second and fourth tests, the elite in the first, the search that found nothing in the third and the empty case of the fourth, stagnation in the fifth, and a falling cost in the sixth.
+C12, the five tests of `_decide` and their new places: that the best is the cheapest is in `test_the_best_is_the_cheapest`, and that the search ends at the last generation in `test_the_search_is_over_at_the_last_generation`, whose empty case, with `test_no_program_is_the_best_of_none`, is the search that found nothing. The elite is in the first test, stagnation in the last but one, and a falling cost in the last.
+
+The old code took any number. With no generations it ran one, with an elite of -1 it bred from every program but the dearest, and with a patience of 0 it ended after the first generation, progress or not. An elite of 0 does what it says: each generation starts from the task alone.
 
 Stagnation asks for a program from `patience` generations ago. The old code put 1,000,000,000 where there was none, and came to the same answer.
 

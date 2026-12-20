@@ -9,20 +9,21 @@ pass_kind: observation
 
 ## scope
 
-`tests/examples/code_evolution/test_real_model.py` is created. It runs two generations on a live model and reads from the record that a program of the model passed the gate and was bred from. `test_code_evolution_join.py`, which card 193 replaced, is removed.
+`tests/examples/code_evolution/test_real_model.py` is created. It runs two generations on a live model and reads from the record that a program of the model passed the gate and was bred from. It also runs the command with `--model` and reads that this model answered. `test_code_evolution_join.py`, which card 193 replaced, is removed.
 
 ## prerequisites
 
-- 010 (creates `model_responder`)
+- 008, 010 (create `prompt_environment` and `model_responder`)
 - 016 (creates `require_models`)
 - 101 (creates `recorded`)
+- 192 (creates the command)
 - 193 (takes over the test of the old file)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `examples/code_evolution/topology.py`, as card 188 creates it
+- `examples/code_evolution/topology.py` and `command_line.py`, as cards 188 and 192 create them
 - `tests/support/ollama_models.py`, as card 016 creates it
 - `tests/support/recorded_events.py`, as card 101 creates it
 - `tests/examples/code_evolution/test_code_evolution_join.py`
@@ -64,9 +65,11 @@ pass_kind: observation
 import pytest
 
 from examples.code_evolution import CodeEvolution, Evolved, Genome
+from examples.code_evolution.command_line import main
 from examples.code_evolution.selection import Selection
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
+from substrate.models.model_call import ModelUsage
 from substrate.topologies.coding_flow.task import CodingTask
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
@@ -106,6 +109,17 @@ async def test_a_program_of_the_model_passes_the_gate_and_breeds(tmp_path):
     assert len(recorded(tmp_path, Evolved)) == 1
     assert second
     assert all(genome.parent_ids for genome in second)
+
+
+@pytest.mark.timeout(300)
+def test_the_command_asks_the_model_it_is_given(tmp_path):
+    require_models(_MODEL)
+    size = ["--generations", "1", "--candidates", "1"]
+
+    exit_code = main(["--root", str(tmp_path), "--model", _MODEL, *size])
+
+    assert exit_code == 0
+    assert [usage.model for usage in recorded(tmp_path, ModelUsage)] == [_MODEL]
 ```
 
 **`tests/examples/code_evolution/test_code_evolution_join.py`**: `git rm tests/examples/code_evolution/test_code_evolution_join.py`.
@@ -131,6 +145,7 @@ async def test_a_program_of_the_model_passes_the_gate_and_breeds(tmp_path):
 ### Expected runtime signals
 
 - `Evolved`, and a second generation whose programs name parents of the first.
+- From the command, one `ModelUsage`, which names the model.
 
 ## rules
 
@@ -138,11 +153,13 @@ async def test_a_program_of_the_model_passes_the_gate_and_breeds(tmp_path):
 
 ## done criteria
 
-The test passes where the model is present, and is skipped, with its reason, where it is not.
+Both tests pass where the model is present, and are skipped, with the reason, where it is not.
 
 ## notes
 
 The old example had no test with a real model, and the plan's gate asks for one. A probe of the old topology on this model, with this task, two candidates and two generations, gave four programs that passed and an `Evolved` at cost 14.
+
+The first test hands the class a task of one function, which the model solves; the command has no flag for a task. The second goes through the command, so that a `--model` that does nothing fails it. It does not ask that the model's key-value store pass its gate.
 
 ## self-review checklist
 

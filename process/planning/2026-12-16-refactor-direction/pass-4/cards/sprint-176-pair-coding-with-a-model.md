@@ -9,7 +9,7 @@ pass_kind: observation
 
 ## scope
 
-Two test files are created in `tests/examples/pair_coding/`: one runs the command with its flags, the other runs the pair on a live model and reads its claim from the record.
+Two test files are created in `tests/examples/pair_coding/`: one runs the command with its flags, the other runs it with `--model` on a live model and reads from the record that this model answered, and the claim.
 
 ## prerequisites
 
@@ -61,6 +61,8 @@ Two test files are created in `tests/examples/pair_coding/`: one runs the comman
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of pair coding writes the file and the chunks it is given."""
 
+import pytest
+
 from examples.pair_coding import CodeChunk
 from examples.pair_coding.command_line import main
 from tests.support.recorded_events import recorded
@@ -72,6 +74,13 @@ def test_the_command_writes_the_chunks_of_the_file_it_is_given(tmp_path):
     chunks = [(chunk.file_path, chunk.chunk_index) for chunk in recorded(tmp_path, CodeChunk)]
     assert exit_code == 0
     assert chunks == [("sum.py", 0), ("sum.py", 1)]
+
+
+def test_no_chunks_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["--root", str(tmp_path), "--chunks", "0"])
+
+    assert "chunks must be >= 1, got 0" in capsys.readouterr().err
 ```
 
 **`tests/examples/pair_coding/test_real_model.py`**, the whole new file:
@@ -84,11 +93,11 @@ def test_the_command_writes_the_chunks_of_the_file_it_is_given(tmp_path):
 import msgspec
 import pytest
 
-from examples.pair_coding import CodeChunk, PairCoding, Suggestion
+from examples.pair_coding import CodeChunk, Suggestion
+from examples.pair_coding.command_line import main
 from examples.pair_coding.topology import DriverTurn
-from examples.prompts import prompt_environment
-from examples.responders import model_responder
 from substrate import read_record
+from substrate.models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
@@ -99,18 +108,13 @@ _MODEL = "qwen2.5:7b-instruct"
 
 
 @pytest.mark.timeout(180)
-async def test_the_suggestion_of_the_model_reaches_the_driver(tmp_path):
+def test_the_suggestion_of_the_model_reaches_the_driver(tmp_path):
     require_models(_MODEL)
-    pair = PairCoding(
-        "write a function to validate an email",
-        driver=model_responder(_MODEL),
-        navigator=model_responder(_MODEL),
-        prompts=prompt_environment("examples.pair_coding"),
-        chunks=2,
-    )
 
-    await pair.run(tmp_path)
+    exit_code = main(["--root", str(tmp_path), "--model", _MODEL, "--chunks", "2"])
 
+    assert exit_code == 0
+    assert {usage.model for usage in recorded(tmp_path, ModelUsage)} == {_MODEL}
     suggestions = recorded(tmp_path, Suggestion)
     [next_chunk] = firings(list(read_record(tmp_path)), "next-chunk")
     turn = msgspec.convert(next_chunk["payload"]["resolved_input"], DriverTurn)
@@ -134,23 +138,23 @@ async def test_the_suggestion_of_the_model_reaches_the_driver(tmp_path):
 
 ### Input fixtures
 
-- The flags `--root`, `--chunks 2` and `--file sum.py`, and the model `qwen2.5:7b-instruct` in Ollama.
+- The flags `--root`, `--chunks` with 2 and 0, and `--file sum.py`, and the model `qwen2.5:7b-instruct` in Ollama.
 
 ### Expected runtime signals
 
-- Two chunks from each run; in the model's, the input of the second chunk holds the first `Suggestion`.
+- Two chunks from each run; no chunks is a usage error. In the model's run the input of the second chunk holds the first `Suggestion`, and every `ModelUsage` names the model.
 
 ## rules
 
-- 21: the test replaces nothing of the project; the one test calls `main` as `__main__.py` does.
+- 21: the test replaces nothing of the project; both files call `main` as `__main__.py` does.
 
 ## done criteria
 
-Both tests pass where the model is present, and the second is skipped, with its reason, where it is not.
+All tests pass where the model is present, and the live one is skipped, with its reason, where it is not.
 
 ## notes
 
-The second test is `test_pair_coding_route_carries_suggestion`. It runs two chunks and not three, because the driver now writes with the model, and one carried suggestion shows the claim. It asks `qwen2.5:7b-instruct`, which the other real-model tests use, and not `llama3.2:1b`: in a probe of the tool loop the small model once answered with 126,066 bytes, and a chunk of that size is recorded as a blob and not as text.
+The live test is `test_pair_coding_route_carries_suggestion`. It goes through the command, so that a `--model` that does nothing fails it. It runs two chunks and not three, because the driver now writes with the model, and one carried suggestion shows the claim. It asks `qwen2.5:7b-instruct` and not `llama3.2:1b`, the old test's model: in a probe of the tool loop the small model once answered with 126,066 bytes, and a chunk of that size is recorded as a blob and not as text.
 
 ## self-review checklist
 

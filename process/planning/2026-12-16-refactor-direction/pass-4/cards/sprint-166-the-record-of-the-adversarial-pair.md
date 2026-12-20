@@ -25,7 +25,7 @@ pass_kind: observation
 
 ### Emits
 
-- `Artifact`, four times; `Challenge`, four times; the lifecycle events of one run
+- `Artifact`, four times; `Challenge`, four times; `ModelUsage`, eight times; the lifecycle events of one run
 
 ### Consumes
 
@@ -79,7 +79,7 @@ The committed record is what the CI configuration writes, and it replays.
 
 ## notes
 
-The frames differ from the old record by design (C9): the inputs are Structs, `Challenge` has no `severity`, the View is `kind-latest-artifact`, and the qualified names of the bodies changed. The prompts did not change.
+The frames differ from the old record by design (C9): the inputs are Structs, `Challenge` has no `severity`, the usage of each model call is recorded, the View is `kind-latest-artifact`, and the qualified names of the bodies changed. The prompts did not change.
 
 ## self-review checklist
 

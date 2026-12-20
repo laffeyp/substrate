@@ -59,6 +59,8 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of recursive decomposition runs with the numbers it is given."""
 
+import pytest
+
 from examples.recursive_decomposition import DepthBudgetExceeded, SolutionReached
 from examples.recursive_decomposition.command_line import main
 from tests.support.recorded_events import recorded
@@ -71,12 +73,30 @@ def test_the_command_cuts_the_task_to_the_depth_and_fanout_it_is_given(tmp_path)
     assert len(recorded(tmp_path, SolutionReached)) == 9
 
 
-def test_the_command_stops_at_the_depth_budget_it_is_given(tmp_path):
-    exit_code = main(["--root", str(tmp_path), "--depth", "5", "--depth-budget", "1"])
+@pytest.mark.parametrize(("budget", "stopped"), [("0", 2), ("1", 4)])
+def test_the_command_stops_at_the_depth_budget_it_is_given(tmp_path, budget, stopped):
+    exit_code = main(["--root", str(tmp_path), "--depth", "5", "--depth-budget", budget])
 
     assert exit_code == 0
     assert recorded(tmp_path, SolutionReached) == []
-    assert len(recorded(tmp_path, DepthBudgetExceeded)) == 4
+    assert len(recorded(tmp_path, DepthBudgetExceeded)) == stopped
+
+
+@pytest.mark.parametrize(
+    ("flag", "number", "message"),
+    [
+        ("--depth", "0", "depth must be >= 1, got 0"),
+        ("--fanout", "0", "fanout must be >= 1, got 0"),
+        ("--depth-budget", "-1", "depth_budget must be >= 0, got -1"),
+    ],
+)
+def test_a_number_the_example_cannot_keep_to_is_a_usage_error(
+    tmp_path, capsys, flag, number, message
+):
+    with pytest.raises(SystemExit):
+        main(["--root", str(tmp_path), flag, number])
+
+    assert message in capsys.readouterr().err
 ```
 
 **`tests/examples/test_recursive_decomposition_declared.py`**: `git rm tests/examples/test_recursive_decomposition_declared.py`.
@@ -96,11 +116,11 @@ def test_the_command_stops_at_the_depth_budget_it_is_given(tmp_path):
 
 ### Input fixtures
 
-- The command with a depth of 2 and a fan-out of 3, and with a depth of 5 over a budget of 1.
+- The command with a depth of 2 and a fan-out of 3, with a depth of 5 over budgets of 0 and 1, and with three numbers that are refused.
 
 ### Expected runtime signals
 
-- Nine solutions in the first run; in the second none, and four `DepthBudgetExceeded`.
+- Nine solutions in the first run; over the budgets none, and two and four `DepthBudgetExceeded`; a usage error for each refused number.
 
 ## rules
 
@@ -108,7 +128,7 @@ def test_the_command_stops_at_the_depth_budget_it_is_given(tmp_path):
 
 ## done criteria
 
-Both tests pass, and the old file is gone.
+The three tests, six cases in all, pass, and the old file is gone.
 
 ## notes
 

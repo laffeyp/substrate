@@ -59,6 +59,8 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of code evolution runs the generations and candidates it is given."""
 
+import pytest
+
 from examples.code_evolution import Evolved, Genome
 from examples.code_evolution.command_line import main
 from tests.support.recorded_events import recorded
@@ -71,6 +73,24 @@ def test_the_command_runs_the_generations_and_candidates_it_is_given(tmp_path):
     assert exit_code == 0
     assert genomes == [(1, 0), (1, 1)]
     assert recorded(tmp_path, Evolved)
+
+
+@pytest.mark.parametrize(
+    ("flag", "number", "message"),
+    [
+        ("--generations", "0", "max_generations must be >= 1, got 0"),
+        ("--candidates", "0", "candidates must be >= 1, got 0"),
+        ("--elite-size", "-1", "elite_size must be >= 0, got -1"),
+        ("--patience", "0", "patience must be >= 1, got 0"),
+    ],
+)
+def test_a_number_the_search_cannot_keep_to_is_a_usage_error(
+    tmp_path, capsys, flag, number, message
+):
+    with pytest.raises(SystemExit):
+        main(["--root", str(tmp_path), flag, number])
+
+    assert message in capsys.readouterr().err
 ```
 
 **`tests/examples/test_code_evolution_declared.py`**: `git rm tests/examples/test_code_evolution_declared.py`.
@@ -90,11 +110,11 @@ def test_the_command_runs_the_generations_and_candidates_it_is_given(tmp_path):
 
 ### Input fixtures
 
-- The command with one generation of two candidates, on the stand-in.
+- The command with one generation of two candidates, on the stand-in, and with four numbers that are refused.
 
 ### Expected runtime signals
 
-- Two genomes of generation 1, and `Evolved`.
+- Two genomes of generation 1, and `Evolved`; a usage error for each refused number.
 
 ## rules
 
@@ -102,7 +122,7 @@ def test_the_command_runs_the_generations_and_candidates_it_is_given(tmp_path):
 
 ## done criteria
 
-The test passes, and the old file is gone.
+The two tests, five cases in all, pass, and the old file is gone.
 
 ## notes
 

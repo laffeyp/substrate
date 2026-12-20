@@ -14,6 +14,8 @@ pass_kind: architecture
 ## prerequisites
 
 - 006, 010 (the shared flags, the run, and the Responder of a named model)
+- 008 (creates `examples/prompts.py`)
+- 012 (puts `examples/` under the import contracts)
 - 162, 163, 164 (the templates)
 - 165 (the stand-ins)
 
@@ -75,16 +77,20 @@ from .topology import AdversarialPair
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
+    parser = _parser()
+    arguments = parser.parse_args(argv)
     prompts = prompt_environment("examples.adversarial_pair")
     writer, finder = _responders(arguments.model, prompts)
-    pair = AdversarialPair(
-        writer=writer,
-        finder=finder,
-        prompts=prompts,
-        max_attempts=arguments.max_attempts,
-        deterministic=arguments.model is None,
-    )
+    try:
+        pair = AdversarialPair(
+            writer=writer,
+            finder=finder,
+            prompts=prompts,
+            max_attempts=arguments.max_attempts,
+            deterministic=arguments.model is None,
+        )
+    except ValueError as error:
+        parser.error(str(error))
     return run_example(pair.run(arguments.root))
 
 
@@ -145,6 +151,7 @@ Card 169 observes the command.
 - 11: `__main__.py` knows only `main`.
 - 12: the parent parser, the run and the Responder are the shared ones.
 - 14: `main` names its steps.
+- 19: a number the class refuses is told as a usage error, with argparse's exit code 2, before anything runs.
 
 ## done criteria
 

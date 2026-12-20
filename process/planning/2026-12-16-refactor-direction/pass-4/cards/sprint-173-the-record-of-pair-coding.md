@@ -25,7 +25,7 @@ pass_kind: observation
 
 ### Emits
 
-- `CodeChunk`, three times; `Suggestion`, three times; the lifecycle events of one run
+- `CodeChunk`, three times; `Suggestion`, three times; `ModelUsage`, six times; the lifecycle events of one run
 
 ### Consumes
 
@@ -79,7 +79,7 @@ The committed record is what the CI configuration writes, and it replays.
 
 ## notes
 
-The frames differ from the old record by design (C9): a chunk is what the driver's stand-in answers, `ChunkBoundary` is gone, the inputs are Structs, and the Producers, the View and the Slot have the names of card 170.
+The frames differ from the old record by design (C9): a chunk is what the driver's stand-in answers, `ChunkBoundary` is gone, the usage of each model call is recorded, the inputs are Structs, and the Producers, the View and the Slot have the names of card 170.
 
 ## self-review checklist
 

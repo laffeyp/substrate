@@ -13,6 +13,7 @@ The prompt of code evolution is a template file. It renders to the text the old 
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 188 (creates the class that renders it)
 
 ## context_files

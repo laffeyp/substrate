@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 101 (creates `recorded`)
 - 161, 162, 163 (the class and its templates)
 
@@ -68,6 +69,7 @@ from substrate import all_divergences
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import InjectionApplied
 from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.models.model_call import ModelUsage
 from substrate.testing_support.time_budget import run_as_recorded
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings
@@ -90,6 +92,7 @@ async def test_the_writer_revises_once_for_each_attempt(tmp_path):
 
     assert [artifact.version for artifact in recorded(tmp_path, Artifact)] == [0, 1, 2, 3]
     assert [challenge.version for challenge in recorded(tmp_path, Challenge)] == [0, 1, 2, 3]
+    assert len(recorded(tmp_path, ModelUsage)) == 8
     assert len(firings(events, "refine")) == 3
     assert events[-1]["kind"] == RUN_FINALISED
 
@@ -164,7 +167,7 @@ def test_the_finders_prompt_ends_with_the_artifact():
 
 ### Expected runtime signals
 
-- One more `Artifact` than there are attempts, a `Challenge` for each, and `substrate.RunFinalised` last.
+- One more `Artifact` than there are attempts, a `Challenge` for each, a `ModelUsage` before every one of them, and `substrate.RunFinalised` last.
 
 ## rules
 

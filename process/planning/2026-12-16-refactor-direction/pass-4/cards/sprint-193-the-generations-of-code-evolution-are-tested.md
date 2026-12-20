@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 008 (creates `examples/prompts.py`)
 - 101 (creates `recorded`)
 - 186, 187 (the tests of the cost and the selection)
 - 188, 189 (the class and its template)
