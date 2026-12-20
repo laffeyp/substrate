@@ -125,13 +125,15 @@ def _as_flake(error):
     return ("timed_out" if isinstance(error, TimeoutError) else "flake", False)
 
 
-async def test_every_triple_runs_and_grades(tmp_path):
+@pytest.mark.parametrize("trials", [1, 2])
+async def test_every_triple_runs_and_grades(tmp_path, trials):
     outcomes = await run_suite_with_salvage(
-        _suite("alpha", "beta", arms=("a1", "a2")), tmp_path, trials=2
+        _suite("alpha", "beta", arms=("a1", "a2")), tmp_path, trials=trials
     )
 
-    assert len(outcomes) == 8
+    assert len(outcomes) == 4 * trials
     assert {outcome.source for outcome in outcomes} == {CellSource.RUN}
+    assert all(outcome.result is not None for outcome in outcomes)
     assert {outcome.result.verdict for outcome in outcomes} == {Verdict.PASS}
 
 
@@ -143,8 +145,10 @@ async def test_salvage_grades_the_old_record_and_runs_nothing(tmp_path):
     )
 
     assert outcome.source is CellSource.SALVAGE
+    assert outcome.result is not None
     assert outcome.result.verdict is Verdict.FAIL
     assert outcome.elapsed_ms == 0
+    assert outcome.usage is not None
     assert outcome.usage.model_calls == 0
     assert not (tmp_path / "run").exists()
 
@@ -218,6 +222,9 @@ async def test_a_cell_over_its_budget_is_an_error_outcome(tmp_path):
     assert outcome.source is CellSource.ERROR
     assert outcome.exception_reason == "timed_out"
     assert outcome.budget == budget
+    assert outcome.budget is not None
+    assert outcome.budget.time_s == 0.05
+    assert outcome.budget.reason == "test-timeout"
 
 
 async def test_the_hook_is_called_once_for_each_cell(tmp_path):
@@ -228,6 +235,8 @@ async def test_the_hook_is_called_once_for_each_cell(tmp_path):
 
     outcomes = await run_suite_with_salvage(_suite("a", "b", "c"), tmp_path, on_outcome=keep)
 
+    assert len(seen) == 3
+    assert len(outcomes) == 3
     assert {outcome.case.case_id for outcome in seen} == {"c1", "c2", "c3"}
     assert seen == outcomes
 
@@ -237,6 +246,7 @@ async def test_a_skipped_triple_is_not_run(tmp_path):
         _suite("a", "b", "c"), tmp_path, skip=lambda _arm, case, _trial: case.case_id == "c2"
     )
 
+    assert len(outcomes) == 2
     assert {outcome.case.case_id for outcome in outcomes} == {"c1", "c3"}
 
 
@@ -288,6 +298,8 @@ Every test runs real Topologies into records under `tmp_path`.
 The suite is built in one function.
 
 ## notes
+
+E5 correction, 2026-12-20: restore explicit hook/outcome counts and skipped-result count so duplicates cannot hide behind sets. The complete-run test retains the original one-trial/four-result case alongside the new two-trial case. Result, usage and budget presence/field assertions remain explicit.
 
 Where the old tests are now. `test_classified_halt_re_raises_original_exception` and `test_default_classifier_halts_on_any_exception` are the two cases of `test_an_error_that_halts_is_raised_as_it_was`. Two factories of the old file, `_echo_producer_factory` and the inner `_slow_producer` and `_observer`, were never called.
 
