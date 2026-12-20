@@ -11,19 +11,20 @@ pass_kind: architecture
 
 ## scope
 
-`App` and `ProgramOwners` take the folder of the sessions, the length of a turn queue and whether the store is scanned, and make the sessions in `__init__`. `install_registry` goes. The sessions, the opening, and the catalog and the ending of the stop are never `None`.
+`App` and `ProgramOwners` take the folder of the sessions, the length of a turn queue and whether the store is scanned, and make the sessions in `__init__`. `install_registry` goes. The sessions of an app are never `None`, and its stop is made with their catalog and ending. `App.opening`, a second copy of `Sessions.opening`, goes.
 
 ## prerequisites
 
 - 565 (changes `sessions.py`)
-- 603, 604, 607, 613, 616 (change the modules of this card)
+- 603, 604, 616 (change the modules of this card)
+- 613 (changes `test_session_owners.py`)
 - 617 (leaves eight callers among the tests)
 
 ## context_files
 
 - `../standards/python-form.md`, rules 12, 14, 15 and 16
 - `../sdd-kit-3/AGENTS.md`
-- `backend/application_services/owners.py`, `backend/application_services/shutdown.py`, `backend/app_state.py`, `backend/applications/one_shot_runs.py`, `server.py`
+- `backend/application_services/owners.py`, `backend/application_services/shutdown.py`, `backend/app_state.py`, `server.py`
 - `topologies/session/session_management/sessions.py`, as card 565 leaves it
 - `backend/trace.py`, `fault_where`
 - the tests and the two TypeScript files under "Files modified"
@@ -54,9 +55,10 @@ pass_kind: architecture
 
 ### Files modified
 
-- `backend/application_services/owners.py`, `backend/application_services/shutdown.py`, `backend/app_state.py`, `backend/applications/one_shot_runs.py`, `server.py`
-- `tests/conftest.py`, `tests/_quit_lock_holder.py`, `tests/orchestration/command_line/served_daemon.py`, `tests/orchestration/session/test_session_owners.py`, `tests/orchestration/stopping/test_program_stop.py`, `tests/test_old_tilde_workspace_159.py`, `tests/test_quit_queued_turn_699.py`, `tests/test_reread_language_characterization.py`, `tests/test_reread_tables_characterization.py`, `tests/test_server_composition_111.py`, `tests/test_server_session_queue_cap.py`, `tests/test_session_registry_boot_scan_preserves_ended.py`
-- by a command, one comment of `tests/test_continue_from_494.py`, `tests/test_damage_inside_a_record.py`, `tests/test_file_written_route.py`
+- `backend/application_services/owners.py`, `backend/app_state.py`
+- the callers, each by the same change: `server.py`, `tests/conftest.py`, `tests/_quit_lock_holder.py`, `tests/orchestration/command_line/served_daemon.py`, `tests/orchestration/session/test_session_owners.py`, `tests/test_old_tilde_workspace_159.py`, `tests/test_quit_queued_turn_699.py`, `tests/test_reread_language_characterization.py`, `tests/test_reread_tables_characterization.py`, `tests/test_server_composition_111.py`, `tests/test_server_session_queue_cap.py`, `tests/test_session_registry_boot_scan_preserves_ended.py`
+- by a command, comments of `tests/test_continue_from_494.py`, `tests/test_damage_inside_a_record.py`, `tests/test_file_written_route.py`, `tests/test_reread_tables_characterization.py`
+- by a command, the ten tests that read `app.opening`: `tests/test_damage_inside_a_record.py`, `tests/test_old_tilde_workspace_159.py`, `tests/test_server_daemon_shutdown.py`, `tests/test_server_session_patch.py`, `tests/test_server_session_patch_per_turn.py`, `tests/test_server_session_patch_tools.py`, `tests/test_server_session_role.py`, `tests/test_server_shutdown_skips_fresh_sessions.py`, `tests/test_session_composite_cascade_end_225b.py`, `tests/test_session_tool_suite_composition_228.py`
 - `electron/main/__tests__/invariants_server_pairing.spec.ts`, one value; `harness/shakeout/fault_signals.ts`, one comment
 - `WORKING_AGREEMENT.md`, three rows
 
@@ -118,109 +120,12 @@ class ProgramOwners:
             self.sessions.ending,
         )
         self.background_work.register_end_cleanups(self.sessions.end_callbacks)
-        opening = self.sessions.opening
-        assert opening is not None  # noqa: S101 — sessions given a program have an opening
-        self.opening = opening
 
     def _session_catalog(self) -> SessionCatalog:
         return self.sessions.catalog
 ```
 
-2. **`backend/application_services/shutdown.py`**. In `ProgramStop.__init__`. Old:
-
-```python
-        catalog: SessionCatalog | None = None,
-        ending: SessionEnding | None = None,
-```
-
-New:
-
-```python
-        catalog: SessionCatalog,
-        ending: SessionEnding,
-```
-
-In `end_all_runs`. Old:
-
-```python
-        if self.catalog is not None and self.ending is not None:
-            self._stop_tasks(counts)
-            self._end_sessions(self.catalog, self.ending, counts, per_session_timeout, deadline)
-        self._stop_runs()
-```
-
-New:
-
-```python
-        self._stop_tasks(counts)
-        self._end_sessions(counts, per_session_timeout, deadline)
-        self._stop_runs()
-```
-
-`_end_sessions` and the two methods below it. New:
-
-```python
-    def _end_sessions(
-        self, counts: StopCounts, per_session_timeout: float, deadline: float
-    ) -> None:
-        for manifest in list(self.catalog.list_all()):
-            if manifest.status in (SessionStatus.ENDED, SessionStatus.INTERRUPTED):
-                counts.skipped_ended += 1
-                continue
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                counts.deferred += 1
-                print(f"[shutdown] deferred {manifest.session_id}: the sweep's deadline passed")
-                continue
-            self._end_session(counts, manifest.session_id, min(per_session_timeout, remaining))
-
-    def _end_session(self, counts: StopCounts, session_id: str, wait: float) -> None:
-        try:
-            self.ending.interrupt_then_end(session_id, END_SOURCE, wait, lock_timeout_seconds=wait)
-            counts.ended += 1
-        except SessionBusyError:
-            counts.busy += 1
-            print(f"[shutdown] busy {session_id}: a turn held its lock past {wait:.0f}s")
-        except FreshSessionRequiresUserMessageError:
-            self._mark_ended(counts, session_id)
-        except Exception as error:  # noqa: BLE001 — the sessions after it are ended all the same
-            traceback.print_exception(error)
-            counts.failed += 1
-
-    def _mark_ended(self, counts: StopCounts, session_id: str) -> None:
-        try:
-            self.catalog.update(session_id, status=SessionStatus.ENDED)
-            counts.skipped_fresh += 1
-        except Exception:  # noqa: BLE001 — the session is counted as failed
-            counts.failed += 1
-```
-
-3. **`backend/applications/one_shot_runs.py`**. Old:
-
-```python
-from topologies.session.session_management import state_folders
-```
-
-New:
-
-```python
-from topologies.session.session_management import state_folders
-from topologies.session.session_management.session_catalog.catalog import SessionCatalog
-```
-
-In `OneShotRuns.__init__`. Old:
-
-```python
-        catalog: Callable[[], Any],
-```
-
-New:
-
-```python
-        catalog: Callable[[], SessionCatalog],
-```
-
-4. **`backend/app_state.py`**. Old:
+2. **`backend/app_state.py`**. Old:
 
 ```python
 import threading
@@ -256,7 +161,7 @@ New:
             child_environment=own_interpreter_env,
 ```
 
-5. **`server.py`**, in `main`. Old:
+3. **`server.py`**, in `main`. Old:
 
 ```python
     app = App()
@@ -285,7 +190,7 @@ New:
         target=_run_boot_scan, args=(app.sessions.catalog,), daemon=True, name="boot_scan"
 ```
 
-6. **`tests/conftest.py`**, the fixture `app`. Old:
+4. **`tests/conftest.py`**, the fixture `app`. Old:
 
 ```python
     app = server.App()
@@ -312,7 +217,7 @@ New:
     app = server.App(root / "sessions")
 ```
 
-7. **`tests/_quit_lock_holder.py`**. Old:
+5. **`tests/_quit_lock_holder.py`**. Old:
 
 ```python
 installed = app_state.App.install_registry
@@ -340,7 +245,7 @@ def make_and_capture(self: Any, *arguments: Any, **keywords: Any) -> None:
 app_state.App.__init__ = make_and_capture  # type: ignore[method-assign]
 ```
 
-8. **`tests/orchestration/command_line/served_daemon.py`**. Old:
+6. **`tests/orchestration/command_line/served_daemon.py`**. Old:
 
 ```python
     app = server.App()
@@ -353,7 +258,7 @@ New:
     app = server.App(sessions_folder)
 ```
 
-9. **`tests/test_old_tilde_workspace_159.py`**. Old:
+7. **`tests/test_old_tilde_workspace_159.py`**. Old:
 
 ```python
     app = server.App()
@@ -366,7 +271,7 @@ New:
     app = server.App(tmp_path / "sessions")
 ```
 
-10. **`tests/test_server_composition_111.py`**, in `test_two_apps_share_no_state`. Old:
+8. **`tests/test_server_composition_111.py`**, in `test_two_apps_share_no_state`. Old:
 
 ```python
     one, two = server.App(), server.App()
@@ -380,7 +285,7 @@ New:
     one, two = server.App(tmp_path / "one"), server.App(tmp_path / "two")
 ```
 
-11. **`tests/test_server_session_queue_cap.py`**, the fixture `app`. Old:
+9. **`tests/test_server_session_queue_cap.py`**, the fixture `app`. Old:
 
 ```python
     app = server.App()
@@ -394,7 +299,7 @@ New:
     return server.App(tmp_path / "sessions", turn_queue_cap=3)
 ```
 
-12. **`tests/test_session_registry_boot_scan_preserves_ended.py`**, in both tests. Old:
+10. **`tests/test_session_registry_boot_scan_preserves_ended.py`**, in both tests. Old:
 
 ```python
     reg = server.App().install_registry(base=tmp_path)
@@ -406,7 +311,7 @@ New:
     reg = server.App(tmp_path).sessions
 ```
 
-13. **`tests/orchestration/session/test_session_owners.py`**. From the head of the first test to the line on `stop.catalog`. Old:
+11. **`tests/orchestration/session/test_session_owners.py`**. From the head of the first test to the line on `stop.catalog`. Old:
 
 ```python
 def test_installation_shares_every_owner_and_registers_the_daemon_callbacks(
@@ -446,13 +351,14 @@ def test_an_app_shares_every_owner_and_registers_the_daemon_callbacks(tmp_path: 
 Old:
 
 ```python
+    opening = app.opening
     assert opening is not None and opening is sessions.opening
 ```
 
 New:
 
 ```python
-    assert opening is sessions.opening
+    opening = sessions.opening
 ```
 
 In the second test. Old:
@@ -479,68 +385,13 @@ New:
     automatic = App(base).sessions
 ```
 
-14. **`tests/orchestration/stopping/test_program_stop.py`**. The four tests that made a stop without sessions make it with an empty store. Old:
+12. The other tests that read the opening from the app:
 
-```python
-def test_only_the_first_caller_begins_the_stop() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
+```
+git grep -lzP '\bapp\.opening\b' -- tests | xargs -0 perl -pi -e 's/\bapp\.opening\b/app.sessions.opening/g'
 ```
 
-New:
-
-```python
-def test_only_the_first_caller_begins_the_stop(tmp_path: Path) -> None:
-    stop, _, _, _ = _stop(tmp_path, {}, {})
-```
-
-Old:
-
-```python
-def test_a_turn_is_refused_only_once_the_stop_has_begun() -> None:
-    stop = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
-```
-
-New:
-
-```python
-def test_a_turn_is_refused_only_once_the_stop_has_begun(tmp_path: Path) -> None:
-    stop, _, _, _ = _stop(tmp_path, {}, {})
-```
-
-Old:
-
-```python
-def test_two_stops_do_not_share_a_claim() -> None:
-    first = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
-    second = ProgramStop(Language(), BackgroundWork(), NoRuns())  # type: ignore[arg-type]
-```
-
-New:
-
-```python
-def test_two_stops_do_not_share_a_claim(tmp_path: Path) -> None:
-    first, _, _, _ = _stop(tmp_path / "first", {}, {})
-    second, _, _, _ = _stop(tmp_path / "second", {}, {})
-```
-
-Old:
-
-```python
-def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing() -> None:
-    language = Language()
-    stop = ProgramStop(language, BackgroundWork(), NoRuns())  # type: ignore[arg-type]
-```
-
-New:
-
-```python
-def test_the_sweep_with_no_sessions_stops_the_language_children_and_counts_nothing(
-    tmp_path: Path,
-) -> None:
-    stop, _, language, _ = _stop(tmp_path, {}, {})
-```
-
-15. **`tests/test_reread_language_characterization.py`**, its last test, whole. New:
+13. **`tests/test_reread_language_characterization.py`**, its last test, whole. New:
 
 ```python
 def test_language_of_an_unknown_session_is_refused(app: server.App) -> None:
@@ -551,7 +402,7 @@ def test_language_of_an_unknown_session_is_refused(app: server.App) -> None:
     assert traced_refusals(mark) == [(ApiRefusedArea.LANGUAGE, 404)]
 ```
 
-16. **`tests/test_reread_tables_characterization.py`**, at the end of `test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know`, these lines go:
+14. **`tests/test_reread_tables_characterization.py`**, at the end of `test_tasks_of_a_session_with_none_and_of_one_the_daemon_does_not_know`, these lines go:
 
 ```python
     with serving(server.App()) as base:
@@ -559,7 +410,7 @@ def test_language_of_an_unknown_session_is_refused(app: server.App) -> None:
         assert (status, body) == (404, {"error": "unknown session 's_nope'"})
 ```
 
-17. **`tests/test_quit_queued_turn_699.py`**, this line goes:
+15. **`tests/test_quit_queued_turn_699.py`**, this line goes:
 
 ```python
     assert app.sessions is not None
@@ -571,7 +422,7 @@ The comments that let mypy pass over sessions that may be `None`, where nothing 
 perl -pi -e 's/  # type: ignore\[union-attr\]$// if /app\.sessions\.catalog\./ && !/\.get\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\.\w/' tests/test_continue_from_494.py tests/test_damage_inside_a_record.py tests/test_file_written_route.py tests/test_reread_tables_characterization.py
 ```
 
-18. **`electron/main/__tests__/invariants_server_pairing.spec.ts`**. Old:
+16. **`electron/main/__tests__/invariants_server_pairing.spec.ts`**. Old:
 
 ```ts
         where: "install_registry",
@@ -583,7 +434,7 @@ New:
         where: "__init__",
 ```
 
-19. **`harness/shakeout/fault_signals.ts`**. Old:
+17. **`harness/shakeout/fault_signals.ts`**. Old:
 
 ```ts
 // Launch 3: <home>/sessions is a file, so the server dies at startup (install_registry,
@@ -597,7 +448,7 @@ New:
 //   FileExistsError): server.jsonl's only record is SERVER_UNCAUGHT, and main's SERVER_EXITED is
 ```
 
-20. **`WORKING_AGREEMENT.md`**. The row of the trace's writer. Old:
+18. **`WORKING_AGREEMENT.md`**. The row of the trace's writer. Old:
 
 ```
 `App.install_registry` gives it to `Sessions`
@@ -630,19 +481,19 @@ installed by `install_registry`)
 New:
 
 ```
-made with the app)
+made with the app; its `opening` is the `SessionOpening` they take as their topology factory)
 ```
 
 Old:
 
 ```
-(the `SessionOpening` that `install_registry` hands the sessions as their topology factory)
+`opening` (the `SessionOpening` that `install_registry` hands the sessions as their topology factory), and one
 ```
 
 New:
 
 ```
-(the `SessionOpening` the sessions take as their topology factory)
+and one
 ```
 
 Old:
@@ -669,7 +520,7 @@ New:
 Its constructor builds Sessions with its opening, gives the stop their catalog and ending, and registers both end cleanups. `App` is its one subclass.
 ```
 
-21. The format:
+19. The format:
 
 ```
 uv run --project . ruff format server.py backend tests
@@ -684,7 +535,7 @@ npx prettier --write electron/main/__tests__/invariants_server_pairing.spec.ts h
 sh -c '! git grep -n "install_registry" -- server.py backend topologies command_line tests electron harness scripts WORKING_AGREEMENT.md'
 ```
 
-- `sh -c '! grep -nE "None = None|is not None and" backend/application_services/shutdown.py'`
+- The opening has one home: `sh -c '! git grep -nP "\bapp\.opening\b|self\.opening" -- backend server.py tests'`
 - An app has everything once it is made, and its defaults are the old ones:
 
 ```
@@ -696,7 +547,7 @@ from topologies.session.session_management.state_folders import sessions_base
 app = App()
 assert app.sessions.base == sessions_base()
 assert app.sessions.turn_queue.turn_queue_cap() == 4
-assert app.opening is app.sessions.opening and app.opening is not None
+assert app.sessions.opening is not None and app.sessions.opening.sessions is app.sessions
 assert app.program_stop.catalog is app.sessions.catalog
 assert app.program_stop.ending is app.sessions.ending
 for owner in (App, ProgramOwners):
@@ -727,8 +578,8 @@ assert record["payload"] == {"thread": "MainThread", "error_type": "FileExistsEr
 
 - `uv run --project . ruff check server.py backend tests` returns 0
 - `uv run --project . ruff format --check server.py backend tests` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,N801,N802,N806,E722,BLE001,S110,B904 server.py backend/app_state.py backend/application_services backend/applications/one_shot_runs.py` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check server.py backend/app_state.py backend/application_services/owners.py backend/application_services/shutdown.py backend/applications/one_shot_runs.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,ANN401,N801,N802,N806,PLW0603,E722,BLE001,S110,SIM115 server.py backend/app_state.py backend/application_services/owners.py` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check server.py backend/app_state.py backend/application_services/owners.py` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/check_names.py` returns 0
@@ -749,7 +600,7 @@ The content assertion above starts a real server on a store it cannot open and r
 ## rules
 
 - 15: every attribute of an app is set in its constructor, and no method is called first.
-- 16: no field is typed for a state that cannot be.
+- 16: an app's sessions are typed as always there, and the opening has one home, in the sessions it belongs to.
 - 12: the stop takes its catalog and its ending where it is made, as it could already.
 
 ## done criteria
@@ -763,21 +614,21 @@ The content assertion above starts a real server on a store it cannot open and r
 - `test_reread_language_characterization.py` pinned the answer 503, "session registry not initialized (boot ordering)". `server.py` made both steps before it opened a listener, so a running server never gave that answer. The half of the test that asked for it goes, and its name with it. The half on an unknown session stays.
 - `test_reread_tables_characterization.py` pinned 404 for the tasks of an unknown session on such an app. The same request is made and the same answer pinned a few lines above, on an app with sessions.
 
-`test_session_owners.py` read `app.sessions is None` before the installation. That line goes; every other stays.
+`test_session_owners.py` read `app.sessions is None` before the installation. That line goes, and so do three that compare an attribute of the app with itself, now that there is one step and one opening: `sessions is app.sessions`, `app.program_stop is stop` and `opening is sessions.opening`. Every other stays.
 
 **The routes.** Their branches for `sessions is None` can no longer be taken. They stand in `backend/sessions/` and `backend/workspace/`, and mypy passes over them. The cards of that part take them out.
 
 **The sessions and their program.** `Sessions` is given the program while the program is being made. It reads five of its fields, `responders`, `ollama_probe`, `background_work`, `applications` and `one_shot_runs`, and all stand before it. `_refuse_while_stopping` reads `program_stop`, and it is called only when work is asked for. The one-shot runs are made before the sessions and need their catalog only when a composite starts, so they still take a function that gives it.
 
-`Sessions` can be made without a program, as many tests make it, and has no opening then. So its `opening` may be `None`, and the constructor says once, with an `assert`, that this one is not.
+**The opening.** `Sessions` can be made without a program, as `make_registry` and `harness/shakeout/fixtures/write_session_shapes.py` make it, and has no opening then. Its type says so, and that is a state that can be. `App.opening` held the same object a second time, and no code of the app reads it: only tests do. It goes, so no line has to say that the opening of an app is there.
+
+**The stop and the one-shot runs** still allow for sessions that are not there. 619 takes that out.
 
 **The queue's length** is read from the configuration just before the app is made, and not between its two steps. Nothing it reads is made by the app.
 
 **The warning of a scan that fails** still names the caller of `Sessions`, which is `owners.py`, as before.
 
-**Two fixed texts.** `invariants_server_pairing.spec.ts` gives the checker a sample of the record a dead server writes. The server has written `__init__` there since `Sessions` has had a module of its own, so the sample says so now. `web/vocabulary/signals/proposals.json` tells of a run of 2026-11-08 and stays.
-
-Card 607 noted that a composite started before the installation was refused with the builder's error. There is no such time now.
+**Two fixed texts.** `invariants_server_pairing.spec.ts` gives the checker a sample of the record a dead server writes. The server writes `__init__` there today, as a run on a store whose `sessions` is a file showed, so the sample says so now. `web/vocabulary/signals/proposals.json` tells of a run of 2026-11-08 and stays.
 
 ## self-review checklist
 

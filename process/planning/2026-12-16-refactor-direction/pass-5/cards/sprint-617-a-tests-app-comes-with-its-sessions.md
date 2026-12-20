@@ -42,7 +42,7 @@ The fixture `app` gives an app whose sessions are installed in `tmp_path / "sess
 
 ### Invariants
 
-- No test goes and no assertion changes.
+- No test goes, and every assertion asks what it asked. In `test_server_session_create.py` and `test_server_session_delete.py` the path of the store gains its folder `sessions`.
 - Each test still has a store of its own.
 - A store written before the app reads it is still written first: `test_session_registry_boot_scan_preserves_ended.py` makes its app after it.
 - No file outside `tests/` changes.
@@ -56,7 +56,12 @@ The fixture `app` gives an app whose sessions are installed in `tmp_path / "sess
 ### Files modified
 
 - by hand: `tests/conftest.py`, `tests/orchestration/session/test_session_owners.py`, `tests/test_server_session_queue_cap.py`, `tests/test_server_session_isolate.py`, `tests/test_session_tasks_endpoints_105.py`, `tests/test_session_registry_boot_scan_preserves_ended.py`
-- by the commands: every other test that calls `app.install_registry(…)` on the fixture's app
+- by the commands, the 81 files that call `app.install_registry(…)` on the fixture's app; `test_server_session_isolate.py` is also changed by hand:
+  - `tests/orchestration/`: `applications/test_shipped_manifests.py`, `drivers/test_harness_driver_profiles.py`, `stopping/test_work_refused_while_stopping.py`
+  - `tests/`, `test_a…` to `test_h…`: `test_app_cli_folder_115.py`, `test_attachment_images_460.py`, `test_background_tasks_daemon_103.py`, `test_cli_driver_workspace_114.py`, `test_continue_from_494.py`, `test_daemon_control_determinism.py`, `test_daemon_descriptor_bound.py`, `test_daemon_uses_standard_121.py`, `test_damage_inside_a_record.py`, `test_dellm_slash_122.py`, `test_driver_slash_pass_through_123.py`, `test_esc_while_a_long_session_loads.py`, `test_file_bytes_463.py`, `test_file_encodings_462.py`, `test_file_lines_469.py`, `test_file_routes_diff.py`, `test_file_routes_listing.py`, `test_file_routes_watch.py`, `test_file_write_encodings_465.py`, `test_file_written_route.py`, `test_harness_drivers_129.py`
+  - `test_l…` to `test_r…`: `test_language_in_child_722.py`, `test_language_route_168.py`, `test_language_shift_route_172.py`, `test_model_class_278_daemon.py`, `test_no_size_limit_471.py`, `test_pair_coding_composite_225c.py`, `test_plain_folder_497.py`, `test_quit_clocks_519.py`, `test_quit_queued_turn_699.py`, `test_reread_language_characterization.py`, `test_reread_tables_characterization.py`, `test_run_routes_182.py`, `test_runs_clear_during_start.py`
+  - `test_server_…`: `agent_compat`, `applications_223`, `composition_111`, `daemon_shutdown`, `faults`, `piece_b_review_folds`, `records_bundles`, `security_boundary_110`, `session_410_after_end`, `session_by_name`, `session_create`, `session_create_tools`, `session_delete`, `session_driver_params`, `session_end`, `session_isolate`, `session_list`, `session_patch`, `session_patch_bundle`, `session_patch_guidance_161`, `session_patch_per_turn`, `session_patch_tools`, `session_role`, `session_sse`, `session_tags`, `session_turn`, `session_turn_context`, `shutdown_skips_fresh_sessions`, `signals`, `topology_run_225a`, `topology_status_225d`, `uds_transport`
+  - `test_session_…` to `test_w…`: `test_session_composite_cascade_delete_225b.py`, `test_session_composite_cascade_end_225b.py`, `test_session_language_single_flight.py`, `test_session_registry_first_turn_uses_run.py`, `test_session_tool_suite_composition_228.py`, `test_shutdown_interrupts_running_turn_101.py`, `test_turn_attachments_388.py`, `test_turn_attachments_446.py`, `test_turn_attachments_453.py`, `test_workspace_files_348.py`, `test_workspace_watch_349.py`, `test_workspace_write_387.py`
 
 ### Edits
 
@@ -252,11 +257,10 @@ test "$(git grep -l 'install_registry' -- tests | sort | tr '\n' ' ')" = "tests/
 - `test "$(grep -c 'app\.install_registry' tests/test_server_composition_111.py)" -eq 0`
 - `sh -c '! git grep -nE "yield base, tmp_path$" -- tests ":(exclude)tests/test_pair_coding_composite_225c.py"'`
 - `test -z "$(git diff HEAD --name-only -- . ':(exclude)tests')"`
-- No test went. The two numbers are the same:
+- No test went:
 
 ```
-git grep -hE '^(async )?def test_' HEAD -- tests | wc -l
-git grep -hE '^(async )?def test_' -- tests | wc -l
+test "$(git grep -hE '^(async )?def test_' HEAD -- tests | wc -l)" -eq "$(git grep -hE '^(async )?def test_' -- tests | wc -l)"
 ```
 
 ### Command exit codes

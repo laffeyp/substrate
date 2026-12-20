@@ -16,7 +16,7 @@ No function under `tests/` takes a `bool` by its place. Each one that did takes 
 ## prerequisites
 
 - 604 (the app gives `await_completion` by name, and so do the tests)
-- 613, 618 (change `test_program_stop.py`)
+- 613, 619 (change `test_program_stop.py`)
 - 941–957 (the places of the files)
 
 ## context_files

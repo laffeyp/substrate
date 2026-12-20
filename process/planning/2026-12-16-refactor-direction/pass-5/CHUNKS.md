@@ -1963,4 +1963,4 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 - Card 1006 runs after 1017 and before 1018.
 - Card 1003 runs after 957 and before 961: it moves a program out of a test whose imports 961 would otherwise break.
 - The harness is built in this order: 901 to 907, 921 to 937, 920, 938 to 940. Card 920 names the files that import what 901 makes, so a correction of 901 is followed there. Nine cards of 921 to 940 change `eslint-suppressions.json`, so one builder takes them in number order.
-- Card 618 runs before 691: it edits `invariants_server_pairing.spec.ts` at its old path. Cards 626 to 650 run after 618.
+- Cards 618 and 619 run before 691: 618 edits `invariants_server_pairing.spec.ts` at its old path. Cards 626 to 645 run after 619.
