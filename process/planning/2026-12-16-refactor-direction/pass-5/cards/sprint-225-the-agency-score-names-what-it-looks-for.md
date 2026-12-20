@@ -170,9 +170,9 @@ def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
 
 def _steps(events: Iterable[Mapping[str, Any]]) -> Iterator[_Step]:
     for event in events:
-        step_type = _READ_AS.get(event["kind"])
+        step_type = _READ_AS.get(event.get("kind"))
         if step_type is not None:
-            yield convert(event["payload"], step_type)
+            yield convert(event.get("payload", {}), step_type)
 
 
 def _exit_code(step: _Step) -> int | None:
@@ -337,6 +337,21 @@ def test_a_call_kept_as_a_blob_is_counted_as_a_call():
     score = score_agency([call])
 
     assert score.tool_calls == 1 and not score.wrote_code
+
+
+def test_entries_without_a_kind_are_ignored():
+    assert score_agency([{}, {"payload": {}}]) == score_agency([])
+
+
+def test_a_missing_payload_has_the_same_defaults_as_an_empty_one():
+    events = [{"kind": kind} for kind in ("ToolCall", "ToolResult", "FinalAnswer")]
+    explicit = [{**event, "payload": {}} for event in events]
+
+    score = score_agency(events)
+
+    assert score == score_agency(explicit)
+    assert score.tool_calls == 1
+    assert not score.wrote_code and not score.ran_code
 ```
 
 4. The format:
@@ -373,6 +388,8 @@ The tests score a trajectory of every label, one that recovers, one that spins a
 `score_agency` reads as the list of what it looks for.
 
 ## notes
+
+E5 correction, 2026-12-20: retain the original mapping defaults at `_steps`: an entry with no kind is ignored, and a recognized kind with no payload is read as an empty mapping. Two regression checks exercise those inputs; the existing blob and typed-event cases remain.
 
 The Structs here have a default for every field, where `ToolCall` and `ToolResult` have none for most. A payload over 16 KiB is on the record as a reference, and the script reads the record without resolving it, so a long `write_file` arrives with none of the fields. The old code gave it no tool; the defaults do the same. `convert` passes over the fields a Struct does not name.
 
