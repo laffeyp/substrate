@@ -217,7 +217,16 @@ async def _feed(pipe: asyncio.StreamWriter, given: bytes) -> None:
 async def _end(*tasks: asyncio.Task[None] | asyncio.Task[bytes]) -> None:
     for task in tasks:
         task.cancel()
-    await asyncio.gather(*tasks, return_exceptions=True)
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    errors = [
+        result
+        for result in results
+        if isinstance(result, BaseException) and not isinstance(result, asyncio.CancelledError)
+    ]
+    if len(errors) == 1:
+        raise errors[0]
+    if errors:
+        raise BaseExceptionGroup("Command-line stream tasks failed", errors)
 
 
 async def _kill_group(process: Process) -> None:
@@ -252,6 +261,24 @@ async def test_a_program_that_writes_faster_than_it_is_read_times_out() -> None:
         with pytest.raises(RuntimeError, match="talker.*timed out after 0.5s"):
             async for _ in cli.astream("anything"):
                 await asyncio.sleep(0.001)
+
+
+async def test_a_streaming_call_reports_an_unexpected_input_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fail_drain(pipe: asyncio.StreamWriter) -> None:
+        raise OSError("cannot feed the program")
+
+    monkeypatch.setattr(asyncio.StreamWriter, "drain", fail_drain)
+    cli = CommandLineResponder(
+        [sys.executable, "-c", REPLAY, str(FIXTURES / "codex.jsonl")],
+        name="replay",
+        timeout=5,
+        stream_format=CODEX_JSON,
+    )
+
+    with pytest.raises(OSError, match="cannot feed the program"):
+        await cli.arespond("anything")
 
 
 def test_a_streaming_call_that_finishes_inside_its_timeout_still_replies() -> None:
@@ -297,6 +324,8 @@ The new test needs both. Run in the writer's scratch folder on this card's code,
 A probe of this shape in the writer's scratch folder showed that closing the stream early, the time limit and a cancellation each kill the group, pass on the right error and leave no task behind.
 
 `_reply_from_stream` goes: nothing in either repository calls it.
+
+Build correction, 2026-12-20 (E5): `_end` waits for every owned task but suppresses only cancellation. The original card discarded unexpected input-task failures that the existing responder propagated. One failure is raised unchanged; simultaneous failures are retained together. The added test plants an error at the standard-library pipe boundary and checks the public responder call.
 
 ## self-review checklist
 
