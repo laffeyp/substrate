@@ -8,14 +8,18 @@ import asyncio
 import importlib.util
 import sys
 import uuid
+from collections.abc import Coroutine, Iterator
+from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import click
+import msgspec
 from rich.console import Console
 
+from substrate.bus.phase import RunStatus
 from substrate.event import Event, ProducerRef
 from substrate.event.kinds import (
     INPUT_BUILD_FAILED,
@@ -24,7 +28,9 @@ from substrate.event.kinds import (
     PRODUCER_FAILED,
     is_reserved,
 )
-from substrate.record.live import attach
+from substrate.exceptions import BusLockedError, RegistrationError, UnsupportedPlatformError
+from substrate.record.live import LiveRecord, attach
+from substrate.topology.run_result import RunResult
 from substrate.topology.topology import Topology
 from substrate.utils import describe_error
 
@@ -34,8 +40,28 @@ EXIT_PAUSED = 2
 EXIT_CONFIG = 64
 EXIT_LOCKED = 65
 EXIT_SIGINT = 130
+EXIT_CODES: dict[RunStatus, int] = {
+    RunStatus.FINALISED: EXIT_OK,
+    RunStatus.FAILED: EXIT_FAILED,
+    RunStatus.PAUSED: EXIT_PAUSED,
+}
 
-_err = Console(stderr=True, markup=False, soft_wrap=True)
+_TAIL_POLL_S = 0.02
+
+console = Console(stderr=True, markup=False, soft_wrap=True)
+_err = console
+
+topology_module_option = click.option(
+    "--topology-module",
+    help="path/to/module.py:attribute — EXECUTES that module as code with your privileges "
+    "(no sandbox); only point it at code you trust",
+)
+tail_option = click.option(
+    "--tail", is_flag=True, help="stream events to stderr while the run progresses"
+)
+verbose_option = click.option(
+    "--verbose", is_flag=True, help="with --tail, also stream substrate.* lifecycle events"
+)
 
 
 @cache
@@ -123,6 +149,49 @@ def _format_event_line(env: dict[str, Any]) -> str:
                 continue
             bits.append(f"{k}={v}")
     return f"seq={seq:<5} {kind:<34} {'  '.join(bits)}"
+
+
+def _print_new_events(live: LiveRecord, *, lifecycle: bool) -> None:
+    for frame in live.read_new():
+        if lifecycle or not is_reserved(frame["kind"]):
+            console.print(format_event_line(msgspec.convert(frame, Event)))
+
+
+async def follow_run(
+    run: Coroutine[Any, Any, RunResult], record_root: Path, *, lifecycle: bool
+) -> RunResult:
+    live = attach(record_root)
+    running = asyncio.create_task(run)
+    try:
+        while not running.done():
+            _print_new_events(live, lifecycle=lifecycle)
+            await asyncio.wait({running}, timeout=_TAIL_POLL_S)
+        return await running
+    finally:
+        running.cancel()
+        await asyncio.wait({running})
+        _print_new_events(live, lifecycle=lifecycle)
+
+
+@contextmanager
+def exit_on_failure(record_root: Path) -> Iterator[None]:
+    try:
+        yield
+    except KeyboardInterrupt:
+        code = EXIT_SIGINT
+    except click.ClickException as error:
+        console.print(f"[config] {error.message}")
+        code = EXIT_CONFIG
+    except BusLockedError as error:
+        console.print(f"[lock] {error}")
+        code = EXIT_LOCKED
+    except (RegistrationError, UnsupportedPlatformError) as error:
+        console.print(f"[config] {describe_error(error)}")
+        code = EXIT_CONFIG
+    else:
+        return
+    click.echo(str(record_root))
+    sys.exit(code)
 
 
 async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, verbose: bool) -> Any:
