@@ -51,6 +51,7 @@ A summary of these documents is not the documents. A session whose context was s
 - Code holds no comment but one description at the top of a file, and no new `@dataclass`.
 - A commit message describes the change. It names no person, no agent and no model, and has no `Co-Authored-By` or "Generated with" line.
 - Writers and reviewers run on Opus, builders on Sonnet. An agent starts no other agent.
+- For the Codex recovery of pass 5, the Architect approved `gpt-6.1-sol` builders in place of Sonnet on 2026-12-20. The supervisor–builder process, briefs, checks and isolation remain the same.
 - Every agent gets its prompt in the one form of the checklist, "The briefs": the same parts in the same order, filled in and not rewritten.
 
 ## Where the kit says otherwise
