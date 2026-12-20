@@ -235,13 +235,40 @@ def released(monkeypatch: pytest.MonkeyPatch) -> None:
 - `sh -c '! grep -nE "substrate\.|_follow_records" conftest.py'`
 - The events of a run are printed when they are asked for, in both folders of tests, and not otherwise:
 
-```
-sh -c 'T="uv run --locked --extra dev --python 3.12 pytest -s -q tests/topology/test_declaration_state_shared.py";
-  SUBSTRATE_TEST_EVENTS=1 $T 2>&1 | grep -q "\[test_state_body_is_shared_across_firings_within_one_run\].*#0 substrate.RunStarted" &&
-  ! $T 2>&1 | grep -q "substrate.RunStarted"'
-```
+```sh
+uv run --locked --extra dev --python 3.12 python - <<'PY'
+import os
+import re
+import subprocess
 
-- `sh -c 'uv run --locked --extra dev --python 3.12 pytest --setup-plan -q research/tests/assay/test_assay_stats.py | grep -q _live_events'`
+command = ["uv", "run", "--locked", "--extra", "dev", "--python", "3.12", "pytest"]
+for enabled in (True, False):
+    environment = dict(os.environ)
+    environment.pop("SUBSTRATE_TEST_EVENTS", None)
+    if enabled:
+        environment["SUBSTRATE_TEST_EVENTS"] = "1"
+    result = subprocess.run(
+        [*command, "-s", "-q", "tests/topology/test_declaration_state_shared.py"],
+        env=environment, capture_output=True, text=True,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    if enabled:
+        assert re.search(
+            r"\[test_state_body_is_shared_across_firings_within_one_run\].*#0 substrate.RunStarted",
+            output,
+        ), output
+    else:
+        assert "substrate.RunStarted" not in output, output
+
+plan = subprocess.run(
+    [*command, "--setup-plan", "-q", "research/tests/assay/test_assay_stats.py"],
+    capture_output=True, text=True,
+)
+assert plan.returncode == 0, plan.stdout + plan.stderr
+assert "_live_events" in plan.stdout, plan.stdout
+PY
+```
 
 ### Command exit codes
 
@@ -267,6 +294,8 @@ The second assertion runs a test with the events on and reads its first line, `#
 `conftest.py` prepares the environment and does nothing else, and `PLC0415` finds nothing in either file.
 
 ## notes
+
+E5 correction, 2026-12-20: `grep -q` closed the setup-plan pipe early, causing pytest's BrokenPipeError while hiding its nonzero exit behind grep's success. Both output assertions now capture complete subprocess output, require pytest exit 0 and only then inspect it. The positive and negative live-event cases and the research fixture check are unchanged.
 
 `config.pluginmanager.import_plugin` is pytest's documented way to load a plugin by its name. A probe of three small files, with `--import-mode=importlib` and `pythonpath = ["."]` as here, showed that an autouse fixture of a plugin registered in `pytest_configure` holds for the tests.
 
