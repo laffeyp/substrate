@@ -1,6 +1,6 @@
 # Adding a topology
 
-The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models in a walkthrough), and adding it to the bundled catalogue. It walks the exact path the shipped topologies take. `src/substrate/topologies/code_review/topology.py` is a working template alongside.
+The [tutorial](tutorial.md) builds a two-Producer run from scratch. This guide is the next step: writing a real topology as a `Topology` value behind a factory function, running it from the CLI, making it dual-mode (deterministic in CI, real models beside it), and adding it to the examples. `src/substrate/topologies/code_review/topology.py` is a working template alongside.
 
 Prerequisites: the tutorial's mental model. Producers emit typed Events. A Trigger fires a Producer when its `when` predicate holds over the Views. A TerminationPolicy ends the run.
 
@@ -152,7 +152,7 @@ It points at the firing at seq 8, trigger `summarize-on-note`, and the input has
 
 ## Make it dual-mode (real models)
 
-CI proves the wiring. It does not prove the claim — a deterministic stub does not review anything. Product spec §8 requires every topology to be **dual-mode**: the same topology, handed real models, demonstrates what it exists for.
+CI proves the wiring. It does not prove the claim — a deterministic stub does not review anything. Product spec §8 requires every reference topology to be **dual-mode**: the same topology, handed real models, demonstrates what it exists for. Every example that calls a model is held to the same.
 
 The only change is which Responder the Producers get. `review_poll` above already takes the Responder as a parameter and defaults to the seeded stub:
 
@@ -161,25 +161,29 @@ topology = review_poll()                                # CI default: Determinis
 live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-`OllamaResponder` is in `substrate.models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `src/substrate/topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. `src/substrate/examples/spec_references/walkthrough.py` runs the three reference topologies for real.
+`OllamaResponder` is in `substrate.models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `src/substrate/topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. [The walkthroughs](walkthroughs/README.md) run the three reference topologies with a live model.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 
-## Add it to the catalogue
+## Add it to the examples
 
-A topology is run by its module path: `substrate run --topology-module path/to/review_poll.py:review_poll_topology`, where the attribute is a `Topology` value. To ship it as an example, add a zero-argument factory returning the CI-configured `Topology` to `CI_CONFIGURATIONS` in `src/substrate/examples/ci_configurations.py`. That dict is the single source: the committed CI record and `substrate run --topology-module src/substrate/examples/ci_configurations.py:review_poll` come from the same factory.
+A topology of one's own is run by its module path, `substrate run --topology-module path/to/review_poll.py:topology`, where the attribute is a `Topology` value. An example is a folder of the repository's [`examples/`](../examples/README.md) and runs by its own command, `python -m examples.<name>`. `examples/debate/` is a small one to copy.
 
-Three mechanical steps follow, mirroring every shipped topology.
+1. **Write the topology as a named class.** `topology.py` holds `class ReviewPoll(Topology)`. Its `__init__` takes the topology's own parameters, the Responders among them, builds the parts and hands them to `super().__init__(...)`. It opens no file and chooses no model. `__init__.py` imports the class and its public events.
+2. **Put the prompts in files.** Each is a Jinja2 template in `templates/`, and the class is handed the environment that reads them, `prompt_environment` of `examples/prompts.py`.
+3. **Give it its command.** `command_line.py` holds the arguments and `main()`. `--root`, which every example takes, and `--model`, which one that calls a model takes, come from `examples/command_line.py`, and the model a name stands for from `examples/responders.py`. `__main__.py` calls `main()`.
+4. **Commit a CI record.** `ci_configuration.py` offers `RUNS`, the runs on deterministic stand-ins, and `RECORDS`, the folder of their records. `uv run python scripts/gen_topology_records.py examples.<name>` writes them. The record holds run ids, instance ids and times, so its bytes change with every run; equivalence is by D-8, not byte identity, and a test compares a fresh run with the committed record that way.
+5. **Test what it claims.** The tests are in `tests/examples/<name>/`. Run the topology and read its record. Assert substance, that the claim happened, and not only that an event exists.
+6. **If it calls a model, test it with one.** `test_real_model.py` is marked `realmodel`. It skips when the model is absent, fails when the model is present and the claim is not shown, and reads the claim from the record with a deterministic check. Never an LLM-as-judge.
 
-1. **Commit a CI record.** `uv run python scripts/gen_topology_records.py` regenerates the deterministic `ci_mode.record` of each example from `src/substrate/examples/ci_configurations.py`, beside the example. The record embeds per-run ULIDs and timestamps, so its bytes change every regeneration; equivalence is by D-8, not byte identity — the tests check structure, not bytes.
-2. **Add a test.** Run the topology and assert the record with the shipped helpers: `assert_event(rec, "Summary")`, `assert_sequence(...)`. Or read events directly as the conformance tests do. Assert substance — the claim happened — not just that an event exists.
-3. **If it runs real models**, add a gated walkthrough demo (see `tests/examples/test_real_model_demos.py`). It skips when the model is absent, hard-fails when the model is present but the claim is not demonstrated, and verifies the claim from the record with a deterministic predicate. Never an LLM-as-judge.
+Then the folder takes its line in `__all__` of `examples/__init__.py`, its row in `examples/README.md` and its branch in the tree that `tests/test_structure.py` reads.
 
 ## Where to look
 
 - `src/substrate/topologies/code_review/topology.py` — canonical template (roles, adjudication, cancellation).
-- `src/substrate/examples/ci_configurations.py` — the CI configuration of each example, and how a record is regenerated.
+- `examples/README.md` — the examples, their commands and their records.
+- `examples/pipeline/topology.py` — a named class with a retry, a Route, a pause and an input Producer.
 - `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial` and their fields.
 - `src/substrate/topologies/coding_flow/topology.py` — a `Topology` that includes `best_of_n_topology`.
 - `docs/api.md` — the full public surface: the firing policies, the standard Views and policies, the record/inspection functions.
-- `docs/specs/product_spec/draft7.md` §8 — the dual-mode discipline, normatively.
+- `docs/specs/product_spec/draft8.md` §8 — the dual-mode discipline, normatively.

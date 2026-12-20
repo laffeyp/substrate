@@ -1,6 +1,6 @@
 # First topology: zero to a working two-Producer run
 
-A counter Producer emits three numbers. A Trigger fires a doubler Producer for each. That is the whole tutorial. New to the nine pieces? [The README](../README.md#the-nine-pieces) names them.
+A counter Producer emits three numbers. A Trigger fires a doubler Producer for each. That is the whole tutorial. New to the parts? [The README](../README.md#all-the-parts) names them.
 
 Everything uses `substrate` only. Shape from design-spec §3.
 
@@ -161,7 +161,7 @@ carry = Route(on=Doubled, into=last, transform=lambda e: LastDoubled(e.doubled))
 # Topology(..., routes=(carry,)); a later Trigger's input reads it:  c[last]
 ```
 
-The staging lands as `substrate.InjectionApplied` on the record. Context that reached a Producer is on the log. The bundled `pair_coding` topology is the worked example — a navigator's suggestion Routed into the driver's next chunk.
+The staging lands as `substrate.InjectionApplied` on the record. Context that reached a Producer is on the log. `examples/pair_coding/topology.py` is the worked example: a navigator's suggestion is Routed into the driver's next chunk. From a checkout, `python -m examples.pair_coding` runs it.
 
 ## 3. Read the record
 
@@ -239,8 +239,9 @@ Levels 1, 2, and 3(a) ship in v1.0, along with **D-8 log-equivalence** for diffi
 ## Next
 
 - The pieces in depth: `docs/specs/kernel_spec/v15.md`.
-- Packaging a topology as a reusable factory, running it from the CLI, dual-mode, and the bundled catalogue: `docs/adding-a-topology.md`.
-- Worked reference topologies (ensemble + adjudicator, error cascade, composed code-synth) with real local-LLM runs: `docs/walkthroughs/README.md`.
+- Packaging a topology as a reusable factory, running it from the CLI, dual-mode, and adding it to the examples: `docs/adding-a-topology.md`.
+- Eighteen examples that run from the command line: `examples/README.md`.
+- The three reference topologies (an ensemble with an adjudicator, an error cascade, code checked while it is written) with a live local model: `docs/walkthroughs/README.md`.
 - The full public API: `docs/api.md`.
 - Evolving event schemas without breaking old records: `docs/schema-evolution.md`.
 - A custom LLM backend: implement `Responder` (`from substrate.models.model_call import Responder`).
