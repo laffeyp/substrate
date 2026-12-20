@@ -34,7 +34,7 @@ Since 2026-12-18 `standards/python-form.md` also says how the code inside a file
 - **Pass 1** moves code and changes no body, so the old bodies stay as they are. Every line it adds meets the rules, and no line it moves is made worse.
 - **Pass 2** gives each fact one home and a real type (rule 16): the dict payloads and envelopes become Structs. The reserved prefix, written out in 14 lines of 10 files besides `event/kinds.py`, is read from there. `SafeCanonical` carries its own reason, and `InvalidReason`, the type of a field of `ProducerEmittedInvalidEvent`, leaves `encoding.py` for `event/lifecycle.py`, beside that event (rule 11); in `runtime/` it would make `event` and `runtime` import each other. `ANN401` is on at its gate for the library (79 of the 188 findings).
 - **Pass 3** gives each piece its own decision and state (rules 11, 13, 14, 15, 18, 19, 20): the Bus stops reading the Runtime's private fields, and `runtime/` dissolves into the parts. The choice between an inline and a blob payload, written three times (`payload_resolution.py:117-121`, `producer_input.py:31-35`, `external_event.py:139-143`), is written once (rule 12), and so is the rule for the kind an event type is recorded under (`_wire_kind` in `topology/definition.py`, `_inner_kind` in `producer/embedded.py:84`), and the loop that reads a file to its end (`read_all` in `record/utils.py`, again inside `_read_bytes_nofollow` in `record/record_reader.py`). `Budget` and `Cap` move to the Producer, which declares them. `verify_line` in `record/framing.py` raises `TornFrameError` for a line it cannot encode, such as one holding a lone surrogate; today `read_record` and recovery raise a bare `CanonicalizationError` that names no segment or line (rule 19). The nine error names without `Error` gain it by parallel change. A part's central module takes the name of what it holds, as `bus/bus.py` does, by parallel change (rule 17). An import-linter contract keeps file, network and clock modules out of the parts that only declare (rule 18). `SLF001` and `FBT001` are on at its gate for the library.
-- **Pass 4** does the same for the examples and the command line. Code there that nothing calls is used or deleted (rule 11): `walkthrough_model_step` and its two constants in `examples/tool_loop/calculator.py` become that example's real-model walkthrough, which the gate asks for, or go.
+- **Pass 4** does the same for the examples and the command line. Code there that nothing calls is used or deleted (rule 11; from pass 5 on, what a person or a caller could do is never dropped on this ground): `walkthrough_model_step` and its two constants in `examples/tool_loop/calculator.py` become that example's real-model walkthrough, which the gate asks for, or go.
 - **Pass 5** does the same for the packages that leave the library (`models/`, `tools/`, `topologies/`, `conformance/`, `testing_support/`, `installation/`, `evaluation/`) as each one moves, and for `tests/`, `research/`, `scripts/` and substrate-ui (rule 21 for the tests). Every code is on everywhere, and the ignores by tree are gone.
 - **From pass 2 on**, every function and class a card writes or rewrites meets rules 11 to 21, rule 12 (use what exists) and rule 17 (names) in every pass, and a reviewer reads it against the rule and its example. A rule's number of findings is never the goal; the code the example shows is.
 
@@ -198,7 +198,21 @@ Four conversation examples are configurations of one engine. No example has its 
 
 Comments 21–32. First substrate's non-library packages leave the `substrate` package as the pass-1 layout states (command line, language-model adapters, tools, testing support, conformance suite, installation helpers, evaluation formats), and substrate-ui's imports move with them. Then the session topology moves to the new forms, then substrate-ui gets the same organization substrate received in pass 1, then its own layout. Nothing the app does today is lost: every route, command, tool and application works after the pass as before it.
 
-**The example topologies, and the tool loop.** This comes first in the pass. substrate holds the core pieces for building topologies, and example topologies. It holds no other topology. Today the example topologies are in three folders, and one of them, the tool loop, holds code of the tools and of the session.
+**What pass 4 dropped comes back.** This comes before everything else in the pass. A refactor keeps what the code can do. Pass 4 left these out, most of them as code that nothing called. The old code is at `6c026dc9`, in `src/substrate/examples/`.
+
+| Example | Comes back |
+| --- | --- |
+| the conversation engine | the early end: `converge_at` and the event `Converged` |
+| its instruments | the Responder each was given and asked; the repair's `ci_status` and `alternate`; `Grade.claim`; the `epsilon` of the log loss; exit code 64 of the score command for a record it cannot score |
+| `adversarial_pair` | `Challenge.severity` |
+| `pair_coding` | the event `ChunkBoundary`, and `Suggestion.suggested_text` |
+| `code_evolution` | a cost function, a time limit and an environment of the caller's own; several models at once, with their temperature and token limit; `Fitness.correct` and `Exhausted.best_cost` |
+| `fanout_review` | `slow_roles` and `linger_seconds`; the choice of the roles; `ReviewSubject.chars` |
+| `ensemble` | the adjudicator's system prompt |
+
+Each has a test of what it does. The tests pass 4 removed are read again at `6c026dc9`, one by one, for any behavior this list misses.
+
+**The example topologies, and the tool loop.** This comes next. substrate holds the core pieces for building topologies, and example topologies. It holds no other topology. Today the example topologies are in three folders, and one of them, the tool loop, holds code of the tools and of the session.
 - **The tools come out of the tool loop.** `src/substrate/topologies/tool_loop/tool_runner.py` runs a tool: it checks the arguments, calls the tool, catches its errors and caps its output. It moves to the tools, and imports no topology.
 - **The session takes what is its own.** `ToolProgress`, `emit_tool_progress` and `ToolCallOrigin`, with the `origin` field, serve the session alone. They move to `topologies/session/` in substrate-ui and leave the tool loop. The session also declares its own `ToolCall`, `ToolResult` and `FinalAnswer` in `topologies/session/events.py`, with the same names and fields, so that old records still read. It then imports nothing from the tool loop.
 - **The tool loop goes on doing what it does,** as an example topology that uses the tools.
@@ -265,6 +279,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 - **Tests:** pytest's Good Integration Practices; with the default import mode "your test files must have unique names" (docs.pytest.org).
 
 **Gate.**
+- Nothing is lost, from `pass1-before-build` and `main` to the end of this pass: a comparison of the public names, the commands and their options, the routes, the tools of a session, and the parameters, events and fields of every example topology finds nothing gone but what the comments and this plan name for removal. `CLOSE.md` holds its output.
 - `src/substrate/topologies/`, `src/substrate/examples/` and `examples/` are gone. Every example topology is in `example_topologies/`, once.
 - Nothing in substrate-ui imports an example topology, and the tools import no topology. An import contract or a check in the commit hook holds each.
 - substrate-ui uses no deprecated substrate form.
