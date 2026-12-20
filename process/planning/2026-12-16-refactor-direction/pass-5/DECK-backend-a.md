@@ -1,0 +1,172 @@
+# Deck: backend, writer a, cards 601–616
+
+The group is one part of the files `CHUNKS.md` lists under "backend", all in substrate-ui: the modules at the top of `daemon/`, `daemon/application_services/`, `launch/` with its manifests, bundles and README, `server.py` and `signals_gen.py`. `writer-backend-b` has `daemon/drivers/`, `daemon/runs/`, `daemon/sessions/` and `daemon/workspace/`. The cards are written against substrate-ui `c8944615` and quote each file as the earlier cards leave it. Cards 617–625 are unused.
+
+All cards are committed in substrate-ui. They run after 583, in the order of their numbers, and the app works after each. 601 and 602 are the moves; every card of `writer-backend-b` comes after 602. No card of this deck changes a file of 626 and after but `backend/runs/routes_topology.py`, one call (604).
+
+**What is done and what is not.** Every file has its card or its reason. One breach of rule 15 is left standing, the two-step installation of the sessions: see "To report".
+
+## Concerns
+
+1. `daemon/` is `backend/`, and `launch/` is `backend/applications/`, the lowest layer of it (comments 21, 24 and 25).
+2. Everything that names either path follows in the card that moves it.
+3. `launch` leaves the sources of `session-below-daemon`.
+4. Faces, docstrings without history, no empty file.
+5. Rules 11 to 21, and every code of the standard.
+6. `OneShotRuns.start` takes its boolean by name, with `ApplicationStarter` and every caller. `Runtime.run` stays where a thread holds the run.
+
+## Searches
+
+Run from the root of substrate-ui at `c8944615`, each without `_deprecated/`, `runs/`, `process/`, `captures/`, `harness/fixtures/`, `BLACKBOARD.md` and `KIT_DIARY.md`.
+
+**S1. The imports.** `git grep -nP '^\s*(from|import) (daemon|launch)\b' -- '*.py'`: 71 files. Three more lines hold such an import in a string, `harness/file_service_parity.ts:2939,3865,4063`. The pattern of card 601 takes every import of `daemon`, 131 lines; that of 602 every one of `launch` but `import launch` in `test_server_faults.py:19`, changed by hand.
+
+**S2. The paths.** `git grep -nP '(?<![\w./-])(daemon|launch)/'`:
+
+```
+.pre-commit-config.yaml 104,107        electron-builder.config.js 58,60,73,75     setup.cfg 20,22
+README.md 69,71                        RUNBOOK-2026-12-18 47,48,72,256,302,456,457
+docs/architecture/session-and-substrate.md 15,16,68
+electron/service_host/  files 9,40; git 7,15; listing 7; py_regex 5; search 8; write 7,29
+harness/shakeout/main_free.ts 15       web/editor/FileTree.tsx 12, search_rows.ts 5
+scripts/  check_server_refs.py 3,70; read_trace.py 6; smallest_test_set.ts 14,16,193,197
+tests/    check_complexity 214,217; check_server_refs 33; observation_tool 146,152; sync_kernel 436
+scripts/baselines/names.json 26 entries, private_imports.json 1
+scripts/complexity_baseline.json 12, dead_code_baseline.json 7
+WORKING_AGREEMENT.md, in the registry, the checks and line 849
+```
+
+Left: `tests/test_build_breakdown.py:87,88`, whose `daemon/http/` is a made-up path, and the log of `WORKING_AGREEMENT.md`, whose rows open with a date.
+
+**S3. The names in strings and lists.** `git grep -nP '["\x27](daemon|launch)(\.[a-z_]+)*["\x27]'`: `.jscpd.json`, `check_complexity.py`, `check_dead_code.py`, `check_vocabulary_parity.ts`, `sync-kernel.sh`, `catalog.py:140`, `bundles.py:62`, `trace.py:139`, and ten tests. The rest are no path: the verb, `[daemon]` of the configuration, `slash_source="daemon"`, folders the harness and the tests make.
+
+**S4. Lists of folders on a command.** `daemon topologies launch` in `package.json`, `.pre-commit-config.yaml:46` and `RUNBOOK-2026-12-18:136,294`; `server.py daemon web/` in the tone canon of `WORKING_AGREEMENT.md`.
+
+**S5. What starts or packs the backend.** Electron, `harness/flows/test_server.ts`, `scripts/relaunch.sh`, `command_line/daemon.py` and the user's `config.toml` start `server.py` by its path, and none names the folder. `electron-builder.config.js` packs it. `fetch-python-runtime.sh`, `install-local-substrate.sh` and `release.sh` name neither folder.
+
+**S6. The contracts.** `.importlinter` names `daemon` or `launch` in eight contracts and in the root packages.
+
+**S7. The codes.** `ruff check --isolated` with the codes of the standard:
+
+| Where | Findings | Card |
+| --- | --- | --- |
+| `application_services/`, `launch/__init__.py` | 2 `D104`, 1 `D100` | 602, 603 |
+| `exchange.py` | 1 `FBT001`; 2 `N818` are card 422's | 609 |
+| `waits.py` | 1 `ANN401` | 609 |
+| `listeners.py` | 2 `ANN401` | 612 |
+| `process.py` | 1 `ANN401`, 1 `PLC0415` | 614 |
+| `trace.py` | 1 `FBT001`, 1 `ANN401` | 604, 615 |
+| `launch/builders.py`, `catalog.py`, `pair_coding.py` | 3 `ANN401` | 605, 606 |
+| `launch/one_shot_runs.py` | 1 `FBT001`, 9 `ANN401` | 604, 607 |
+| `server.py` | 2 `PLW0603` names, 1 `PLC0415`, complexity 11 | 616 |
+
+### Found by reading
+
+| Where | What | Card |
+| --- | --- | --- |
+| `catalog.py:144` | a check for one name in two packages of manifests, which no run can reach | 605 |
+| `one_shot_runs.py` | a run is a dict of up to nine keys; an outcome and an abandoned caller share another | 607 |
+| `handler.py:234–307` | three methods find their route by branches, two by a table | 611 |
+| `process.py` | six functions pass the app and both servers along | 614 |
+| `shutdown.py:97–139` | broad `except` lines with no reason | 613 |
+| `server.py:116` | the address of the command line is written over the module's defaults | 616 |
+| `launch/README.md`, five manifests | sprints, sections, line numbers of files that have gone | 608 |
+| `pair_coding.bundle/per-turn.md` | an empty file | 608 |
+
+## Cards
+
+| Card | Slug | Kind | Files | Prerequisites |
+| --- | --- | --- | --- | --- |
+| 601 | the-daemon-folder-is-the-backend | move | `daemon/`, by command; every file that names it | 401–583 |
+| 602 | the-applications-are-in-the-backend | move | `launch/`, by command; `.importlinter`, `trace.py`, `bundles.py`, eight tests by hand | 411, 424, 425, 510, 565, 601 |
+| 603 | the-backend-says-what-it-holds | finish | two `__init__.py`, the head of `owners.py` | 601, 602 |
+| 604 | a-run-says-by-name-whether-it-is-awaited | finish | `one_shot_runs.py`, `run_topology.py`; three callers, four tests by command | 408, 425, 513, 565, 602, 603 |
+| 605 | a-manifest-is-read-key-by-key | finish | `catalog.py`; one line of `server.py`, two tests | 424, 602 |
+| 606 | the-builders-say-what-they-are-given | finish | `builders.py`, `pair_coding.py` | 411, 605 |
+| 607 | an-application-run-has-a-type | finish | `one_shot_runs.py`; three tests | 425, 581, 604–606 |
+| 608 | the-applications-are-described-as-they-are | docstring | the README, five manifests; an empty file goes | 411, 602, 605 |
+| 609 | a-body-says-by-name-whether-it-is-capped | finish | `exchange.py`, `waits.py` | 415, 419, 422, 601 |
+| 610 | each-encoding-is-a-row-of-a-table | finish | `text_forms.py` | 462, 601 |
+| 611 | every-method-answers-from-its-table | finish | `handler.py`, its test | 602, 609 |
+| 612 | a-listener-is-made-with-its-app | finish | `listeners.py` | 601 |
+| 613 | the-stop-ends-one-session-at-a-time | finish | `shutdown.py`; one function of `process.py`, the tests that read a count by command | 425, 429, 603 |
+| 614 | the-quit-is-given-what-it-stops | finish | `process.py`, `server.py` | 605, 613 |
+| 615 | the-trace-names-the-backends-folder | finish | `trace.py`, its test | 602, 604 |
+| 616 | the-server-starts-in-named-steps | finish | `server.py` | 419, 431, 605, 614 |
+
+Changed by more than one card, in the order of the numbers: `.importlinter` (601, 602); `trace.py` (602, 604, 615); `one_shot_runs.py` (602, 604, 607); `owners.py` (603, 604); `server.py` (605, 614, 616); `process.py` (613, 614); `application_services/__init__.py` (603, 613); `test_server_faults.py` (602, 615); `names.json` (601, 611, 614); `dead_code_baseline.json` (601, 602, 607); `complexity_baseline.json` (601, 616); `WORKING_AGREEMENT.md` (601, 602, 604, 605, 607, 613, 614).
+
+## Coverage
+
+| Files | Card |
+| --- | --- |
+| `daemon/__init__.py`, `application_services/__init__.py` | 601, 603 |
+| `app_state.py` | no change after 601: read against rules 8 and 11 to 21. Its line `cli_pty_sessions` belongs to the card that types a sign-in, 626 |
+| `exceptions.py` | card 422 makes it; moved by 601 |
+| `exchange.py`, `waits.py`, `text_forms.py` | 609, 610 |
+| `handler.py`, `listeners.py` | 611, 612 |
+| `paths.py` | no change after 601: it finds the window's files two folders above itself, which stays true |
+| `process.py`, `trace.py` | 614, 615 |
+| `owners.py`, `shutdown.py` | 603, 604; 613 |
+| `launch/__init__.py`, `exceptions.py` | 602 |
+| `builders.py`, `pair_coding.py`, `catalog.py`, `one_shot_runs.py` | 606, 605, 607 |
+| `launch/README.md`, the five manifests | 608 |
+| the four bundles | moved by 602; read, and no change but the empty file (608) |
+| `server.py` | 605, 614, 616 |
+| `signals_gen.py` | no change: no code finds anything in it, and its docstring is one sentence of what it is and how it is made. Its generator is `app-scripts`' |
+
+Assertions that go (C12), each because it named a path a move takes away: in 602 `trace._LAUNCH_DIR`, `"launch" in command`, and the entry `launch` of two lists. The card says what asks the same now. No test goes.
+
+## What differs
+
+- **The name of a file in a fault.** `API_REFUSED.cause` holds a function and a line. The function stays in every case, and the line moves, as it does with any edit.
+- **`git_status` of an update.** `sync-kernel.sh` reads the folders `backend`, `topologies` and `command_line` for uncommitted changes, where it read four.
+- **The folder of the socket** is made before the app and not after it (616).
+- Nothing else: routes, answers, status codes, headers, tags, lines on standard output, options, defaults, time limits and the order of the stop are as today.
+
+## Gaps in the plan that were filled
+
+| Gap | Filled so | Ground |
+| --- | --- | --- |
+| The face of `backend/applications/` | a collection | a code fact: `bundles.py` finds the bundles through `importlib.resources.files`, which imports the package; a full face would load the runs and the example topologies at each listing. Its modules also build on one another |
+| The face of `backend/` | a collection | the form's rule: its modules stand in ten layers |
+| The face of `application_services/` | `ProgramOwners`, `ProgramStop`, `StopCounts` | its modules stand in one layer |
+| The ids of the contracts | they stay, but for `launch-below-session-service`, now `applications-below-session-service` | the form calls one by its id, `session-below-daemon`; the one that bore the name of the folder that goes takes the new name |
+| What `launch` loses with `session-below-daemon` | nothing | `daemon-not-server`, `public-names-only`, `no-test-helpers-or-command-line-of-substrate` and `daemon-layers` name each module it was kept from |
+| The variable `_DAEMON_DIR` | `_BACKEND_DIR` | it is the name of a path |
+| The runbook of 2026-12-18 | its paths and commands follow | the form: "the commands in `README.md`, the runbooks and `docs/`"; it is the runbook in force |
+| Names of private steps, types and tests | chosen by the cards | a name inside a part is left to the writer |
+
+## Cross-package
+
+- **`writer-backend-b`** was told by message of the numbers of the moves, the new mypy command, the faces that are theirs, the two signatures, and that the trace names the function that refuses.
+- **`electron-hosts`** may be built before or after. The commands of 601 rewrite the paths in whatever file of `electron/` stands.
+- **`electron-main`** and **`window-move`** find `backend/` in the comments of `electron/`, `web/` and `harness/`.
+- **`app-scripts`** has the generator of `signals_gen.py`, and `scripts/check_server_refs.py`, where a variable is still named `daemon`. When it moves the three `run_*.py`, the README of the applications names them.
+- **`app-tests-daemon`** and **`app-tests-session`** have the docstrings of the tests changed here in a few lines, and the tests of `tests/orchestration/applications/`, which go to `tests/backend/applications/`.
+- **`closing`** has two lines of substrate's `docs/design/string-literal-discipline.md`, 139 and 217, which name `launch/catalog.py`; the sentence of `docs/architecture/session-and-substrate.md` that says the library owns the manifests, untrue since 2026-12-19; and the `emit_site` notes of the locked vocabulary, which name files of `daemon/` and which no check reads.
+
+## To report
+
+1. **The sessions are still installed in a second step.** `App()` is made, and `install_registry(…)` gives it its sessions, its opening, and the catalog and the ending of its stop; until then four fields are `None`. Rule 15 asks for an object that is complete once it is made. 88 files call `install_registry`, 123 times, nearly all of them tests that give their own folder, and `App` inherits from `ProgramOwners` for the same reason. `WORKING_AGREEMENT.md` calls it transitional. No card changes it, because neither the plan nor the form says what form the two classes take, and I did not choose one. It needs a word from the supervisor.
+2. **`_refuse_foreign_host` does four checks in one method.** The trace names the method that refuses, so cutting it would change a payload. The same holds for every route: a refusal moved into a helper is traced under the helper's name.
+3. **Three `@dataclass` results stay in `one_shot_runs.py`** until after pass 6 (direction 27).
+
+## How it was read, and the probes
+
+Read whole with Read: the standard, first, in one Read, and its template; the runbook, the directions, the plan, the checklist, both forms, `CHUNKS.md`, the six decks the brief names; of the kit its seven documents at the top, `grammar/`, `foundations/` and the card template; every Python file of the group but `signals_gen.py`, and `launch/README.md`; `.importlinter` and `.pre-commit-config.yaml`; `run_topology.py`, `routes_topology.py`, `test_one_shot_runs_report.py`, `test_runs_in_their_windows.py` and `test_modules_import_alone.py`.
+
+Read whole with `cat`: the manifests and bundles; the rest of the kit's text, its `AGENTS.md` as the session loads it; cards 405, 407, 410, 411, 415, 416, 419, 420, 422, 424, 425, 429, 565 and 581; `test_handler_dispatch.py`, `test_program_stop.py`, `test_session_owners.py`, `test_server_faults.py`, `test_check_server_refs.py`, `test_shipped_bundles.py`, `test_builders.py`, `test_shipped_manifests.py`, `gen_signals.py`, `threads.py` and the settings `package.json`, `electron-builder.config.js`, `setup.cfg`, `.coveragerc` and `.jscpd.json`.
+
+Read whole with Read after the cards were written, and then against them: `bundles.py`, `test_application_manifests.py`, `test_server.py`, `test_server_topology_status_225d.py`, `test_check_complexity.py`, `test_check_dead_code.py`, `test_sync_kernel.py` and `test_harness_driver_profiles.py`. Nothing in a card changed for it. K4 asks for that reading before the card is written.
+
+Read in part, at the lines a card quotes or a search found: `signals_gen.py`, its head and its end; `README.md`, `docs/architecture/session-and-substrate.md`, and the scripts and tests that a command alone changes; cards 408, 427, 431, 454, 462, 501, 510, 513 and 516. `WORKING_AGREEMENT.md` was read in "Comments", "Tone canon", "Build and verification commands" and "Observation contract environment", after the cards were written, and in the rows above line 500 that name either folder, some of them cut at 1,500 characters.
+
+Probes, in the scratch folder `backend-a/`:
+
+- The three classes of `listeners.py` typed over in a small file: mypy takes them, a TCP listener binds, and the shared class stands before `TCPServer` in the order of lookup.
+- A script read the cards and changed none. Each new block that parses went through ruff on standard input. Each old block was looked up in the tree, with the two moves' words turned back. Those it did not find, or found more than once, were checked by eye: they are lines an earlier card writes, or lines that stand once in the file the card names.
+- The four modules given whole in 605, 607, 609 and 614 went alone through mypy, with the modules that do not exist yet passed over, and through the complexity check: nothing found.
+- The patterns of 601 and 602 were run with `git grep`, which changes nothing, to see what they take and what they leave.
+
+No card was applied to any copy of the tree. No command of a move was run, and `lint-imports`, the dead-code check and the tests have not seen the new code: the build is their first run.
