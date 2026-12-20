@@ -32,7 +32,7 @@ from substrate import (
     threshold_count,
 )
 from substrate_language_models.model_call import ModelUsage, Responder
-from example_topologies.best_of_n import best_of_n_topology
+from example_topologies.best_of_n import BestOfN
 from example_topologies.best_of_n.events import Exhausted, Solved, Verdict
 from example_topologies.best_of_n.topology import VERDICTS
 
@@ -186,7 +186,7 @@ def swebench_repair_topology(
         deterministic=False,
     )
 
-    rounds = best_of_n_topology(
+    rounds = BestOfN(
         n=n,
         max_rounds=max_rounds,
         draft_body=repair_drafter_factory(responders, spec=issue)(),

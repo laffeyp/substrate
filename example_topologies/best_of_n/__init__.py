@@ -1,16 +1,19 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The best-of-N loop: the Topology to include, its deprecated old name, and its events."""
+"""Best of N: the Topology another one includes, its events, and what its judge decides."""
 
 from .events import Candidate, Draft, Exhausted, Solved, Verdict
-from .topology import best_of_n_fragment, best_of_n_topology
+from .topology import VERDICTS, BestOfN, Body, JudgedRound, decide_round
 
 __all__ = [
+    "VERDICTS",
+    "BestOfN",
+    "Body",
     "Candidate",
     "Draft",
     "Exhausted",
+    "JudgedRound",
     "Solved",
     "Verdict",
-    "best_of_n_fragment",
-    "best_of_n_topology",
+    "decide_round",
 ]

@@ -17,7 +17,7 @@ from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.model_call import Responder, ModelRequest
 from substrate.topology.topology import Initial, Topology
 
-from example_topologies.best_of_n import best_of_n_topology
+from example_topologies.best_of_n import BestOfN
 from example_topologies.best_of_n.events import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
@@ -106,7 +106,7 @@ def coding_flow_topology(
     deterministic: bool = False,
 ) -> Topology:
     job = task or kvstore_task()
-    rounds = best_of_n_topology(
+    rounds = BestOfN(
         n=n,
         max_rounds=max_rounds,
         draft_body=_drafter_body(job, responders),

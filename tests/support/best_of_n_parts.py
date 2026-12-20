@@ -8,7 +8,7 @@ from typing import Any
 from substrate.topology.topology import Initial, Topology
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
-from example_topologies.best_of_n import Candidate, Verdict, best_of_n_topology
+from example_topologies.best_of_n import Candidate, Verdict, BestOfN
 
 
 def draft_factory(good_from_round: int):  # type: ignore[no-untyped-def]
@@ -48,7 +48,7 @@ def topology(
     validate_factory: Any,
     validator_schemas: list[type] | None = None,
 ) -> Topology:
-    rounds = best_of_n_topology(
+    rounds = BestOfN(
         n=n,
         max_rounds=max_rounds,
         draft_body=draft_factory(),

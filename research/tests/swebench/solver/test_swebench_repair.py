@@ -12,7 +12,7 @@ from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from example_topologies.best_of_n import Verdict, best_of_n_topology
+from example_topologies.best_of_n import Verdict, BestOfN
 from research.swebench.solver.records import AppliedPatch
 from research.swebench.solver.repair import (
     repair_drafter_factory,
@@ -39,7 +39,7 @@ def _fixture_repo(tmp_path: Path) -> str:
 
 
 def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
-    rounds = best_of_n_topology(
+    rounds = BestOfN(
         n=1,
         max_rounds=max_rounds,
         draft_body=repair_drafter_factory(

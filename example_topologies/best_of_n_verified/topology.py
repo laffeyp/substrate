@@ -11,7 +11,7 @@ from msgspec import convert
 
 from substrate import Initial, Topology, any_of, on_failure, quiescence, threshold_count
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from example_topologies.best_of_n import Candidate, Draft, Verdict, best_of_n_topology
+from example_topologies.best_of_n import Candidate, Draft, Verdict, BestOfN
 
 from .verification import Verify
 
@@ -49,7 +49,7 @@ class BestOfNVerified(Topology):
     ) -> None:
         if n < 1:
             raise ValueError(f"n must be >= 1, got {n}")
-        loop = best_of_n_topology(
+        loop = BestOfN(
             n=n,
             max_rounds=max_rounds,
             draft_body=_draft_by_model(task, drafter, prompts),

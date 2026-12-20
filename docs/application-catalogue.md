@@ -51,7 +51,7 @@ Each is run with `python -m example_topologies.<name>`.
 | `code_evolution` | selection: the cheapest programs that pass the gate breed the next generation | `Join` by generation |
 | `tool_loop` | a model acts through tools and reads what came of it | the ready-made `tool_loop_topology` |
 | `fanout_review` | a quorum review panel over a repository's changes | the ready-made `code_review_topology` |
-| `best_of_n_verified` | generate N → verify each → select the survivor, with correction | the ready-made `best_of_n_topology` |
+| `best_of_n_verified` | generate N → verify each → select the survivor, with correction | the ready-made `BestOfN` |
 | `research_sweep` | map readers over documents → name the gaps → synthesize | `Join`, `on_failure` |
 | `game_of_life` | a generation exists when every cell of it has been computed | one Producer for each cell |
 | `word_count` | map, shuffle and reduce over many documents | a fan-out, a gate on a count, a second fan-out |

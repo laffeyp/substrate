@@ -180,7 +180,6 @@ max-doc-length = 100
   "ANN401", "SLF001", "FBT001",
 ]
 "src/substrate/topologies/**" = ["ANN401"]
-"example_topologies/best_of_n/**" = ["ANN401"]
 "example_topologies/coding_flow/**" = ["ANN401"]
 "scripts/**" = [
   "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
