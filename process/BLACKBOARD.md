@@ -1804,3 +1804,21 @@
 - **2026-12-18 deferred** — The code inside existing functions. On 2026-12-18 `src` broke three of the new checks 265 times: `ANN401` 188, `FBT001` 40, `SLF001` 37. Re-visit: pass 2 (types), pass 3 (the Bus, the run, names without `Error`), pass 4 (examples, command line), pass 5 (the packages that leave the library, tests, research, scripts, substrate-ui), as the plan's "The code inside the files" assigns them.
 
 - **2026-12-18 deferred** — Not run at the close of pass 1: the speed check, the live command-line agent tests, the Docker tier and the packaged app. Re-visit: before `pass1-run2` is merged to `main`.
+
+- **2026-12-18 built** — Pass 2 of the refactor: one representation of each thing. Branch `pass2` in both repositories. Record: `process/planning/2026-12-16-refactor-direction/pass-2/CLOSE.md`.
+  - **Files.** 76 cards: 71 in substrate, 5 in substrate-ui. The Event encodes and decodes itself, and the envelope dict is gone; lifecycle events are Structs wherever they are emitted; one context type is left; the Topology builds its own description.
+  - **Contract.** 1,677 passed, 8 skipped; substrate-ui 2,344 passed, 11 skipped; 12 of 12 run records match.
+  - **Stops.** One: card 097 did not state a type. The card was corrected.
+
+- **2026-12-19 built** — Pass 3 of the refactor: the concepts. Branch `pass3-run2` in both repositories. Record: `process/planning/2026-12-16-refactor-direction/pass-3/CLOSE.md`.
+  - **Files.** 162 cards: 150 in substrate, 12 in substrate-ui. The Topology holds its Bus and runs itself; the View, the Predicate, the input Producer, a Topology run inside a Producer, and Topologies composed with `includes=` have their new public forms beside the old ones, which pass 6 removes; `Registration`, `Subscription`, `SubscriptionIndex` and the `...Shape` types are gone.
+  - **Contract.** 1,858 passed, 8 skipped; substrate-ui 2,350 passed, 11 skipped; every gate of the app and the built app passed, but for `cli_discovery`, which needs a `cursor-agent` login.
+  - **Reopened twice.** On 2026-12-18 for speed and two types left standing; on 2026-12-19 because the app's own tests, which the first close had left out, found four faults. Each was mended with a test. A pass now closes on every test of both repositories (direction 28).
+
+- **2026-12-19 built** — Pass 4 of the refactor: the examples and the command line. Branch `pass4` in both repositories; not merged to `main`, not pushed. Record: `process/planning/2026-12-16-refactor-direction/pass-4/CLOSE.md`.
+  - **Files.** 229 cards: 226 in substrate, 3 in substrate-ui. The 16 examples left the library for `examples/`, each a named class with its own command, flags, prompts, record and tests; `word_count` and `k_means` are new; each command of `substrate` has its own module and tests.
+  - **Contract.** 2,309 passed, 8 skipped; substrate-ui 2,350 passed, 11 skipped; 20 of 20 topologies match their records; every gate of the app and the built app passed, but for `cli_discovery`, as before, and one run of `editor_follow` in which the live model did not make the edit it was asked for, and which then passed three times.
+  - **Faults mended.** One invalid Unicode character in an event ended the whole run as failed; it is now refused on the record and the run goes on. The old fan-out review skipped a new file with a space in its name and stopped at a file that is not UTF-8.
+  - **Stops.** One: card 337 was sent out before card 336, which it needs.
+
+- **2026-12-19 user** — substrate contains the core pieces for building topologies, and example topologies, and nothing else. `tool_loop`, `best_of_n`, `code_review` and `coding_flow` are example topologies like the rest, and all of them go in one folder, `example_topologies/`. "The tools are extracted from the tool loop. Everything else that's actually part of session goes into session. Tool loop continues to do whatever it does." It is the first work of pass 5, and that pass's gate asks for it (the plan, pass 5).
