@@ -40,7 +40,7 @@ pass_kind: functional
 
 - The eleven records keep their names, their events and their outcome, but for the two tool results of `demo_delegate`, which were errors and are now answers.
 - `main(runs)`, which `tests/conftest.py` awaits, stays, and so do the command, its one argument and every line it prints.
-- `RunStarted.baseline` of `demo_solo_chat` stays: `tests/test_server.py` reads it there, as the Structure page does for a record made before this pass.
+- `RunStarted.baseline` of `demo_solo_chat` stays in this card, because `tests/test_server.py` reads it there. Card 975 takes it out.
 - `demo_topologies.py` does not change here. Card 865 rewrites it.
 
 ## artifact contract
@@ -370,7 +370,7 @@ A tool is called with its arguments and the context of the call. The demo's `del
 
 No committed record changes: the eleven are made for each test run, and git holds none of them. Of those made, `demo_delegate` differs as said above, and the `RunStarted` of `demo_diff_a` and `demo_diff_b` names `numbers_topology`, the function that holds their body.
 
-`baseline=` stays on one topology. `Topology.baseline` goes in pass 6, which has to give the test of the route a record of its own.
+`baseline=` stays on one topology until card 975, which takes it out and gives the test of the route the start of a record that an earlier version wrote.
 
 The line after the `raise` in `boomer` makes it a generator. It keeps its entry in the dead-code baseline.
 

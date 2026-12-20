@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-The topology of `test_api_record_projection.py` passes no `baseline`, and `test_parked_session_record_sources_agree.py` counts kinds with a View made with `on` and `fold`. They are the last two deprecated forms of substrate under `tests/`.
+The topology of `test_api_record_projection.py` passes no `baseline`, and `test_parked_session_record_sources_agree.py` counts kinds with a View made with `on` and `fold`. No other test hands a Topology its `baseline` or counts with a View of the old form.
 
 ## prerequisites
 
@@ -213,9 +213,11 @@ None; the card changes no behavior. The second file folds one View over an opene
 
 ## done criteria
 
-No test uses a form of substrate that pass 6 removes.
+No test uses `Topology.baseline` or a View of the old form.
 
 ## notes
+
+`Runtime.run` is a deprecated form too, in many more tests. Card 974 takes it out.
 
 `kind_count` takes a type and counts one. This test counts every kind the record holds, so its View listens to them all. When the record held a kind that `HEARD` does not name, the two counts would differ and the test would fail.
 

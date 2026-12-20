@@ -146,7 +146,7 @@ def _verify_packages(checkout: Path, packages: list[str]) -> None:
 async def _run_a_topology(root: Path) -> None:
     producer = Producer(_emit_message, (BoundaryMessage,), deterministic=True)
     topology = Topology(producers=(producer,), initial=(Initial(producer, {}),))
-    assert (await Runtime(root, persistent=True).run(topology)).status == "finalised"
+    assert (await topology.run(root, persistent=True)).status == "finalised"
     messages = [event for event in read_record(root) if event["kind"] == "BoundaryMessage"]
     assert [message["payload"] for message in messages] == [{"text": "Installed runtime"}]
 

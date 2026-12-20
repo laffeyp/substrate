@@ -1,8 +1,8 @@
-# Deck: the repeated changes of the app's tests, cards 961–973
+# Deck: the repeated changes of the app's tests, cards 961–975
 
-The files are every Python file under `tests/` of substrate-ui: the groups `app-tests-daemon` and `app-tests-session` of `CHUNKS.md`, and those earlier cards add. The cards are written against substrate-ui `c8944615` and take each file at the place cards 941 to 957 give it (`DECK-app-tests-layout.md`, "The map"). Each card is one change over many files (C3, direction 25). Numbers 974 to 985 are unused.
+The files are every Python file under `tests/` of substrate-ui: the groups `app-tests-daemon` and `app-tests-session` of `CHUNKS.md`, and those earlier cards add. The cards are written against substrate-ui `c8944615` and take each file at the place cards 941 to 957 give it (`DECK-app-tests-layout.md`, "The map"). Each card is one change over many files (C3, direction 25), but for 963, 964, 970, 973 and 975, which change one or two. Numbers 976 to 985 are unused.
 
-All are committed in substrate-ui and run in the order of their numbers, after 957.
+All are committed in substrate-ui and run in the order of their numbers, after 957 and 1003 and before 986. 974 and 975 were added after the review. 974 stands after 973 because it looks for the `resume_with` of 962 and changes files that 963 to 972 change, and before 986 because 1012 and 1016 quote or rewrite those files. 975 needs 857, 946 and 972, and stands before 998, which changes the same test.
 
 **What is done and what is not.** The changes that repeat have their cards. The files that need a change of their own are listed at the end, and have none. No card has been applied, so the tests have not run on the new code.
 
@@ -24,8 +24,8 @@ Run from the root of substrate-ui at `c8944615`.
 
 | Code | Findings | Files | Card |
 | --- | --- | --- | --- |
-| `ANN401` | 262 | 88 | 971 settles 147; 115 in 59 files are left |
-| `PLC0415` | 175 | 54 | 961 |
+| `ANN401` | 262 | 94 | 971 settles 147; 115 in 59 files are left |
+| `PLC0415` | 175 | 57 | 961 |
 | `SLF001` | 63 | 20 | rows |
 | `FBT001` | 24 | 18 | 966 |
 | `D100` | 13 | 13 | 972 |
@@ -37,13 +37,15 @@ Run from the root of substrate-ui at `c8944615`.
 | `BLE001` | 1 | 1 | row |
 | `D400` | 1 | 1 | 972 |
 
-**S2. Imports inside functions.** The same command with `--select PLC0415`. Eleven are in `conftest.py`, changed by hand, and 164 in 53 files. The most: `test_server.py` 10, `test_substrate_tools_comprehension_real_model.py` 10, `test_app_cli_folder_115.py` 9, `test_chat_loop.py`, `test_session_end_stops_tasks.py` and `_serving.py` 6. A scan of the syntax trees found no import whose name the file binds to anything else at its top, and none that stands alone in a block.
+**S2. Imports inside functions.** The same command with `--select PLC0415`. Eleven are in `conftest.py`, changed by hand, and 164 in 56 files. The most: `test_server.py` 10, `test_substrate_tools_comprehension_real_model.py` 10, `test_app_cli_folder_115.py` 9, `test_chat_loop.py`, `test_session_end_stops_tasks.py` and `_serving.py` 6. A scan of the syntax trees found no import whose name the file binds to anything else at its top, and none that stands alone in a block.
 
 **S3. `Runtime.resume`.** A scan for calls of `.resume(`: 48 calls in 33 files, all with `resume_event=`. `git grep -n 'resume_event='` finds 57 calls; the other nine give it to `turn_sync`, which is the app's own. The files:
 
-`session_records.py` and `session_turns.py`, which are helpers; `test_delegate_standing_real_model`, `test_delegate_to_named_session`, `test_delegate_via_standing_session`, `test_language_lines`, `test_language_producer`, `test_language_view`, `test_compaction_clearing`, `test_compaction_counts_the_tools`, `test_compaction_follows_the_window`, `test_compaction_real_drivers`, `test_guidance_mid_session`, `test_history_by_reference`, `test_length_tone_controls`, `test_prompt_built_once`, `test_prompt_window`, `test_reminder_line_and_session_changed`, `test_session_compaction_real_model`, `test_session_open_fragments`, `test_model_thinking`, `test_parked_session_resumes`, `test_session_exit_no_model_call`, `test_session_producers`, `test_session_topology_failure_modes`, `test_session_topology_scripted_turns`, `test_session_topology_three_turns`, `test_settings_change`, `test_callers_hold`, `test_review`, `test_dellm`, `test_turn_predicate_budget`, `test_installed_substrate_boundary`.
+`session_records.py` and `session_turns.py`, which are helpers; `test_delegate_standing_real_model`, `test_delegate_to_named_session`, `test_delegate_via_standing_session`, `test_language_lines`, `test_language_producer`, `test_language_view`, `test_compaction_clearing`, `test_compaction_counts_the_tools`, `test_compaction_follows_the_window`, `test_compaction_real_drivers`, `test_guidance_mid_session`, `test_history_by_reference`, `test_length_tone_controls`, `test_prompt_built_once`, `test_prompt_window`, `test_reminder_line_and_session_changed`, `test_session_compaction_real_model`, `test_session_open_fragments`, `test_model_thinking`, `test_parked_session_resumes`, `test_session_exit_no_model_call`, `test_session_producers`, `test_session_topology_failure_modes`, `test_session_topology_scripted_turns`, `test_session_topology_three_turns`, `test_settings_change`, `test_callers_hold`, `test_review`, `test_dellm`, `test_turn_predicate_budget`, `test_installed_substrate_boundary`. When 962 runs, card 1003 has put the call of the last one in `installed_substrate_probe.py`, whose imports carry `# noqa: E402`; the import that 962 adds carries it too.
 
-**S4. The other deprecated forms.** `git grep -nE 'inject_event|append_at_rest|external=|baseline=|KindCount' -- 'tests/*.py'`, without what cards 444 to 450 take: `test_prompt_fragment_interrupt.py` (963), `test_api_record_projection.py:69` and `test_parked_session_record_sources_agree.py` (964). `baseline=` in `test_environment_baseline.py` is a setting of the session, and stays.
+**S4. The other deprecated forms.** `git grep -nE 'inject_event|append_at_rest|external=|baseline=|KindCount' -- 'tests/*.py'`, without what cards 444 to 450 take: `test_prompt_fragment_interrupt.py` and `test_server_session_interrupt.py:96` (963), `test_api_record_projection.py:69` and `test_parked_session_record_sources_agree.py` (964). `baseline=` in `test_environment_baseline.py` is a setting of the session, and stays. Outside the tests, `gen_demo_records.py:71` gives a Topology `baseline=`, and `test_server.py:156` asks for its value (975).
+
+**S4a. `Runtime.run`.** A scan of the syntax trees for `.run(` on a `Runtime(...)` or on a name that holds one: 108 calls in 67 files, 85 direct and 23 on a name. Four of the names are used while the run goes on, and stay; 974 lists them. One direct call is in `test_installed_substrate_boundary.py`, which 1003 rewrites. The other 103, in 65 files, are 974's. The first writing of this deck did not search for this form; the review found it.
 
 **S5. Warnings passed over.** `git grep -n 'ignore:' -- tests`: twelve files (968). `git grep -n 'warnings.warn'` finds no code that gives the warning.
 
@@ -62,13 +64,15 @@ Counted with the matcher of card 965, which only read the files:
 | `support/session_turns.py`: `record_events` (it stands), `last_reply` | 5, 4 |
 | `support/git_commands.py`: `git`, `git_value` | 8, 4 |
 | `support/serving.py`: `post`, `post_accepted`, `create_session` | 9, 4, 7 |
-| `support/language_stand_in.py`: `compute_in_a_child` | 3 |
+| `backend/sessions/conftest.py`: the fixture `compute_in_a_child` | 3, each a fixture its file takes unasked; a command of 965 replaces them, not its matcher |
 | `support/file_routes.py`: `wait_for`; `support/tool_argument_calls.py`: `recorded_arguments` (both stand) | 1, 1 |
 | `backend/conftest.py`: the fixtures `base` and `base_and_store` | 27 and 8, as card 617 leaves them |
 | `topologies/session/model_drivers/conftest.py`: `cache` | 3 |
 | `support/live_models.py`: `require_models` (969) | 13 |
 
 `base` could not be matched today, because card 617 takes a line out of each copy first. Card 965 matches the form 617 leaves.
+
+A second scan looked for functions that equal a form of 965 in all but their decorators. It found the three of `compute_in_a_child` and no other.
 
 ### The types
 
@@ -78,11 +82,11 @@ What the rules of 971 settle: `object` 78, `Topology` 27, `UserMessage | None` 2
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 961 | the-tests-import-at-the-top | finish | `conftest.py`; 53 by program | 900, 941–957 |
-| 962 | a-tests-later-turn-comes-from-the-sessions-input | retarget | 33 by program; one assertion; two pinned streams | 443, 446, 447, 887, 941–957, 961 |
-| 963 | the-interrupt-in-a-small-topology-has-its-producer | retarget | `test_prompt_fragment_interrupt.py` | 443, 448, 507, 951 |
+| 961 | the-tests-import-at-the-top | finish | `conftest.py`; 56 by program | 900, 941–957, 1003 |
+| 962 | a-tests-later-turn-comes-from-the-sessions-input | retarget | 33 by program; one assertion; two pinned streams | 443, 446, 447, 887, 941–957, 961, 1003 |
+| 963 | the-interrupt-in-a-small-topology-has-its-producer | retarget | `test_prompt_fragment_interrupt.py`, `test_server_session_interrupt.py` | 443, 444, 446, 448, 507, 637, 945, 951, 961 |
 | 964 | two-tests-of-records-use-no-deprecated-form | retarget | two tests | 946, 957, 961 |
-| 965 | a-helper-of-the-tests-is-written-once | fold | three new modules, seven helpers; the copies by program | 617, 618, 941–957, 961, 962 |
+| 965 | a-helper-of-the-tests-is-written-once | fold | four new modules, six helpers; the copies by program, three by command | 617, 618, 941–957, 961, 962 |
 | 966 | a-yes-or-no-in-a-test-is-given-by-its-name | finish | 18 by program | 604, 613, 618, 941–957 |
 | 967 | a-test-names-the-refusal-it-expects | finish | four tests, eight places | 567, 941–957, 966 |
 | 968 | a-test-passes-over-no-warning-nobody-gives | remove | twelve by command | 453, 941–957, 965 |
@@ -91,13 +95,16 @@ What the rules of 971 settle: `object` 78, `Topology` 27, `UserMessage | None` 2
 | 971 | what-the-helpers-of-a-test-take-has-a-type | finish | 69 by program | 941–957, 961, 965, 969 |
 | 972 | a-test-file-says-what-it-checks | docstring | 246 by program | 941–957, 963, 965, 967–971 |
 | 973 | seven-codes-are-on-for-the-tests | finish | `ruff.toml` | 900, 940, 961, 966, 967, 969, 970, 972 |
+| 974 | a-topology-of-a-test-runs-itself | retarget | 65 by program; four tests keep their Runtime | 941–957, 961–972, 1003 |
+| 975 | a-demo-record-holds-no-baseline | retarget | `gen_demo_records.py`, `test_read_api.py` | 445, 446, 857, 946, 961, 964, 965, 972 |
 
 ## What differs
 
 - **Two assertions changed (962, 963).** A message and an interrupt from outside had no Producer on the record, and have `session_input` now. The form names this.
 - **Two pinned streams change by design (C9, 962):** `language_producer.frames.json` and `settings_change.frames.json`. The card proves that they gain the input Producer's events and lose nothing.
 - **Eight expectations ask more than before (967).** Each names the words of the refusal, which is what `PT011` asks. The words are today's.
-- **A topology of a test has no `baseline` (964).** No assertion read its value. The fallback of `session_records/views.py` to `RunStarted.baseline` is held by the test card 445 adds.
+- **A topology of a test has no `baseline` (964).** No assertion read its value. The fallback of `session_records/views.py` to `RunStarted.baseline` is held by the test card 445 adds, and over HTTP by the one 975 adds.
+- **The question about the baseline has a test of its own (975).** It was one assertion on `demo_solo_chat`. It is asked now, of both routes, about the `RunStarted` of a record from 5 December 2026.
 - **`trace_records` gives an empty list when there is no trace (965),** where most copies raised.
 - **A create in the test of the queue waits 30 seconds for its answer (965),** where its copy waited 60.
 - **The reason of a skipped live test no longer begins with a name for the suite (969).**
@@ -228,7 +235,8 @@ Four files hold a `@dataclass` (`file_routes.py`, `reread.py`, `quit_daemon.py`,
 ## Cross-package
 
 - **`closing`.** The row of `WORKING_AGREEMENT.md` that opens "The tests' session helpers" names the helpers of `tests/support/`. Cards 965 and 969 add `server_trace.py`, `git_commands.py` and `live_models.py`, and the row does not name them yet. The row of `conftest.py` in `model_drivers/` names three fixtures, and there are four.
-- **The group of `gen_demo_records.py`.** At `c8944615` its line 71 gives a Topology `baseline=`, and `test_read_api.py` asks for that value of `demo_solo_chat`. `DECK-app-scripts-a.md` names it, and no card takes it out. The demo has no session that could record the value elsewhere, so pass 6 ends what that test reads. It is a question for the supervisor.
+- **The group of `gen_demo_records.py`.** Card 975 takes `baseline=` out of it, as the supervisor settled, and two sentences of 857 say so. `DECK-app-scripts-a.md:119` still leaves it to pass 6.
+- **Cards of other writers changed by hand for 974:** 1003 (`_run_a_topology`), 1012 (`long_session.py`) and 1016 (the first turn of the compaction test and the parent's first turn of the delegate test) run their topologies with `Topology.run`. 1012 and 1016 name 974 among their prerequisites. `_run_interrupted` of 1016 reaches its Runtime while it runs, and keeps it.
 - **The next writers** take the last five codes out of the line `tests/**` of `ruff.toml`: `S110`, `BLE001`, `N806`, `ANN401`, `SLF001`.
 
 ## How it was read, and the probes
@@ -249,5 +257,14 @@ Probes, in the scratch folder `rep/`:
 - The two refusals of `control_fragments`, for their words.
 - The matcher of 965 and the rules of 971, without their writing parts, over the tests as they stand, for the counts above.
 - The table of 972 against the map: every name is in it once, and no line is over 100 columns.
+
+After the review, with the standard, the directions, the plan, the checklist and both forms read again whole, because the context had been summarized:
+
+- The program of 962 on two small files, one with marked imports below code and one without: the first keeps and gains its marks, and `E402` and `F` find nothing in either.
+- The fixture of 965 on a small test file and a `conftest.py`: the command puts `pytestmark` in its place, the shared fixture is made before the file's own, and a test can set the value again. The command's pattern, only read against the three files, matches once in each.
+- The program of 974 on a small file with each form of call, a name held while the run goes on and a name handed to another function: the last two stay, and a second run changes nothing. Its matcher, only reading the tests, finds 104 runs in 66 files at `c8944615`, with the one that 1003 rewrites, and the four that stay.
+- A small topology run and resumed by a Runtime and by itself, with a name and persistent: nine events each, with no divergence.
+- The record of 975, one line of the golden record and its manifest in a scratch state root, served by the server of `c8944615`: both routes give its baseline.
+- Two small topologies that listen to an event from outside: the one with an input Producer is built, and the one without is refused.
 
 No card was applied to any copy of the tree, and no script wrote to a card. The regeneration of the two streams, the checks and the tests have not run on the new code: the build is their first run.

@@ -17,6 +17,7 @@ Every import inside a function of a file under `tests/` stands at the top of tha
 
 - 941–957 (the places and names of the files)
 - 900 (the line `tests/**` of `ruff.toml`)
+- 1003, which is built before this card (the install test no longer is the program it starts, so its imports can stand at the top)
 
 ## context_files
 
@@ -52,7 +53,7 @@ Every import inside a function of a file under `tests/` stands at the top of tha
 ### Files modified
 
 - by hand: `tests/conftest.py`
-- by the program: every other file under `tests/` that ruff's `PLC0415` names. At `c8944615` they are 53 files with 164 imports, listed in the deck, S2
+- by the program: every other file under `tests/` that ruff's `PLC0415` names. At `c8944615` they are 56 files with 164 imports; `tests/conftest.py`, with 11, is the 57th (the deck, S2)
 
 ### Edits
 
@@ -311,7 +312,7 @@ The imports of `tests/conftest.py` come after the four variables, because the ap
 
 A search at `c8944615` found no import whose name the file already binds to something else at its top. `test_installed_substrate_boundary.py` has one name used twice, `ui`, and card 418 takes that import out.
 
-The program asks the files at the time it runs, because earlier cards write some of them again. The count it prints may differ from 53.
+The program asks the files at the time it runs, because earlier cards write some of them again. The count it prints may differ from 56.
 
 ## self-review checklist
 

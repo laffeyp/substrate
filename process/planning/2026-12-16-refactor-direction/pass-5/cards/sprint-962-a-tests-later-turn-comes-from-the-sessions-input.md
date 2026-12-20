@@ -19,6 +19,7 @@ A test that resumes a session does it as the app does since card 447, with `Runt
 - 446, 887 (the two scripted sessions hold the session's Producers)
 - 941–957 (the places of the files)
 - 961 (the imports stand at the top)
+- 1003, which is built before 961 (writes `tests/scripts/installed_substrate_probe.py`, whose imports stand below code and carry `# noqa: E402`)
 
 ## context_files
 
@@ -54,7 +55,7 @@ A test that resumes a session does it as the app does since card 447, with `Runt
 
 ### Files modified
 
-- by the program: the 33 files of the deck, S3, with 48 calls at `c8944615`
+- by the program: the 33 files of the deck, S3, with 48 calls at `c8944615`. The call of `test_installed_substrate_boundary.py` is in `installed_substrate_probe.py` when this card runs
 - by hand: `tests/scripts/test_parked_session_resumes.py`, one assertion
 - written again by their command, step 4: `tests/fixtures/characterization/language_producer.frames.json` and `settings_change.frames.json`
 
@@ -77,7 +78,8 @@ import ast
 import subprocess
 from pathlib import Path
 
-INPUT = "from topologies.session.session_inputs.input_producer import SESSION_INPUT\n"
+INPUT = "from topologies.session.session_inputs.input_producer import SESSION_INPUT"
+MARK = b"  # noqa: E402"
 
 
 def is_old_resume(node):
@@ -94,6 +96,11 @@ def positions(lines):
     for line in lines:
         starts.append(starts[-1] + len(line))
     return starts
+
+
+def marked_as(node, lines, text):
+    is_marked = any(MARK.strip() in line for line in lines[node.lineno - 1 : node.end_lineno])
+    return text.encode() + (MARK if is_marked else b"") + b"\n"
 
 
 def rewritten(source):
@@ -116,13 +123,13 @@ def rewritten(source):
     (kernel, *_) = [node for node in imports if node.module == "substrate"]
     if "Initial" not in names:
         kept = [ast.unparse(alias) for alias in kernel.names]
-        line = f"from substrate import {', '.join(sorted([*kept, 'Initial']))}\n"
+        line = f"from substrate import {', '.join(sorted([*kept, 'Initial']))}"
         start, end = starts[kernel.lineno - 1], starts[kernel.end_lineno]
-        changes.append((start, end, line.encode()))
+        changes.append((start, end, marked_as(kernel, lines, line)))
     if "SESSION_INPUT" not in names:
         (*_, session) = [node for node in imports if (node.module or "").startswith("topologies.")]
         end = starts[session.end_lineno]
-        changes.append((end, end, INPUT.encode()))
+        changes.append((end, end, marked_as(session, lines, INPUT)))
     for start, end, new in sorted(changes, reverse=True):
         source = source[:start] + new + source[end:]
     return source
@@ -236,7 +243,7 @@ PY
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `sh -c 'git diff HEAD --name-only -z --diff-filter=AMR -- "tests/*test_*.py" | xargs -0 uv run --project . python -m pytest tests/command_line -k "not real_model" -q -p no:cacheprovider'` returns 0
-- `uv run --project . python -m pytest tests/topologies/session/prompt_assembly tests/topologies/session/views -k "not real_model" -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/topologies/session/prompt_assembly tests/topologies/session/views tests/scripts/test_installed_substrate_boundary.py -k "not real_model" -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
@@ -257,7 +264,9 @@ One assertion changes: the parked session's new message had no Producer, and has
 
 The two streams change by design (C9). `DECK-session-forms.md` said they would when this group moved their tests.
 
-`tests/support/session_turns.py` and `tests/command_line/session_records.py` hold the resume of the tests that use them, so the last two commands run those tests too.
+`tests/support/session_turns.py` and `tests/command_line/session_records.py` hold the resume of the tests that use them, and `installed_substrate_probe.py` is started by its test, so the last two commands run those tests too.
+
+An import the program writes carries `# noqa: E402` when the import it replaces or follows carries it. In `installed_substrate_probe.py` the imports stand below the lines that make the path, and `ruff check tests` would refuse one without its mark.
 
 Where a session's event goes to `turn_sync`, the dispatcher makes the `Initial` (card 447).
 

@@ -18,7 +18,7 @@ Each stand-in that two test files of the session write again stands once: the dr
 - 408, 453, 604, 607 (the names the tests import, and the signature of `start`)
 - 511, 578 (change `test_dellm.py` and `test_handoff_verb.py`)
 - 941–957 (the places of the files)
-- 961, 962, 965, 966, 969, 971 (change the files)
+- 961, 962, 965, 966, 969, 971, 974 (change the files)
 - 986–1005 (may change `tests/support/session_turns.py`)
 
 ## context_files
@@ -116,7 +116,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from substrate import Initial, Runtime
+from substrate import Initial
 from substrate_testing.responders import plain_respond_to
 from support.session_build import session_config
 from topologies.session.events import UserMessage
@@ -154,11 +154,10 @@ def run_long_session(root: Path) -> None:
                 first_turn_user_message=message if turn == 0 else None,
             )
         )
-        runtime = Runtime(root, persistent=True)
         if turn == 0:
-            asyncio.run(runtime.run(topology, name="session"))
+            asyncio.run(topology.run(root, name="session", persistent=True))
         else:
-            asyncio.run(runtime.resume_with(topology, Initial(SESSION_INPUT, message)))
+            asyncio.run(topology.resume(root, Initial(SESSION_INPUT, message)))
 ```
 
 5. **`test_history_by_reference.py`**. `_Echo` and `_session` go. Old:

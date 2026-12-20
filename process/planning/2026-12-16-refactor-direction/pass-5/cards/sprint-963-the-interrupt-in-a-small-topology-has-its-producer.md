@@ -11,13 +11,16 @@ pass_kind: functional
 
 ## scope
 
-`test_prompt_fragment_interrupt.py` sends its interrupt with `Runtime.start_producer(Initial(SESSION_INPUT, request))`, as the app does since card 448. Its topology holds `SESSION_INPUT` and passes no `external`. No test calls `inject_event`.
+The small topologies of `test_prompt_fragment_interrupt.py` and `test_server_session_interrupt.py` hold `SESSION_INPUT`, which declares the event from outside that each listens to, and pass no `external`. The first test sends its interrupt with `Runtime.start_producer(Initial(SESSION_INPUT, request))`, as the app does since card 448. No test calls `inject_event`, and none gives `external=`.
 
 ## prerequisites
 
 - 443, 448 (the input Producer, and the app's interrupt through it)
+- 444, 446 (take `external=` out of the session and of the two CI sessions)
 - 507 (changes the fragment under test in its docstring alone)
-- 951 (the place of the file)
+- 637 (adds a test to `test_server_session_interrupt.py`)
+- 945, 951 (the places of the files)
+- 961 (the imports stand at the top)
 
 ## context_files
 
@@ -25,6 +28,7 @@ pass_kind: functional
 - `../sdd-kit-3/AGENTS.md`
 - `../substrate/process/planning/2026-12-16-refactor-direction/FORM-substrate-ui.md`, "Input from outside"
 - `tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py`
+- `tests/backend/sessions/test_server_session_interrupt.py`
 - `topologies/session/session_inputs/input_producer.py`
 - `topologies/session/prompt_assembly/interrupt_fragment.py`
 
@@ -40,7 +44,8 @@ pass_kind: functional
 
 ### Invariants
 
-- Both tests keep their names and what they check: one interrupt gives one fragment with its tier, its source, its precedence and its text; no interrupt gives none.
+- Both tests of the first file keep their names and what they check: one interrupt gives one fragment with its tier, its source, its precedence and its text; no interrupt gives none.
+- Every test of the second file stays as it is, with each assertion. Its topology still starts the model at its first turn and at a `UserMessage`, and parks at a `ProducerCancelled`.
 
 ## artifact contract
 
@@ -51,8 +56,11 @@ pass_kind: functional
 ### Files modified
 
 - `tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py`
+- `tests/backend/sessions/test_server_session_interrupt.py`
 
 ### Edits
+
+Steps 1 to 4 change the first file, step 5 the second.
 
 1. The docstring. Old:
 
@@ -148,7 +156,35 @@ New:
     assert marks[0]["producer"]["kind"] == SESSION_INPUT.kind
 ```
 
-5. `uv run --project . ruff format tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py`
+5. **`tests/backend/sessions/test_server_session_interrupt.py`**. In `_interruptible_topology`. Old:
+
+```python
+        producers=(model, park),
+```
+
+New:
+
+```python
+        producers=(model, park, SESSION_INPUT),
+```
+
+This line goes:
+
+```python
+        external=(ProducerCancelled, UserMessage),
+```
+
+With its imports, new:
+
+```python
+from topologies.session.session_inputs.input_producer import SESSION_INPUT
+```
+
+6. The format:
+
+```
+uv run --project . ruff format tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py tests/backend/sessions/test_server_session_interrupt.py
+```
 
 ### Content assertions
 
@@ -157,16 +193,16 @@ New:
 
 ### Command exit codes
 
-- `uv run --project . ruff check tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py` returns 0
-- `uv run --project . ruff format --check tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py` returns 0
+- `uv run --project . ruff check tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py tests/backend/sessions/test_server_session_interrupt.py` returns 0
+- `uv run --project . ruff format --check tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py tests/backend/sessions/test_server_session_interrupt.py` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py tests/backend/sessions/test_server_session_interrupt.py` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
 - `uv run --project . lint-imports` returns 0
-- `uv run --project . python -m pytest tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/topologies/session/prompt_assembly/test_prompt_fragment_interrupt.py tests/backend/sessions/test_server_session_interrupt.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
-The first test runs the topology, sends the interrupt after a tenth of a second and reads the fragment off the record.
+The second file starts a turn over HTTP, interrupts the running model through the route and reads its cancel and the park off the record. The first test of the first file runs the topology, sends the interrupt after a tenth of a second and reads the fragment off the record.
 
 ## rules
 
@@ -181,7 +217,11 @@ No test names a form of substrate that brings an event in without a Producer.
 
 One assertion changes: the interrupt had no Producer, and has one now (the form, "Interrupts stop what they stop today"). Card 448 made the same change in the test of the whole session.
 
-`SESSION_INPUT` declares five events, and the topology listens to one. A Topology may hold a Producer whose other events nothing hears.
+`SESSION_INPUT` declares five events, and each topology listens to one of them. A Topology may hold a Producer whose other events nothing hears.
+
+`ProducerCancelled` stood in `external` beside `UserMessage`. It is a lifecycle event, which every Topology counts as emitted, so it needs no Producer that declares it.
+
+Card 987 comes later and takes `_wait_for_model_started` out of the second file. It quotes none of the lines changed here.
 
 ## self-review checklist
 
@@ -190,4 +230,4 @@ One assertion changes: the interrupt had no Producer, and has one now (the form,
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] The observation contract is present.
-- [x] One file, one concept.
+- [x] Two files, one concept.

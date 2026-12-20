@@ -17,7 +17,7 @@ Four tests of the session, of 74 to 192 lines, each read as one long body. Each 
 
 - 453, 467 (the names the tests use)
 - 941–957 (the places of the files)
-- 961, 962, 965, 968, 969, 971 (change the files)
+- 961, 962, 965, 968, 969, 971, 974 (change the files)
 - 1012, 1013, 1014
 
 ## context_files
@@ -289,7 +289,7 @@ def _message(turn: int) -> UserMessage:
 
 
 async def _talk_past_the_first_cut(root: Path, workspace: Path, driver: _Observed) -> None:
-    result = await Runtime(root, persistent=True).run(_topology(driver, _message(0), workspace))
+    result = await _topology(driver, _message(0), workspace).run(root, persistent=True)
     assert result.status == "paused", result.status
     turns_after_the_cut = 0
     for turn in range(1, _MAX_TURNS):
@@ -504,7 +504,7 @@ async def test_live_standing_reviewer_answers_and_parent_quotes(tmp_path: Path) 
         _parent_topology(registry, tmp_path / "parent_workspace"),
     )
 
-    result = await Runtime(parent, persistent=True).run(topology)
+    result = await topology.run(parent, persistent=True)
 
     assert result.status == "paused", f"parent expected paused, got {result.status}"
     called = [c["payload"].get("tool") for c in frames_of_kind(read_frames(parent), "ToolCall")]

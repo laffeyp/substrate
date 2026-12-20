@@ -116,7 +116,7 @@ Nothing else: options, defaults, text, files written, exit codes and environment
 - **`writer-app-scripts-b`**: both demo files are carded here, and their card 888 is withdrawn. Their 876 folds the baseline entries, and their 900 turns the codes on, after every card here. No file here needs a lasting ignore in `ruff.toml`. One import of 854 stands in a function, with its `noqa: PLC0415` and the reason on its line: it needs `packaging`, which an earlier step of the same update installs.
 - **`app-tests-daemon`**: `tests/test_api_record_projection.py:67` passes `baseline=`, and `tests/test_server.py:156` asks for the `baseline` of `demo_solo_chat`.
 - **`harness`**: `harness/shakeout/fixtures/write_session_shapes.py:134` calls `Runtime.run`.
-- **Pass 6** takes `Topology.baseline` away. It has to give the test of the route a record made some other way, and change `solo_chat_topology`.
+- **`app-tests-daemon`**: card 975 takes `baseline=` out of `solo_chat_topology`, and gives the test of the route the start of a record that an earlier version wrote.
 
 ## For the close of the pass
 

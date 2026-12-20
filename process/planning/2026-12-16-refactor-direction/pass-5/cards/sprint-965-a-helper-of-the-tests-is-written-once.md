@@ -24,7 +24,8 @@ Each helper that three or more test files write again, word for word but for its
 - `../standards/python-form.md`, rules 7 and 12
 - `../sdd-kit-3/AGENTS.md`
 - `../substrate/process/planning/2026-12-16-refactor-direction/pass-5/DECK-app-tests-repeated.md`, "Helpers"
-- `tests/support/serving.py`, `tests/support/file_routes.py`, `tests/support/reread.py`, `tests/support/record_frames.py`, `tests/support/session_turns.py`, `tests/support/language_stand_in.py`, `tests/support/tool_argument_calls.py`
+- `tests/support/serving.py`, `tests/support/file_routes.py`, `tests/support/reread.py`, `tests/support/record_frames.py`, `tests/support/session_turns.py`, `tests/support/tool_argument_calls.py`
+- `tests/backend/sessions/test_language_in_child.py`, `tests/backend/sessions/test_language_route.py`, `tests/backend/sessions/test_session_language_single_flight.py`
 - `tests/conftest.py`, `tests/topologies/session/model_drivers/conftest.py`
 
 ## signal contract
@@ -42,16 +43,18 @@ Each helper that three or more test files write again, word for word but for its
 - pytest collects the same tests, by name, and no assertion of a test changes.
 - A copy goes only when its syntax tree equals one of the forms the program holds, with its own names for arguments and locals set aside. A copy that differs in anything else, a time limit or a key, stays.
 - Each call gives what it gave, to a function that does what the copy did.
+- Every test of the three files of the language view still starts with its view worked out in a child, before any fixture of its own is made.
 
 ## artifact contract
 
 ### Files created
 
-- `tests/support/server_trace.py`, `tests/support/git_commands.py`, `tests/backend/conftest.py`
+- `tests/support/server_trace.py`, `tests/support/git_commands.py`, `tests/backend/conftest.py`, `tests/backend/sessions/conftest.py`
 
 ### Files modified
 
-- by hand: `tests/support/serving.py`, `file_routes.py`, `reread.py`, `record_frames.py`, `session_turns.py`, `language_stand_in.py`; `tests/topologies/session/model_drivers/conftest.py`
+- by hand: `tests/support/serving.py`, `file_routes.py`, `reread.py`, `record_frames.py`, `session_turns.py`; `tests/topologies/session/model_drivers/conftest.py`
+- by the command of step 11: the three tests of the language view
 - by the program: the test files that hold a copy, listed in the deck under "Helpers"
 
 ### Edits
@@ -262,20 +265,28 @@ def last_reply(events: list[dict[str, Any]]) -> str:
     return replies[-1][1] if replies else ""
 ```
 
-11. **`tests/support/language_stand_in.py`**. With its imports, new:
+11. **`tests/backend/sessions/conftest.py`**, new:
 
 ```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""For a test that asks for it, every language view is worked out in a child process."""
+
+from __future__ import annotations
+
 import pytest
 from topologies.session.language_analysis import child_process
-```
-
-At its end, new:
-
-```python
 
 
+@pytest.fixture
 def compute_in_a_child(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
+```
+
+Three files hold it as a fixture that each of their tests takes unasked. Each takes the shared one for the whole file, in the same place:
+
+```
+perl -0777 -pi -e 's{\@pytest\.fixture\(autouse=True\)\ndef _compute_in_a_child\(monkeypatch: pytest\.MonkeyPatch\) -> None:\n    monkeypatch\.setattr\(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0\)\n}{pytestmark = pytest.mark.usefixtures("compute_in_a_child")\n}' tests/backend/sessions/test_language_in_child.py tests/backend/sessions/test_language_route.py tests/backend/sessions/test_session_language_single_flight.py
 ```
 
 12. The copies. The program is run once and not kept. `FORMS` holds each form a copy has today, under its new home:
@@ -344,8 +355,6 @@ from support.serving import create_session
 def form(a, b, c=None):
     d, e = _post_json(a + "/api/session", {"driver": "deterministic", "name": c, "workspace": str(b)})
     return e["session_id"]
-from support.language_stand_in import compute_in_a_child
-def form(a): a.setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)
 from support.tool_argument_calls import recorded_arguments
 def form(a, b, c):
     d, (e, f) = parse_tool_call({"tool_calls": [{"function": {"name": a, "arguments": b}}]}, c)
@@ -527,6 +536,14 @@ git add -A tests
 
 - **No copy is left:** the program of step 12, run again after step 13, prints `0` and changes no file. After that second run `git diff --quiet -- tests` returns 0.
 
+- The fixture of step 11 is written once, and the three files take it. The matcher of step 12 does not look for it, so these look for its old name, for its line and for its use:
+
+```
+sh -c '! git grep -nw "_compute_in_a_child" -- tests'
+test "$(git grep -lF 'setattr(child_process, "LANGUAGE_IN_PROCESS_MAX_BYTES", 0)' -- tests)" = "tests/backend/sessions/conftest.py"
+test "$(git grep -lF 'pytestmark = pytest.mark.usefixtures("compute_in_a_child")' -- tests | wc -l)" -eq 3
+```
+
 - The place of the trace is written once: `test "$(git grep -lE 'SUBSTRATE_TRACE_DIR"\]\) / "server\.jsonl"' -- 'tests/*.py' | tr '\n' ' ')" = "tests/backend/sessions/test_server_session_list.py tests/support/server_trace.py "`
 - The same tests are collected, by name:
 
@@ -567,6 +584,8 @@ Differences, none in what a test asserts:
 - `trace_records` gives an empty list when there is no trace. Seven copies raised `FileNotFoundError` there. The one in `reread.py` did as this one does.
 - `create_session` gives the id as a `str`, which it is. It waits 30 seconds for the answer, where the copy in `test_server_session_queue_cap.py` waited 60; the turns of that file keep their own limit.
 - In `test_server_daemon_shutdown.py` a create that is refused stops the test at the missing id, where it stopped at the status.
+- Three tests of `test_language_in_child.py` set the limit again in their bodies, one of them twice. The fixture sets it first, as the file's own did.
+- `test_damage_inside_a_record.py` sets the same limit for one test, by its path in a string, and stays.
 - `test_server_session_list.py` works out the place of the trace inside one test. The deck lists that file for the next writers.
 
 Pairs stay where they are when `tests/support/` has no home for them. The deck lists them.
