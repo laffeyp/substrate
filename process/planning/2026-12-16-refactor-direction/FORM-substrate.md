@@ -228,6 +228,7 @@ substrate_tools/
   file_tools.py
   image_tools.py
   record_tools.py
+  runner.py
   shell_tool.py
   suite.py
   tool.py
