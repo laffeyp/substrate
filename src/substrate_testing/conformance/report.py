@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 import tempfile
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Awaitable, Callable
 
 from .record_checks import (
+    PERFORMANCE_FLOOR,
     check_10_locking,
     check_11_provenance,
     check_12_view_at,
@@ -18,7 +19,7 @@ from .record_checks import (
     check_16_torn_tail,
     check_17_input_build_failed,
 )
-from .result import CheckResult, ConformanceReport, Status
+from .result import Check, CheckResult, ConformanceReport
 from .run_checks import (
     check_1_retry_enrichment,
     check_2_single_cascade,
@@ -30,7 +31,6 @@ from .run_checks import (
     check_8_quarantine,
     check_9_determinism,
 )
-
 
 _CHECKS: tuple[Callable[[Path], Awaitable[CheckResult]], ...] = (
     check_1_retry_enrichment,
@@ -55,25 +55,27 @@ _CHECKS: tuple[Callable[[Path], Awaitable[CheckResult]], ...] = (
 
 async def run_conformance(*, include_perf: bool = True) -> ConformanceReport:
     results: list[CheckResult] = []
-    with tempfile.TemporaryDirectory(prefix="substrate-conformance-") as tmp:
-        base = Path(tmp)
-        for i, check in enumerate(_CHECKS, start=1):
-            if i == 15 and not include_perf:
-                results.append(
-                    CheckResult(
-                        15,
-                        "Performance floor (N-PERF-1)",
-                        Status.SKIPPED,
-                        "skipped on this invocation (--no-perf); the dedicated benchmark + the "
-                        "default `substrate conformance` measure it for real",
-                    )
-                )
-                continue
-            root = base / f"check-{i:02d}"
-            try:
-                results.append(await check(root))
-            except Exception as exc:  # noqa: BLE001 — a check raising is itself a FAIL, with the error
-                results.append(
-                    CheckResult(i, check.__name__, Status.FAIL, f"check raised: {exc!r}")
-                )
+    with tempfile.TemporaryDirectory(prefix="substrate-conformance-") as folder:
+        for number, check in enumerate(_CHECKS, start=1):
+            if check is check_15_perf and not include_perf:
+                results.append(_skipped_performance())
+            else:
+                results.append(await _result_of(number, check, Path(folder)))
     return ConformanceReport(results=tuple(results))
+
+
+def _skipped_performance() -> CheckResult:
+    return PERFORMANCE_FLOOR.skipped(
+        "skipped on this invocation (--no-perf); the dedicated benchmark + the "
+        "default `substrate conformance` measure it for real"
+    )
+
+
+async def _result_of(
+    number: int, check: Callable[[Path], Awaitable[CheckResult]], folder: Path
+) -> CheckResult:
+    try:
+        return await check(folder / f"check-{number:02d}")
+    except Exception as error:  # noqa: BLE001 — a check raising is itself a FAIL, with the error
+        name = getattr(check, "__name__", type(check).__name__)
+        return Check(number, name).failed(f"check raised: {error!r}")

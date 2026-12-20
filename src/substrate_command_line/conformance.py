@@ -9,12 +9,11 @@ import sys
 
 import click
 
+from substrate_testing.conformance.record_checks import PERFORMANCE_FLOOR
 from substrate_testing.conformance.report import run_conformance
 from substrate_testing.conformance.result import CheckResult, ConformanceReport, Status
 
 from .utils import EXIT_FAILED, EXIT_OK, console
-
-_PERFORMANCE_CHECK = 15
 
 _LABELS: dict[Status, str] = {
     Status.PASS: "PASS",
@@ -26,7 +25,7 @@ _LABELS: dict[Status, str] = {
 
 def _print_result(result: CheckResult, total: int) -> None:
     click.echo(f"  [{result.number:02d}/{total}] {result.name:<32} ... {_LABELS[result.status]}")
-    if result.status is not Status.PASS or result.number == _PERFORMANCE_CHECK:
+    if result.status is not Status.PASS or result.number == PERFORMANCE_FLOOR.number:
         console.print(f"         {result.detail}")
 
 
