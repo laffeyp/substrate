@@ -9,7 +9,7 @@ from .producer.exceptions import (
     InnerRootRequired,
     InnerRootRequiredError,
 )
-from .producer.failure import on_failure
+from .producer.error_to_event import on_failure
 from .producer.input_producer import input_producer
 from .producer.topology_producer import Export, topology_producer
 from .installation.home import substrate_home
