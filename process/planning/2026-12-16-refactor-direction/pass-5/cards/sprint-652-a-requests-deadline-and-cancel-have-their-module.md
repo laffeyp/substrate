@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, class `Operation`, which holds one request's deadline and its cancel, moves from `electron/window_host/requests.ts` to the new `electron/window_host/operation.ts`, with the two errors it aborts with (`DeadlineExceeded`, `Cancelled`), the type it ends as (`Ended`) and `reasonText`. `requests.ts` exports the two errors again for the harness and the window host's `main.ts`, until card 677.
+In substrate-ui, class `Operation`, which holds one request's deadline and its cancel, moves from `electron/window_host/requests.ts` to the new `electron/window_host/operation.ts`, with the two errors it aborts with (`DeadlineExceeded`, `Cancelled`), the type it ends as (`Ended`) and `reasonText`. `requests.ts` exports the two errors again for the harness and the window host's `main.ts`: `DeadlineExceeded` until card 675, `Cancelled` until card 677.
 
 ## prerequisites
 

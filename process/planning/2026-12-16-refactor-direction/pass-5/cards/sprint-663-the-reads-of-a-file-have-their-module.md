@@ -34,7 +34,7 @@ In substrate-ui, `readWhole` and `readBytes`, which answer the routes `/file` an
 
 ### Invariants
 
-- The moved lines are the same, but for `export` before `fileIn` and `readFull`, and the answer's type, which names this group's two reports and not every group's.
+- The moved lines are the same, but for `export` before `fileIn` and `readFull`, the line breaks `export` asks of `readFull`'s signature, and the answer's type, which names this group's two reports and not every group's.
 - `read.ts` does not import `files.ts`.
 
 ## artifact contract
@@ -98,7 +98,16 @@ git show d2914853:electron/service_host/files.ts | sed -n '263,376p'
 Four lines in them change, and no other:
 
 - 268, `async function fileIn(` becomes `export async function fileIn(`;
-- 337, `async function readFull(` becomes `export async function readFull(`;
+- 337 takes `export` too. With it the line is 101 columns wide, so it is written as Prettier breaks it:
+
+```ts
+export async function readFull(
+  handle: FileHandle,
+  position: number,
+  size: number,
+): Promise<Buffer> {
+```
+
 - 308 and 354, `): Promise<ReadSuccess | null> {` becomes `): Promise<FileReadSuccess | null> {`.
 
 **`electron/service_host/files.ts`**, five edits.
@@ -172,7 +181,8 @@ Run `npx prettier --write` on the two TypeScript files, and `git add` the new fi
 
 ### Content assertions
 
-- `bash -c 'diff <(git show d2914853:electron/service_host/files.ts | sed -n "263,376p" | sed -E "s/^async function (fileIn|readFull)/export &/; s/Promise<ReadSuccess/Promise<FileReadSuccess/") <(sed -n "/^interface Found/,\$p" electron/service_host/read.ts)'`
+- `bash -c 'diff <(git show d2914853:electron/service_host/files.ts | sed -n "263,336p" | sed -E "s/^async function fileIn/export &/; s/Promise<ReadSuccess/Promise<FileReadSuccess/") <(sed -n "/^interface Found/,/^export async function readFull/p" electron/service_host/read.ts | sed "\$d")'`, the lines above `readFull`
+- `bash -c 'diff <(git show d2914853:electron/service_host/files.ts | sed -n "338,376p" | sed "s/Promise<ReadSuccess/Promise<FileReadSuccess/") <(sed -n "/^): Promise<Buffer> {/,\$p" electron/service_host/read.ts | sed 1d)'`, its body and the lines below it
 - `sh -c '! grep -nE "function (fileIn|encodingOf|lineEndings|readWhole|readFull|readBytes)\(|createHash" electron/service_host/files.ts'`
 
 ### Command exit codes

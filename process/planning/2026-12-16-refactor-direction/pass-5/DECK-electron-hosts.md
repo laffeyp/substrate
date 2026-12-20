@@ -92,14 +92,14 @@ In the group: `files.ts` and `search_worker.ts` (card 671), and `write.ts`, whos
 | 668 | the-text-a-search-runs-over-has-its-module | move | `search_text.ts`, `search.ts` | 667 |
 | 669 | a-searchs-pattern-has-its-module | move | `search_pattern.ts`, `search.ts` | 667, 668 |
 | 670 | the-replace-has-its-module | move | `replace.ts`, `search.ts` | 665, 667–669 |
-| 671 | the-service-host-takes-the-search-from-its-modules | retarget | `files.ts`, `search_worker.ts` | 664–666 |
-| 672 | the-search-gates-import-the-new-modules | retarget | `harness/search_worker_pool.ts`, `harness/service_host_thread.ts` | 654, 665, 666 |
-| 673 | the-parity-and-stall-gates-import-the-new-modules | retarget | `harness/file_service_parity.ts`, `harness/search_worker_stall.ts` | 651, 652, 654–658, 662, 666, 669, 672 |
+| 671 | the-service-host-takes-the-search-from-its-modules | retarget | `files.ts`, `search_worker.ts`; one export of `search.ts` | 664–666, 670 |
+| 672 | the-search-gates-import-the-new-modules | retarget | `harness/search_worker_pool.ts`, `harness/service_host_thread.ts`; one export of `search.ts` | 654, 665, 666, 671 |
+| 673 | the-parity-and-stall-gates-import-the-new-modules | retarget | `harness/file_service_parity.ts`, `harness/search_worker_stall.ts`; one export of `files.ts` | 651, 652, 654–658, 662, 666, 669, 671, 672 |
 | 674 | the-deadline-gate-imports-the-new-modules | retarget | `harness/request_deadlines.ts`, `harness/request_deadlines_port_scenes.ts` | 654, 657, 660, 672 |
-| 675 | the-lane-and-request-gates-import-the-new-modules | retarget | `harness/pool_lanes.ts`, `harness/window_host_requests.ts` | 652, 660, 673, 674 |
+| 675 | the-lane-and-request-gates-import-the-new-modules | retarget | `harness/pool_lanes.ts`, `harness/window_host_requests.ts`; one export of `requests.ts` | 652, 657, 660, 673, 674 |
 | 676 | the-parser-gate-imports-the-parsers-module | retarget | `harness/window_host_parsing_and_paths.ts` | 651, 673 |
 | 677 | the-window-hosts-old-paths-close | finish | `window_host/main.ts`, `requests.ts` | 660, 672–676 |
-| 678 | the-service-hosts-old-paths-close | finish | `files.ts`, `search.ts` | 670–673 |
+| 678 | the-service-hosts-old-paths-close | finish | `files.ts`, `search.ts` | 671–673 |
 | 679 | the-home-registry-names-the-hosts-modules | docstring | `WORKING_AGREEMENT.md` | 677, 678 |
 | 680 | the-daemons-forms-say-who-takes-them | docstring | `daemon_forms.ts` | 670 |
 | 681 | the-pages-transport-names-the-link-it-speaks-to | docstring | `web/transport/pane_port_client.ts`, `web/transport/window_link.ts` | 660 |
@@ -111,9 +111,9 @@ Three chains need nothing of each other and can be built side by side: 651–660
 | File | Cards | Lines after, about |
 | --- | --- | --- |
 | `electron/window_host/main.ts` | 654–660, 677 | 100 |
-| `electron/window_host/requests.ts` | 651–653, 657, 677 | 445 |
-| `electron/service_host/files.ts` | 661–664, 671, 678 | 360 |
-| `electron/service_host/search.ts` | 665–670, 678 | 245 |
+| `electron/window_host/requests.ts` | 651–653, 657, 675, 677 | 445 |
+| `electron/service_host/files.ts` | 661–664, 671, 673, 678 | 360 |
+| `electron/service_host/search.ts` | 665–672, 678 | 245 |
 | `electron/service_host/search_worker.ts` | 671 | 30 |
 | `electron/service_host/daemon_forms.ts` | 680 | 211 |
 | `electron/service_host/git.ts`, `listing.ts`, `main.ts`, `py_regex.ts`, `write.ts` | none: each has 500 lines or fewer, imports no moved name, and names no moved piece in its opening text | as today |
@@ -150,7 +150,7 @@ New names inside modules: class `Watchers`, beside `Watcher` as `LineIndexes` st
 
 ## Gaps filled
 
-1. **An old path stays until its importers move.** The brief asks that a new module's card take the piece out of the old one. It does: each piece is declared once at every commit. Where the harness imports a name, the old file passes it on by an `export … from` until cards 672–676 move the harness, and 677 and 678 take those lines out. Ground: the checklist's kinds `move`, `retarget` and `remove` (B3), and C3's two files.
+1. **An old path stays until its importers move.** The brief asks that a new module's card take the piece out of the old one. It does: each piece is declared once at every commit. Where the harness imports a name, the old file passes it on until cards 671–676 move the importers. The hook `dead-code` runs at every commit and refuses an `export … from` that nothing imports, so each such line goes in the card that moves its last importer: 671 (`SearchRunner`), 672 (the pool's names), 673 (`PING_FRAME`, `WatchFn`) and 675 (`DeadlineExceeded`). It is one line in a third file, and no concept of its own. The hook passes over a name its own file uses, and over all that `window_host/main.ts` exports, which `knip.jsonc` names as an entry; 677 and 678 take those lines out. Ground: the checklist's kinds `move`, `retarget` and `remove` (B3); `scripts/check_dead_code.py`.
 2. **Lines move unchanged.** A card names the range at `d2914853` and the command that prints it, and an assertion compares the new file with it. Only 660 and 662 change a body. Ground: Fowler's *Move Function*; plan, "The code inside the files": no line a move carries is made worse, and it is not judged.
 3. **`Watchers` is extracted.** `Watcher` wrote four fields of `FileService` and called its `endSubscriber`, so it cannot leave `files.ts` alone without a circular import. The class that takes those fields goes with it. Ground: *Extract Class*; rule 15.
 4. **`serveLink` hands back what it cancelled** and no longer posts to main itself. Otherwise `page_link.ts` would need the port to main, which the entry holds. Ground: rule 18.
@@ -180,10 +180,10 @@ For `electron-main`:
 
 For the vocabulary: the `emit_site` texts of version 0.87 name `electron/service_host/files.ts` and `search.ts` for tags now built in `watch.ts`, `read.ts`, `lines.ts` and `replace.ts`. Every one still passes through `files.ts`. The vocabulary is locked and no check reads the field, so no card changes it. The version that records the move of `electron/` to `src/` can carry both.
 
-## What stands in the way of the build
+## Two faults found, both mended since
 
-1. **The `names` hook fails today.** `uv run --project . python scripts/check_names.py` exits 1 on a file of substrate, `examples/fanout_review/topology.py`: lines 17 and 22 declare `ref`, and the baseline holds one. The hook runs on every commit in substrate-ui, so no card of any group can be committed there until it passes. The file is the group example-topologies'. No card here touches it.
-2. **The runbook's parity command fails today.** `UV_PYTHON=3.14.4 UV_PROJECT_ENVIRONMENT=/tmp/python314 npx tsx harness/run_gates.ts --names file_service_parity` exits 1 before its first comparison: `harness/flows/test_server.ts` starts `server.py` with `uv run` in `../substrate`, whose environment lacks `jinja2` without the extra `examples`, and `launch/builders.py` has needed it since `d2914853`. The cards make an environment with the extras and set `UV_NO_SYNC=1`. Run so on 2026-12-19, the gate exits 0 with 3,037 checks in 84 seconds. Every gate that starts its server through `test_server.ts` meets the same fault; the repair is the harness's.
+1. **The `names` hook** failed on a file of substrate, `examples/fanout_review/topology.py`. On 2026-12-20 `check_names.py` exits 0.
+2. **The parity gate** failed as the runbook gives it, because `harness/flows/test_server.ts` started the server in substrate's environment, which lacks `jinja2`. Since `c8944615` it starts it in the app's own. On 2026-12-20 the runbook's form exits 0 with 3,037 checks in 87 seconds. The cards keep the form they have, which makes the environment for the gate's comparisons with Python first and uses it without a sync (`UV_NO_SYNC=1`); it exits 0 too.
 
 ## Commands tried on `d2914853`
 

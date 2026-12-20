@@ -9,18 +9,20 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, the two modules of the service host that still take a moved name from `search.ts` take it from its own module: `electron/service_host/files.ts` and `electron/service_host/search_worker.ts`.
+In substrate-ui, the two modules of the service host that still take a moved name from `search.ts` take it from its own module: `electron/service_host/files.ts` and `electron/service_host/search_worker.ts`. `search.ts` stops exporting `SearchRunner`, whose last importer there was `files.ts`.
 
 ## prerequisites
 
 - 664 (the last card before this one to change `files.ts`)
 - 665, 666 (create `search_job.ts` and `search_worker_pool.ts`)
+- 670 (the last card before this one to change `search.ts`)
 
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
 - `electron/service_host/files.ts`
 - `electron/service_host/search_worker.ts`
+- `electron/service_host/search.ts`, its imports and exports
 
 ## signal contract
 
@@ -46,6 +48,7 @@ In substrate-ui, the two modules of the service host that still take a moved nam
 
 - `electron/service_host/files.ts`
 - `electron/service_host/search_worker.ts`
+- `electron/service_host/search.ts`, one line
 
 ### Edits
 
@@ -89,8 +92,24 @@ import { runSearchJob } from "./search";
 import type { SearchJob } from "./search_job";
 ```
 
+**`electron/service_host/search.ts`**, one line. Old:
+
+```ts
+export type { SearchJob, SearchReport };
+export type { SearchRunner } from "./search_job";
+export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_worker_pool";
+```
+
+New:
+
+```ts
+export type { SearchJob, SearchReport };
+export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_worker_pool";
+```
+
 ### Content assertions
 
+- `sh -c '! grep -n "SearchRunner" electron/service_host/search.ts'`
 - `sh -c '! grep -nE "from \"\./search\"" electron/service_host/files.ts'`
 - `grep -n "^import { runSearchJob } from \"./search\";" electron/service_host/search_worker.ts`
 
@@ -98,9 +117,10 @@ import type { SearchJob } from "./search_job";
 
 - `npx tsc -p electron --noEmit` returns 0
 - `npx tsc -p harness --noEmit` returns 0
-- `npx eslint electron/service_host/files.ts electron/service_host/search_worker.ts` returns 0
-- `npx prettier --check electron/service_host/files.ts electron/service_host/search_worker.ts` returns 0
+- `npx eslint electron/service_host/files.ts electron/service_host/search_worker.ts electron/service_host/search.ts` returns 0
+- `npx prettier --check electron/service_host/files.ts electron/service_host/search_worker.ts electron/service_host/search.ts` returns 0
 - `npm run --silent cycles` returns 0
+- `uv run --project . python scripts/check_dead_code.py` returns 0
 - `npx tsx harness/run_gates.ts --names search_worker_pool,search_worker_stall` returns 0
 
 ## observation contract
@@ -119,6 +139,8 @@ No module of the service host takes a moved name from `search.ts`.
 
 `files.ts` no longer loads `search.ts`: the search's code is loaded by the Worker, which is where it runs.
 
+The old export goes here and not in card 678, because the hook `dead-code` runs at every commit and refuses an `export … from` that nothing imports.
+
 ## self-review checklist
 
 - [x] Scope is bounded and names one property.
@@ -126,4 +148,4 @@ No module of the service host takes a moved name from `search.ts`.
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] Two files, one concept.
+- [x] Two files, one concept; the export they leave unused goes with them.

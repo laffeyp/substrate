@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, class `SearchWorkers`, which runs each search in a thread of its own and ends the thread on a cancel, moves from `electron/service_host/search.ts` to the new `electron/service_host/search_worker_pool.ts`, with the host's one pool, `searchWorkers`, and everything the class alone uses. The part of `search.ts`'s opening text that describes it goes with it. `search.ts` exports the pool's names again for `files.ts` and two harness files, until card 678.
+In substrate-ui, class `SearchWorkers`, which runs each search in a thread of its own and ends the thread on a cancel, moves from `electron/service_host/search.ts` to the new `electron/service_host/search_worker_pool.ts`, with the host's one pool, `searchWorkers`, and everything the class alone uses. The part of `search.ts`'s opening text that describes it goes with it. `search.ts` exports the pool's names again for `files.ts` and two harness files, until card 672.
 
 ## prerequisites
 

@@ -9,17 +9,19 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, `harness/file_service_parity.ts` and `harness/search_worker_stall.ts` import each moved name from the module that holds it, and the two lines of their opening text that name a moved piece name its new file. Their checks do not change.
+In substrate-ui, `harness/file_service_parity.ts` and `harness/search_worker_stall.ts` import each moved name from the module that holds it, and the two lines of their opening text that name a moved piece name its new file. Their checks do not change. `electron/service_host/files.ts` stops exporting `PING_FRAME` and `WatchFn`, whose one importer there was the parity gate.
 
 ## prerequisites
 
 - 651, 652, 654, 655, 656, 657, 658 (create the window host's modules)
 - 662, 666, 669 (create `watch.ts`, `search_worker_pool.ts` and `search_pattern.ts`)
+- 671 (the last card before this one to change `files.ts`)
 - 672 (lists `host_port.ts` among the imports the harness may make)
 
 ## context_files
 
 - `../sdd-kit-3/AGENTS.md`
+- `electron/service_host/files.ts`, its imports and exports
 - `harness/file_service_parity.ts`, lines 1–150
 - `harness/search_worker_stall.ts`, lines 1–45
 
@@ -35,7 +37,7 @@ In substrate-ui, `harness/file_service_parity.ts` and `harness/search_worker_sta
 
 ### Invariants
 
-- No test is removed, skipped or changed: the edits are imports and two lines of text.
+- No test is removed, skipped or changed: the edits are imports, two lines of text and one export.
 
 ## artifact contract
 
@@ -47,6 +49,7 @@ In substrate-ui, `harness/file_service_parity.ts` and `harness/search_worker_sta
 
 - `harness/file_service_parity.ts`
 - `harness/search_worker_stall.ts`
+- `electron/service_host/files.ts`, one line
 
 ### Edits
 
@@ -156,6 +159,24 @@ import { routedDaemon } from "../electron/window_host/routed_daemon";
 import { ServiceLink } from "../electron/window_host/service_link";
 ```
 
+**`electron/service_host/files.ts`**, the export card 662 left. Old:
+
+```ts
+import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
+
+export { PING_FRAME, type WatchFn } from "./watch";
+
+export interface LinkPort {
+```
+
+New:
+
+```ts
+import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
+
+export interface LinkPort {
+```
+
 **`scripts/baselines/entries/electron-hosts-673.json`**, new:
 
 ```json
@@ -177,13 +198,16 @@ import { ServiceLink } from "../electron/window_host/service_link";
 ### Content assertions
 
 - `sh -c '! grep -nE "electron/window_host/main|electron/service_host/search(\"|\.ts)" harness/file_service_parity.ts harness/search_worker_stall.ts'`
+- `sh -c '! grep -nE "^export .* from " electron/service_host/files.ts'`
 
 ### Command exit codes
 
+- `npx tsc -p electron --noEmit` returns 0
 - `npx tsc -p harness --noEmit` returns 0
-- `npx eslint harness/file_service_parity.ts harness/search_worker_stall.ts` returns 0
-- `npx prettier --check harness/file_service_parity.ts harness/search_worker_stall.ts` returns 0
+- `npx eslint harness/file_service_parity.ts harness/search_worker_stall.ts electron/service_host/files.ts` returns 0
+- `npx prettier --check harness/file_service_parity.ts harness/search_worker_stall.ts electron/service_host/files.ts` returns 0
 - `npm run --silent cycles` returns 0
+- `uv run --project . python scripts/check_dead_code.py` returns 0
 - `uv run --project . python scripts/check_file_size.py` returns 0
 - `npx tsx harness/run_gates.ts --names search_worker_stall` returns 0
 - `UV_PROJECT_ENVIRONMENT=/tmp/python314-app uv sync --locked --project ../substrate --python 3.14.4 --extra examples --extra openai-compat` returns 0
@@ -203,6 +227,8 @@ Neither file imports the window host's entry, and every check of both gates pass
 
 ## notes
 
+The old export goes in this commit, because the hook `dead-code` refuses an `export … from` that nothing imports.
+
 `file_service_parity.ts` falls by eleven lines, inside the size check's 50. The group harness cuts it later and quotes it as this card leaves it.
 
 ## self-review checklist
@@ -212,4 +238,4 @@ Neither file imports the window host's entry, and every check of both gates pass
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] Two code files, one concept; the entry file follows them.
+- [x] Two importers, one concept; the export they leave unused and the entry file go with them.

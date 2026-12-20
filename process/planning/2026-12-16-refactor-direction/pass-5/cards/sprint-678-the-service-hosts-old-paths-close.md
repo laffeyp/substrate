@@ -9,12 +9,12 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, `electron/service_host/files.ts` and `electron/service_host/search.ts` stop exporting the names that moved, because nothing imports them there any more, and the opening text of each says what the file holds now.
+In substrate-ui, `electron/service_host/search.ts` stops exporting the last four names that moved, because nothing imports them there any more, and the opening texts of `search.ts` and `electron/service_host/files.ts` say what each file holds now.
 
 ## prerequisites
 
-- 670, 671 (leave the two files as quoted here)
-- 672, 673 (move the importers)
+- 671 (moves the last importer of `SearchJob` in the service host)
+- 672, 673 (move the importers in the harness, and leave the two files as quoted here)
 
 ## context_files
 
@@ -50,27 +50,7 @@ In substrate-ui, `electron/service_host/files.ts` and `electron/service_host/sea
 
 ### Edits
 
-**`electron/service_host/files.ts`**, two edits.
-
-1. The export card 662 left. Old:
-
-```ts
-import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
-
-export { PING_FRAME, type WatchFn } from "./watch";
-
-export interface LinkPort {
-```
-
-New:
-
-```ts
-import { daemonAppender, writeInWorkspace, type RecordAppender, type WriteReport } from "./write";
-
-export interface LinkPort {
-```
-
-2. The opening text. What cards 662 and 663 left of it begins with line 3 at `d2914853`, the path of the file, and ends with line 79, the last before the empty line and the imports. All of it goes. New, after the two licence lines:
+**`electron/service_host/files.ts`**, the opening text. What cards 662 and 663 left of it begins with line 3 at `d2914853`, the path of the file, and ends with line 79, the last before the empty line and the imports. All of it goes. New, after the two licence lines:
 
 ```ts
 // The service host's file service: what a window host asks for over its link, and the answer it
@@ -88,15 +68,13 @@ export interface LinkPort {
 
 **`electron/service_host/search.ts`**, two edits.
 
-1. The exports. Old:
+1. The exports, as card 672 left them. Old:
 
 ```ts
 import { Pacer, pyLines, readText, under } from "./search_text";
 
 export { compileQuery, spansOf };
 export type { SearchJob, SearchReport };
-export type { SearchRunner } from "./search_job";
-export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_worker_pool";
 ```
 
 New:

@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, the four types that say what a search job is and what it answers, `SearchJob`, `SearchRunner`, `SearchSuccess` and `SearchReport`, move from `electron/service_host/search.ts` to the new `electron/service_host/search_job.ts`, unchanged. The pool of Workers (card 666) and the replace (card 670) both name them, and neither can import `search.ts`, which imports the second and, until card 678, exports the first. `search.ts` exports the three types others take from it, until card 678.
+In substrate-ui, the four types that say what a search job is and what it answers, `SearchJob`, `SearchRunner`, `SearchSuccess` and `SearchReport`, move from `electron/service_host/search.ts` to the new `electron/service_host/search_job.ts`, unchanged. The pool of Workers (card 666) and the replace (card 670) both name them, and neither can import `search.ts`, which imports the second and, until card 672, exports the first. `search.ts` exports the three types others take from it: `SearchRunner` until card 671, the other two until card 678.
 
 ## prerequisites
 

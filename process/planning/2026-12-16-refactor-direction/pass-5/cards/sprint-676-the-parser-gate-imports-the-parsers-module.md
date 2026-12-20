@@ -70,6 +70,7 @@ import { SseParser } from "../electron/window_host/sse_parser";
 - `npx eslint harness/window_host_parsing_and_paths.ts` returns 0
 - `npx prettier --check harness/window_host_parsing_and_paths.ts` returns 0
 - `npm run --silent cycles` returns 0
+- `uv run --project . python scripts/check_dead_code.py` returns 0
 - `npx tsx harness/run_gates.ts --names window_host_parsing_and_paths` returns 0
 
 ## observation contract
@@ -86,7 +87,7 @@ The gate imports the parser from its module and passes.
 
 ## notes
 
-It is the last importer of a moved name by its old path; card 677 closes those of the window host.
+It is the last importer of a moved name by its old path; card 677 closes those of the window host. Until then `requests.ts` exports `SseParser` with no importer. The hook `dead-code` passes over it, because `requests.ts` uses the name itself (`ignoreExportsUsedInFile` in `knip.jsonc`).
 
 ## self-review checklist
 

@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, what watches workspaces leaves `electron/service_host/files.ts` for the new `electron/service_host/watch.ts`: class `Watcher`, and a new class `Watchers` that takes from `FileService` the table of watches, their settings, their counts and the life of a subscriber. `FileService` holds one `Watchers` and asks it. `files.ts` exports `PING_FRAME` and `WatchFn` again for `harness/file_service_parity.ts`, until card 678.
+In substrate-ui, what watches workspaces leaves `electron/service_host/files.ts` for the new `electron/service_host/watch.ts`: class `Watcher`, and a new class `Watchers` that takes from `FileService` the table of watches, their settings, their counts and the life of a subscriber. `FileService` holds one `Watchers` and asks it. `files.ts` exports `PING_FRAME` and `WatchFn` again for `harness/file_service_parity.ts`, until card 673.
 
 ## prerequisites
 

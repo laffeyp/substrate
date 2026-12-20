@@ -82,8 +82,8 @@ Line numbers are those of the file at `d2914853`.
 //   ping         answered by `pong`.
 //
 // A request that `survives` can change the daemon's state, so a pane's close leaves it running: a
-// pane posts its session's end and closes in one tick, and the daemon must get the end. The close of
-// the window's own link, and the host's stop, cancel everything.
+// pane posts its session's end and closes in one tick, and the daemon must get the end. The close
+// of the window's own link, and the host's stop, cancel everything.
 
 import { RequestTimedOutRouteFamily } from "../signals.gen";
 import type { HostPort } from "./host_port";

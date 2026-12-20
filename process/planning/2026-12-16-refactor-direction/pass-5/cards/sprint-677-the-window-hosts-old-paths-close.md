@@ -14,7 +14,7 @@ In substrate-ui, `electron/window_host/main.ts` and `electron/window_host/reques
 ## prerequisites
 
 - 660 (leaves `main.ts` as quoted here)
-- 672, 673, 674, 675, 676 (move the importers)
+- 672, 673, 674, 675, 676 (move the importers; 675 leaves `requests.ts` as quoted here)
 
 ## context_files
 
@@ -72,12 +72,11 @@ interface ParentPortLike {
 
 **`electron/window_host/requests.ts`**, two edits.
 
-1. The exports. Old:
+1. The export card 675 left. Old:
 
 ```ts
 import { SseParser, type SseEvent } from "./sse_parser";
 
-export { DeadlineExceeded } from "./operation";
 export { Cancelled, SseParser, type SseEvent };
 
 export const REQUEST_SOCKET_COUNT = 16;

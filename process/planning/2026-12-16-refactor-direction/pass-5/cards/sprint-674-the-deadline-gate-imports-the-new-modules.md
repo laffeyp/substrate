@@ -102,6 +102,7 @@ import { attachPane, attachWindow } from "../electron/window_host/main";
 - `npx eslint harness/request_deadlines.ts harness/request_deadlines_port_scenes.ts` returns 0
 - `npx prettier --check harness/request_deadlines.ts harness/request_deadlines_port_scenes.ts` returns 0
 - `npm run --silent cycles` returns 0
+- `uv run --project . python scripts/check_dead_code.py` returns 0
 - `npx tsx harness/run_gates.ts --names request_deadlines` returns 0
 
 ## observation contract
@@ -117,6 +118,8 @@ None; the card changes no behavior.
 Both files import the modules that hold the names, and the gate passes.
 
 ## notes
+
+No old export goes here. `knip.jsonc` names `electron/*_host/main.ts` as an entry, so the hook `dead-code` does not report what `window_host/main.ts` exports; card 677 takes those lines out.
 
 The opening text of `request_deadlines.ts` says that `attachPane` and `attachWindow` are in `electron/window_host/main.ts`. They are.
 

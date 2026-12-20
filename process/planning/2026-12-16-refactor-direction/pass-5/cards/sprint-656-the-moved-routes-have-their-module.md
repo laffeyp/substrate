@@ -118,7 +118,7 @@ Run `npx prettier --write` on the two TypeScript files, and `git add` the new fi
 ### Content assertions
 
 - `bash -c 'diff <(git show d2914853:electron/window_host/main.ts | sed -n "203,340p") <(sed -n "/^export interface MovedRoute /,\$p" electron/window_host/moved_routes.ts)'`
-- `sh -c '! grep -nE "MOVED_STREAMS|MOVED_REQUESTS|function (movedRequest|movedRow|takesVerb|plainTarget|movedWithBody|movedStreamSession)" electron/window_host/main.ts'`
+- `sh -c '! grep -nE "const (MOVED_STREAMS|MOVED_REQUESTS)|function (movedRequest|movedRow|takesVerb|plainTarget|movedWithBody|movedStreamSession)" electron/window_host/main.ts'`
 
 ### Command exit codes
 
@@ -149,7 +149,9 @@ Each table is declared once, in `moved_routes.ts`, and the parity gate's write g
 
 The module is named after the pieces: `MovedRoute`, `MOVED_STREAMS`, `MOVED_REQUESTS`.
 
-The parity gate starts the daemon with `uv run` in `../substrate`, and `launch/builders.py` needs `jinja2`, which that environment has only with the extra `examples`. The `uv sync` line makes an environment that has it, outside both repositories, and `UV_NO_SYNC=1` keeps `uv run` from taking it out. The runbook's form of the command, without the two, exits 1 today.
+The opening text of `main.ts` still names both tables after this card, at lines 108 and 118. Card 658 takes that text out.
+
+Since `c8944615` the parity gate starts the daemon in the app's own environment. Its comparisons with Python run in `../substrate`, in the environment `UV_PROJECT_ENVIRONMENT` names; the `uv sync` line makes that one, outside both repositories, and `UV_NO_SYNC=1` keeps each `uv run` from making it again. The runbook's form of the command, without the two, exits 0 as well.
 
 ## self-review checklist
 
