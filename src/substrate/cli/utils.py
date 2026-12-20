@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Holds what the commands share: exit codes, stderr output, module loading and event lines."""
+"""Holds what the commands share: exit codes, options, stderr, loading, event lines and runs."""
 
 from __future__ import annotations
 
@@ -49,7 +49,6 @@ EXIT_CODES: dict[RunStatus, int] = {
 _TAIL_POLL_S = 0.02
 
 console = Console(stderr=True, markup=False, soft_wrap=True)
-_err = console
 
 topology_module_option = click.option(
     "--topology-module",
@@ -103,10 +102,6 @@ def load_topology(reference: str | None) -> Topology:
     return topology
 
 
-def _load_attr(spec: str) -> Any:
-    return load_attribute(spec)
-
-
 FAILURE_KINDS: frozenset[str] = frozenset(
     {PRODUCER_FAILED, INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, PRODUCER_EMITTED_INVALID}
 )
@@ -125,30 +120,6 @@ def format_event_line(event: Event) -> str:
             f"{name}={value}" for name, value in event.payload.items() if name not in _ELIDED_FIELDS
         )
     return f"seq={event.seq:<5} {event.kind:<34} {'  '.join(fields)}"
-
-
-def _producer_label(ref: dict[str, Any] | None) -> str:
-    if not isinstance(ref, dict):
-        return ""
-    kind = ref.get("kind", "?")
-    inst = ref.get("instance")
-    return f"{kind}[{inst}]" if inst else str(kind)
-
-
-def _format_event_line(env: dict[str, Any]) -> str:
-    seq = env.get("seq")
-    kind = str(env.get("kind", ""))
-    payload = env.get("payload") or {}
-    ref = env.get("producer")
-    bits: list[str] = []
-    if ref:
-        bits.append(f"producer={_producer_label(ref)}")
-    if isinstance(payload, dict):
-        for k, v in payload.items():
-            if k in ("topology", "schemas", "baseline"):
-                continue
-            bits.append(f"{k}={v}")
-    return f"seq={seq:<5} {kind:<34} {'  '.join(bits)}"
 
 
 def _print_new_events(live: LiveRecord, *, lifecycle: bool) -> None:
@@ -192,34 +163,3 @@ def exit_on_failure(record_root: Path) -> Iterator[None]:
         return
     click.echo(str(record_root))
     sys.exit(code)
-
-
-async def _drive_maybe_tailing(coro: Any, record_root: Path, tail_live: bool, verbose: bool) -> Any:
-    if not tail_live:
-        return await coro
-
-    run_task = asyncio.ensure_future(coro)
-    live = attach(record_root, poll_ms=20)
-
-    def _drain() -> None:
-        for env in live.read_new():
-            if not verbose and is_reserved(str(env.get("kind", ""))):
-                continue
-            _err.print(_format_event_line(env))
-
-    async def _stream() -> None:
-        while True:
-            _drain()
-            await asyncio.sleep(0.02)
-
-    stream_task = asyncio.ensure_future(_stream())
-    try:
-        result = await run_task
-    finally:
-        stream_task.cancel()
-        try:
-            await stream_task
-        except asyncio.CancelledError:
-            pass
-        _drain()
-    return result
