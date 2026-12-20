@@ -64,7 +64,6 @@ import tempfile
 from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import NamedTuple
 
 from example_topologies.recorded_events import recorded
 from example_topologies.tool_loop import FinalAnswer, ToolCall, ToolLoop
@@ -84,20 +83,56 @@ class Verdict(StrEnum):
     ERROR = "ERROR"
 
 
-class Judgement(NamedTuple):
-    verdict: Verdict
-    evidence: str
+class Judgement:
+    def __init__(self, verdict: Verdict, evidence: str) -> None:
+        self._verdict = verdict
+        self._evidence = evidence
+
+    @property
+    def verdict(self) -> Verdict:
+        return self._verdict
+
+    @property
+    def evidence(self) -> str:
+        return self._evidence
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Judgement):
+            return False
+        return (self.verdict, self.evidence) == (other.verdict, other.evidence)
 
 
-class Task(NamedTuple):
-    prompt: str
-    judge: Callable[[str, Path], Judgement]
+class Task:
+    def __init__(self, prompt: str, judge: Callable[[str, Path], Judgement]) -> None:
+        self._prompt = prompt
+        self._judge = judge
+
+    @property
+    def prompt(self) -> str:
+        return self._prompt
+
+    @property
+    def judge(self) -> Callable[[str, Path], Judgement]:
+        return self._judge
 
 
-class Row(NamedTuple):
-    verdict: Verdict
-    calls: int
-    evidence: str
+class Row:
+    def __init__(self, verdict: Verdict, calls: int, evidence: str) -> None:
+        self._verdict = verdict
+        self._calls = calls
+        self._evidence = evidence
+
+    @property
+    def verdict(self) -> Verdict:
+        return self._verdict
+
+    @property
+    def calls(self) -> int:
+        return self._calls
+
+    @property
+    def evidence(self) -> str:
+        return self._evidence
 
 
 def _judge_poem(answer: str, _folder: Path) -> Judgement:
@@ -256,6 +291,8 @@ None; the card changes no behavior. Where Ollama runs, `--models llama3.2:1b --t
 A new task is one entry of `TASKS` and its judge.
 
 ## notes
+
+E5 correction, 2026-12-20: the first stop found three new NamedTuples without visible constructors. They are ordinary classes with explicit constructors and read-only properties. The judgement's value comparison is explicit too, preserving the content assertions. The card's consumers read fields and invoke the task's judge; none uses tuple indexing or unpacking, or a value comparison of Task or Row. Printed results and judge rules are unchanged.
 
 `recorded` also reads an answer too large for the record's own line, which the old reading raised a `KeyError` for.
 
