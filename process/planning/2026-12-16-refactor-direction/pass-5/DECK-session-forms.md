@@ -1,10 +1,10 @@
-# Deck: session-forms, cards 441–459, and nine rows left
+# Deck: session-forms, cards 441–468
 
 The group is the 38 files `CHUNKS.md` lists under "session-forms", all in substrate-ui. The cards are written against substrate-ui `c8944615` and quote each file as cards 381 to 440 leave it. They use `append_input` and the instance `start_producer` returns, as cards 003 to 007 leave them.
 
 All cards are committed in substrate-ui. They run after 440, in the order of their numbers, and the app works after each.
 
-**What is done and what is not.** Cards 441 to 459 bring in every form the plan and `FORM-substrate-ui.md` name for the group: Predicates, the input Producer, the composed Topology, `SessionTopology`, the baseline, the faces. Rules 11 to 21 are applied to the modules those cards rewrite. For the bodies of eleven more modules they are not: those are rows 460 to 468 below, and the group is not finished until they are written.
+**What is done.** Cards 441 to 459 bring in every form the plan and `FORM-substrate-ui.md` name for the group: Predicates, the input Producer, the composed Topology, `SessionTopology`, the baseline, the faces. Cards 460 to 468 apply rules 11 to 21 to the bodies of the eleven modules left, and give the eight Views the form substrate ships. Every file of the group has its card or its reason; no row is left.
 
 ## Concerns
 
@@ -17,7 +17,8 @@ All cards are committed in substrate-ui. They run after 440, in the order of the
 7. `configuration.py`, `topology.py` and `class SessionTopology(Topology)` (comment 31).
 8. The session passes no `baseline`; `session_records/views.py` reads it from `SessionStarted`.
 9. Faces, docstrings without history, and the line of the working agreement that asks for empty files (comments 28 and 29).
-10. Rules 11 to 21.
+10. The eight Views name their events with `on` and their next state with `fold`.
+11. Rules 11 to 21.
 
 ## Searches
 
@@ -49,7 +50,11 @@ In the tests: `test_append_event.py:203` (450), `test_interrupt_end_to_end.py:86
 
 **S6. Empty files.** Six `__init__.py` of the group hold no byte and two hold a comment alone. Cards 454 and 455.
 
-**S7. The codes.** `ruff check --isolated` with the codes of the standard: 54 findings. Cards 429 and 441 to 459 mend 36. The 18 left are in the rows: `model_step.py` 6, `inputs.py` 9, and one each in `start.py`, `threads.py` and `turn_state.py`.
+**S7. The codes.** `ruff check --isolated` with the codes of the standard: 54 findings. Cards 429 and 441 to 459 mend 36. The other 18: `model_step.py` 6 and 2 of `inputs.py` (460), the other 7 of `inputs.py` (461), and one each in `turn_state.py` (464), `start.py` (467) and `threads.py` (468).
+
+**S8. The old form of a View.** `git grep -nE 'View\('` and `git grep -nE 'KindBuffer|KindCount|BufferView|PerKindLatest|StartedCompletedCounts'`, over the whole app. In the app's code: `projections.py:269–302`, the eight (463). Outside the group, two Views are declared, `gen_demo_records.py:108` and `test_one_shot_runs_report.py:354`, both with `on` and `fold`. `demo_topologies.py`, `scripts/` and `harness/` declare none. One test gives a class of the old form to `view_at`: `test_parked_session_record_sources_agree.py:11,43,47`, `KindCount` (cross-package).
+
+**S9. Readers of the classes of `projections.py`.** `git grep -nP '\b(TurnHistory|LiveUserTurns|FragmentCohort|SessionSettings|TurnStateView)\b'`: no module of the app; five tests build one (463); two docstrings of tests name one.
 
 ### Found by reading
 
@@ -61,6 +66,9 @@ In the tests: `test_append_event.py:203` (450), `test_interrupt_end_to_end.py:86
 | `dispatcher.py` | layer below `session_inputs/`, so `input_producer.py` must stand lower still | 443 |
 | `SessionProducerKind.REPORT`, `SessionTriggerId.REPORT_ON_RETURNED` | declared and used by nothing | 451 |
 | `test_append_event.py` | two tests replace the `Runtime` by a recorder of calls | 450 |
+| `run_table.py`, `listing` | a row asks twice whether its run has ended; a run that ends between the two is listed as ended with no outcome | 465 |
+| `run_table.py`, `HeldRun.factory` | kept and read by nobody | 465 |
+| `build.py`, `review.py` | both build the `RunSession`, name the record and hold the run | 467 |
 
 ## Cards
 
@@ -85,24 +93,17 @@ In the tests: `test_append_event.py:203` (450), `test_interrupt_end_to_end.py:86
 | 457 | a-report-is-judged-apart-from-git | finish | `report.py`, `run_specification.py` | 451 |
 | 458 | the-small-producers-say-what-they-are-given | finish | `lifecycle.py` | 388, 407, 452 |
 | 459 | a-cancel-is-known-by-one-question | finish | `cancel_wait.py`, `runtime_setup.py` | 448 |
+| 460 | the-model-step-is-given-a-request | finish | `inputs.py`, `model_step.py` | 387, 407, 408, 442, 452, 455 |
+| 461 | the-turns-message-is-read-as-a-message | finish | `inputs.py`, `ending_message.py`, `factories.py` | 442, 460 |
+| 462 | each-kind-of-attachment-has-its-reader | finish | `attachments.py` | 430, 448 |
+| 463 | the-sessions-views-are-folds | finish | `projections.py`, a new test; the five tests that built its classes | 381, 383, 455, 460, 462 |
+| 464 | each-event-that-moves-a-turn-has-its-step | finish | `turn_state.py` | 383, 463 |
+| 465 | a-held-run-is-started-in-named-steps | finish | `run_table.py` | 386, 408, 449, 453 |
+| 466 | each-action-of-the-run-tool-is-a-function | finish | `run_tool.py` | 408, 465 |
+| 467 | a-build-and-a-review-are-given-their-driver-and-their-runs | finish | `build.py`, `review.py`, `start.py`, `run_table.py`, `run_specification.py`; two tests | 407 to 409, 453, 456, 457, 465 |
+| 468 | a-turns-thread-gives-back-what-the-turn-gave | finish | `threads.py` | 447, 459 |
 
-Changed by more than one card, in the order of the numbers: `topology_definition.py`, later `topology.py` (442, 444, 446, 451, 453); `.importlinter` and `test_modules_import_alone.py` (443, 451, 452, 453); `test_session_topology_order.py` (443, 444, 446); `complexity_baseline.json` (447, 448); `build.py` and `review.py` (453, 456); `WORKING_AGREEMENT.md` (443 to 445, 447, 448, 450 to 455).
-
-## Rows left to write
-
-Each is one card, and each stands alone: the app works with any of them undone. They are numbered from the block, which has room.
-
-| Row | File | What |
-| --- | --- | --- |
-| 460 | `producers/model_step.py` | 6 findings: `Any` in the input of the body, the ticket and two helpers; two booleans by place. `StepRequest` and `PreparedStep` are built empty and filled later |
-| 461 | `triggers/inputs.py` | 9 findings: `field_of` and its readers take a dict or a Struct as `Any`; `prompt_input` does four jobs in 57 lines |
-| 462 | `session_inputs/attachments.py` | `_attachment_text` and `resolve_attachments`, complexity 14 each, in the baseline; each kind of attachment in one chain of `if` (rule 13) |
-| 463 | `views/projections.py` | docstring names "piece A"; `TurnHistory.update`, complexity 11, in the baseline; and the form of the Views, under "To report" |
-| 464 | `views/turn_state.py` | 1 finding, `_subject_kind`; `advance` is a chain of nine tests on the kind |
-| 465 | `build_and_review_runs/run_table.py` | `HeldRun` holds `Any`; `start` and `_ended` do several jobs; `factory` names a topology |
-| 466 | `build_and_review_runs/run_tool.py` | three actions in one chain of `if` (rule 13) |
-| 467 | `build_and_review_runs/build.py`, `review.py`, `start.py` | 1 finding, `driver_for`; the two functions that start a run take 13 and 14 arguments |
-| 468 | `turn_execution/threads.py` | 1 finding, the result of `run_on_worker`; the worker's four outcomes in a dict |
+Changed by more than one card, in the order of the numbers: `topology_definition.py`, later `topology.py` (442, 444, 446, 451, 453); `.importlinter` and `test_modules_import_alone.py` (443, 451, 452, 453); `test_session_topology_order.py` (443, 444, 446); `complexity_baseline.json` (447, 448, 462, 463); `factories.py` and `ending_message.py` (442, 461); `inputs.py` (460, 461); `run_table.py` (449, 465, 467); `run_specification.py` (457, 467); `build.py` and `review.py` (453, 456, 467); `WORKING_AGREEMENT.md` (443 to 445, 447, 448, 450 to 455, 460, 463, 467).
 
 ## Coverage of the 38 files
 
@@ -114,16 +115,20 @@ Each is one card, and each stands alone: the app works with any of them undone. 
 | `predicates.py`, `termination.py` | 441 |
 | `topology_configuration.py` | 452 |
 | `topology_definition.py` | 442, 444, 446, 451, 453 |
-| `triggers/ending_message.py`, `triggers/factories.py` | 442 |
+| `triggers/ending_message.py`, `triggers/factories.py` | 442, 461 |
+| `triggers/inputs.py` | 460, 461 |
+| `producers/model_step.py` | 460 |
+| `views/projections.py`, `views/turn_state.py` | 463, 464 |
 | `producers/registrations.py` | 443; read against rules 11 to 21, no other change |
 | `producers/lifecycle.py` | 458 |
-| `session_inputs/append.py`, `interrupt.py`, `cancel_wait.py` | 450, 448, 459 |
-| `turn_execution/dispatcher.py`, `runtime_setup.py` | 447, 459 |
+| `session_inputs/append.py`, `interrupt.py`, `cancel_wait.py`, `attachments.py` | 450, 448, 459, 462 |
+| `turn_execution/dispatcher.py`, `runtime_setup.py`, `threads.py` | 447, 459, 468 |
 | `turn_execution/handles.py`, `queue.py` | no change: read against rules 8 and 11 to 21 |
 | `build_and_review_runs/topology_fragment.py` | 451, which removes it |
-| `build_and_review_runs/report.py`, `run_specification.py` | 457 |
-| `build_and_review_runs/run_table.py`, `build.py`, `review.py` | 449, 453, 456; their bodies, rows 465 and 467 |
-| `model_step.py`, `inputs.py`, `attachments.py`, `projections.py`, `turn_state.py`, `run_tool.py`, `start.py`, `threads.py` | rows 460 to 464 and 466 to 468; cards 452 and 453 change imports in some |
+| `build_and_review_runs/report.py`, `run_specification.py` | 457; 467 adds `RunDriver` to the second |
+| `build_and_review_runs/run_table.py` | 449, 465, 467 |
+| `build_and_review_runs/build.py`, `review.py`, `start.py` | 453 and 456 for the first two; 467 |
+| `build_and_review_runs/run_tool.py` | 466 |
 
 ## Committed records and fixtures that change by design (C9)
 
@@ -133,7 +138,7 @@ Each is one card, and each stands alone: the app works with any of them undone. 
 | 446 | the two CI records and `fragment_source_failure` | a `RunStarted` says what each Trigger listens to, and the scripted driver no longer listens to `Park` |
 | 448 | `interrupt_e2e` | the request has a Producer, whose start and end stand beside it |
 
-443 and 446 compare each with the committed one and fail for any other difference. `parked_session.record` and the records under `harness/fixtures/golden_master/` stand for earlier versions and are not written again. The generated files of `web/vocabulary/` do not change.
+443 and 446 compare each with the committed one and fail for any other difference. `parked_session.record` and the records under `harness/fixtures/golden_master/` stand for earlier versions and are not written again; 463 pins the Views on two of them. Cards 460 to 468 change no fixture, and 460, 461 and 463 assert it. The generated files of `web/vocabulary/` do not change.
 
 Five pinned streams are written by tests that begin a later turn with `Runtime.resume(resume_event=)`. When `app-tests-session` moves them to the input Producer, `language_producer` and `settings_change` change once more.
 
@@ -145,13 +150,13 @@ Five pinned streams are written by tests that begin a later turn with `Runtime.r
 - `RunStarted.baseline` is empty in a session's record. `SessionStarted` holds it, and the Structure page shows it.
 - A save in a live turn is answered once the event is on the record, a few turns of the loop later than today.
 - The text that refuses an `all_completed` policy begins with `SessionTopology`.
+- A held run that ends while it is being listed is listed as still running, or with its outcome; never as ended without one (465).
 
 ## Cross-package
 
-- **`app-tests-session`** has the 33 test files that call `Runtime.resume(resume_event=)`, deprecated since pass 3, and `test_prompt_fragment_interrupt.py`, which calls `inject_event` on a topology of its own. `SESSION_INPUT` with `resume_with` is the new form. The helper `session_turns.run_turn` serves many of them. Three of its files have `session_topology` in their names. The filters `ignore:SessionTopology\(record_root=None\)` match no warning the code gives.
-- **`app-scripts`** has `scripts/assay_length_drift.py`, which calls `resume_event=`.
-- **`session-prompts-and-drivers`** has two docstrings that describe the old way: `interrupt_fragment.py` names `Runtime.inject_event`, and `baseline.py` names `RunStarted.baseline`.
-- **`session-records-and-language`** finds `session_records/views.py` changed by 445. `SESSION_INPUT` in `kinds.py` and one import of the events in `views.py` are the changes to its files.
+- **`app-tests-session`** has the 33 test files that call `Runtime.resume(resume_event=)`, deprecated since pass 3, and `test_prompt_fragment_interrupt.py`, which calls `inject_event` on a topology of its own. `SESSION_INPUT` with `resume_with` is the new form. The helper `session_turns.run_turn` serves many of them. Three of its files have `session_topology` in their names. The filters `ignore:SessionTopology\(record_root=None\)` match no warning the code gives. `test_parked_session_record_sources_agree.py` gives `KindCount`, the old form of a View, to `view_at`; `kind_count` takes a type, and that test counts kinds by their names, so it needs a View of its own. Its other View, in `test_one_shot_runs_report.py`, has the new form.
+- **`app-scripts`** has `scripts/assay_length_drift.py`, which calls `resume_event=`. Its one View, in `gen_demo_records.py`, has the new form.- **`session-prompts-and-drivers`** has two docstrings that describe the old way: `interrupt_fragment.py` names `Runtime.inject_event`, and `baseline.py` names `RunStarted.baseline`. 463 changes `test_context_window.py`, which its card 505 changes after it, in other lines. Its cards that change `complexity_baseline.json` come after 463. It was told of both, and of the names of its files that 460, 463 and 467 read.
+- **`session-records-and-language`** finds `session_records/views.py` changed by 445. `SESSION_INPUT` in `kinds.py` and one import of the events in `views.py` are the changes to its files. 460 to 468 change none of them, and it was told which of its names they read.
 - **`backend`** finds `TurnDispatcher.turn_sync` and `EventAppender.append_event` typed: an event is a `UserMessage` or a `SessionEndRequested`, and a `SessionInput`. `routes_records.py` takes `read_events_for`.
 - **`closing`** and pass 6: after these cards no module of `topologies/`, `daemon/`, `launch/` or `command_line/` names `Fragment`, `external`, `baseline`, `inject_event`, `append_at_rest` or `Runtime.resume`.
 
@@ -166,17 +171,22 @@ Five pinned streams are written by tests that begin a later turn with `Runtime.r
 | How `append.py` knows the event is on the record | it reads the record from the tail it had before the start, for the instance `start_producer` gave | rule 12: `read_range` and `tail_seq` exist |
 | When the turn counts as over | when its handle leaves `RunningTurns` | the dispatcher takes it out once the run has stopped writing |
 | How the baseline is found in a blob | `read_events_for` resolves the payload of `SessionStarted` alone | the form: "the Structure page keeps its rows" |
+| Where the input of a model step stands | `StepRequest` and `HistoryTicket` in `triggers/inputs.py`, beside what builds them | a code fact: in `producers/` the faces of the two folders would load each other |
+| Where a run's driver and its caller's runs stand | `RunDriver` in `run_specification.py`, `CallerRuns` in `run_table.py` | no new module; each joins the module that holds what it is about |
+| Whether `TurnHistory` and `FragmentCohort` go | they stay, as the states two Views fold; `LiveUserTurns`, `SessionSettings` and `TurnStateView` go | rule 15: the two keep something true, and the three kept a value alone |
 | Names of private steps, types and tests | chosen by the cards | a name inside a part is left to the writer |
 
 ## To report
 
-1. **No form of substrate lets a thread hold a live first run but `Runtime.run`.** A turn, a held run and an application run each need the `Runtime` while the run goes on: to cancel a Producer, to start the input, to stop at the quit. `Topology.run` makes its own `Runtime` and gives it to nobody. A later turn has `Runtime.resume_with`, which the form names and pass 6 does not remove. The first turn has only `Runtime.run`, and the plan's pass 6 removes "`Runtime.run` as a public entry". `DECK-run.md` of pass 3 said so and asked for a form before pass 5 moved the session; neither the plan nor the form gives one. The cards stop there. They leave `Runtime.run` in `dispatcher.py` and `run_table.py`; `launch/one_shot_runs.py` has it too. `docs/api.md` allows it in one sentence, "Code makes one itself to reach a run while it goes on", and deprecates it in the next "as the way to run a topology". Pass 6 must either keep the method for a caller that holds the run, or give the new form first.
-2. **The Views of the session are in the old form, and no document moves them.** The eight declarations of `projections.py` are `View(name, make, decode)` over five classes of its own. The plan's table for pass 3 lists that form as replaced and deprecated, and names these eight. The gate of pass 5 says the app uses no deprecated form. `FORM-substrate-ui.md` and the brief of this group do not mention them. Row 463 waits for the answer.
+1. **No form of substrate lets a thread hold a live first run but `Runtime.run`.** A turn, a held run and an application run each need the `Runtime` while the run goes on: to cancel a Producer, to start the input, to stop at the quit. `Topology.run` makes its own `Runtime` and gives it to nobody. A later turn has `Runtime.resume_with`, which the form names and pass 6 does not remove. The first turn has only `Runtime.run`, and the plan's pass 6 removes "`Runtime.run` as a public entry". `DECK-run.md` of pass 3 said so and asked for a form before pass 5 moved the session; neither the plan nor the form gives one. The cards stop there. They leave `Runtime.run` in `dispatcher.py` and `run_table.py`; `launch/one_shot_runs.py` has it too. `docs/api.md` allows it in one sentence, "Code makes one itself to reach a run while it goes on", and deprecates it in the next "as the way to run a topology". Pass 6 must either keep the method for a caller that holds the run, or give the new form first. Answered for pass 5: the cards keep `Runtime.run` where a thread holds the run.
+2. **The eight Views were in the old form, and no document moved them.** Answered: they take the form substrate ships, each with its name, its flag, its events and its values. Card 463 does it and tests it.
 3. **`docs/architecture/session-and-substrate.md:49`** describes a `bus.py` with `create_runtime`, gone before this pass. `closing` has the documents.
 
 ## How it was read, and the probes
 
 Read whole with Read: the standard, first, in one Read, and its template; the runbook, the directions, the plan, the checklist, both forms, the two checks `forms-pass-5b.md` and `forms-pass-5c.md`, `CHUNKS.md`, the four decks named in the brief; all of the kit's documents at its top, `foundations/`, `BOOTSTRAP.md`, `PRINCIPLES.md` and the card template; and the 32 files of the group that are not empty. Read whole with `cat`: the rest of the kit's text; cards 003 to 007, 381 to 383, 386 to 389, 391 to 394, 405, 407 to 410, 414, 418 to 420, 425 and 429; in substrate the runtime, the input Producer, the terminator, the policy, the recipes, the Predicate, the Topology, the Trigger, its firing and context, the View, the Producer and its supervisor and start, the Bus, its resolution and dispatch, `run_start.py`, `run_result.py`, `inputs.py` and `live.py`; every other module and test a card changes by hand, but for these, read at the lines a card quotes: `test_environment_baseline.py`, `test_run_table_ownership.py`, `test_api_record_projection.py`, `routes_records.py` and `scripts/gen_kinds.py`. `WORKING_AGREEMENT.md` was read in "Comments", in its identity and scope, and in every row that names a file of the group; its "Tone canon", "Build and verification commands" and "Observation contract environment" were read after the cards were written, and then against them. Its trace rule asks for the packaged app: no card changes a tag of the trace, and the gates of the app run at G1.
+
+For cards 460 to 468 the standard and the eleven modules were read whole again with Read. Read whole with `cat`: `factories.py`, `ending_message.py`, `history_window.py`, `handles.py`, `workspace_access/folder.py`, `view.py` and `standard.py` of substrate, and the cards 442, 449, 456 and 459. Read at the lines a card quotes or needs: `model_prompt.py`, `response_execution.py`, `responders.py`, `from_manifest.py`, `dispatcher.py` as 447 leaves it, the other earlier cards that change the eleven modules, and the tests.
 
 Probes, in the scratch folder `session-forms/`, each on a few lines typed for it:
 
@@ -184,7 +194,12 @@ Probes, in the scratch folder `session-forms/`, each on a few lines typed for it
 - A Producer started in a live run leaves its start, its event and its end on the record. Started just before the event that pauses the run, it leaves nothing.
 - `read_range` refuses a range that goes past the tail.
 - The import of the language child loads 410 modules, and the session's topology 55 more, `child_process` not among them.
+- A Producer's input given as a dict and as a Struct of the same fields, a default left out, is recorded with the same `resolved_input` and the same `input_sha256` (460).
+- Today's eight Views, folded over the scripted session (164 events) and the parked one (22), with the hash of every value after each event. Card 463 pins the sixteen hashes.
+- mypy takes a View made with a class, a list or `kind_count`, and `substrate.event.ProducerStarted` in `on`; the state of one run does not reach the next (463).
+- vulture calls a member of an `Enum` unused when only the whole `Enum` is read, so card 462 names every kind in its table.
+- A `concurrent.futures.Future` carries a result, an error, a coroutine's own `TimeoutError` and a cancellation from a thread, and mypy finds the type of the result (468).
 
-A script read the cards and changed none. It looked up each quoted old block in the tree or in the text of an earlier card, and sent each new block through ruff on standard input. It found three signatures that ruff joins and three docstrings too long, mended by hand; the blocks it still does not find are those an earlier card or a command of the same card writes, each checked by eye.
+Two scripts read the cards and changed none. One looked up each quoted old block in the tree or in the text of an earlier card, and sent each new block through ruff on standard input. The other counted the abbreviated names the blocks of 460 to 468 declare, as `check_names.py` does. They found four blocks ruff lays out otherwise, four docstrings too long and four abbreviated parameters too many, mended by hand; the blocks it still does not find are those an earlier card or a command of the same card writes, each checked by eye.
 
 No card was applied to any copy of the tree. mypy, `lint-imports` and the tests have not seen the new code, and no fixture was written: the build is their first run.
