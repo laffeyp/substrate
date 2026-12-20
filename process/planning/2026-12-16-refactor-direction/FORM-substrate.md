@@ -27,6 +27,7 @@ src/substrate/
     __init__.py
     definition.py
     embedded.py
+    error_to_event.py
     exceptions.py
     failure.py
     input_producer.py
