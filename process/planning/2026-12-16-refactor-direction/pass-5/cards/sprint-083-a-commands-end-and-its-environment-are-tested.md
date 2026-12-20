@@ -146,12 +146,15 @@ def test_a_cancel_ends_the_command_and_the_call(tmp_path: Path, tasks: TaskTable
     hooks: Queue[Callable[[], None]] = Queue()
     context = msgspec.structs.replace(cancel_ctx([]), on_cancel=hooks.put)
     with ThreadPoolExecutor() as pool:
+        started = time.monotonic()
         call = pool.submit(bash, tmp_path, OWNER, tasks, Bash("sleep 30"), context)
         kill = hooks.get(timeout=5)
 
         kill()
 
-        assert call.result(timeout=5)["exit"] == -signal.SIGKILL
+        answer = call.result(timeout=5)
+        assert time.monotonic() - started < 5
+        assert answer["exit"] == -signal.SIGKILL
 ```
 
 **`test_bash_environment.py`**, the whole file. New:
@@ -164,45 +167,48 @@ def test_a_cancel_ends_the_command_and_the_call(tmp_path: Path, tasks: TaskTable
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.shell_tool import Bash, bash
+from tests.support.python_home import BUNDLE
 from tests.support.shell_exclusions import SHELL_EXCLUSIONS
 
 
-def _output(root: Path, command: str) -> str:
-    answer = bash(
+def _answer(root: Path, command: str) -> dict[str, Any]:
+    return bash(
         root,
         "test",
         TaskTable(root / "bash"),
         Bash(command),
         environment_exclusions=SHELL_EXCLUSIONS,
     )
-    return str(answer["stdout"])
 
 
 @pytest.fixture
-def names_in_the_shell(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> set[str]:
+def names_in_the_shell(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, str]:
     for name in SHELL_EXCLUSIONS:
         monkeypatch.setenv(name, "left out")
-    monkeypatch.setenv("KEEP_ME", "still here")
-    return {line.partition("=")[0] for line in _output(tmp_path, "env").splitlines()}
+    monkeypatch.setenv("KEEP_ME", "still-here")
+    output = str(_answer(tmp_path, "env")["stdout"])
+    return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
 
 
-def test_the_names_given_are_left_out_of_the_shell(names_in_the_shell: set[str]) -> None:
-    assert names_in_the_shell.isdisjoint(SHELL_EXCLUSIONS)
+def test_the_names_given_are_left_out_of_the_shell(names_in_the_shell: dict[str, str]) -> None:
+    assert names_in_the_shell.keys().isdisjoint(SHELL_EXCLUSIONS)
 
 
-def test_every_other_name_stays_in_the_shell(names_in_the_shell: set[str]) -> None:
-    assert {"KEEP_ME", "PATH"} <= names_in_the_shell
+def test_every_other_name_stays_in_the_shell(names_in_the_shell: dict[str, str]) -> None:
+    assert names_in_the_shell["KEEP_ME"] == "still-here"
 
 
 def test_a_shell_gets_no_python_home_once_the_program_released_its_own(
     released: None, tmp_path: Path
 ) -> None:
-    assert _output(tmp_path, 'printf "%s" "${PYTHONHOME-unset}"') == "unset"
+    answer = _answer(tmp_path, 'printf "%s" "${PYTHONHOME-unset}"')
+    assert "unset" in str(answer) and BUNDLE not in str(answer)
 ```
 
 ### Content assertions
@@ -231,6 +237,8 @@ None; the tests are the check. They run real commands.
 Neither file touches the environment by hand or starts a thread without an owner.
 
 ## notes
+
+Build correction (E5, 2026-12-20): the cancellation test keeps the original total elapsed-time assertion of under five seconds, measured before the call starts. The environment tests keep the original `KEEP_ME=still-here` value assertion and the check that the complete bash answer contains `unset` and no `BUNDLE` path. The earlier card dropped these assertions and added an unrelated `PATH` assertion.
 
 `PYTHONHOME` is out of the shell because `released` takes it out of the program's environment, as the app does when it starts.
 
