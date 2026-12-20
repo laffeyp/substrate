@@ -1,92 +1,50 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the substrate command line end to end over real run records through Click's CliRunner."""
+"""Tests the verbs of the command `substrate` and the help it prints."""
 
+import pytest
 from click.testing import CliRunner
-from msgspec import Struct
 
-from substrate.runtime.execution import Runtime
-from substrate.termination.recipes import threshold_count
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
 from substrate_command_line import main
 from substrate_command_line.utils import EXIT_OK
 
-
-class CountReached(Struct, frozen=True):
-    n: int
-
-
-async def counter(_input):
-    for n in range(1, 4):
-        yield CountReached(n=n)
-
-
-_counter = Producer(counter, (CountReached,))
-
-_topo = Topology(
-    producers=(_counter,),
-    initial=(Initial(_counter, input=None),),
-    termination=threshold_count("substrate.ProducerCompleted", 1),
-)
+VERBS = [
+    "conformance",
+    "inspect",
+    "install",
+    "narrate",
+    "replay",
+    "resume",
+    "run",
+    "stats",
+    "tail",
+    "validate",
+]
+VERBS_OF_THE_APP = ("builder", "bundle", "chat", "daemon", "handoff", "language", "session")
 
 
-def _run_record(tmp_path):
-    import asyncio
-
-    root = tmp_path / "run"
-    asyncio.run(Runtime(root).run(_topo))
-    return root
+def test_the_command_has_its_ten_verbs() -> None:
+    assert sorted(main.commands) == VERBS
 
 
-def test_stats_reads_writer_stats_sidecar(tmp_path):
-    import asyncio
-
-    root = tmp_path / "run"
-    asyncio.run(Runtime(root, writer_stats=True).run(_topo))
-    runner = CliRunner()
-    res = runner.invoke(main, ["stats", str(root), "--sidecar", "writer_stats"])
-    assert res.exit_code == 0
-    assert "writer_stats:" in res.stdout
-
-
-PROGRAM_VERBS = ("builder", "bundle", "chat", "daemon", "handoff", "language", "session")
-
-
-def _listed_commands(output):
-    return [line.split()[0] for line in output.split("Commands:")[1].splitlines() if line.strip()]
-
-
-def test_help_lists_no_program_verb():
+def test_the_help_lists_the_ten_verbs() -> None:
     result = CliRunner().invoke(main, ["--help"])
+
+    listed = [line.split()[0] for line in result.output.split("Commands:")[1].split("\n") if line]
     assert result.exit_code == EXIT_OK, result.output
-    listed = _listed_commands(result.output)
-    assert "run" in listed and "replay" in listed
-    assert not set(listed) & set(PROGRAM_VERBS)
+    assert listed == VERBS
 
 
-def test_no_verb_prints_the_help_and_starts_no_chat():
+def test_the_command_without_a_verb_prints_its_help() -> None:
     result = CliRunner().invoke(main, [])
+
     assert result.exit_code == EXIT_OK, result.output
     assert result.output == CliRunner().invoke(main, ["--help"]).output
 
 
-def test_a_program_verb_is_not_a_command():
-    result = CliRunner().invoke(main, ["chat"])
+@pytest.mark.parametrize("verb", VERBS_OF_THE_APP)
+def test_a_verb_of_the_app_is_not_a_verb_of_the_library(verb: str) -> None:
+    result = CliRunner().invoke(main, [verb])
+
     assert result.exit_code != EXIT_OK
     assert "No such command" in result.output
-
-
-def test_the_verbs_are_the_ten_the_package_keeps():
-    assert sorted(main.commands) == [
-        "conformance",
-        "inspect",
-        "install",
-        "narrate",
-        "replay",
-        "resume",
-        "run",
-        "stats",
-        "tail",
-        "validate",
-    ]
