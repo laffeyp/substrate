@@ -13,7 +13,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 013 (changes the module's import), 227 (`CaseResult`)
+- 013 (changes the module's import), 1148 (`CaseResult`)
 
 ## context_files
 

@@ -14,7 +14,7 @@ The two test files that ask for the reason of a failed cell import `classify_cel
 ## prerequisites
 
 - 013 (changes the imports of `test_log_projection_oracle_producer_failed.py`)
-- 227 (changes `research/assay/run.py`, which one of the tests reads)
+- 1148 (changes `research/assay/run.py`, which one of the tests reads)
 - 269, 281 (change what they test)
 
 ## context_files

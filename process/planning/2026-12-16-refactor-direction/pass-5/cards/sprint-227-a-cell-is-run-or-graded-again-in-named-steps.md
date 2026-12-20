@@ -1,11 +1,13 @@
 ---
 id: 227
-status: pending
+status: superseded
 phase: 5
 pass_kind: architecture
 ---
 
 # Sprint 227 — a cell is run or graded again in named steps
+
+Superseded under E5 by 1146, 1147 and 1148, in that order between 226 and 228. Do not build 227. `../DECK-recut-227.md` records the recut and independent review.
 
 ## scope
 

@@ -71,7 +71,7 @@ Run from the root of each repository. `git grep -E` on this machine does not kno
 | 1083 | the-hook-and-ci-say-what-they-run | docstring | `.githooks/pre-commit`, `ci.yml` | 161, 824, 312, 313 |
 | 1084 | the-arena-and-the-demo-say-what-they-run | docstring | `Dockerfile.arena`, `demo.sh` | 161, 178, 1081 |
 | 1085 | the-readme-and-the-runbook-name-the-packages | docstring | `README.md`, `CONTRIBUTING.md`, a new round of the runbook | 112, 161, 185, 1081, 1088, 1089 |
-| 1086 | the-guides-name-the-packages-and-their-parts | docstring | seven documents of `docs/` | 1081, 185, 178, 227, 278–280, 290, and 602, 951 of the app |
+| 1086 | the-guides-name-the-packages-and-their-parts | docstring | seven documents of `docs/` | 1081, 185, 178, 1148, 278–280, 290, and 602, 951 of the app |
 | 1087 | the-registry-of-homes-follows-the-packages | docstring | `process/WORKING_AGREEMENT.md` | 1081, 1088, 1089 |
 | 1088 | what-a-commit-offered-is-compared-with-another | add | `scripts/compare_offers.py`, its test | 308, 309, 324 |
 | 1089 | nothing-is-lost-since-before-the-first-pass | add | `scripts/offer_changes.toml` | 1081, 1088, 1090 |

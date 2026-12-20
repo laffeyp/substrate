@@ -4,6 +4,8 @@ The group is the 51 files `CHUNKS.md` lists under "research-assay", all in subst
 
 All cards are committed in substrate. They run after 185, in the order of their numbers, and before 261 to 289.
 
+E5, 2026-12-20: 227 is superseded by independently reviewed 1146–1148, run in that order between 226 and 228. The group has 32 active cards. `DECK-recut-227.md` records the stages and preservation checks; BUILD-ORDER governs execution.
+
 ## Concerns
 
 From the plan, pass 5 and "The code inside the files"; the standard, rules 11 to 21 and "Tooling"; and `CHUNKS.md`:
@@ -93,26 +95,29 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | 224 | the-verdicts-of-a-comparison-are-an-enum | finish | `statistics.py`, its test; two lines of `power_sim.py` | 221 |
 | 225 | the-agency-score-names-what-it-looks-for | finish | `agency.py`, its test | 061, 177, 178 |
 | 226 | a-control-without-a-record-did-not-run | finish | `control_check.py` | 221 |
-| 227 | a-cell-is-run-or-graded-again-in-named-steps | finish | `run.py` | 013, 223 |
-| 228 | the-report-is-built-from-an-arms-cells | finish | `arm_measures.py`, `report.py` | 013, 224, 227 |
+| 227 | a-cell-is-run-or-graded-again-in-named-steps | superseded | replaced by 1146–1148 | not built |
+| 1146 | read-and-grade-a-cell-record | refactor stage | `run.py` | 013, 223 |
+| 1147 | name-each-cell-of-a-suite | refactor stage | `run.py` | 1146 |
+| 1148 | settle-salvaged-and-fresh-cells | finish | `run.py` | 1147 |
+| 228 | the-report-is-built-from-an-arms-cells | finish | `arm_measures.py`, `report.py` | 013, 224, 1148 |
 | 229 | a-suite-is-rebuilt-in-named-steps | finish | `cells.py` | 013, 228 |
-| 230 | the-report-tests-share-their-results-and-a-real-record | add | `case_results.py` | 013, 227 |
+| 230 | the-report-tests-share-their-results-and-a-real-record | add | `case_results.py` | 013, 1148 |
 | 231 | an-arms-line-of-the-report-is-tested-field-by-field | finish | `test_assay_report_arm_fields.py` | 228, 230 |
-| 232 | the-agreement-of-a-reproduction-is-tested-by-its-table | finish | `test_assay_report_reproduction.py` | 227, 228, 230 |
+| 232 | the-agreement-of-a-reproduction-is-tested-by-its-table | finish | `test_assay_report_reproduction.py` | 1148, 228, 230 |
 | 233 | the-floor-of-a-report-is-tested-on-real-records | finish | `test_assay_report_unpublishable.py`, `case_results.py` | 228, 230–232 |
 | 234 | the-files-of-a-run-are-written-in-one-place | finish | `test_assay_cells.py` | 013, 229, 230 |
-| 235 | two-tests-of-the-control-share-one-demo-suite | finish | `demo_suite.py` (new), two tests | 013, 014, 226, 227 |
-| 236 | a-sweep-is-tested-on-one-echoing-suite | finish | `test_run_suite_with_salvage.py` | 013, 227 |
+| 235 | two-tests-of-the-control-share-one-demo-suite | finish | `demo_suite.py` (new), two tests | 013, 014, 226, 1148 |
+| 236 | a-sweep-is-tested-on-one-echoing-suite | finish | `test_run_suite_with_salvage.py` | 013, 1148 |
 | 237 | the-oracles-and-the-live-model-are-tested-by-public-names | finish | two tests | 013, 014, 182, 223 |
 | 238 | the-coding-firewall-is-tested-attack-by-attack | finish | `test_assay_coding.py` | 013, 162, 221, 223 |
 | 239 | what-the-research-scripts-share-stands-once | add | `scripts/utils.py`, its test | 013, 221–229 |
 | 240 | two-backends-are-scored-by-one-loop | finish | `assay_container_run.py`, `assay_host_run.py` | 014, 239 |
-| 241 | the-matrix-and-the-solver-run-name-their-steps | finish | `assay_matrix_run.py`, `assay_swebench_run.py` | 014, 227, 228, 239 |
+| 241 | the-matrix-and-the-solver-run-name-their-steps | finish | `assay_matrix_run.py`, `assay_swebench_run.py` | 014, 1148, 228, 239 |
 | 242 | two-checks-of-a-workspace-import-at-the-top | finish | `assay_container_smoke.py`, `assay_workspace_gate.py` | 239 |
 | 243 | two-solves-of-one-instance-name-their-steps | finish | `solve_instance.py`, `flask_solve.py` | 014, 163, 164, 239 |
 | 244 | the-agency-assay-runs-its-cells-in-one-loop | finish | `agency_assay.py`, its test | 014, 061, 178, 179, 225, 239 |
-| 245 | the-coding-bench-runs-through-the-sweep | finish | `bench_coding.py` | 013, 223, 224, 227, 228, 239 |
-| 246 | the-confirmatory-run-names-its-steps | finish | `assay_swebench_confirmatory.py`, its test | 013, 221, 227–229, 239 |
+| 245 | the-coding-bench-runs-through-the-sweep | finish | `bench_coding.py` | 013, 223, 224, 1148, 228, 239 |
+| 246 | the-confirmatory-run-names-its-steps | finish | `assay_swebench_confirmatory.py`, its test | 013, 221, 1148, 228–229, 239 |
 | 247 | the-watchdog-and-the-summary-read-a-sweep-by-parts | finish | `assay_watchdog.py`, `summarize_wire_check.py` | 013 |
 | 248 | two-smoke-runs-read-their-cells-from-the-record | finish | `smoke_container_arm_n5.py`, `smoke_shim_under_load.py`; a test of the second | 239, 246 |
 | 249 | the-power-simulation-names-its-scenarios | finish | `power_sim.py` | 224 |
@@ -140,7 +145,7 @@ Files outside the group that a card changes: `pyproject.toml` (250). New files: 
 Lines of the group that import what another group changes, after it runs:
 
 - **`research-swebench`**: 274 renames `swebench_repair_topology` in `solve_instance.py` and `flask_solve.py` by command, and finds it once as an import and once as a call in each, as 243 leaves them. `scripts/utils.py` imports `interleave_by_repo`, `grade_patch` and `firewall_check`, whose names its cards keep. 281 lists the confirmatory script as a caller of `build_arms_for_mode`: after 246 the call is in `_registered_arms`. 289 takes out the two lines of `pyproject.toml` that 250 writes in the words 289 quotes.
-- **`research-swebench`** may name a cell's folder with `cell_name(arm, case_id, trial)` of `assay/run.py`, which 227 makes.
+- **`research-swebench`** may name a cell's folder with `cell_name(arm, case_id, trial)` of `assay/run.py`, which 1147 makes.
 
 ## Gaps in the plan that were filled
 
@@ -152,7 +157,7 @@ The plan and the forms give `research/` no tree. Where a file had to stand somew
 | Where helpers of several scripts stand, and their test | `scripts/utils.py`, `tests/scripts/test_utils.py` | rules 7 and 10 |
 | The line of twelve scripts that puts the repository on the path | it goes | rule 9; `uv run` installs the project in place and puts the root on the path, which 239 asserts from the folder `/` |
 | How `bench_coding.py` keeps its own test of a folder fit to be graded again | `run_suite_with_salvage` takes `is_salvageable`, whose default is what it did | rule 13; a refactor never removes functionality |
-| How the error of a halting cell, or of a case that cannot be prepared, comes out of a `TaskGroup` | `first_failure` of `assay/run.py` gives it back, and the caller raises it outside the handler (227, 246) | a run ends with the error itself, as today |
+| How the error of a halting cell, or of a case that cannot be prepared, comes out of a `TaskGroup` | `first_failure` of `assay/run.py` gives it back, and the caller raises it outside the handler (1148, 246) | a run ends with the error itself, as today |
 | How the scripts read their arguments | `argparse`, with the same places and defaults | rule 12 |
 | The roles of an arm, the classes of an oracle and the states of the control check | they stay strings | `research/swebench/` imports them by name, and its cards quote its files as they are |
 | Names of private steps and of tests | chosen by the cards | a name inside a part is left to the writer |

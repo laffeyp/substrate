@@ -13,7 +13,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 227 (`project_reproduction_for_selected`), 228 (`ReproductionAgreement`), 230 (the helpers)
+- 1148 (`project_reproduction_for_selected`), 228 (`ReproductionAgreement`), 230 (the helpers)
 
 ## context_files
 

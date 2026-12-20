@@ -13,14 +13,14 @@ pass_kind: functional
 
 ## prerequisites
 
-- 013 (changes the imports), 223, 224, 227, 228 (the suite, the statistics, the sweep and the report), 239 (the helpers)
+- 013 (changes the imports), 223, 224, 1148, 228 (the suite, the statistics, the sweep and the report), 239 (the helpers)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `research/scripts/bench_coding.py`, as card 013 leaves it
-- `research/assay/run.py`, as card 227 leaves it
+- `research/assay/run.py`, as card 1148 leaves it
 - `research/assay/cells.py`, `research/assay/coding.py`
 - `research/scripts/utils.py`, as card 239 makes it
 

@@ -13,14 +13,14 @@ pass_kind: functional
 
 ## prerequisites
 
-- 013 (changes the module's import), 227 (the function it tests)
+- 013 (changes the module's import), 1148 (the function it tests)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
 - `research/tests/assay/test_run_suite_with_salvage.py`, as card 013 leaves it
-- `research/assay/run.py`, as card 227 leaves it
+- `research/assay/run.py`, as card 1148 leaves it
 
 ## signal contract
 

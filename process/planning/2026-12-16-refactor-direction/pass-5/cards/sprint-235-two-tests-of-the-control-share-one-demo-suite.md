@@ -13,7 +13,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 013, 014 (change the imports of both), 226 (what is read as no run), 227 (`run_suite`)
+- 013, 014 (change the imports of both), 226 (what is read as no run), 1148 (`run_suite`)
 
 ## context_files
 

@@ -16,7 +16,7 @@ The guides under `docs/` that still describe the models, the tools, the command 
 - 1081 (the old folders are gone)
 - 185 (leaves the two pages of `docs/architecture/`)
 - 014, 061, 178 (change the Python block of `tool-loop-agent.md`)
-- 227, 278, 279, 280, 290 (the functions the page about SWE-bench calls)
+- 1148, 278, 279, 280, 290 (the functions the page about SWE-bench calls)
 - 602 of substrate-ui (the catalog of applications is in `backend/applications/`)
 - 951 of substrate-ui (the place of the test `docs/compaction.md` names)
 

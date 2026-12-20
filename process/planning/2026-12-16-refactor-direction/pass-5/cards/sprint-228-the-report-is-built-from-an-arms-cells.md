@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 013 (moves the formats), 224 (`DeltaCI` and its verdicts), 227 (`CaseResult`)
+- 013 (moves the formats), 224 (`DeltaCI` and its verdicts), 1148 (`CaseResult`)
 
 ## context_files
 

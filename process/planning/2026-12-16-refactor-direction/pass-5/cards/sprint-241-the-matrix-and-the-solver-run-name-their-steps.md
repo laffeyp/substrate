@@ -13,7 +13,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 014 (changes an import), 227, 228 (the run and the report), 239 (the helpers)
+- 014 (changes an import), 1148, 228 (the run and the report), 239 (the helpers)
 
 ## context_files
 

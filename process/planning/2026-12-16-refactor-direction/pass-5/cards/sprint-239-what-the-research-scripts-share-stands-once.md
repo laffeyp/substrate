@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 013 (`substrate_assays`), 221 to 229 (the assay modules as the scripts will find them)
+- 013 (`substrate_assays`), 221–226, 1146–1148, 228–229 (the assay modules as the scripts will find them)
 
 ## context_files
 

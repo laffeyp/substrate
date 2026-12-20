@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 013, 014 (change the imports of this file)
-- 227 (changes `research/assay/run.py`, whose types this card reads)
+- 1148 (changes `research/assay/run.py`, whose types this card reads)
 - 261, 265 (name and move `FirewallViolationError`)
 - 278, 279 (change the arms)
 
