@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
 from pathlib import Path
 
 from substrate_language_models.model_call import ModelRequest
@@ -12,8 +13,6 @@ from substrate_language_models.command_line.responder import CommandLineResponde
 
 
 def _alive(pid: int) -> bool:
-    import subprocess
-
     state = subprocess.run(
         ["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True
     ).stdout.strip()

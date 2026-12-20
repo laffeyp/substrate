@@ -1,26 +1,25 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that Responder is a structural protocol any class with respond satisfies."""
+"""Tests that any class with a `respond` is a Responder."""
 
-from substrate_language_models.model_call import Responder
+import pytest
+
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import (
+    ModelRequest,
+    ModelResponse,
+    ModelUsage,
+    Responder,
+)
 
 
-def test_responder_is_on_api_and_is_structural() -> None:
-    from substrate_language_models.model_call import Responder as RefResponder
+class Shouting:
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        usage = ModelUsage(model="shouting", prompt_tokens=0, completion_tokens=0, wall_ms=0)
+        return ModelResponse(text=request.prompt.upper(), usage=usage)
 
-    assert Responder is RefResponder
-    from substrate_language_models.deterministic_responder import DeterministicResponder
 
-    assert isinstance(DeterministicResponder(seed=1), Responder)
-
-    from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
-
-    class MyModel:
-        async def respond(self, request: ModelRequest) -> ModelResponse:
-            text = request.prompt.upper()
-            return ModelResponse(
-                text=text,
-                usage=ModelUsage(model="my", prompt_tokens=0, completion_tokens=0, wall_ms=0),
-            )
-
-    assert isinstance(MyModel(), Responder)
+@pytest.mark.parametrize("responder", [DeterministicResponder(seed=1), Shouting()])
+def test_a_class_with_respond_is_a_responder_and_inherits_nothing(responder):
+    assert isinstance(responder, Responder)
+    assert Responder not in type(responder).__mro__
