@@ -64,8 +64,7 @@ pass_kind: architecture
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
-from typing import NamedTuple
+from collections.abc import Iterator, Sequence
 
 from research.assay.run import CaseResult
 from substrate_assays.assay_format import REASON_HARNESS_ERROR, Verdict
@@ -77,10 +76,33 @@ _RESOLVED = "resolved"
 _REASON_MARKER = " reason="
 
 
-class ReproductionAgreement(NamedTuple):
-    table: dict[str, int] | None
-    kappa: float | None
-    rate: float | None
+class ReproductionAgreement:
+    def __init__(
+        self, table: dict[str, int] | None, kappa: float | None, rate: float | None
+    ) -> None:
+        self._table = table
+        self._kappa = kappa
+        self._rate = rate
+
+    @property
+    def table(self) -> dict[str, int] | None:
+        return self._table
+
+    @property
+    def kappa(self) -> float | None:
+        return self._kappa
+
+    @property
+    def rate(self) -> float | None:
+        return self._rate
+
+    def __iter__(self) -> Iterator[dict[str, int] | float | None]:
+        return iter((self.table, self.kappa, self.rate))
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, ReproductionAgreement):
+            return tuple(self) == tuple(other)
+        return tuple(self) == other
 
 
 class ArmCells:
@@ -215,8 +237,6 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from msgspec import Struct
-
 from research.assay.arm_measures import ArmCells, repro_aggregate
 from research.assay.control_check import PASS, ControlRanCheck, check_control_ran
 from research.assay.run import CaseResult
@@ -239,11 +259,30 @@ def exact_mcnemar_p(b: int, c: int) -> float:
 3. The three classes `ArmReport`, `RunUnpublishable` and `Report` stay as they are. From `def build_report(` to the end of the file, everything is replaced. New:
 
 ```python
-class _Comparison(Struct, frozen=True):
-    control_only: int
-    arm_only: int
-    n_paired: int
-    interval: DeltaCI
+class _Comparison:
+    def __init__(
+        self, control_only: int, arm_only: int, n_paired: int, interval: DeltaCI
+    ) -> None:
+        self._control_only = control_only
+        self._arm_only = arm_only
+        self._n_paired = n_paired
+        self._interval = interval
+
+    @property
+    def control_only(self) -> int:
+        return self._control_only
+
+    @property
+    def arm_only(self) -> int:
+        return self._arm_only
+
+    @property
+    def n_paired(self) -> int:
+        return self._n_paired
+
+    @property
+    def interval(self) -> DeltaCI:
+        return self._interval
 
 
 def build_report(
@@ -411,6 +450,7 @@ uv run --locked --extra dev --python 3.12 ruff format research/assay/arm_measure
 
 ### Content assertions
 
+- The explicit agreement type retains three-value unpacking and value equality: `uv run --locked --extra dev --python 3.12 python -c 'from research.assay.arm_measures import ReproductionAgreement; value = ReproductionAgreement(None, None, None); table, kappa, rate = value; assert (table, kappa, rate) == (None, None, None); assert value == ReproductionAgreement(None, None, None); assert value == (None, None, None)'`
 - `sh -c '! git grep -nwE "Mid|cell_passed|arm_trial_bools|extract_reason" -- research'`
 - Every report that is kept is built again without a difference:
 
@@ -453,6 +493,8 @@ The second content assertion builds the reports of eight real runs, two of them 
 `build_report` names its steps, and no fact of an arm is held twice.
 
 ## notes
+
+E5 correction, 2026-12-20: the new agreement and internal comparison have explicit constructors and read-only properties. Agreement iteration preserves existing callers' three-value unpacking; its explicit equality preserves the later reproduction tests and old tuple-value comparison. `_Comparison` is internal working state, not a serialized record, and no consumer needs Struct behavior. The existing report records and all checks remain unchanged.
 
 `cell_passed`, `arm_trial_bools`, `extract_reason` and `Mid` were steps of `build_report`, and nothing else called them.
 
