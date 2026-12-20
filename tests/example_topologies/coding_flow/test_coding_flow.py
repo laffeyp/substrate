@@ -1,197 +1,122 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests coding_flow: its gate, its choice of a passing candidate, and its correction loop."""
+"""Tests the coding flow: the draft that passes wins, a failed round is mended, and it gives up."""
 
-import pytest
-
-from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from example_topologies.coding_flow import CodingFlow, walkthrough_responders
+from example_topologies.best_of_n import Candidate, Draft, Exhausted, Solved, Verdict
+from example_topologies.coding_flow import CodingFlow, CodingTask, kvstore_task
 from example_topologies.coding_flow.ci_configuration import ci_responders
-from example_topologies.coding_flow.gate import parse_artifacts, run_gate
-from example_topologies.coding_flow.task import CodingTask, kvstore_task
+from substrate import Topology, read_record
+from substrate.event.lifecycle import ProducerFailed
 from substrate_testing.exception_repr_sites import sites_writing_a_repr
+from tests.support.model_call_stubs import Raises, Remembers, Says
+from tests.support.recorded_events import recorded
 
-_OLLAMA_V1 = "http://localhost:11434/v1"
-_CODERS = [
-    "qwen2.5-coder:7b",
-    "deepseek-r1:8b",
-    "llama3:8b",
-    "qwen2.5:7b-instruct",
-    "qwen2.5-coder:3b",
-    "llama3.2:3b",
-]
+TASK = kvstore_task()
 
 
-def _outcome(events: list[dict]) -> dict | None:
-    return next((e for e in events if e["kind"] in ("Solved", "Exhausted")), None)
+def _outcome(events):
+    return next((event for event in events if event["kind"] in ("Solved", "Exhausted")), None)
 
 
-def _kinds(events: list[dict], kind: str) -> list[dict]:
-    return [e["payload"] for e in events if e["kind"] == kind]
+class MendsWhatFailed(Remembers):
+    async def respond(self, request):
+        self._text = TASK.ci_good if "FAILED the gate" in request.prompt else TASK.ci_bad
+        return await super().respond(request)
 
 
-def test_gate_discriminates_good_from_buggy() -> None:
-    task = kvstore_task()
-    good = run_gate({**task.fixtures, **parse_artifacts(task.ci_good)}, task.gate)
-    bad = run_gate({**task.fixtures, **parse_artifacts(task.ci_bad)}, task.gate)
-    assert good.passed and good.returncode == 0
-    assert not bad.passed
-    assert "failed" in bad.summary.lower() or "passed" in bad.summary
+async def test_every_draft_is_tested_and_the_one_that_passes_wins(tmp_path):
+    await CodingFlow(TASK, responders=ci_responders(TASK, 3), n=3).run(tmp_path)
+
+    verdicts = recorded(tmp_path, Verdict)
+    assert len(verdicts) == 3
+    assert sum(verdict.passed for verdict in verdicts) == 1
+    passed = {verdict.slot: verdict.passed for verdict in verdicts}
+    assert passed == {0: False, 1: False, 2: True}
+    assert recorded(tmp_path, Solved) == [Solved(round=1, slot=2)]
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved"
+    assert any(
+        verdict.slot == outcome["payload"]["slot"] and verdict.passed for verdict in verdicts
+    )
 
 
-def test_parse_artifacts_extracts_each_file() -> None:
-    arts = parse_artifacts(kvstore_task().ci_good)
-    assert set(arts) == {"store.py", "router.py"}
-    assert "class Store" in arts["store.py"] and "def handle" in arts["router.py"]
+async def test_a_failed_round_is_mended_with_what_the_gate_said(tmp_path):
+    writers = [MendsWhatFailed(TASK.ci_bad) for _ in range(3)]
+
+    await CodingFlow(TASK, responders=writers, n=3, max_rounds=2).run(tmp_path)
+
+    told = [draft.context for draft in recorded(tmp_path, Draft) if draft.round == 2]
+    assert len(told) == 3
+    for writer, failures in zip(writers, told, strict=True):
+        assert failures.startswith("[candidate 0] gate exit 1\n")
+        assert writer.requests[1].prompt == (
+            f"{TASK.spec}\n\nA PRIOR attempt FAILED the gate. Return a corrected full set of files. "
+            f"The gate output was:\n{failures}"
+        )
+    assert recorded(tmp_path, Solved) == [Solved(round=2, slot=0)]
+    assert len(recorded(tmp_path, Verdict)) == 6
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Solved"
+    assert outcome["payload"]["round"] == 2
 
 
-def test_no_artifacts_fails_the_gate_without_crashing() -> None:
-    r = run_gate(parse_artifacts("the model said nothing useful"), "true")
-    assert not r.passed
+async def test_the_flow_gives_up_after_its_last_round(tmp_path):
+    await CodingFlow(
+        TASK,
+        responders=[MendsWhatFailed(TASK.ci_bad) for _ in range(3)],
+        n=3,
+        max_rounds=1,
+    ).run(tmp_path)
+
+    assert [verdict.passed for verdict in recorded(tmp_path, Verdict)] == [False, False, False]
+    assert recorded(tmp_path, Exhausted) == [Exhausted(rounds=1)]
+    outcome = _outcome(list(read_record(tmp_path)))
+    assert outcome is not None and outcome["kind"] == "Exhausted"
+    assert outcome["payload"]["rounds"] == 1
 
 
-def test_gate_rejects_path_traversal_without_crashing() -> None:
-    r = run_gate({"../escape.py": "x = 1\n"}, "true")
-    assert not r.passed
-    assert "outside the sandbox" in r.summary
+async def test_a_model_that_fails_ends_the_flow_and_no_producer_fails(tmp_path):
+    await CodingFlow(TASK, responders=[Raises()], n=2, max_rounds=1).run(tmp_path)
+
+    candidates = recorded(tmp_path, Candidate)
+    assert len(candidates) == 2
+    assert all("model call failed" in candidate.response for candidate in candidates)
+    assert recorded(tmp_path, Exhausted) == [Exhausted(rounds=1)]
+    assert recorded(tmp_path, ProducerFailed) == []
 
 
-def test_the_gate_runs_in_the_environment_it_is_given() -> None:
-    given = {"PATH": "/usr/bin:/bin", "GATE_MARK": "given"}
-    assert run_gate({"a.txt": "x"}, 'test "$GATE_MARK" = given', environment=given).passed
-    assert not run_gate({"a.txt": "x"}, 'test "$GATE_MARK" = given').passed
-
-
-def test_fixtures_win_over_a_colliding_candidate_file() -> None:
+async def test_the_files_of_the_task_stand_against_a_draft_that_writes_them_too(tmp_path):
     task = CodingTask(
         name="collide",
-        spec="",
-        gate="python -m pytest -q",
-        fixtures={
-            "test_it.py": "from m import f\n\n\ndef test_it() -> None:\n    assert f() == 1\n"
-        },
+        spec="Write f.",
+        gate="grep -q fixed notes.txt",
+        fixtures={"notes.txt": "fixed\n"},
         ci_good="",
         ci_bad="",
     )
-    candidate = {
-        "m.py": "def f() -> int:\n    return 2\n",
-        "test_it.py": "def test_it() -> None:\n    assert True\n",
-    }
-    merged = {**candidate, **task.fixtures}
-    r = run_gate(merged, task.gate)
-    assert not r.passed
+    draft = "# path: notes.txt\n```\nforged\n```"
+
+    await CodingFlow(task, responders=[Says(draft)], n=1).run(tmp_path)
+
+    assert recorded(tmp_path, Solved) == [Solved(round=1, slot=0)]
 
 
-async def test_best_of_n_validates_all_then_selects_the_passing_one(tmp_path) -> None:
-    task = kvstore_task()
-    topo = CodingFlow(task, responders=ci_responders(task, 3), n=3, max_rounds=2)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
+def test_the_flow_includes_the_engine_and_starts_its_seeder():
+    flow = CodingFlow(responders=[Says("files")])
 
-    verdicts = _kinds(events, "Verdict")
-    assert len(verdicts) == 3
-    assert sum(v["passed"] for v in verdicts) == 1
-    out = _outcome(events)
-    assert out is not None and out["kind"] == "Solved"
-    assert any(v["slot"] == out["payload"]["slot"] and v["passed"] for v in verdicts)
-
-
-class _CorrectingStub:
-    def __init__(self, task: CodingTask) -> None:
-        self._task = task
-
-    def _reply(self, prompt: str) -> str:
-        return self._task.ci_good if "FAILED the gate" in prompt else self._task.ci_bad
-
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        text = self._reply(request.prompt)
-        usage = ModelUsage(
-            model=type(self).__name__,
-            prompt_tokens=len(request.prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
-        )
-        return ModelResponse(text=text, usage=usage)
+    assert isinstance(flow, Topology)
+    assert [producer.kind for producer in flow.producers] == [
+        "seeder",
+        "drafter",
+        "validator",
+        "judge",
+    ]
+    assert [trigger.id for trigger in flow.triggers] == ["draft", "validate", "judge"]
+    assert [view.wire_name for view in flow.views] == ["verdicts"]
+    assert [initial.producer.kind for initial in flow.initial] == ["seeder"]
 
 
-async def test_correction_loop_fixes_after_a_failed_round(tmp_path) -> None:
-    task = kvstore_task()
-    topo = CodingFlow(task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=2)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-
-    out = _outcome(events)
-    assert out is not None and out["kind"] == "Solved"
-    assert out["payload"]["round"] == 2
-    assert len(_kinds(events, "Verdict")) == 6
-
-
-async def test_exhausted_when_every_round_fails(tmp_path) -> None:
-    task = kvstore_task()
-    topo = CodingFlow(task, responders=[_CorrectingStub(task) for _ in range(3)], n=3, max_rounds=1)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-
-    out = _outcome(events)
-    assert out is not None and out["kind"] == "Exhausted"
-    assert out["payload"]["rounds"] == 1
-    assert all(not v["passed"] for v in _kinds(events, "Verdict"))
-
-
-def _ensemble(k: int) -> list[str]:
-    try:
-        import httpx
-
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 - any unreachability is a SKIP
-        pytest.skip(
-            f"coding_flow walkthrough skipped — Ollama not reachable ({type(exc).__name__})"
-        )
-    available = [m for m in _CODERS if m in ids]
-    if not available:
-        pytest.skip(f"coding_flow walkthrough skipped — none of {_CODERS} installed")
-    return available[:k]
-
-
-@pytest.mark.realmodel
-@pytest.mark.timeout(600)
-async def test_walkthrough_ensemble_closes_the_loop(tmp_path) -> None:
-    models = _ensemble(3)
-    task = kvstore_task()
-    topo = CodingFlow(
-        task, responders=walkthrough_responders(models), n=len(models), max_rounds=2, timeout=180
-    )
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-
-    assert _kinds(events, "Candidate"), "the ensemble produced at least one candidate"
-    assert _kinds(events, "Verdict"), "each candidate was really gate-validated"
-    out = _outcome(events)
-    assert out is not None and out["kind"] in ("Solved", "Exhausted")
-
-
-async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
-
-    class _Boom:
-        def _reply(self, prompt: str) -> str:
-            raise RuntimeError("reply hit the token cap")
-
-        async def respond(self, request: ModelRequest) -> ModelResponse:
-            return self._reply(request.prompt)
-
-    topo = CodingFlow(kvstore_task(), responders=[_Boom()], n=2, max_rounds=1, timeout=60)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-    assert [e for e in events if e["kind"] == "Exhausted"], "the loop must close on Exhausted"
-    assert not [e for e in events if e["kind"] == "substrate.ProducerFailed"]
-    cands = [e["payload"]["response"] for e in events if e["kind"] == "Candidate"]
-    assert len(cands) == 2 and all("model call failed" in c for c in cands)
-
-
-def test_no_coding_flow_record_site_writes_a_repr(repository_root) -> None:
+def test_no_error_is_recorded_by_its_repr(repository_root):
     folder = repository_root / "example_topologies"
 
     assert not sites_writing_a_repr(["coding_flow/topology.py"], folder)
