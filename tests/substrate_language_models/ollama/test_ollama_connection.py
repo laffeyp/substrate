@@ -15,25 +15,10 @@ from substrate_language_models.model_call import ModelRequest
 from substrate_language_models.ollama.connection import post_chat, show_model, stream_chat
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.rate_limit import ProviderQuota, RateLimitedResponder, SemaphorePool
+from tests.substrate_language_models.ollama.served_ollama import serve
 
 ENDPOINT = "http://ollama.test/api/chat"
 OK = {"message": {"content": "hi"}, "done": True}
-
-
-def _serve(
-    monkeypatch: pytest.MonkeyPatch, handler: Callable[[httpx.Request], httpx.Response]
-) -> list[httpx.Request]:
-    seen: list[httpx.Request] = []
-
-    def respond(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return handler(request)
-
-    real = httpx.AsyncClient
-    monkeypatch.setattr(
-        httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(respond), **kw)
-    )
-    return seen
 
 
 def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
@@ -60,7 +45,7 @@ async def test_post_raises_provider_status_error_at_once(
     monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
     slept = _no_sleep(monkeypatch)
-    seen = _serve(
+    seen = serve(
         monkeypatch, lambda _: httpx.Response(status, headers={"Retry-After": "7"}, text="busy")
     )
 
@@ -81,7 +66,7 @@ async def test_stream_raises_provider_status_error_at_once(
     monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
     slept = _no_sleep(monkeypatch)
-    seen = _serve(monkeypatch, lambda _: httpx.Response(status, text="busy"))
+    seen = serve(monkeypatch, lambda _: httpx.Response(status, text="busy"))
 
     with pytest.raises(ProviderStatusError) as raised:
         await _stream()
@@ -98,7 +83,7 @@ async def test_post_retries_a_500_with_backoff_then_returns(
     replies = iter(
         [httpx.Response(500, text="boom"), httpx.Response(502), httpx.Response(200, json=OK)]
     )
-    seen = _serve(monkeypatch, lambda _: next(replies))
+    seen = serve(monkeypatch, lambda _: next(replies))
 
     assert await _post() == OK
     assert len(seen) == 3
@@ -111,7 +96,7 @@ async def test_stream_retries_a_500_then_yields_the_chunks(
     _no_sleep(monkeypatch)
     ndjson = json.dumps({"message": {"content": "a"}}) + "\n\n" + json.dumps(OK) + "\n"
     replies = iter([httpx.Response(500, text="boom"), httpx.Response(200, text=ndjson)])
-    seen = _serve(monkeypatch, lambda _: next(replies))
+    seen = serve(monkeypatch, lambda _: next(replies))
 
     chunks = await _stream()
 
@@ -123,7 +108,7 @@ async def test_post_gives_up_after_max_retries_naming_the_body(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     slept = _no_sleep(monkeypatch)
-    seen = _serve(monkeypatch, lambda _: httpx.Response(500, text="model crashed"))
+    seen = serve(monkeypatch, lambda _: httpx.Response(500, text="model crashed"))
 
     with pytest.raises(RuntimeError, match=r"failed after 3 attempts.*model crashed"):
         await _post()
@@ -138,7 +123,7 @@ async def test_post_retries_a_connection_error(monkeypatch: pytest.MonkeyPatch) 
     def refuse(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("refused", request=request)
 
-    seen = _serve(monkeypatch, refuse)
+    seen = serve(monkeypatch, refuse)
 
     with pytest.raises(RuntimeError, match=r"failed after 2 attempts.*refused"):
         await _post(retries=2)
@@ -152,7 +137,7 @@ async def test_a_client_error_raises_once_with_the_body(
     monkeypatch: pytest.MonkeyPatch, call: Callable[[], object]
 ) -> None:
     slept = _no_sleep(monkeypatch)
-    seen = _serve(monkeypatch, lambda _: httpx.Response(400, text="exceeds maximum output tokens"))
+    seen = serve(monkeypatch, lambda _: httpx.Response(400, text="exceeds maximum output tokens"))
 
     with pytest.raises(RuntimeError, match=r"HTTP 400.*exceeds maximum output tokens"):
         await call()  # type: ignore[misc]
@@ -171,7 +156,7 @@ async def test_a_stream_error_after_the_first_chunk_is_not_retried(
             yield b'{"message": {"content": "a"}}\n'
             raise httpx.ReadError("cut")
 
-    seen = _serve(monkeypatch, lambda _: httpx.Response(200, stream=Dies()))
+    seen = serve(monkeypatch, lambda _: httpx.Response(200, stream=Dies()))
     got: list[dict[str, object]] = []
 
     with pytest.raises(httpx.ReadError):
@@ -189,7 +174,7 @@ async def test_the_rate_limiter_is_the_one_retry_for_429(monkeypatch: pytest.Mon
     replies = iter(
         [httpx.Response(429, headers={"Retry-After": "3"}), httpx.Response(200, json=OK)]
     )
-    seen = _serve(monkeypatch, lambda _: next(replies))
+    seen = serve(monkeypatch, lambda _: next(replies))
     slept = _no_sleep(monkeypatch)
     wrapper = RateLimitedResponder(
         OllamaResponder("m", base_url="http://ollama.test", wait_when_busy=False),
@@ -208,7 +193,7 @@ async def test_the_rate_limiter_is_the_one_retry_for_429(monkeypatch: pytest.Mon
 async def test_a_429_in_a_400_body_is_one_post_and_not_a_rate_limit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    seen = _serve(monkeypatch, lambda _: httpx.Response(400, text="context 429 tokens too long"))
+    seen = serve(monkeypatch, lambda _: httpx.Response(400, text="context 429 tokens too long"))
     slept = _no_sleep(monkeypatch)
     wrapper = RateLimitedResponder(
         OllamaResponder("m", base_url="http://ollama.test", wait_when_busy=False),
@@ -260,7 +245,7 @@ async def test_a_responder_on_its_own_waits_out_a_busy_provider(
     replies = iter(
         [httpx.Response(status, headers={"Retry-After": "3"}), httpx.Response(200, json=OK)]
     )
-    seen = _serve(monkeypatch, lambda _: next(replies))
+    seen = serve(monkeypatch, lambda _: next(replies))
 
     response = await OllamaResponder("m", base_url="http://ollama.test").respond(
         ModelRequest(prompt="p")
@@ -274,7 +259,7 @@ async def test_a_responder_on_its_own_waits_out_a_busy_provider(
 async def test_a_streamed_turn_waits_out_a_busy_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     slept = _no_sleep(monkeypatch)
     replies = iter([httpx.Response(503), httpx.Response(200, text=json.dumps(OK) + "\n")])
-    _serve(monkeypatch, lambda _: next(replies))
+    serve(monkeypatch, lambda _: next(replies))
     responder = OllamaResponder("m", base_url="http://ollama.test")
 
     assert [chunk async for chunk in responder.astream_chat("p")] == [OK]
@@ -285,7 +270,7 @@ async def test_a_provider_that_stays_busy_fails_with_its_status(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     slept = _no_sleep(monkeypatch)
-    seen = _serve(monkeypatch, lambda _: httpx.Response(429, text="slow down"))
+    seen = serve(monkeypatch, lambda _: httpx.Response(429, text="slow down"))
 
     with pytest.raises(ProviderStatusError, match="slow down"):
         await OllamaResponder("m", base_url="http://ollama.test").respond(ModelRequest(prompt="p"))
@@ -296,7 +281,7 @@ async def test_a_provider_that_stays_busy_fails_with_its_status(
 
 async def test_a_wait_longer_than_a_minute_fails_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
     slept = _no_sleep(monkeypatch)
-    seen = _serve(monkeypatch, lambda _: httpx.Response(429, headers={"Retry-After": "3600"}))
+    seen = serve(monkeypatch, lambda _: httpx.Response(429, headers={"Retry-After": "3600"}))
 
     with pytest.raises(ProviderStatusError):
         await OllamaResponder("m", base_url="http://ollama.test").respond(ModelRequest(prompt="p"))
