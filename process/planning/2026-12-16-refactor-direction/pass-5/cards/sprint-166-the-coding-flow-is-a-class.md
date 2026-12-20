@@ -240,8 +240,12 @@ git diff HEAD --name-only -z --diff-filter=AMR -- '*.py' | xargs -0 uv run --loc
 # Copyright (C) 2026 Peter Laffey
 """Tests the candidate a coding flow records when the call of its model succeeds or fails."""
 
+from msgspec import convert
+
 from example_topologies.best_of_n import Candidate
 from example_topologies.coding_flow import CodingFlow, CodingTask
+from substrate import Initial, Topology, quiescence, read_record
+from substrate.event.kinds import PRODUCER_COMPLETED, PRODUCER_EMITTED_INVALID
 from substrate_language_models.model_call import ModelUsage
 from tests.support.model_call_stubs import USAGE, Raises, Says
 from tests.support.recorded_events import recorded
@@ -262,24 +266,58 @@ async def _drafted(root, *responders, n=1):
     return sorted(recorded(root, Candidate), key=lambda candidate: candidate.slot)
 
 
+async def _emitted(root, responders, *, round_number=1, slot=0):
+    flow = CodingFlow(_TASK, responders=responders, n=1, max_rounds=1)
+    drafter = next(producer for producer in flow.producers if producer.kind == "drafter")
+    asked = {"round": round_number, "slot": slot, "context": ""}
+    await Topology(
+        producers=(drafter,),
+        initial=(Initial(drafter, asked),),
+        termination=quiescence(),
+    ).run(root)
+    events = list(read_record(root, resolve_blobs=True))
+    assert sum(event["kind"] == PRODUCER_COMPLETED for event in events) == 1
+    assert not any(event["kind"] == PRODUCER_EMITTED_INVALID for event in events)
+    types = {ModelUsage.__name__: ModelUsage, Candidate.__name__: Candidate}
+    return [
+        convert(event["payload"], types[event["kind"]])
+        for event in events
+        if not event["kind"].startswith("substrate.")
+    ]
+
+
 async def test_a_reply_is_recorded_with_its_usage(tmp_path):
-    assert await _drafted(tmp_path, Says("files")) == [Candidate(round=1, slot=0, response="files")]
-    assert recorded(tmp_path, ModelUsage) == [USAGE]
+    events = await _emitted(tmp_path, [Says("files")])
+
+    assert events == [USAGE, Candidate(round=1, slot=0, response="files")]
 
 
 async def test_a_failed_call_is_recorded_as_a_candidate_that_names_the_error(tmp_path):
-    (candidate,) = await _drafted(tmp_path, Raises())
+    events = await _emitted(tmp_path, [Raises()], round_number=2)
 
-    assert candidate.response == "[model call failed: RuntimeError: model unreachable]"
-    assert recorded(tmp_path, ModelUsage) == []
+    assert events == [
+        Candidate(round=2, slot=0, response="[model call failed: RuntimeError: model unreachable]")
+    ]
+    assert not any(isinstance(event, ModelUsage) for event in events)
 
 
 async def test_a_failed_call_names_the_cause_of_its_error(tmp_path):
-    (candidate,) = await _drafted(tmp_path, RaisesFromAnother())
+    events = await _emitted(tmp_path, [RaisesFromAnother()])
 
-    assert candidate.response == (
-        "[model call failed: RuntimeError: wrapped; caused by OSError: disk]"
-    )
+    assert events == [
+        Candidate(
+            round=1,
+            slot=0,
+            response="[model call failed: RuntimeError: wrapped; caused by OSError: disk]",
+        )
+    ]
+
+
+async def test_a_wrapped_slot_selects_the_failing_model(tmp_path):
+    events = await _emitted(tmp_path, [Says("fine"), Raises()], slot=3)
+
+    assert [type(event) for event in events] == [Candidate]
+    assert events[0].response.startswith("[model call failed: RuntimeError")
 
 
 async def test_the_models_take_the_drafts_in_turn(tmp_path):
@@ -346,7 +384,9 @@ The tests run the flow on stand-ins, with the real gate on real files, and read 
 
 `ci_responders` and `walkthrough_responders` stay here until card 168 makes the module the form gives them.
 
-The four old tests of the drafter called `_drafter_body` with an input no Trigger gives. Their four behaviors are in the four new tests, in the same order but for the first, which was the last.
+The four old tests of the drafter now run the public `drafter` Producer selected from `CodingFlow.producers`, in a Topology of its own. They retain the exact ordered successful emissions, the round-2/slot-0 failure and absence of usage, the chained failure's full Candidate, and slot 3 selecting the second, failing responder. The existing successful round-robin test is an additional fifth case. Inputs include the `context` field required by `Draft`; its empty value is the old implicit default.
+
+Build correction (E5, 2026-12-20): events are decoded in record order rather than read as separate kind lists, so usage must precede the candidate. The helper requires normal Producer completion and no invalid emission, so filtering lifecycle events cannot hide a failed or invalid body. No test imports a private drafter function.
 
 The callers the command renames: `research/assay/coding.py`, two tests of the folder and one document.
 
