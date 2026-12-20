@@ -59,6 +59,7 @@ uv run python -m example_topologies.debate --model llama3.2:1b --topic "Cities s
 The gate of `code_evolution` and `coding_flow` runs ruff, mypy and pytest on each program. They are in
 the extra `dev`, so these two need `uv sync --extra dev`. Without them every program fails the gate.
 
+`best_of_n/` is the engine of `best_of_n_verified` and `coding_flow`, and is not run by itself.
 `conversation/` is the engine of `debate`, `intel_asymmetry`, `natural_conversation` and
 `prisoners_dilemma`. It is not run by itself, but for the score of a record whose conversation ran
 with its grader:

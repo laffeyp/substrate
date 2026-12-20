@@ -13,8 +13,8 @@ from substrate import Bus, Ctx, Initial, Predicate, Producer, Runtime, Topology
 from substrate import Trigger, View, read_record, replay
 ```
 
-Model adapters live under `substrate_language_models`, tools under `substrate_tools`, and reusable
-topologies under `substrate.topologies`. The [topology guide](../adding-a-topology.md) and
+Model adapters live in `substrate_language_models`, tools in `substrate_tools`, and the example
+topologies in `example_topologies`. The [topology guide](../adding-a-topology.md) and
 [tool-loop guide](../tool-loop/tool-loop-agent.md) show the corresponding concrete imports.
 Do not infer a callable from a same-named child module. For example,
 `from substrate import replay` imports the operation; `substrate.record.replay` is its

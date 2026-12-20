@@ -240,7 +240,7 @@ Levels 1, 2, and 3(a) ship in v1.0, along with **D-8 log-equivalence** for diffi
 
 - The pieces in depth: `docs/specs/kernel_spec/v15.md`.
 - Packaging a topology as a reusable factory, running it from the CLI, dual-mode, and adding it to the examples: `docs/adding-a-topology.md`.
-- Eighteen examples that run from the command line: `example_topologies/README.md`.
+- Twenty example topologies that run from the command line: `example_topologies/README.md`.
 - The three reference topologies (an ensemble with an adjudicator, an error cascade, code checked while it is written) with a live local model: `docs/walkthroughs/README.md`.
 - The full public API: `docs/api.md`.
 - Evolving event schemas without breaking old records: `docs/schema-evolution.md`.

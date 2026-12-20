@@ -28,7 +28,7 @@ Named so the gaps below are legible. Grouped by category.
 - **Tool use.** `tool_loop`.
 - **No model at all.** `word_count`, `k_means`, and `game_of_life` again.
 
-`best_of_n`, `code_review`, `coding_flow` and `tool_loop` are ready-made topologies of the library, in `src/substrate/topologies/`. The others are examples, in `example_topologies/`.
+All of them are in `example_topologies/`. `best_of_n` is an engine that `best_of_n_verified` and `coding_flow` configure.
 
 The measurement category is where substrate has one specific application (the SWE-bench solver) and zero general instruments. Discipline has best-of-N and correction but no reasoning-discipline enforcers. Search has decomposition but no explored-and-pruned reasoning. Composition is well-covered. Simulation is well-covered.
 

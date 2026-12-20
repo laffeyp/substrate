@@ -2,7 +2,7 @@
 
 The `tool_loop` topology (`example_topologies/tool_loop/`) is the classic agent loop —
 a model that calls tools, reads results, and calls again until it answers — expressed as a
-Substrate topology. The example `example_topologies/tool_loop/` runs it with a calculator:
+Substrate topology. Its command runs it with a calculator:
 `python -m example_topologies.tool_loop`, and `--model` for a live model. Its committed record is read with
 `substrate tail example_topologies/tool_loop/records/ci_mode.record`.
 

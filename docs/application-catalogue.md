@@ -1,9 +1,9 @@
 # Application catalogue
 
 What each example is for, and which are worth building next. The examples are in the repository's
-`example_topologies/`, and [their guide](../example_topologies/README.md) gives the commands and the records. The
-ready-made topologies that a program can import are in `src/substrate/topologies/`. Substrate UI's
-own program, the session, is in that repository's `topologies/session/` and uses the public library.
+`example_topologies/`, and [their guide](../example_topologies/README.md) gives the commands and the
+records. The package installs them, so a program can import them too. Substrate UI's own program, the
+session, is in that repository's `topologies/session/` and uses the public library.
 
 ## The organizing axis: instrument emergence, don't fake it
 
@@ -49,9 +49,11 @@ Each is run with `python -m example_topologies.<name>`.
 | `natural_conversation` | the emergence ablation: common ground, repair and scoring, on or off | the engine with three Topologies that it includes |
 | `adversarial_pair` | a writer against a finder of flaws, for a set number of attempts | a Route, and a View of the latest artifact |
 | `code_evolution` | selection: the cheapest programs that pass the gate breed the next generation | `Join` by generation |
-| `tool_loop` | a model acts through tools and reads what came of it | the ready-made `ToolLoop` |
-| `fanout_review` | a quorum review panel over a repository's changes | the ready-made `CodeReview` |
-| `best_of_n_verified` | generate N → verify each → select the survivor, with correction | the ready-made `BestOfN` |
+| `tool_loop` | a model acts through tools and reads what came of it | `ToolRunner`, a step budget |
+| `code_review` | a reviewer for each role, a judge at a quorum, and the rest cancelled | `Join`, `Once`, `cancel_all_others` |
+| `coding_flow` | several models write a program, and a gate's words correct the next round | the engine `best_of_n/`, `on_failure` |
+| `fanout_review` | a quorum review panel over a repository's changes | the engine `code_review/` |
+| `best_of_n_verified` | generate N → verify each → select the survivor, with correction | the engine `best_of_n/` |
 | `research_sweep` | map readers over documents → name the gaps → synthesize | `Join`, `on_failure` |
 | `game_of_life` | a generation exists when every cell of it has been computed | one Producer for each cell |
 | `word_count` | map, shuffle and reduce over many documents | a fan-out, a gate on a count, a second fan-out |
@@ -59,8 +61,8 @@ Each is run with `python -m example_topologies.<name>`.
 
 The last three call no model. They show that nothing in the runtime is about language models.
 
-`code_review`, `coding_flow`, `best_of_n` and `tool_loop` are ready-made topologies of the library.
-Substrate UI's session adds one more composition: its `delegate` tool hands a subtask to a child
+`best_of_n/` and `conversation/` are engines: other example topologies configure them, and they are not
+run by themselves. Substrate UI's session adds one more composition: its `delegate` tool hands a subtask to a child
 run and folds the answer back.
 
 Three instruments listen to the natural conversation: the **common ground** (Clark's shared state
