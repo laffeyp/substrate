@@ -1,0 +1,6 @@
+{{ spec }}{% if parents %}
+
+
+Here are the best correct programs found so far (lower cost is better). Produce a NEW, still-correct program with STRICTLY LOWER cost — a simpler or more efficient approach, not a cosmetic edit:
+
+{{ parents | join("\n\n---\n\n") }}{% endif %}
