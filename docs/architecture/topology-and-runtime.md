@@ -109,15 +109,18 @@ with TemporaryDirectory() as record_root:
 ## What surrounds the core
 
 `models/` and `tools/` provide adapters. `topologies/` contains reusable compositions such as
-tool-loop and code-review machinery. `examples/` contains the small example factories and their
-packaged manifests, templates and records. `cli/` exposes run/replay/inspection commands.
-`research/` remains research work outside the installed core. Tests and documentation are
-separate consumers of these APIs.
+tool-loop and code-review machinery. `cli/` exposes run/replay/inspection commands. `research/`
+remains research work outside the installed core. Tests and documentation are separate consumers of
+these APIs.
 
-The examples retain their existing behavior in this organization. Developing richer
-conversation, game-of-life, game-theoretic or mathematical demonstrations is subsequent work.
-The independently installed library already includes the preserved examples and resources;
-it has no dependency on Substrate UI or its language-analysis feature.
+[`examples/`](../../examples/README.md), at the top of the repository, holds topologies that run
+from the command line, each a named class in a folder of its own. They import the library, the
+library imports none of them, and the package does not install them. Three of them call no model: the
+Game of Life, a word count and k-means.
+
+`src/substrate/examples/` is what is left of their old place. It holds the three modules, the
+manifests and the templates that Substrate UI still imports, and goes when that app has its own. The
+library has no dependency on Substrate UI or its language-analysis feature.
 
 See [the public API](../api.md), [source-path migration](public-api-migration.md), and
 [adding a topology](../adding-a-topology.md).

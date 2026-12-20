@@ -26,7 +26,8 @@ implementation module.
 | `kernel/bus.py` | `bus/bus.py` |
 | Typed context inside the trigger module | `trigger/context.py` |
 | Typed predicate alias inside the trigger module | `Predicate`, a class, in `predicate/predicate.py` |
-| Producer definition, embedding and failure helpers | `producer/` |
+| Producer definition and embedding | `producer/` |
+| `producer/failure.py` | `producer/error_to_event.py`, and `on_failure` from `substrate` |
 | View definition and root view helpers | `view/` |
 | Typed topology and root join helpers | `topology/` |
 | Runtime execution/supervision | `topology/runtime.py`, with each part's own share in its package; `runtime/` holds deprecated paths |
@@ -35,7 +36,8 @@ implementation module.
 | `agents` model responders | `models/` |
 | `agents/tools` | `tools/` |
 | Reusable tool-loop/code-review/coding-flow compositions | `topologies/` |
-| Checkout-only `examples/` | Installed `src/substrate/examples/` |
+| The examples in `src/substrate/examples/` | The top-level `examples/`, run from a checkout and not installed |
+| `substrate.examples.best_of_n_verified`, `fanout_review` and `research_sweep`, with their manifests and templates | The same place, for Substrate UI alone, until it has its own |
 | Library language-analysis feature | Substrate UI `topologies/session/language/analysis/` |
 
 The table summarizes ownership, not a compatibility alias scheme. Removed source paths are

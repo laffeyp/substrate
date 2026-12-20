@@ -8,7 +8,9 @@ A reading order, not an alphabetical pile. If you're new, follow the **Learn** p
 |---|---|
 | [`tutorial.md`](tutorial.md) | **Start here.** Go from install to a running two-Producer topology, step by step. |
 | [`demo.md`](demo.md) | See what the runtime does on real runs — the record *is* the run, read back. |
-| [`adding-a-topology.md`](adding-a-topology.md) | Write your own topology against the public names in `substrate`, dual-mode (CI + walkthrough). |
+| [`../examples/README.md`](../examples/README.md) | Run one of the examples, with stand-ins or with a live model. |
+| [`walkthroughs/`](walkthroughs/README.md) | See what the three reference topologies show with a live model, and where in the record. |
+| [`adding-a-topology.md`](adding-a-topology.md) | Write your own topology against the public names in `substrate`, for stand-ins and live models. |
 
 ## Reference (look it up)
 
@@ -27,4 +29,4 @@ A reading order, not an alphabetical pile. If you're new, follow the **Learn** p
 
 ## Background (the *why*, skip to *use*)
 
-`application-catalogue.md` and `walkthroughs/` are development-record / planning material — read them for the reasoning, not to learn the system.
+`application-catalogue.md` says what each example is for and which are worth building next. Read it for the reasoning, not to learn the system.

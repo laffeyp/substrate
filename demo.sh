@@ -1,40 +1,40 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# A live walk through what Substrate actually does, run entirely against the
-# committed reference records — no LLM, no network, no setup beyond the dev install.
+# A walk through what Substrate does, over the committed records of three examples.
+# It calls no model and needs no network, only the dev install:
 #
 #   uv run bash demo.sh        (or: source .venv/bin/activate && bash demo.sh)
 #
-# Everything below reads committed artifacts under docs/walkthroughs/records/.
-# Each record is the durable, replayable output of one reference topology; the
-# Producers in these records are deterministic stand-ins, so the runs reproduce
-# byte-for-byte on any machine. See docs/demo.md for the annotated version.
+# Each record is what one run of an example left. The Producers were deterministic stand-ins, so
+# `python -m examples.ensemble` writes the same events again. docs/demo.md says what to look for.
 
 set -euo pipefail
-R=docs/walkthroughs/records
+ENSEMBLE=examples/ensemble/records/ci_mode.record
+PIPELINE=examples/pipeline/records/ci_mode.record
+WRITING=examples/code_synthesis/records/ci_mode_inner.record
 hr() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
-hr "1. Ensemble + adjudicator (R-1) — concurrent Producers, predicate-triggered spawn"
-substrate tail $R/r1
-hr "   replay it back (state + every decision, each input verified by hash):"
-substrate replay $R/r1 --level 2
+hr "1. Ensemble and adjudicator: concurrent Producers, and a Producer started by a Predicate"
+substrate tail "$ENSEMBLE"
+hr "   replay it: the state and every decision, each input verified by hash"
+substrate replay "$ENSEMBLE" --level 2
 
-hr "2. Retry / escalate / pause-for-operator (R-2) — failure feedback over Routes"
-substrate tail $R/r2
+hr "2. Retry, escalate, pause for a person: a failure's reason carried by a Route"
+substrate tail "$PIPELINE"
 hr "   replay:"
-substrate replay $R/r2 --level 2
+substrate replay "$PIPELINE" --level 2
 
-hr "3. Streaming code synth + concurrent checker (R-3 inner) — per-declaration Triggers"
-substrate tail $R/r3-inner
+hr "3. Code checked while it is written: a Trigger for each declaration"
+substrate tail "$WRITING"
 hr "   replay:"
-substrate replay $R/r3-inner --level 2
+substrate replay "$WRITING" --level 2
 
-hr "4. Provenance: how did the final artifact come to exist? (causal chain to RunStarted)"
-substrate inspect $R/r3-inner \
-  --producer "artifact[01KV1VGAYWVBTJ35V5Q54W7A72]" --ancestry
+hr "4. Provenance: how did the artifact come to exist? (the chain of causes to RunStarted)"
+publisher="$(substrate tail "$WRITING" --kind ArtifactReady | grep -oE 'publish\[[0-9A-Z]+\]')"
+substrate inspect "$WRITING" --producer "$publisher" --ancestry
 
-hr "5. The release gate: conformance suite (one canonical topology per spec property)"
+hr "5. The release gate: the conformance suite, one topology for each property of the spec"
 substrate conformance --no-perf
 
-hr "Done. Every line above is a query over a committed record — read the log, never the runtime's mind."
+hr "Done. Every line above is a query over a committed record: read the log, never the runtime's mind."
