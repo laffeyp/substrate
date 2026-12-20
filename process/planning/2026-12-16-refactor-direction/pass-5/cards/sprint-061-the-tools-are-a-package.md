@@ -439,7 +439,7 @@ root_packages = [
 ]
 ```
 
-"production code imports no test support", inside its `source_modules`. Old:
+"production code imports no test support", inside its `source_modules`. Replace the following substring within the line; the line continues with ` "substrate.cli"]`, which stays unchanged. The fence's trailing newline is not part of the substring. Old:
 
 ```
 "substrate_language_models", "substrate.tools", "substrate.topologies",
@@ -568,6 +568,8 @@ uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py -k "bes
 The package holds exactly the files of its tree in the form. Every module is defined once, there, and only `src/substrate/tools/` stands at the old path.
 
 ## notes
+
+Build clarification (E5, 2026-12-20): step 5 quotes a substring of the production contract's `source_modules`, not a whole line. The replacement changes only `substrate.tools` to `substrate_tools` within that substring.
 
 A folder that moves whole moves in one card (`CHUNKS.md`). The eight old modules are those `git grep` finds imported in substrate-ui at `a435a978`. Nothing there imports `exceptions.py`, `image_tools.py`, `utils.py` or `web_tools.py`, so they have no old path.
 
