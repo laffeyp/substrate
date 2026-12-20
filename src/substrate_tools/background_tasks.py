@@ -16,7 +16,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 OUTPUT_CAP_BYTES = 5 * 1024**3
 _MONITOR_INTERVAL_S = 1.0
@@ -24,10 +24,23 @@ _PS_SECONDS = 5
 _END_SECONDS = 5
 
 
-class _Process(NamedTuple):
-    pid: int
-    parent: int
-    group: int
+class _Process:
+    def __init__(self, pid: int, parent: int, group: int) -> None:
+        self._pid = pid
+        self._parent = parent
+        self._group = group
+
+    @property
+    def pid(self) -> int:
+        return self._pid
+
+    @property
+    def parent(self) -> int:
+        return self._parent
+
+    @property
+    def group(self) -> int:
+        return self._group
 
 
 def _group_alive(pgid: int) -> bool:
