@@ -2,6 +2,8 @@
 
 Pass 5 starts from `2f82b2f7` on branch `pass5`; substrate-ui from `d2914853`. The pass is complete when every file below is carded and built, or shown by its writer to need no change, and every setting in the last section names what is there.
 
+The card ranges below record the original writer allocations. Execution follows `BUILD-ORDER.md`, including reviewed E5 replacements; a superseded card in an allocated range is not built.
+
 A stage starts when the one before it is written, because its cards quote files as that one leaves them. Groups of one stage that share no file start together (S3).
 
 A folder that moves whole moves in one card: `git mv`, the imports rewritten by one command the card gives in full, and every setting that names the folder (direction 25: a mechanical change that tools make whole is not cut into hand-made pieces). C3 holds for every card that changes what code says or does.

@@ -16,7 +16,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 392 (leaves the boundary this card changes)
-- 401 (installs the substrate that has the class)
+- 1145 (completes the installation checks for the substrate that has the class)
 - 410, 411 (change `substrate_boundary.py`)
 
 ## context_files

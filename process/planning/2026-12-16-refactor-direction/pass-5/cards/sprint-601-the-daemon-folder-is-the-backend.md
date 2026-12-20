@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 401–583 (every earlier card that changes a file of `daemon/`, a setting or a test named here)
+- 1143–1145, 402–583 (every earlier card that changes a file of `daemon/`, a setting or a test named here)
 - The cards 651–681 may be built before or after: the commands find whatever file stands.
 
 ## context_files

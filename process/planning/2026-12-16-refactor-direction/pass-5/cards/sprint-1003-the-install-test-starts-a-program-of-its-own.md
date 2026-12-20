@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 401, 407, 418, 452, 453, 851, 866 (change the test and the script it runs)
+- 1145, 407, 418, 452, 453, 851, 866 (change the test and the script it runs)
 - 949, 957 (its place)
 - Card 961 needs this one: its program moves every import inside a function to the top of its file. The test file is started by an interpreter that has no `msgspec` and no `substrate` until the file itself has added them.
 
@@ -543,7 +543,7 @@ No file under `tests/` is both a test and the program that the test starts.
 
 ## notes
 
-The fixture retains card 401's interpreter symlink: copying the managed macOS Python executable alone loses its relative shared library. Its environment remains separate; no verification assertion changes.
+The fixture retains card 1143's interpreter symlink: copying the managed macOS Python executable alone loses its relative shared library. Its environment remains separate; no verification assertion changes.
 
 The program imports substrate before it compares the installed files with the checkout. An install so old that a name is missing stops at that import, and no longer with the line that names the refresh script. The test fails in both cases.
 

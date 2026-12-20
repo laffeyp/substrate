@@ -49,7 +49,7 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 851 | each-script-stands-in-the-folder-of-its-purpose | moves | every script but the two at the root; settings, hooks, tests | 401–404, 414, 416, 419, 443, 446, 452, 453, 462, 463, 501–583, 601, 602, 691, 692, 821–823, 825, the cards of `backend` |
+| 851 | each-script-stands-in-the-folder-of-its-purpose | moves | every script but the two at the root; settings, hooks, tests | 1143–1145, 402–404, 414, 416, 419, 443, 446, 452, 453, 462, 463, 501–583, 601, 602, 691, 692, 821–823, 825, the cards of `backend` |
 | 852 | the-demo-records-are-generated-with-the-rest | moves | `demo_topologies.py`, `gen_demo_records.py` | 413, 419, 851 |
 | 853 | substrate-names-the-install-script-where-it-is | fold | three documents of substrate | 851 |
 | 854 | an-update-of-the-app-is-a-program-in-modules | finish | `sync-kernel.sh`, `scripts/release/sync_kernel/`, its tests; one line of `smallest_test_set.ts` | 403, 601, 602, 691, 821, 851 |
@@ -64,7 +64,7 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 | 863 | the-shape-check-says-what-it-takes | finish | `check_shape.py` | 419, 821, 823, 825, 851 |
 | 864 | the-release-and-the-runtime-say-what-they-do-once | docstring | `release.sh`, `fetch-python-runtime.sh` | 402, 404, 691, 692, 821, 851 |
 | 865 | the-demos-approval-comes-from-an-input-producer | finish | `demo_topologies.py` | 413, 419, 852, 857 |
-| 866 | the-install-and-the-relaunch-say-what-they-do-once | docstring | `install-local-substrate.sh`, `relaunch.sh` | 381, 401, 691, 851 |
+| 866 | the-install-and-the-relaunch-say-what-they-do-once | docstring | `install-local-substrate.sh`, `relaunch.sh` | 381, 1145, 691, 851 |
 
 `scripts/checks/baselines/names.json` is changed by 851, 852, 855, 856, 857, 858, 860, 861 and 865, each at the lines of its own files; `complexity_baseline.json` by 851, 852, 855 and 857; `tests/conftest.py` and `PY_SEARCH_ROOTS` in `smallest_test_set.ts` by 851 and 854, which name the same folders. All of them come before 876, which folds the entries.
 
@@ -84,7 +84,7 @@ The other findings are in `gen_kinds.py` and `gen_parked_session_record.py`, whi
 | `check_shape.py` | 863 |
 | `demo_topologies.py` | 865 |
 
-The Python inside `install-local-substrate.sh` and `fetch-python-runtime.sh` stays where it is. Cards 401 and 402 have just rewritten it, the tests cut the import gate out of the shell text, and neither file is near 500 lines.
+The Python inside `install-local-substrate.sh` and `fetch-python-runtime.sh` stays where it is. Cards 1144 and 402 have just rewritten it, the tests cut the import gate out of the shell text, and neither file is near 500 lines.
 
 ## What differs
 

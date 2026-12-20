@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 401 (the app's commit hook and mypy read the installed packages)
+- 1145 (the app's commit hook and mypy read the installed packages)
 
 ## context_files
 

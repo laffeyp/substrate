@@ -2,7 +2,7 @@
 
 The group is the 252 Python files `CHUNKS.md` lists under "app-imports", the packing scripts and their tests, and `electron/main/build_commits.ts`, all in substrate-ui. The cards are written against substrate-ui `c8944615`. They use substrate as the decks of cards 001 to 186 and 381 to 394 leave it, and quote each file of the app as cards 137, 186 and 381 to 394 leave it. The block is full, and no row is left unwritten.
 
-All cards are committed in substrate-ui. They run after 186, in the order of their numbers. Card 401 begins with `bash scripts/install-local-substrate.sh`. Substrate does not change after it, so no other card installs.
+All cards are committed in substrate-ui after 186. Under E5, 401 is superseded by independently reviewed 1143, 1144 and 1145, followed by 402–420: 22 active cards. The replacement chain begins with `bash scripts/install-local-substrate.sh`; `DECK-recut-401.md` records its checks. This line uses an immutable sibling substrate snapshot throughout.
 
 ## Concerns
 
@@ -65,28 +65,31 @@ scripts/baselines/names.json, private_imports.json   substrate's files, by cards
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 401 | the-install-is-checked-package-by-package | finish | `install-local-substrate.sh`, its test | 186 |
-| 402 | the-bundled-runtime-holds-every-package | finish | `fetch-python-runtime.sh`, its test | 401 |
-| 403 | an-update-compares-every-package | finish | `sync-kernel.sh`, its test | 401, 402 |
-| 404 | uncommitted-example-topologies-are-seen | finish | `release.sh`, `build_commits.ts` | 401 |
-| 405 | the-home-of-substrate-is-a-public-name | retarget | 20 files by command | 401 |
-| 406 | the-assay-page-reads-the-assay-package | retarget | `substrate_boundary.py`, a test | 401 |
-| 407 | the-app-imports-the-language-models-package | retarget | 98 files by command | 388, 389, 401 |
+| 401 | the-install-is-checked-package-by-package | superseded | replaced by 1143–1145 | not built |
+| 1143 | the-install-fixture-links-its-interpreter | fix | `test_installed_substrate_boundary.py` | 186 |
+| 1144 | the-installer-checks-every-wheel-package | finish | `install-local-substrate.sh` | 1143 |
+| 1145 | the-boundary-test-checks-every-wheel-package | finish | `test_installed_substrate_boundary.py` | 1143, 1144 |
+| 402 | the-bundled-runtime-holds-every-package | finish | `fetch-python-runtime.sh`, its test | 1145 |
+| 403 | an-update-compares-every-package | finish | `sync-kernel.sh`, its test | 1145, 402 |
+| 404 | uncommitted-example-topologies-are-seen | finish | `release.sh`, `build_commits.ts` | 1145 |
+| 405 | the-home-of-substrate-is-a-public-name | retarget | 20 files by command | 1145 |
+| 406 | the-assay-page-reads-the-assay-package | retarget | `substrate_boundary.py`, a test | 1145 |
+| 407 | the-app-imports-the-language-models-package | retarget | 98 files by command | 388, 389, 1145 |
 | 408 | the-app-imports-the-tools-package | retarget | `listings.py`, `run_topology.py`; the rest by command | 386–388, 407 |
-| 409 | the-tests-import-the-testing-package | retarget | 76 files by command; `.importlinter` | 391, 401, 408 |
-| 410 | the-app-imports-the-command-line-package | retarget | three files by command; `.importlinter` | 401, 409 |
-| 411 | the-app-starts-the-example-topologies-by-their-name | retarget | seven files by command; two documents | 401, 407 |
+| 409 | the-tests-import-the-testing-package | retarget | 76 files by command; `.importlinter` | 391, 1145, 408 |
+| 410 | the-app-imports-the-command-line-package | retarget | three files by command; `.importlinter` | 1145, 409 |
+| 411 | the-app-starts-the-example-topologies-by-their-name | retarget | seven files by command; two documents | 1145, 407 |
 | 412 | the-terminal-reads-the-sessions-tool-events | retarget | `chat_stream.py`, `test_kind_names.py`; a baseline entry | 393 |
-| 413 | the-demo-records-come-from-the-tool-loop | retarget | `demo_topologies.py`, `substrate_boundary.py` | 392, 401, 410, 411 |
+| 413 | the-demo-records-come-from-the-tool-loop | retarget | `demo_topologies.py`, `substrate_boundary.py` | 392, 1145, 410, 411 |
 | 414 | the-generated-names-come-from-their-homes | retarget | `gen_kinds.py` | 392, 407, 408 |
-| 415 | each-word-of-a-refusal-has-its-home | move | `exchange.py`, `lifecycle.py`; `session_errors.py` | 401 |
+| 415 | each-word-of-a-refusal-has-its-home | move | `exchange.py`, `lifecycle.py`; `session_errors.py` | 1145 |
 | 416 | the-module-of-session-errors-goes | remove | `session_errors.py`; six importers by command; the settings | 415 |
-| 417 | the-gates-read-a-record-with-substrate | retarget | three gates, a test | 401 |
-| 418 | the-install-test-runs-a-session-by-its-own-names | retarget | `test_installed_substrate_boundary.py` | 401, 407 |
+| 417 | the-gates-read-a-record-with-substrate | retarget | three gates, a test | 1145 |
+| 418 | the-install-test-runs-a-session-by-its-own-names | retarget | `test_installed_substrate_boundary.py` | 1145, 407 |
 | 419 | each-name-is-imported-from-its-own-home | remove | `substrate_boundary.py`; its importers by command; the settings | 405–418 |
 | 420 | two-contracts-hold-what-the-app-may-import | add | `.importlinter` | 393, 409–411, 419 |
 
-`.importlinter` is changed by 409, 410, 419 and 420; `substrate_boundary.py` by 406 to 411 and 413; `test_installed_substrate_boundary.py` by 401 and 418; `test_kind_names.py` by 412 and then by the command of 419; `WORKING_AGREEMENT.md` by 411, 416 and 419. Each in that order.
+`.importlinter` is changed by 409, 410, 419 and 420; `substrate_boundary.py` by 406 to 411 and 413; `test_installed_substrate_boundary.py` by 1143, 1145 and 418; `test_kind_names.py` by 412 and then by the command of 419; `WORKING_AGREEMENT.md` by 411, 416 and 419. Each in that order.
 
 ## Coverage of the 252 files
 

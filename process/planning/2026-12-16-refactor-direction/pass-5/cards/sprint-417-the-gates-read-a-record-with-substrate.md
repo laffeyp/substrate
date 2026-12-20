@@ -15,7 +15,7 @@ The Python written inside three gates of the harness imports `read_record` from 
 
 ## prerequisites
 
-- 401 (installs the substrate the test resolves the imports against)
+- 1145 (completes the installation checks for the substrate the test resolves imports against)
 
 ## context_files
 

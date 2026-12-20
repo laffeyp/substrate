@@ -66,7 +66,7 @@ Run from the root of each repository. `git grep -E` on this machine does not kno
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 1081 | the-old-paths-of-the-packages-are-gone | remove | eight folders; `pyproject.toml`, two tests, the form | 401–420, 178, 315, 324, 349 |
+| 1081 | the-old-paths-of-the-packages-are-gone | remove | eight folders; `pyproject.toml`, two tests, the form | 1143–1145, 402–420, 178, 315, 324, 349 |
 | 1082 | the-settings-say-what-is-there | finish | `pyproject.toml`, one tuple of a test | 1081, and 601, 602 of the app |
 | 1083 | the-hook-and-ci-say-what-they-run | docstring | `.githooks/pre-commit`, `ci.yml` | 161, 824, 312, 313 |
 | 1084 | the-arena-and-the-demo-say-what-they-run | docstring | `Dockerfile.arena`, `demo.sh` | 161, 178, 1081 |

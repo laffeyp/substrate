@@ -74,7 +74,7 @@ The other 15 are `writer-app-scripts-a`'s.
 | 893 | the-dead-code-check-fails-on-an-empty-folder | finish | `check_dead_code.py`, its test | 691, 821, 881, 891 |
 | 894 | two-more-checks-fail-on-an-empty-folder | finish | `check_gate_index.py`, `check_server_refs.py`; a test and a new one | 883, 891 |
 | 895 | the-vocabulary-check-fails-on-an-empty-folder | finish | `check_vocabulary_parity.ts` | 884 |
-| 900 | the-codes-of-the-standard-are-on | finish | `ruff.toml` | 401–618, 626–645, 851 and after of writer a, 876–887, 889–895 |
+| 900 | the-codes-of-the-standard-are-on | finish | `ruff.toml` | 1143–1145, 402–618, 626–645, 851 and after of writer a, 876–887, 889–895 |
 
 Changed by two cards, in the order of the numbers: `check_private_imports.py` (878, 891), `check_complexity.py` (880, 892), `check_dead_code.py` (881, 893), `check_gate_index.py` and `check_server_refs.py` (883, 894), `check_vocabulary_parity.ts` (884, 895). 876 to 890 were taken before the ruling, and stay as they were. `baselines/entries.py` is changed by 877 and 878; `names.json` by 876, 882 and 883, one line each after the fold, and by 855 to 857 of the other writer.
 

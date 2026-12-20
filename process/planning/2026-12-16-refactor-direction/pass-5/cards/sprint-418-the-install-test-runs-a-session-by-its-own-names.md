@@ -15,14 +15,14 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 401 (changes the file)
+- 1145 (changes the file)
 - 407 (the app imports the package of the language models)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `tests/test_installed_substrate_boundary.py`, as card 401 leaves it
+- `tests/test_installed_substrate_boundary.py`, as card 1145 leaves it
 - `topologies/session/topology_configuration.py`
 
 ## signal contract

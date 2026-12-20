@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 401–619, 626–645 (bring the app's Python to the codes)
+- 1143–1145, 402–619, 626–645 (bring the app's Python to the codes)
 - every card of `writer-app-scripts-a` that changes Python, 851 and after
 - 876–887, 889–895
 

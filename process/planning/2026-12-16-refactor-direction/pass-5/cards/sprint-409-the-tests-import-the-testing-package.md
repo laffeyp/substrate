@@ -16,7 +16,7 @@ Every import of `substrate.testing_support` becomes one of `substrate_testing`, 
 ## prerequisites
 
 - 391 (changes one of the files)
-- 401 (installs the substrate that has the package)
+- 1145 (completes the installation checks for the substrate that has the package)
 - 408 (changes the same files)
 
 ## context_files

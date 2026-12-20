@@ -15,7 +15,7 @@ Every script of `scripts/` moves into `scripts/checks/`, `generate/`, `release/`
 
 ## prerequisites
 
-- 401–404, 414, 416, 419, 443, 446, 452, 453 (change the scripts this card moves)
+- 1143–1145, 402–404, 414, 416, 419, 443, 446, 452, 453 (change the scripts this card moves)
 - 601, 602, 691, 692, 821–823, 825 (leave the settings and the scripts as quoted here)
 - 462, 463, 501–583 and the cards of `backend` (change the baselines at their old place)
 

@@ -15,7 +15,7 @@ The three files that import `substrate.cli.interpreter` import `substrate_comman
 
 ## prerequisites
 
-- 401 (installs the substrate that has the package)
+- 1145 (completes the installation checks for the substrate that has the package)
 - 409 (changes `.importlinter`)
 
 ## context_files

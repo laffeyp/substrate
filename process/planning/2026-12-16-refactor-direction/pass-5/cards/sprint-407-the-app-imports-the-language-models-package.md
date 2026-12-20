@@ -16,7 +16,7 @@ Every import of `substrate.models` in the app, its scripts and its tests becomes
 ## prerequisites
 
 - 388, 389 (change two of the files)
-- 401 (installs the substrate that has the package)
+- 1145 (completes the installation checks for the substrate that has the package)
 
 ## context_files
 

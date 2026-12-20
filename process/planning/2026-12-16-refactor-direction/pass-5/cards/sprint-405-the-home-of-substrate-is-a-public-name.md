@@ -15,7 +15,7 @@ The twenty files that import `substrate_home` from `substrate.installation.home`
 
 ## prerequisites
 
-- 401 (installs the substrate whose `substrate_home` stands in `utils.py`)
+- 1145 (completes the installation checks for the substrate whose `substrate_home` stands in `utils.py`)
 
 ## context_files
 

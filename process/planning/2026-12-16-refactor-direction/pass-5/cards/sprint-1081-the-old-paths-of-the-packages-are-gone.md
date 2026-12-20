@@ -13,7 +13,7 @@ The re-exports that stood at the old module paths go: `cli/`, `evaluation/`, `in
 
 ## prerequisites
 
-- 401 to 420, and every later card of substrate-ui that changes an import (nothing there names an old path)
+- 1143–1145 and 402 to 420, and every later card of substrate-ui that changes an import (nothing there names an old path)
 - 178 (leaves the last old paths, and the contracts)
 - 315 (leaves `tests/test_structure.py`)
 - 324, 349 (the last cards that change `pyproject.toml`)

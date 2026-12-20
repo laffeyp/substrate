@@ -15,7 +15,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 401 (installs the substrate that has the packages)
+- 1145 (completes the installation checks for the substrate that has the packages)
 
 ## context_files
 

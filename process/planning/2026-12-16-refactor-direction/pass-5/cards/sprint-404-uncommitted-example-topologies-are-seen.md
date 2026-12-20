@@ -15,7 +15,7 @@ The check for uncommitted changes of substrate reads `example_topologies/` in pl
 
 ## prerequisites
 
-- 401 (installs the substrate that has the folder)
+- 1145 (completes the installation checks for the substrate that has the folder)
 
 ## context_files
 

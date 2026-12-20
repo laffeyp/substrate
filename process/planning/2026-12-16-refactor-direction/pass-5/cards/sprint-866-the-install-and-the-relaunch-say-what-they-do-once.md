@@ -15,7 +15,7 @@ pass_kind: docstring
 
 ## prerequisites
 
-- 381, 401, 691 (change the two scripts, or run the first)
+- 381, 1145, 691 (change the two scripts, or run the first)
 - 851 (moves them)
 
 ## context_files

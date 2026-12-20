@@ -15,7 +15,7 @@ pass_kind: functional
 
 ## prerequisites
 
-- 401 (the stamp of the install holds `packages_sha256`)
+- 1145 (the completed install chain stamps `packages_sha256`)
 - 402 (the runtime holds every package loose)
 
 ## context_files
@@ -25,7 +25,7 @@ pass_kind: functional
 - `WORKING_AGREEMENT.md`, "Build and verification commands"
 - `scripts/sync-kernel.sh`
 - `tests/test_sync_kernel.py`
-- `scripts/install-local-substrate.sh`, as card 401 leaves it
+- `scripts/install-local-substrate.sh`, as card 1144 leaves it
 
 ## signal contract
 

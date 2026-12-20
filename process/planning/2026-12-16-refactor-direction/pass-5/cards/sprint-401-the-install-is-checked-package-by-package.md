@@ -1,11 +1,13 @@
 ---
 id: 401
-status: pending
+status: superseded
 phase: 5
 pass_kind: functional
 ---
 
 # Sprint 401 — the install is checked package by package
+
+Superseded under E5 by 1143, 1144 and 1145, in that order before 402. Do not build 401. `../DECK-recut-401.md` records the recut and review.
 
 *Committed in substrate-ui.*
 

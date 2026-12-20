@@ -15,7 +15,7 @@ Every import of `examples` and of `substrate.topologies.code_review` becomes one
 
 ## prerequisites
 
-- 401 (installs the substrate that has the folder)
+- 1145 (completes the installation checks for the substrate that has the folder)
 - 407 (changes the three scripts and one test)
 
 ## context_files

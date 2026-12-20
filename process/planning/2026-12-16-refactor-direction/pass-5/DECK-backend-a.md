@@ -92,7 +92,7 @@ Left: `tests/test_build_breakdown.py:87,88`, whose `daemon/http/` is a made-up p
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 601 | the-daemon-folder-is-the-backend | move | `daemon/`, by command; every file that names it | 401–583 |
+| 601 | the-daemon-folder-is-the-backend | move | `daemon/`, by command; every file that names it | 1143–1145, 402–583 |
 | 602 | the-applications-are-in-the-backend | move | `launch/`, by command; `.importlinter`, `trace.py`, `bundles.py`, eight tests by hand | 411, 424, 425, 510, 565, 601 |
 | 603 | the-backend-says-what-it-holds | finish | two `__init__.py`, the head of `owners.py` | 601, 602 |
 | 604 | a-run-says-by-name-whether-it-is-awaited | finish | `one_shot_runs.py`, `run_topology.py`; three callers, four tests by command | 408, 425, 513, 565, 602, 603 |

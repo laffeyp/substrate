@@ -37,9 +37,11 @@ Card 180 is superseded under E5 by 1141 and 1142. They add the destination model
 | G | 221–250, 261–290 | substrate | F |
 | H | 301–324, 331–349 | substrate | F |
 | I | 350, then 325 | substrate and substrate-ui; substrate-ui | G, H |
-| J | 401–420 | substrate-ui | F |
+| J | 1143, 1144, 1145, 402–420 | substrate-ui | F |
 
 G and H share `pyproject.toml` alone, in other lines: 250 and 289, 324 and 349. I changes the app's two baselines; it is merged before or after J, not within it.
+
+Card 401 is superseded under E5 by 1143–1145, independently reviewed in `DECK-recut-401.md`. J uses a fixed sibling substrate snapshot, with its development tools installed, for the whole line.
 
 ## 4. The app, one line
 
