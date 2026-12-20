@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`tests/example_topologies/tool_loop/test_model_step.py` tests every case of `model_step`, on one stand-in that calls tools. The three tests of `test_tool_loop.py` that are about the model's step come into it.
+`tests/example_topologies/tool_loop/test_model_step.py` tests every case of `model_step`, with stand-ins for native and text tool calls. The three tests of `test_tool_loop.py` that are about the model's step come into it.
 
 ## prerequisites
 
@@ -67,7 +67,8 @@ import pytest
 from example_topologies.tool_loop import FinalAnswer, ToolCall, ToolLoop, ToolResult
 from example_topologies.tool_loop.model_step import model_step
 from research.assay.agency import score_agency
-from substrate import read_record
+from substrate import RunStatus, read_record
+from substrate_language_models.model_call import ModelResponse
 from substrate_tools.calculator import CALCULATOR
 from tests.support.model_call_stubs import USAGE, Remembers
 from tests.support.recorded_events import recorded
@@ -91,6 +92,21 @@ class CallsTools(Remembers):
 
     async def achat_tools_metered(self, prompt, tools, *, system=""):
         return await self.achat_tools(prompt, tools, system=system), USAGE
+
+
+class CallsInText:
+    def __init__(self):
+        self.requests = []
+        self.offered = []
+
+    async def respond(self, request):
+        self.requests.append(request)
+        text = (
+            '{"name": "add", "arguments": {"a": 1, "b": 1}}'
+            if "Tools you MAY use" in request.prompt
+            else "The sum is 2."
+        )
+        return ModelResponse(text=text, usage=USAGE)
 
 
 def _call(tool, **arguments):
@@ -161,12 +177,24 @@ async def test_an_answer_after_a_failed_command_is_asked_for_again(tmp_path):
     assert second.startswith(f"{first}\n\nDO NOT answer yet.")
 
 
-async def test_an_answer_that_is_repeated_after_a_failed_command_is_marked():
-    responder = CallsTools({"content": "All done."})
+async def test_an_answer_that_is_repeated_after_a_failed_command_is_marked(tmp_path):
+    tools = file_and_shell_tools(tmp_path)
+    responder = CallsTools(_call("bash", cmd="exit 3"), {"content": "All done."})
+    loop = ToolLoop(
+        model_step=model_step(responder, tools, "build it and prove it runs"),
+        tools=tools,
+        deterministic=False,
+        max_steps=6,
+    )
 
-    event = await _step(responder, _command(3))
+    result = await loop.run(tmp_path / "run")
 
-    assert event == FinalAnswer(text=f"{UNVERIFIED}All done.", steps=1)
+    ran = [event for event in recorded(tmp_path / "run", ToolResult) if event.tool == "bash"]
+    assert result.status is RunStatus.FINALISED
+    assert ran and ran[-1].output["exit"] == 3
+    assert recorded(tmp_path / "run", FinalAnswer) == [
+        FinalAnswer(text=f"{UNVERIFIED}All done.", steps=1)
+    ]
 
 
 async def test_an_answer_after_a_command_that_worked_is_not_marked():
@@ -202,27 +230,42 @@ async def test_a_model_that_is_asked_again_mends_its_work(tmp_path):
         _call("bash", cmd="echo ok"),
         {"content": "Fixed and verified."},
     )
-    loop = ToolLoop(model_step=model_step(responder, tools, "run it"), tools=tools, max_steps=8)
+    loop = ToolLoop(
+        model_step=model_step(responder, tools, "run it"),
+        tools=tools,
+        deterministic=False,
+        max_steps=8,
+    )
 
-    await loop.run(tmp_path / "run")
+    result = await loop.run(tmp_path / "run")
 
     ran = [result.output["exit"] for result in recorded(tmp_path / "run", ToolResult)]
     score = score_agency(read_record(tmp_path / "run"))
+    assert result.status is RunStatus.FINALISED
     assert ran == [3, 0]
     assert recorded(tmp_path / "run", FinalAnswer) == [FinalAnswer("Fixed and verified.", steps=2)]
     assert score.label == "VERIFIED"
     assert score.resilient
 
 
-async def test_a_model_that_never_stops_calling_is_asked_for_its_answer(tmp_path):
-    responder = CallsTools(_call("add", a=1, b=1), text="The sum is 2.")
+@pytest.mark.timeout(15)
+@pytest.mark.parametrize("native", [True, False])
+async def test_a_model_that_never_stops_calling_is_asked_for_its_answer(tmp_path, native):
+    responder = (
+        CallsTools(_call("add", a=1, b=1), text="The sum is 2.") if native else CallsInText()
+    )
     step = model_step(responder, CALCULATOR, TASK)
 
-    await ToolLoop(model_step=step, tools=CALCULATOR, max_steps=2).run(tmp_path)
+    result = await ToolLoop(
+        model_step=step, tools=CALCULATOR, deterministic=False, max_steps=2
+    ).run(tmp_path)
 
+    assert result.status is RunStatus.FINALISED
     assert len(recorded(tmp_path, ToolCall)) == 2
-    assert responder.offered == [2, 2]
+    assert responder.offered == ([2, 2] if native else [])
     assert recorded(tmp_path, FinalAnswer) == [FinalAnswer(text="The sum is 2.", steps=2)]
+    assert "Tools you MAY use" not in responder.requests[-1].prompt
+    assert TASK in responder.requests[-1].prompt
 ```
 
 **`test_tool_loop.py`**. Three tests go whole, with the two constants above the third:
@@ -252,7 +295,7 @@ from example_topologies.tool_loop.topology import ToolLoop
 
 ## observation contract
 
-Two of the tests run whole loops, one with real commands, and read their records.
+The refusal and repair tests run whole loops with real commands. The wrap-up test runs two tool calls with both native and text responders under the original 15-second limit. Each reads its record and checks finalised status.
 
 ## rules
 
@@ -266,9 +309,11 @@ Each case `model` names has a test.
 
 ## notes
 
+E5 correction, 2026-12-20: the first build stop found missing whole-loop checks. The refusal still runs the actual failed command and checks its exit code; refusal and repair both retain finalised status. The wrap-up still runs two tool calls for each responder type, retains its 15-second limit and finalised status, and checks the exact final answer, final prompt and offered tools. These whole runs retain `deterministic=False`.
+
 Where the old tests are now. `test_a_wrap_up_after_a_failed_command_is_marked` is `test_the_last_answer_is_marked_when_the_last_command_failed`. `test_refuse_done_when_the_last_run_exited_nonzero` is `test_an_answer_that_is_repeated_after_a_failed_command_is_marked`. `test_reprompt_CONVERTS_an_answer_attempt_into_a_fix` is `test_a_model_that_is_asked_again_mends_its_work`, with both questions to `score_agency`. `test_wrap_up_calls_the_responder_with_no_tools` is `test_the_last_answer_is_asked_for_without_tools`, for a model of either kind, and `test_a_model_that_never_stops_calling_is_asked_for_its_answer`, with the tools it was offered.
 
-`_step` hands over `ToolResult`s, which `convert` takes as they are; a run hands over their dicts, which the two whole runs show.
+`_step` hands over `ToolResult`s, which `convert` takes as they are; a run hands over their dicts, which the whole runs show.
 
 ## self-review checklist
 
