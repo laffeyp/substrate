@@ -1,11 +1,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""The error of `append_at_rest`, deprecated with it."""
+"""The old path of `RecordNotAtRestError`, kept for the modules that still import it."""
 
-from __future__ import annotations
+from ..record.exceptions import RecordNotAtRestError
 
-from ..exceptions import SubstrateError
-
-
-class RecordNotAtRestError(SubstrateError, RuntimeError):
-    pass
+__all__ = ["RecordNotAtRestError"]

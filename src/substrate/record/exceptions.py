@@ -40,6 +40,10 @@ class RecordIncompleteError(SubstrateError):
     pass
 
 
+class RecordNotAtRestError(SubstrateError, RuntimeError):
+    pass
+
+
 class UnsupportedFrameVersionError(SubstrateError):
     def __init__(self, kind: str, version: int, supported: int) -> None:
         self.kind = kind
