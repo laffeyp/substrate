@@ -20,7 +20,7 @@ class ToolStreamEvent:
     usage: ModelUsage | None = None
 
 
-def ollama_think_field(reasoning_effort: str | None, think: bool) -> bool | str:
+def ollama_think_field(reasoning_effort: str | None, *, think: bool) -> bool | str:
     if reasoning_effort is None:
         return think
     if reasoning_effort == "off":
@@ -97,7 +97,7 @@ class OllamaResponder:
             options["num_predict"] = self._max_tokens
         if self._seed is not None:
             options["seed"] = self._seed
-        think = ollama_think_field(self._reasoning_effort, self._think)
+        think = ollama_think_field(self._reasoning_effort, think=self._think)
         payload: dict[str, object] = {
             "model": self._model,
             "messages": messages,

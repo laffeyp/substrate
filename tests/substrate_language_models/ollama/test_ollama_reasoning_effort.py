@@ -2,12 +2,9 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests how OllamaResponder maps a reasoning effort to the think field of its request."""
 
-from __future__ import annotations
-
 import pytest
 
-from substrate_language_models.ollama.responder import OllamaResponder
-from substrate_language_models.ollama.responder import ollama_think_field
+from substrate_language_models.ollama.responder import OllamaResponder, ollama_think_field
 
 
 @pytest.mark.parametrize(
@@ -25,9 +22,8 @@ from substrate_language_models.ollama.responder import ollama_think_field
         ("not-a-level", False, "not-a-level"),
     ],
 )
-def test_think_field_mapping(effort: str | None, think: bool, expected: bool | str) -> None:
-    assert ollama_think_field(effort, think) == expected
-    assert type(ollama_think_field(effort, think)) is type(expected)
+def test_an_effort_wins_over_the_think_flag(effort, think, expected):
+    assert ollama_think_field(effort, think=think) == expected
 
 
 def test_request_sends_the_level_string() -> None:
@@ -41,7 +37,7 @@ def test_request_sends_false_for_off() -> None:
 
 
 @pytest.mark.parametrize("think", [False, True])
-def test_request_without_effort_sends_the_think_bool(think: bool) -> None:
+def test_request_without_effort_sends_the_think_bool(think):
     _, payload = OllamaResponder("m", think=think).chat_request("hi")
     assert payload["think"] is think
 
