@@ -150,7 +150,7 @@ src/
 | Leaves | To | Note |
 | --- | --- | --- |
 | `models/` | `substrate_language_models` | the name says what it holds (comment 20) |
-| `tools/` | `substrate_tools` | `runner.py` holds class `ToolRunner(tools)`, one for each run, as `tool_runner` makes one state for each today. Its `run(tool, arguments, call_id, step)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. It imports no topology and knows no event |
+| `tools/` | `substrate_tools` | `runner.py` holds class `ToolRunner(tools)`, one for each run, as `tool_runner` makes one state for each today. Its `run(tool, arguments, call_id)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. It imports no topology and knows no event |
 | `testing_support/`, `conformance/` | `substrate_testing` | its face lists its modules and imports none, so nothing loads pytest; `calculator.py` only re-exports the calculator of the tools, and goes |
 | `cli/` | `substrate_command_line` | the console script `substrate` is its entry point |
 | `evaluation/assay_format.py` | `substrate_assays` | the app's assay page and `research/` both read it, so it stays installed |
