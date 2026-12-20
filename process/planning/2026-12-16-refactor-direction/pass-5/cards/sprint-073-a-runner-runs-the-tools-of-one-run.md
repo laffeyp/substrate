@@ -9,7 +9,7 @@ pass_kind: functional
 
 ## scope
 
-`src/substrate_tools/runner.py` defines `ToolRunner(tools)`, one for each run. Its `run(tool, arguments, call_id, step)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. `tests/substrate_tools/test_runner.py` tests each refusal, the cap, the second write of one file, the order of the reports and the cancel.
+`src/substrate_tools/runner.py` defines `ToolRunner(tools)`, one for each run. Its `run(tool, arguments, call_id)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. `tests/substrate_tools/test_runner.py` tests each refusal, the cap, the second write of one file, the order of the reports and the cancel.
 
 ## prerequisites
 
@@ -125,7 +125,7 @@ class ToolRunner:
         self._last_write: _Write | None = None
 
     async def run(
-        self, tool: str, arguments: list[Any], call_id: str, step: int
+        self, tool: str, arguments: list[Any], call_id: str
     ) -> AsyncGenerator[ToolOutput | ToolOutcome, None]:
         last_write, self._last_write = self._last_write, None
         refusal = _refusal(tool, arguments, self._tools)
@@ -283,7 +283,7 @@ def _tool(run):
 
 
 async def _pieces(runner, tool, arguments):
-    return [piece async for piece in runner.run(tool, arguments, "c0", 0)]
+    return [piece async for piece in runner.run(tool, arguments, "c0")]
 
 
 async def _outcome(runner, tool, arguments):
@@ -443,7 +443,7 @@ async def test_a_report_comes_while_the_tool_still_runs():
         return heard.wait(WAIT_SECONDS)
 
     pieces = []
-    async for piece in ToolRunner(_tool(wait_to_be_heard)).run("probe", [], "c0", 0):
+    async for piece in ToolRunner(_tool(wait_to_be_heard)).run("probe", [], "c0"):
         pieces.append(piece)
         heard.set()
 
@@ -485,7 +485,7 @@ async def test_a_cancel_runs_every_hook_and_is_passed_on():
     tool, has_started = _Waiting(), asyncio.Event()
 
     async def consume():
-        async for _ in ToolRunner(_tool(tool.run)).run("probe", [], "c0", 0):
+        async for _ in ToolRunner(_tool(tool.run)).run("probe", [], "c0"):
             has_started.set()
 
     consumer = asyncio.create_task(consume())
@@ -500,7 +500,7 @@ async def test_a_cancel_runs_every_hook_and_is_passed_on():
 async def test_a_call_that_is_closed_early_stops_its_tool():
     tool = _Waiting()
 
-    async with aclosing(ToolRunner(_tool(tool.run)).run("probe", [], "c0", 0)) as pieces:
+    async with aclosing(ToolRunner(_tool(tool.run)).run("probe", [], "c0")) as pieces:
         async for _ in pieces:
             break
 
@@ -550,7 +550,7 @@ async def test_a_tool_is_told_of_the_run_it_is_in(tmp_path):
 ### Content assertions
 
 - `sh -c '! grep -nE "topologies|ToolProgress|ToolResult|inject_event" src/substrate_tools/runner.py'`
-- `uv run --locked --extra dev --python 3.12 python -c 'import inspect; from substrate_tools.runner import ToolOutcome, ToolOutput, ToolRunner; assert list(inspect.signature(ToolRunner.run).parameters) == ["self", "tool", "arguments", "call_id", "step"]; assert ToolOutput.__struct_fields__ == ("chunk", "offset", "eof"); assert ToolOutcome.__struct_fields__ == ("output", "ok", "error")'`
+- `uv run --locked --extra dev --python 3.12 python -c 'import inspect; from substrate_tools.runner import ToolOutcome, ToolOutput, ToolRunner; assert list(inspect.signature(ToolRunner.run).parameters) == ["self", "tool", "arguments", "call_id"]; assert ToolOutput.__struct_fields__ == ("chunk", "offset", "eof"); assert ToolOutcome.__struct_fields__ == ("output", "ok", "error")'`
 
 ### Command exit codes
 
@@ -581,7 +581,7 @@ A caller gets from `ToolRunner` everything `tool_runner` gave it, but for the ev
 
 ## notes
 
-`step` is in the signature the form gives. Neither a `ToolOutput` nor a `ToolOutcome` holds it, and the context of a tool has no field for it, so the runner does not read it. The deck reports this.
+The runner is not told the step of a call. The old form put it on the events it built; the caller builds them now, and has the step.
 
 `runner.py` stands beside `tool_runner.py` until its two callers have moved: the session in the group `session-events`, and the tool loop in `example-topologies`, which removes the old module. The deck lists what each must do.
 

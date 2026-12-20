@@ -132,7 +132,7 @@ No test goes without its assertions: card 063 names where the three it takes out
 Both hand `ToolRunner` the call, and build their own events from what it yields:
 
 ```python
-async with aclosing(runner.run(tool, arguments, call_id, step)) as pieces:
+async with aclosing(runner.run(tool, arguments, call_id)) as pieces:
     async for piece in pieces:
         if isinstance(piece, ToolOutput):
             yield ToolProgress(call_id, tool, step, piece.chunk, piece.offset, piece.eof)
@@ -195,7 +195,6 @@ For the groups that follow:
 
 ## To report
 
-- **`step` has no use in the runner.** The form gives `run(tool, arguments, call_id, step)`. The old runner put `step` on the events it built. The new one builds none, and neither `ToolOutput`, `ToolOutcome` nor `ToolContext` holds a step. Card 073 keeps the parameter because the form names it. Rule 11 would take it out, and the caller has the step already.
 - **`parse_tool_call` still gives `tuple[str, Any]`.** Rule 16 would give it a type of its own. Its readers are in the groups `example-topologies`, `session-prompts-and-drivers` and `app-tests-session`, and the form gives it no new shape.
 - **`write_file` answers "wrote N bytes" with the number of characters.** The recorded table pins it, so it stays.
 - **The thread that watches background output never ends.** One is started for each `TaskTable` that holds a task, as today.
