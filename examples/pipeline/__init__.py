@@ -11,6 +11,7 @@ from .topology import (
     RetryExhausted,
     Row,
     Transformed,
+    operator_override,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "RetryExhausted",
     "Row",
     "Transformed",
+    "operator_override",
 ]

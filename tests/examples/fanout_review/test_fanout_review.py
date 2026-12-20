@@ -63,3 +63,28 @@ async def test_a_reviewer_still_at_work_is_cancelled_after_the_verdict(tmp_path)
 
     (cancelled,) = recorded(tmp_path, ProducerCancelled)
     assert cancelled.producer.kind == "reviewer-clarity"
+
+
+async def test_the_record_says_how_long_the_changes_are(tmp_path):
+    await _review().run(tmp_path)
+
+    (subject,) = recorded(tmp_path, ReviewSubject)
+    assert subject.chars == len(SUBJECT.content)
+
+
+async def test_only_the_roles_that_are_named_review(tmp_path):
+    await _review(roles=("style", "security")).run(tmp_path)
+
+    assert {critique.role for critique in recorded(tmp_path, CritiquePosted)} == {
+        "style",
+        "security",
+    }
+
+
+async def test_slow_reviewers_wait_and_are_cancelled_after_the_verdict(tmp_path):
+    slow = frozenset({"correctness", "clarity"})
+
+    await _review(slow_roles=slow, linger_seconds=5.0).run(tmp_path)
+
+    cancelled = {event.producer.kind for event in recorded(tmp_path, ProducerCancelled)}
+    assert cancelled == {"reviewer-correctness", "reviewer-clarity"}

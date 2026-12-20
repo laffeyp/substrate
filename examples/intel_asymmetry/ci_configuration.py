@@ -23,9 +23,12 @@ STAND_INS = (
 )
 
 
+def ci_mode_topology() -> IntelAsymmetry:
+    return IntelAsymmetry(*STAND_INS, prompts=PROMPTS, deterministic=True)
+
+
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    analysts = IntelAsymmetry(*STAND_INS, prompts=PROMPTS, deterministic=True)
-    return await analysts.run(record_root, **options)
+    return await ci_mode_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode}

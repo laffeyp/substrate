@@ -5,8 +5,8 @@
 import msgspec
 import pytest
 
-from examples.pair_coding import CodeChunk, PairCoding, Suggestion
-from examples.pair_coding.topology import DriverTurn
+from examples.pair_coding import BoundaryKind, ChunkBoundary, CodeChunk, PairCoding, Suggestion
+from examples.pair_coding.topology import DriverTurn, NavigatorTurn
 from examples.prompts import prompt_environment
 from substrate import all_divergences
 from substrate.event.kinds import RUN_FINALISED
@@ -20,13 +20,14 @@ from tests.support.trigger_firings import firings
 _PROMPTS = prompt_environment("examples.pair_coding")
 
 
-def _pair(chunks=3):
+def _pair(chunks=3, code=()):
     return PairCoding(
         "write solve()",
         driver=DeterministicResponder(seed=1),
         navigator=DeterministicResponder(seed=2),
         prompts=_PROMPTS,
         chunks=chunks,
+        code=code,
         deterministic=True,
     )
 
@@ -73,6 +74,42 @@ async def test_the_next_chunk_is_given_the_code_so_far_and_the_suggestion(tmp_pa
     assert [turn.written for turn in given] == [(first,), (first, second)]
     assert [turn.suggestion for turn in given] == recorded(tmp_path, Suggestion)[:2]
     assert len(recorded(tmp_path, InjectionApplied)) == 3
+
+
+async def test_the_driver_adds_the_code_it_is_given_one_chunk_at_a_time(tmp_path):
+    code = ["def solve(x):\n", "    y = x + 1\n", "    return y\n", "\n"]
+
+    await run_as_recorded(tmp_path, lambda: _pair(code=code))
+
+    assert [chunk.text for chunk in recorded(tmp_path, CodeChunk)] == code
+    assert len(recorded(tmp_path, Suggestion)) == 4
+
+
+async def test_a_boundary_follows_every_chunk(tmp_path):
+    events = await run_as_recorded(tmp_path, _pair)
+
+    kinds = [event["kind"] for event in events if event["kind"] in ("CodeChunk", "ChunkBoundary")]
+    assert kinds == ["CodeChunk", "ChunkBoundary"] * 3
+    assert set(recorded(tmp_path, ChunkBoundary)) == {
+        ChunkBoundary(file_path="solution.py", kind=BoundaryKind.FUNCTION)
+    }
+
+
+async def test_the_navigator_is_given_the_code_so_far(tmp_path):
+    events = await run_as_recorded(tmp_path, _pair)
+
+    chunks = recorded(tmp_path, CodeChunk)
+    given = [
+        msgspec.convert(firing["payload"]["resolved_input"], NavigatorTurn).written
+        for firing in firings(events, "to-navigator")
+    ]
+    assert given == [tuple(chunks[:1]), tuple(chunks[:2]), tuple(chunks)]
+
+
+async def test_a_suggestion_has_room_for_a_text_of_its_own(tmp_path):
+    await run_as_recorded(tmp_path, _pair)
+
+    assert {suggestion.suggested_text for suggestion in recorded(tmp_path, Suggestion)} == {None}
 
 
 async def test_two_runs_write_the_same_events(tmp_path):

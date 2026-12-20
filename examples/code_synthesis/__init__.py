@@ -3,7 +3,15 @@
 """The code synthesis example: code is checked while it is written, in a run of its own."""
 
 from .topology import CodeSynthesis, OuterArtifact
-from .writing import ArtifactReady, CheckedWriting, CodeChunk, Declaration, DeclarationChecked
+from .writing import (
+    ArtifactReady,
+    CheckedWriting,
+    CodeChunk,
+    Declaration,
+    DeclarationChecked,
+    given_writing,
+    model_writing,
+)
 
 __all__ = [
     "ArtifactReady",
@@ -13,4 +21,6 @@ __all__ = [
     "Declaration",
     "DeclarationChecked",
     "OuterArtifact",
+    "given_writing",
+    "model_writing",
 ]

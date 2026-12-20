@@ -20,14 +20,17 @@ WRITER = DeterministicResponder(seed=1)
 FINDER = DeterministicResponder(seed=2)
 
 
-async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    pair = AdversarialPair(
+def ci_mode_topology() -> AdversarialPair:
+    return AdversarialPair(
         writer=WRITER,
         finder=FINDER,
         prompts=prompt_environment("examples.adversarial_pair"),
         deterministic=True,
     )
-    return await pair.run(record_root, **options)
+
+
+async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    return await ci_mode_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode}

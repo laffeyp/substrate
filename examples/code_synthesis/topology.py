@@ -7,13 +7,12 @@ from __future__ import annotations
 from enum import StrEnum
 from pathlib import Path
 
-from jinja2 import Environment
 from msgspec import Struct
 
-from substrate import Export, Initial, Topology, topology_producer
-from substrate.models.model_call import Responder
+from substrate import Export, Initial, Producer, Topology, topology_producer
+from substrate.models.model_call import ModelUsage
 
-from .writing import ArtifactReady, CheckedWriting
+from .writing import ArtifactReady, CheckedWriting, CodeChunk
 
 
 class OuterArtifact(Struct, frozen=True):
@@ -27,23 +26,20 @@ class ProducerName(StrEnum):
 class CodeSynthesis(Topology):
     def __init__(
         self,
-        task: str,
+        writing: Producer[None, CodeChunk | ModelUsage],
         *,
-        writer: Responder,
-        prompts: Environment,
         inner_record: Path,
-        deterministic: bool = False,
     ) -> None:
         artifact = Export(
             ArtifactReady,
             OuterArtifact,
             lambda ready: OuterArtifact(declarations=ready.declarations),
         )
-        writing = topology_producer(
-            CheckedWriting(task, writer=writer, prompts=prompts, deterministic=deterministic),
+        checked = topology_producer(
+            CheckedWriting(writing),
             (artifact,),
             record_root=inner_record.with_name,
             name=ProducerName.CHECKED_WRITING,
-            deterministic=deterministic,
+            deterministic=writing.deterministic,
         )
-        super().__init__(producers=(writing,), initial=(Initial(writing, inner_record.name),))
+        super().__init__(producers=(checked,), initial=(Initial(checked, inner_record.name),))

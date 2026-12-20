@@ -4,19 +4,22 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 
+from jinja2 import Environment
 from msgspec import Struct
 
-from substrate import Ctx, Producer, Route, Slot, Topology, Trigger
+from substrate import Ctx, Route, Slot
+from substrate.models.model_call import ModelRequest, Responder
 
 from ..events import TRANSCRIPT, Turn
+from .instrument import Instrument, InstrumentName
 
 TURNS_KEPT = 3
 FACT_MAX_CHARACTERS = 40
 
 
-class RecentTurns(Struct, frozen=True):
+class Transcript(Struct, frozen=True):
     turns: tuple[Turn, ...]
 
 
@@ -28,20 +31,38 @@ class CommonGround(Struct, frozen=True):
 COMMON_GROUND = Slot(of=CommonGround)
 
 
-async def keep_common_ground(recent: RecentTurns) -> AsyncIterator[CommonGround]:
-    facts = tuple(f"S{turn.speaker}: {turn.text[:FACT_MAX_CHARACTERS]}" for turn in recent.turns)
-    yield CommonGround(facts=facts, round=recent.turns[-1].round)
-
-
-def _recent_turns(context: Ctx[Turn]) -> RecentTurns:
-    return RecentTurns(turns=context[TRANSCRIPT][-TURNS_KEPT:])
-
-
-class CommonGroundKeeper(Topology):
-    def __init__(self) -> None:
-        keeper = Producer(keep_common_ground, (CommonGround,), deterministic=True)
+class CommonGroundKeeper(Instrument):
+    def __init__(
+        self, responder: Responder, *, prompts: Environment, deterministic: bool = False
+    ) -> None:
         super().__init__(
-            producers=(keeper,),
-            triggers=(Trigger(on=Turn, start=keeper, input=_recent_turns),),
+            InstrumentName.COMMON_GROUND,
+            _keeper(responder, prompts),
+            emits=(CommonGround,),
+            input=_transcript,
             routes=(Route(on=CommonGround, into=COMMON_GROUND, transform=lambda ground: ground),),
+            deterministic=deterministic,
         )
+
+
+def _transcript(context: Ctx[Turn]) -> Transcript:
+    return Transcript(turns=context[TRANSCRIPT])
+
+
+def _keeper(
+    responder: Responder, prompts: Environment
+) -> Callable[[Transcript], AsyncIterator[CommonGround]]:
+
+    async def keep_common_ground(transcript: Transcript) -> AsyncIterator[CommonGround]:
+        turns = transcript.turns
+        prompt = prompts.get_template("common_ground.j2").render(turns=turns)
+        await responder.respond(ModelRequest(prompt=prompt))
+        yield CommonGround(
+            facts=tuple(
+                f"S{turn.speaker}: {turn.text[:FACT_MAX_CHARACTERS]}"
+                for turn in turns[-TURNS_KEPT:]
+            ),
+            round=turns[-1].round,
+        )
+
+    return keep_common_ground

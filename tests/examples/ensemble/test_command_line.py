@@ -29,3 +29,15 @@ def test_a_quorum_of_more_than_the_members_is_a_usage_error(tmp_path, capsys):
         main(["--quorum", "9", "--root", str(tmp_path)])
 
     assert "quorum must be <= 5 members, got 9" in capsys.readouterr().err
+
+
+def test_the_command_tells_the_answers_the_verdict_and_who_was_cancelled(tmp_path, capsys):
+    main(["--linger", "5", "--root", str(tmp_path)])
+
+    told = capsys.readouterr().err
+    candidates, (verdict,) = recorded(tmp_path, Candidate), recorded(tmp_path, Verdict)
+    distinct = len({candidate.answer for candidate in candidates})
+    assert all(f"{each.member} answered {each.answer!r}" in told for each in candidates)
+    assert f"the verdict is {verdict.chosen}: {verdict.answer!r}" in told
+    assert "answer-m3 was cancelled" in told
+    assert f"{distinct} distinct answers among 3" in told

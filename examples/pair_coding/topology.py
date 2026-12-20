@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""A driver writes code in chunks, and waits for a navigator's suggestion before the next."""
+"""A driver adds its own or given code in chunks, each on a navigator's suggestion."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from enum import StrEnum
 
 from jinja2 import Environment
@@ -32,10 +32,20 @@ class CodeChunk(Struct, frozen=True):
     chunk_index: int
 
 
+class BoundaryKind(StrEnum):
+    FUNCTION = "function"
+
+
+class ChunkBoundary(Struct, frozen=True):
+    file_path: str
+    kind: BoundaryKind
+
+
 class Suggestion(Struct, frozen=True):
     file_path: str
     anchor_seq: int
     rationale: str
+    suggested_text: str | None = None
 
 
 class DriverTurn(Struct, frozen=True):
@@ -45,6 +55,7 @@ class DriverTurn(Struct, frozen=True):
 
 class NavigatorTurn(Struct, frozen=True):
     chunk: CodeChunk
+    written: tuple[CodeChunk, ...]
     anchor_seq: int
 
 
@@ -66,14 +77,15 @@ class PairCoding(Topology):
         navigator: Responder,
         prompts: Environment,
         chunks: int = 3,
+        code: Sequence[str] = (),
         file_path: str = "solution.py",
         deterministic: bool = False,
     ) -> None:
         if chunks < 1:
             raise ValueError(f"chunks must be >= 1, got {chunks}")
         drive = Producer(
-            _driver(driver, prompts, task, file_path),
-            (CodeChunk, ModelUsage),
+            _driver(driver, prompts, task, file_path, code),
+            (CodeChunk, ChunkBoundary, ModelUsage),
             deterministic=deterministic,
         )
         navigate = Producer(
@@ -92,7 +104,7 @@ class PairCoding(Topology):
                 Trigger(
                     on=Suggestion,
                     start=drive,
-                    when=_has_chunks_left(chunks),
+                    when=_has_chunks_left(len(code) or chunks),
                     input=_driver_turn,
                     name=_TriggerName.NEXT_CHUNK,
                 ),
@@ -109,7 +121,7 @@ def _has_chunks_left(chunks: int) -> Predicate[Ctx[Suggestion]]:
 
 
 def _navigator_turn(context: Ctx[CodeChunk]) -> NavigatorTurn:
-    return NavigatorTurn(chunk=context.event, anchor_seq=context.seq)
+    return NavigatorTurn(chunk=context.event, written=context[_CODE], anchor_seq=context.seq)
 
 
 def _driver_turn(context: Ctx[Suggestion]) -> DriverTurn:
@@ -117,10 +129,11 @@ def _driver_turn(context: Ctx[Suggestion]) -> DriverTurn:
 
 
 def _driver(
-    responder: Responder, prompts: Environment, task: str, file_path: str
-) -> Callable[[DriverTurn], AsyncIterator[ModelUsage | CodeChunk]]:
+    responder: Responder, prompts: Environment, task: str, file_path: str, code: Sequence[str]
+) -> Callable[[DriverTurn], AsyncIterator[ModelUsage | CodeChunk | ChunkBoundary]]:
 
-    async def drive(turn: DriverTurn) -> AsyncIterator[ModelUsage | CodeChunk]:
+    async def drive(turn: DriverTurn) -> AsyncIterator[ModelUsage | CodeChunk | ChunkBoundary]:
+        index = len(turn.written)
         prompt = prompts.get_template("drive.j2").render(
             task=task,
             file_path=file_path,
@@ -129,7 +142,9 @@ def _driver(
         )
         reply = await responder.respond(ModelRequest(prompt=prompt))
         yield reply.usage
-        yield CodeChunk(file_path=file_path, text=reply.text, chunk_index=len(turn.written))
+        text = code[index] if code else reply.text
+        yield CodeChunk(file_path=file_path, text=text, chunk_index=index)
+        yield ChunkBoundary(file_path=file_path, kind=BoundaryKind.FUNCTION)
 
     return drive
 

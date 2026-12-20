@@ -32,7 +32,12 @@ async def test_members_disagree_and_an_adjudicator_picks_one(tmp_path):
             )
             for name, seed in SEEDS.items()
         },
-        adjudicator=model_responder(ADJUDICATOR_MODEL, max_tokens=64, seed=0),
+        adjudicator=model_responder(
+            ADJUDICATOR_MODEL,
+            system=prompts.get_template("adjudicator_system.j2").render(),
+            max_tokens=64,
+            seed=0,
+        ),
         prompts=prompts,
         slow_members=frozenset({"slowA", "slowB"}),
         linger_seconds=8.0,
@@ -58,3 +63,16 @@ def test_the_model_the_command_names_gives_every_answer(tmp_path):
     assert len(recorded(tmp_path / "run", Verdict)) == 1
     assert len(models) >= 4
     assert set(models) == {MEMBER_MODEL}
+
+
+@pytest.mark.realmodel
+@pytest.mark.timeout(120)
+def test_a_stronger_model_may_pick_among_the_answers_of_a_small_one(tmp_path):
+    require_models(MEMBER_MODEL, ADJUDICATOR_MODEL)
+    models = ["--model", MEMBER_MODEL, "--adjudicator-model", ADJUDICATOR_MODEL]
+
+    main([*models, "--root", str(tmp_path / "run")])
+
+    used = [usage.model for usage in recorded(tmp_path / "run", ModelUsage)]
+    assert used.count(ADJUDICATOR_MODEL) == 1
+    assert set(used) == {MEMBER_MODEL, ADJUDICATOR_MODEL}

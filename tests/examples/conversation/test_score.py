@@ -12,16 +12,22 @@ from msgspec import Struct
 
 from examples.conversation import Conversation, Speaker
 from examples.conversation.instruments import Grader
-from examples.conversation.score import main
+from examples.conversation.score import EXIT_CONFIG, main
 from examples.prompts import prompt_environment
 from substrate import Initial, Producer, Topology
 from substrate.models.deterministic_responder import DeterministicResponder
+
+_PROMPTS = prompt_environment("examples.conversation")
+
+
+def _grader():
+    return Grader(DeterministicResponder(seed=999), prompts=_PROMPTS, deterministic=True)
 
 
 def _record_conversation(root, *instruments):
     conversation = Conversation(
         [Speaker(DeterministicResponder(seed=seed), system="") for seed in (0, 1)],
-        prompts=prompt_environment("examples.conversation"),
+        prompts=_PROMPTS,
         rounds=3,
         instruments=instruments,
     )
@@ -30,7 +36,7 @@ def _record_conversation(root, *instruments):
 
 
 def test_each_speaker_has_a_mean_loss(tmp_path, capsys):
-    record = _record_conversation(tmp_path, Grader())
+    record = _record_conversation(tmp_path, _grader())
 
     assert main([record]) == 0
 
@@ -42,7 +48,7 @@ def test_each_speaker_has_a_mean_loss(tmp_path, capsys):
 
 
 def test_the_rule_is_the_one_the_flag_names(tmp_path, capsys):
-    main([_record_conversation(tmp_path, Grader()), "--rule", "spherical"])
+    main([_record_conversation(tmp_path, _grader()), "--rule", "spherical"])
 
     assert "(spherical, lower is better)" in capsys.readouterr().out
 
@@ -53,17 +59,17 @@ def test_a_record_without_grades_is_refused(tmp_path, capsys):
     with pytest.raises(SystemExit) as refused:
         main([record])
 
-    assert refused.value.code == 2
+    assert refused.value.code == EXIT_CONFIG
     assert "no Grade events" in capsys.readouterr().err
 
 
 def test_an_unknown_rule_is_refused(tmp_path, capsys):
-    record = _record_conversation(tmp_path, Grader())
+    record = _record_conversation(tmp_path, _grader())
 
     with pytest.raises(SystemExit) as refused:
         main([record, "--rule", "nonesuch"])
 
-    assert refused.value.code == 2
+    assert refused.value.code == EXIT_CONFIG
     assert "unknown scoring rule 'nonesuch'" in capsys.readouterr().err
 
 
@@ -80,13 +86,13 @@ def test_a_malformed_grade_is_refused(tmp_path, capsys):
     with pytest.raises(SystemExit) as refused:
         main([str(tmp_path)])
 
-    assert refused.value.code == 2
+    assert refused.value.code == EXIT_CONFIG
     assert "malformed" in capsys.readouterr().err
 
 
 @pytest.mark.timeout(60)
 def test_the_command_runs_as_a_module(tmp_path, repository_root):
-    record = _record_conversation(tmp_path, Grader())
+    record = _record_conversation(tmp_path, _grader())
 
     finished = subprocess.run(
         [sys.executable, "-m", "examples.conversation.score", record],

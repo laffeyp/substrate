@@ -19,8 +19,8 @@ RECORDS = Path(__file__).parent / "records"
 SOLVER = DeterministicResponder(seed=3)
 
 
-async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    decomposition = RecursiveDecomposition(
+def ci_mode_topology() -> RecursiveDecomposition:
+    return RecursiveDecomposition(
         "build a feature",
         solver=SOLVER,
         prompts=prompt_environment("examples.recursive_decomposition"),
@@ -28,7 +28,10 @@ async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult
         fanout=2,
         deterministic=True,
     )
-    return await decomposition.run(record_root, **options)
+
+
+async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    return await ci_mode_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode}

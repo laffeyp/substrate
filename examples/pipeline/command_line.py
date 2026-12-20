@@ -18,7 +18,8 @@ from substrate import TERMINATION_MATCHED, Decision, Initial, read_record
 from substrate.models.model_call import Responder
 
 from .ci_configuration import FAULTS, ROWS, stand_in_transformer
-from .topology import OPERATOR, OperatorOverride, Pipeline, RetryExhausted
+from .report import report
+from .topology import OPERATOR, Pipeline, RetryExhausted, operator_override
 
 MAX_TOKENS = 64
 
@@ -72,6 +73,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         deterministic=model is None,
     )
     if arguments.override is None:
-        return run_example(pipeline.run(arguments.root, persistent=True))
-    override = OperatorOverride(row=arguments.override, note="approved on the command line")
-    return run_example(pipeline.resume(arguments.root, Initial(OPERATOR, override)))
+        return run_example(pipeline.run(arguments.root, persistent=True), report)
+    override = operator_override(arguments.override, note="approved on the command line")
+    return run_example(pipeline.resume(arguments.root, Initial(OPERATOR, override)), report)

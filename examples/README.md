@@ -35,12 +35,12 @@ uv run python -m examples.debate --model llama3.2:1b --topic "Cities should ban 
 | --- | --- | --- |
 | `adversarial_pair` | a writer revises a text after each flaw a finder names, for a set number of attempts | `--max-attempts` |
 | `best_of_n_verified` | several drafts of one answer are verified, and a round that fails corrects the next | `--task`, `--candidates`, `--rounds` |
-| `code_evolution` | a model mutates programs; a gate and a cost score them, and the cheapest breed the next generation | `--generations`, `--candidates`, `--elite-size`, `--patience` |
-| `code_synthesis` | code is checked while it is written, in a run inside another run | `--task` |
+| `code_evolution` | a model mutates programs; a gate and a cost score them, and the cheapest breed the next generation | `--generations`, `--candidates`, `--elite-size`, `--patience`, `--timeout` |
+| `code_synthesis` | code is checked while it is written, in a run inside another run | `--task`, `--inner-root` |
 | `debate` | two speakers argue the opposite sides of one claim | `--topic`, `--rounds` |
-| `ensemble` | several members answer at once, an adjudicator picks one, and the rest are cancelled | `--question`, `--quorum`, `--linger` |
-| `fanout_review` | one reviewer for each role reads a repository's changes, and a judge decides | `--repository`, `--ref`, `--quorum` |
-| `game_of_life` | each cell of a generation is computed by its own Producer | `--pattern`, `--generations` |
+| `ensemble` | several members answer at once, an adjudicator picks one, and the rest are cancelled | `--question`, `--quorum`, `--linger`, `--adjudicator-model` |
+| `fanout_review` | one reviewer for each role reads a repository's changes, and a judge decides | `--repository`, `--ref`, `--roles`, `--slow-roles`, `--linger`, `--quorum` |
+| `game_of_life` | each cell of a generation is computed by its own Producer | `--pattern`, `--size`, `--generations` |
 | `intel_asymmetry` | two analysts each hold a private part of the picture and give a call with a confidence | `--rounds` |
 | `k_means` | a round of clustering repeats until no center moves | `--points`, `--clusters`, `--rounds` |
 | `natural_conversation` | a conversation with three instruments that listen to it, or without them | `--topic`, `--rounds`, `--bare` |
@@ -65,6 +65,24 @@ with its grader:
 uv run python -m examples.conversation.score examples/natural_conversation/records/ci_mode.record
 ```
 
+It exits with 64 for an unknown `--rule` and for a record it cannot score.
+
+The `substrate` command runs an example too, with its own options, on the stand-ins.
+`ci_configurations.py` lists the names:
+
+```
+uv run substrate run --topology-module examples/ci_configurations.py:debate --tail --root /tmp/debate
+```
+
+These three ask a small model and let a stronger one judge or write:
+
+```
+uv run python -m examples.ensemble --model llama3.2:1b --adjudicator-model qwen2.5:7b-instruct \
+  --linger 8 --question "In one word, what is the most important quality in a leader?"
+uv run python -m examples.pipeline --model llama3.2:1b --root runs/rows
+uv run python -m examples.code_synthesis --model qwen2.5:7b-instruct
+```
+
 ## How an example is laid out
 
 | File | What it holds |
@@ -76,8 +94,12 @@ uv run python -m examples.conversation.score examples/natural_conversation/recor
 | `templates/` | the prompts, where a model is called |
 | `records/` | the committed records |
 
-Three modules beside the folders are shared: `command_line.py` has the arguments every example takes
-and the run itself, `prompts.py` reads the templates, and `responders.py` finds the model that
+`ensemble`, `pipeline` and `code_synthesis` have a `report.py` as well: after the run they tell on
+stderr what is in the record. `--model` of `code_evolution` takes several names, and its candidates
+take turns between them.
+
+Four modules beside the folders are shared: `command_line.py` has the arguments every example takes
+and the run itself, `prompts.py` reads the templates, `recorded_events.py` reads a record back, and `responders.py` finds the model that
 `--model` names.
 
 ## The committed records
@@ -95,4 +117,5 @@ ids and the times differ on each run; the events do not.
 `natural_conversation` has two records, `ci_mode.record` with its instruments and `bare.record`
 without them: the same prompts and speakers, with and without what listens to them. `game_of_life`
 has the blinker in `ci_mode.record` and the glider in `glider.record`. `code_synthesis` has the
-record of its inner run in `ci_mode_inner.record`.
+record of its inner run in `ci_mode_inner.record`. `pair_coding` has `given_code.record`, where the
+caller gave the code, and `tool_loop` has `scripted.record`, where a script made the tool calls.

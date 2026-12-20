@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 
 from jinja2 import Environment
 from msgspec import Struct
@@ -29,9 +29,9 @@ from substrate.topologies.coding_flow.gate import (
     run_gate,
     sanitize_candidate_artifacts,
 )
-from substrate.topologies.coding_flow.task import CodingTask
+from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
 
-from .cost import syntax_cost
+from .cost import NO_COST, syntax_cost
 from .selection import Program, Selection, best
 
 
@@ -51,7 +51,8 @@ class Genome(Struct, frozen=True):
 class Fitness(Struct, frozen=True):
     gen: int
     slot: int
-    cost: int | None
+    correct: bool
+    cost: int
 
 
 class Evolved(Struct, frozen=True):
@@ -62,6 +63,7 @@ class Evolved(Struct, frozen=True):
 
 class Exhausted(Struct, frozen=True):
     gens: int
+    best_cost: int
 
 
 class Generation(Struct, frozen=True):
@@ -76,21 +78,29 @@ _FITNESS = kind_buffer(Fitness)
 class CodeEvolution(Topology):
     def __init__(
         self,
-        task: CodingTask,
+        task: CodingTask | None = None,
         *,
         responders: Sequence[Responder],
         prompts: Environment,
         selection: Selection,
         candidates: int = 4,
+        cost: Callable[[Mapping[str, str]], int] = syntax_cost,
+        timeout: float = 60.0,
+        environment: Mapping[str, str] | None = None,
         deterministic: bool = False,
     ) -> None:
         if candidates < 1:
             raise ValueError(f"candidates must be >= 1, got {candidates}")
+        job = kvstore_task() if task is None else task
         seed = Producer(_seeder(candidates), (Spawn,), deterministic=deterministic)
         mutate = Producer(
-            _mutator(task, responders, prompts), (Genome, ModelUsage), deterministic=deterministic
+            _mutator(job, responders, prompts), (Genome, ModelUsage), deterministic=deterministic
         )
-        evaluate = Producer(_evaluator(task), (Fitness,), deterministic=deterministic)
+        evaluate = Producer(
+            _evaluator(job, cost, timeout=timeout, environment=environment),
+            (Fitness,),
+            deterministic=deterministic,
+        )
         breed = Producer(
             _breeder(selection, candidates),
             (Spawn, Evolved, Exhausted),
@@ -132,7 +142,7 @@ def _passed_programs(genomes: Sequence[Genome], scores: Sequence[Fitness]) -> tu
     return tuple(
         Program(gen=score.gen, slot=score.slot, code=code[score.gen, score.slot], cost=score.cost)
         for score in scores
-        if score.cost is not None
+        if score.correct
     )
 
 
@@ -166,13 +176,29 @@ def _mutator(
     return mutate
 
 
-def _evaluator(task: CodingTask) -> Callable[[Genome], AsyncIterator[Fitness]]:
+def _evaluator(
+    task: CodingTask,
+    cost: Callable[[Mapping[str, str]], int],
+    *,
+    timeout: float,
+    environment: Mapping[str, str] | None,
+) -> Callable[[Genome], AsyncIterator[Fitness]]:
 
     async def evaluate(genome: Genome) -> AsyncIterator[Fitness]:
         files = sanitize_candidate_artifacts(parse_artifacts(genome.code))
-        result = await asyncio.to_thread(run_gate, {**files, **task.fixtures}, task.gate)
-        cost = syntax_cost(files) if result.passed else None
-        yield Fitness(gen=genome.gen, slot=genome.slot, cost=cost)
+        result = await asyncio.to_thread(
+            run_gate,
+            {**files, **task.fixtures},
+            task.gate,
+            timeout=timeout,
+            environment=environment,
+        )
+        yield Fitness(
+            gen=genome.gen,
+            slot=genome.slot,
+            correct=result.passed,
+            cost=cost(files) if result.passed else NO_COST,
+        )
 
     return evaluate
 
@@ -195,5 +221,5 @@ def _breeder(
 def _outcome(generation: Generation) -> Evolved | Exhausted:
     winner = best(generation.programs)
     if winner is None:
-        return Exhausted(gens=generation.gen)
+        return Exhausted(gens=generation.gen, best_cost=NO_COST)
     return Evolved(gen=winner.gen, slot=winner.slot, cost=winner.cost)

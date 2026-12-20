@@ -147,3 +147,14 @@ def test_a_failure_leaves_with_its_exit_code_and_the_record_root(
     printed = capsys.readouterr()
     assert leaving.value.code == code
     assert (printed.out, printed.err) == (f"{tmp_path}\n", line)
+
+
+def test_a_module_in_a_package_may_import_its_own_package(tmp_path):
+    package = tmp_path / "garden"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "seeds.py").write_text("COUNT = 3\n")
+    module = package / "beds.py"
+    module.write_text("from garden.seeds import COUNT\n")
+
+    assert load_attribute(f"{module}:COUNT") == 3

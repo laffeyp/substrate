@@ -76,3 +76,13 @@ def test_a_grid_that_is_not_rectangular_is_refused():
 def test_a_negative_number_of_generations_is_refused():
     with pytest.raises(ValueError, match="cannot be negative: -1"):
         GameOfLife(BLINKER, generations=-1)
+
+
+async def test_a_game_without_arguments_is_the_blinker_for_two_generations(tmp_path):
+    await GameOfLife().run(tmp_path)
+
+    assert [generation.grid for generation in recorded(tmp_path, Generation)] == [
+        BLINKER,
+        BLINKER_TURNED,
+        BLINKER,
+    ]

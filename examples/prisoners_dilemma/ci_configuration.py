@@ -23,9 +23,12 @@ STAND_INS = (
 )
 
 
+def ci_mode_topology() -> PrisonersDilemma:
+    return PrisonersDilemma(*STAND_INS, prompts=PROMPTS, deterministic=True)
+
+
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    dilemma = PrisonersDilemma(*STAND_INS, prompts=PROMPTS, deterministic=True)
-    return await dilemma.run(record_root, **options)
+    return await ci_mode_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode}

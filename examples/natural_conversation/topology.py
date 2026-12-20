@@ -9,7 +9,12 @@ from collections.abc import Iterable
 from jinja2 import Environment
 
 from examples.conversation import Conversation, Speaker
-from examples.conversation.instruments import CommonGroundKeeper, Grader, RepairDetector
+from examples.conversation.instruments import (
+    CommonGroundKeeper,
+    Grader,
+    RepairDetector,
+    misaligned_in_even_rounds,
+)
 from substrate import Topology
 from substrate.models.model_call import Responder
 
@@ -19,7 +24,21 @@ TOPIC = (
     "wetware it evolved in?"
 )
 ROUNDS = 4
-INSTRUMENTS = (CommonGroundKeeper(), RepairDetector(), Grader())
+
+
+def three_instruments(
+    responder: Responder, *, prompts: Environment, deterministic: bool = False
+) -> tuple[Topology, ...]:
+    return (
+        CommonGroundKeeper(responder, prompts=prompts, deterministic=deterministic),
+        RepairDetector(
+            responder,
+            prompts=prompts,
+            status_in=misaligned_in_even_rounds,
+            deterministic=deterministic,
+        ),
+        Grader(responder, prompts=prompts, deterministic=deterministic),
+    )
 
 
 class NaturalConversation(Conversation):

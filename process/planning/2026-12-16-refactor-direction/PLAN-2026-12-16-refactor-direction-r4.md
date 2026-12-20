@@ -198,21 +198,7 @@ Four conversation examples are configurations of one engine. No example has its 
 
 Comments 21–32. First substrate's non-library packages leave the `substrate` package as the pass-1 layout states (command line, language-model adapters, tools, testing support, conformance suite, installation helpers, evaluation formats), and substrate-ui's imports move with them. Then the session topology moves to the new forms, then substrate-ui gets the same organization substrate received in pass 1, then its own layout. Nothing the app does today is lost: every route, command, tool and application works after the pass as before it.
 
-**What pass 4 dropped comes back.** This comes before everything else in the pass. A refactor keeps what the code can do. Pass 4 left these out, most of them as code that nothing called. The old code is at `6c026dc9`, in `src/substrate/examples/`.
-
-| Example | Comes back |
-| --- | --- |
-| the conversation engine | the early end: `converge_at` and the event `Converged` |
-| its instruments | the Responder each was given and asked; the repair's `ci_status` and `alternate`; `Grade.claim`; the `epsilon` of the log loss; exit code 64 of the score command for a record it cannot score |
-| `adversarial_pair` | `Challenge.severity` |
-| `pair_coding` | the event `ChunkBoundary`, and `Suggestion.suggested_text` |
-| `code_evolution` | a cost function, a time limit and an environment of the caller's own; several models at once, with their temperature and token limit; `Fitness.correct` and `Exhausted.best_cost` |
-| `fanout_review` | `slow_roles` and `linger_seconds`; the choice of the roles; `ReviewSubject.chars` |
-| `ensemble` | the adjudicator's system prompt |
-
-Each has a test of what it does. The tests pass 4 removed are read again at `6c026dc9`, one by one, for any behavior this list misses.
-
-**The example topologies, and the tool loop.** This comes next. substrate holds the core pieces for building topologies, and example topologies. It holds no other topology. Today the example topologies are in three folders, and one of them, the tool loop, holds code of the tools and of the session.
+**The example topologies, and the tool loop.** This comes first. substrate holds the core pieces for building topologies, and example topologies. It holds no other topology. Today the example topologies are in three folders, and one of them, the tool loop, holds code of the tools and of the session.
 - **The tools come out of the tool loop.** `src/substrate/topologies/tool_loop/tool_runner.py` runs a tool: it checks the arguments, calls the tool, catches its errors and caps its output. It moves to the tools, and imports no topology.
 - **The session takes what is its own.** `ToolProgress`, `emit_tool_progress` and `ToolCallOrigin`, with the `origin` field, serve the session alone. They move to `topologies/session/` in substrate-ui and leave the tool loop. The session also declares its own `ToolCall`, `ToolResult` and `FinalAnswer` in `topologies/session/events.py`, with the same names and fields, so that old records still read. It then imports nothing from the tool loop.
 - **The tool loop goes on doing what it does,** as an example topology that uses the tools.

@@ -8,7 +8,7 @@ import asyncio
 import sys
 import uuid
 from argparse import ArgumentParser, ArgumentTypeError
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -37,10 +37,19 @@ def model_flags() -> ArgumentParser:
     return parser
 
 
-def run_example(run: Coroutine[Any, Any, RunResult]) -> int:
+def _nothing_more(_record: Path) -> Iterable[str]:
+    return ()
+
+
+def run_example(
+    run: Coroutine[Any, Any, RunResult],
+    report: Callable[[Path], Iterable[str]] = _nothing_more,
+) -> int:
     result = asyncio.run(run)
     print(result.record_root)
     print(_outcome(result), file=sys.stderr)
+    for line in report(Path(result.record_root)):
+        print(f"  {line}", file=sys.stderr)
     return EXIT_CODES[result.status]
 
 

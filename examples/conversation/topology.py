@@ -10,10 +10,21 @@ from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from jinja2 import Environment
 from msgspec import Struct
 
-from substrate import Ctx, Initial, Predicate, Producer, RegistrationError, Topology, Trigger
+from substrate import (
+    Ctx,
+    Initial,
+    Predicate,
+    Producer,
+    RegistrationError,
+    Topology,
+    Trigger,
+    any_of,
+    quiescence,
+    threshold_count,
+)
 from substrate.models.model_call import ModelRequest, Responder
 
-from .events import TRANSCRIPT, Turn
+from .events import TRANSCRIPT, Converged, Turn
 from .instruments import COMMON_GROUND, REPAIR, CommonGround, Repair
 
 TURN_MAX_CHARACTERS = 700
@@ -48,6 +59,7 @@ class Conversation(Topology):
         prompts: Environment,
         rounds: int,
         deterministic: bool = False,
+        converge_at: tuple[int, int] | None = None,
         outcome: Outcome | None = None,
         instruments: Iterable[Topology] = (),
     ) -> None:
@@ -57,8 +69,8 @@ class Conversation(Topology):
             raise RegistrationError("a conversation needs at least 1 round")
         producers = tuple(
             Producer(
-                _turn_body(speaker, prompts, outcome),
-                (Turn,) if outcome is None else (Turn, outcome.event),
+                _turn_body(speaker, prompts, converge_at=converge_at, outcome=outcome),
+                (Turn, Converged) if outcome is None else (Turn, Converged, outcome.event),
                 key=number,
                 deterministic=deterministic,
             )
@@ -75,15 +87,23 @@ class Conversation(Topology):
         super().__init__(
             initial=(Initial(producers[0], TurnRequest(speaker=1, round=1)),),
             includes=(*instruments, turn_taking),
+            termination=any_of(threshold_count(Converged.__name__, 1), quiescence()),
         )
 
 
 def _turn_body(
-    speaking: Speaker, prompts: Environment, outcome: Outcome | None
+    speaking: Speaker,
+    prompts: Environment,
+    *,
+    converge_at: tuple[int, int] | None,
+    outcome: Outcome | None,
 ) -> Callable[[TurnRequest], AsyncIterator[Struct]]:
     async def speaker(request: TurnRequest) -> AsyncIterator[Struct]:
         model_request = ModelRequest(prompt=_prompt(prompts, request), system=speaking.system)
         answer = await speaking.responder.respond(model_request)
+        if converge_at == (request.speaker, request.round):
+            yield Converged(by=request.speaker)
+            return
         text = _SPEAKER_LABELS.sub("", answer.text)
         yield Turn(speaker=request.speaker, text=text[:TURN_MAX_CHARACTERS], round=request.round)
         reached = None if outcome is None else outcome.read(text, request.speaker)

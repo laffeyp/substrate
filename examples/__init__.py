@@ -5,6 +5,7 @@
 __all__ = [
     "adversarial_pair",
     "best_of_n_verified",
+    "ci_configurations",
     "code_evolution",
     "code_synthesis",
     "command_line",
@@ -20,6 +21,7 @@ __all__ = [
     "pipeline",
     "prisoners_dilemma",
     "prompts",
+    "recorded_events",
     "recursive_decomposition",
     "research_sweep",
     "responders",

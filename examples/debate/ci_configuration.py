@@ -19,9 +19,12 @@ PROMPTS = prompt_environment("examples.debate", "examples.conversation")
 STAND_INS = (DeterministicResponder(seed=0), DeterministicResponder(seed=1))
 
 
+def ci_mode_topology() -> Debate:
+    return Debate(*STAND_INS, prompts=PROMPTS, deterministic=True)
+
+
 async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
-    debate = Debate(*STAND_INS, prompts=PROMPTS, deterministic=True)
-    return await debate.run(record_root, **options)
+    return await ci_mode_topology().run(record_root, **options)
 
 
 RUNS = {"ci_mode": ci_mode}

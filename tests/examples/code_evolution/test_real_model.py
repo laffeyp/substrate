@@ -60,3 +60,14 @@ def test_the_command_asks_the_model_it_is_given(tmp_path):
 
     assert exit_code == 0
     assert [usage.model for usage in recorded(tmp_path, ModelUsage)] == [_MODEL]
+
+
+@pytest.mark.timeout(300)
+def test_the_candidates_take_turns_between_the_models_it_is_given(tmp_path):
+    models = [_MODEL, "llama3.2:1b"]
+    require_models(*models)
+    size = ["--generations", "1", "--candidates", "2"]
+
+    main(["--root", str(tmp_path), "--model", *models, *size])
+
+    assert {usage.model for usage in recorded(tmp_path, ModelUsage)} == set(models)
