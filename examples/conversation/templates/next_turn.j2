@@ -1,0 +1,9 @@
+You are speaker {{ speaker }}. The conversation so far:
+
+{% for turn in turns %}
+S{{ turn.speaker }}: {{ turn.text }}
+{% endfor %}
+
+Write speaker {{ speaker }}'s NEXT turn now — advance your own position and respond to what was just said. Do not repeat or copy an earlier turn.{% if common_ground +%}
+COMMON GROUND SO FAR: {{ common_ground }}{% endif %}{% if repair_note +%}
+REQUIRES REPAIR: {{ repair_note }}{% endif %}
