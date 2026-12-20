@@ -34,6 +34,13 @@ class EncodingFailure(StrEnum):
     NOT_CANONICAL = "non_canonical_value"
 
 
+def _check_text(text: str, path: str) -> None:
+    try:
+        text.encode()
+    except UnicodeEncodeError as error:
+        raise NonCanonicalValueError("text that is not valid Unicode", path) from error
+
+
 def _check(node: object, path: str = "$") -> None:
     if node is None or isinstance(node, bool):
         return
@@ -50,6 +57,7 @@ def _check(node: object, path: str = "$") -> None:
             raise NonCanonicalValueError("non-finite float (JCS has no NaN/Inf form)", path)
         return
     if isinstance(node, str):
+        _check_text(node, path)
         return
     if isinstance(node, (list, tuple)):
         for i, item in enumerate(node):
@@ -59,6 +67,7 @@ def _check(node: object, path: str = "$") -> None:
         for key, value in node.items():
             if not isinstance(key, str):
                 raise NonCanonicalValueError(f"non-str dict key {key!r}", path)
+            _check_text(key, path)
             _check(value, f"{path}.{key}")
         return
     raise NonCanonicalValueError(f"type {type(node).__name__} is not in the JCS whitelist", path)
@@ -102,9 +111,15 @@ def safe_raw(obj: object) -> CanonicalValue:
     return _stringify_non_canonical(builtins)
 
 
+def _escape_surrogates(text: str) -> str:
+    return text.encode(errors="backslashreplace").decode()
+
+
 def _stringify_non_canonical(node: object) -> CanonicalValue:
-    if node is None or isinstance(node, bool) or isinstance(node, str):
+    if node is None or isinstance(node, bool):
         return node
+    if isinstance(node, str):
+        return _escape_surrogates(node)
     if isinstance(node, int):
         if JSON_SAFE_INT_MIN <= node <= JSON_SAFE_INT_MAX:
             return node
@@ -117,7 +132,9 @@ def _stringify_non_canonical(node: object) -> CanonicalValue:
         return [_stringify_non_canonical(item) for item in node]
     if isinstance(node, dict):
         return {
-            (key if isinstance(key, str) else repr(key)): _stringify_non_canonical(value)
+            _escape_surrogates(key if isinstance(key, str) else repr(key)): (
+                _stringify_non_canonical(value)
+            )
             for key, value in node.items()
         }
     return repr(node)

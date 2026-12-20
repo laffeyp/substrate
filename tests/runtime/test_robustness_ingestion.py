@@ -4,11 +4,16 @@
 
 import math
 
+import pytest
+from msgspec import Struct
+
 from substrate.encoding import EncodingFailure, safe_raw, try_canonical
+from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.runtime.execution import Runtime
 from substrate.testing_support.assertions import assert_event, assert_no_event
+from substrate.topology.topology import Initial, Topology
 from tests.runtime.robustness_topologies import (
     bad_initial_input_topo,
     bad_int_topo,
@@ -67,6 +72,34 @@ async def test_emission_non_canonical_value_is_logged_not_crashed(tmp_path):
     )
     assert inv["payload"]["at_path"] == "$.big"
     assert isinstance(inv["payload"]["raw_payload"]["big"], str)
+
+
+class Answer(Struct, frozen=True):
+    content: str | dict[str, int]
+
+
+@pytest.mark.parametrize(
+    ("content", "recorded"),
+    [({"a\ud800": 1}, {"a\\ud800": 1}), ("a\ud800", "a\\ud800")],
+    ids=["key", "value"],
+)
+async def test_a_lone_surrogate_is_refused_and_the_run_goes_on(tmp_path, content, recorded):
+    async def answer(_):
+        yield Answer(content=content)
+        yield Answer(content="whole")
+
+    producer = Producer(answer, (Answer,))
+    topology = Topology(producers=(producer,), initial=(Initial(producer, None),))
+
+    result = await topology.run(tmp_path)
+
+    refused = assert_event(
+        tmp_path, "substrate.ProducerEmittedInvalidEvent", reason="non_canonical_value"
+    )
+    assert refused["payload"]["at_path"] == "$.content"
+    assert refused["payload"]["raw_payload"] == {"content": recorded}
+    assert_event(tmp_path, "Answer", content="whole")
+    assert result.status == "finalised"
 
 
 async def test_non_canonical_resolved_input_becomes_input_build_failed(tmp_path):
