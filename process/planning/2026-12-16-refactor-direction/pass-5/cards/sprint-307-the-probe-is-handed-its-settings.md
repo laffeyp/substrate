@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`scripts/probe_provider_rate_limit.py` reads the environment once, in `Settings.from_environment`, and hands the settings to what needs them. A call is a typed row, each worker returns its own rows, and the CSV is written outside the event loop. The variables, the columns and the lines printed stay.
+`scripts/probe_provider_rate_limit.py` reads the environment once, in `Settings.from_environment`, and hands the settings to what needs them. A call is a typed row, workers send completed rows through a queue to their owner, and the CSV is written outside the event loop. The variables, the columns and the lines printed stay.
 
 ## prerequisites
 
@@ -33,7 +33,7 @@ pass_kind: architecture
 
 ### Invariants
 
-- The eight variables keep their names and defaults, and a required one that is missing ends the script with `required env var missing: <name>`.
+- The seven variables keep their names and defaults, and a required one that is missing ends the script with `required env var missing: <name>`.
 - The CSV has the twelve columns in their order, one row per call, the rows of one step in the order the calls ended.
 - Each request is the same: path, body, key and time limit.
 
@@ -65,7 +65,7 @@ from pathlib import Path
 
 import httpx
 from msgspec import Struct
-from msgspec.structs import asdict, astuple
+from msgspec.structs import astuple
 
 PROMPT = "Write the number 1 in one word."
 CALL_TIMEOUT_S = 60.0
@@ -73,14 +73,53 @@ BODY_CHARACTERS = 1000
 FAILED = -1
 
 
-class Settings(Struct, frozen=True):
-    model: str
-    largest_step: int
-    seconds_per_step: float
-    steps: list[int]
-    host: str
-    key: str
-    out: Path
+class Settings:
+    def __init__(
+        self,
+        *,
+        model: str,
+        largest_step: int,
+        seconds_per_step: float,
+        steps: list[int],
+        host: str,
+        key: str,
+        out: Path,
+    ) -> None:
+        self._model = model
+        self._largest_step = largest_step
+        self._seconds_per_step = seconds_per_step
+        self._steps = steps
+        self._host = host
+        self._key = key
+        self._out = out
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    @property
+    def largest_step(self) -> int:
+        return self._largest_step
+
+    @property
+    def seconds_per_step(self) -> float:
+        return self._seconds_per_step
+
+    @property
+    def steps(self) -> list[int]:
+        return self._steps
+
+    @property
+    def host(self) -> str:
+        return self._host
+
+    @property
+    def key(self) -> str:
+        return self._key
+
+    @property
+    def out(self) -> Path:
+        return self._out
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str]) -> Settings:
@@ -104,14 +143,53 @@ class Settings(Struct, frozen=True):
         )
 
 
-class Reply(Struct, frozen=True):
-    status_code: int
-    body_head: str
-    retry_after: str = ""
-    x_ratelimit_remaining: str = ""
-    x_ratelimit_reset: str = ""
-    x_ratelimit_limit: str = ""
-    error_kind: str = ""
+class Reply:
+    def __init__(
+        self,
+        status_code: int,
+        body_head: str,
+        *,
+        retry_after: str = "",
+        x_ratelimit_remaining: str = "",
+        x_ratelimit_reset: str = "",
+        x_ratelimit_limit: str = "",
+        error_kind: str = "",
+    ) -> None:
+        self._status_code = status_code
+        self._body_head = body_head
+        self._retry_after = retry_after
+        self._x_ratelimit_remaining = x_ratelimit_remaining
+        self._x_ratelimit_reset = x_ratelimit_reset
+        self._x_ratelimit_limit = x_ratelimit_limit
+        self._error_kind = error_kind
+
+    @property
+    def status_code(self) -> int:
+        return self._status_code
+
+    @property
+    def body_head(self) -> str:
+        return self._body_head
+
+    @property
+    def retry_after(self) -> str:
+        return self._retry_after
+
+    @property
+    def x_ratelimit_remaining(self) -> str:
+        return self._x_ratelimit_remaining
+
+    @property
+    def x_ratelimit_reset(self) -> str:
+        return self._x_ratelimit_reset
+
+    @property
+    def x_ratelimit_limit(self) -> str:
+        return self._x_ratelimit_limit
+
+    @property
+    def error_kind(self) -> str:
+        return self._error_kind
 
 
 class Call(Struct, frozen=True):
@@ -162,34 +240,45 @@ async def _ask(client: httpx.AsyncClient, settings: Settings) -> Reply:
 
 
 class Step:
-    def __init__(self, client: httpx.AsyncClient, settings: Settings, workers: int) -> None:
+    def __init__(
+        self, client: httpx.AsyncClient, settings: Settings, workers: int, started: float
+    ) -> None:
         self._client = client
         self._settings = settings
         self._workers = workers
-        self._started = time.monotonic()
+        self._started = started
 
     async def calls(self) -> list[Call]:
+        completed: asyncio.Queue[Call] = asyncio.Queue()
         async with asyncio.TaskGroup() as group:
-            working = [group.create_task(self._work(number)) for number in range(self._workers)]
-        made = [call for worker in working for call in worker.result()]
-        return sorted(made, key=lambda call: call.t_offset_ms)
+            for number in range(self._workers):
+                group.create_task(self._work(number, completed))
+        return [completed.get_nowait() for _ in range(completed.qsize())]
 
-    async def _work(self, worker: int) -> list[Call]:
-        made: list[Call] = []
+    async def _work(self, worker: int, completed: asyncio.Queue[Call]) -> None:
+        attempt = 0
         while time.monotonic() - self._started < self._settings.seconds_per_step:
-            made.append(await self._call(worker, attempt=len(made) + 1))
-        return made
+            attempt += 1
+            completed.put_nowait(await self._call(worker, attempt))
 
     async def _call(self, worker: int, attempt: int) -> Call:
         asked = time.monotonic()
         reply = await _ask(self._client, self._settings)
+        wall_ms = _milliseconds_since(asked)
+        offset_ms = _milliseconds_since(self._started)
         return Call(
             concurrency_n=self._workers,
             worker_id=worker,
             attempt_n=attempt,
-            t_offset_ms=_milliseconds_since(self._started),
-            wall_ms=_milliseconds_since(asked),
-            **asdict(reply),
+            t_offset_ms=offset_ms,
+            wall_ms=wall_ms,
+            status_code=reply.status_code,
+            body_head=reply.body_head,
+            retry_after=reply.retry_after,
+            x_ratelimit_remaining=reply.x_ratelimit_remaining,
+            x_ratelimit_reset=reply.x_ratelimit_reset,
+            x_ratelimit_limit=reply.x_ratelimit_limit,
+            error_kind=reply.error_kind,
         )
 
 
@@ -209,8 +298,9 @@ async def _probe(settings: Settings) -> list[Call]:
             _say(f"  skipping n={workers} (exceeds N_MAX={settings.largest_step})")
             continue
         _say(f"  concurrency={workers:>2d} for {settings.seconds_per_step}s ...", end=" ")
+        started = time.monotonic()
         async with httpx.AsyncClient(base_url=settings.host) as client:
-            calls = await Step(client, settings, workers).calls()
+            calls = await Step(client, settings, workers, started).calls()
         _say(_counted(calls))
         made += calls
     return made
@@ -276,6 +366,49 @@ sh -c 'SUBSTRATE_PROBE_MODEL=m OLLAMA_API_KEY=k OLLAMA_HOST=http://127.0.0.1:9 S
 
 ### Command exit codes
 
+- Equal millisecond timestamps retain completion order, with only the HTTP and clock boundaries replaced:
+
+```sh
+uv run --locked --extra dev --python 3.12 python - <<'PY'
+import asyncio
+from pathlib import Path
+from unittest.mock import patch
+import httpx
+from scripts.probe_provider_rate_limit import Settings, Step
+
+async def check():
+    state = {"requests": 0, "now": 0.0}
+    second_finished = asyncio.Event()
+
+    async def answer(request):
+        number = state["requests"]
+        state["requests"] += 1
+        if number == 0:
+            await second_finished.wait()
+            state["now"] = 0.00095
+            return httpx.Response(201, text="first request finished second")
+        state["now"] = 0.0009
+        second_finished.set()
+        return httpx.Response(202, text="second request finished first")
+
+    settings = Settings(
+        model="fixture", largest_step=2, seconds_per_step=0.0008,
+        steps=[2], host="https://fixture.invalid", key="fixture", out=Path("unused.csv"),
+    )
+    with patch("time.monotonic", lambda: state["now"]):
+        async with httpx.AsyncClient(
+            base_url=settings.host, transport=httpx.MockTransport(answer)
+        ) as client:
+            calls = await Step(client, settings, 2, 0.0).calls()
+    assert [call.worker_id for call in calls] == [1, 0]
+    assert [call.status_code for call in calls] == [202, 201]
+    assert [call.t_offset_ms for call in calls] == [0, 0]
+    assert [call.attempt_n for call in calls] == [1, 1]
+
+asyncio.run(check())
+PY
+```
+
 - `uv run --locked --extra dev --python 3.12 ruff check scripts/probe_provider_rate_limit.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,ANN401,PLW0603,E722,BLE001,S110,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251 scripts/probe_provider_rate_limit.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check scripts/probe_provider_rate_limit.py` returns 0
@@ -289,7 +422,7 @@ The third assertion runs the probe against a port nothing listens on, and reads 
 - 12: `Counter` counts the answers by code; msgspec gives a row its tuple and its columns.
 - 16: the settings, a reply and a call are types. A reply that failed and one that did not are built as one `Call`, where two dicts of eleven keys were written out.
 - 18: nothing is read from the environment when the module is loaded; what decides is handed its settings.
-- 20: a `TaskGroup` owns the workers, and each writes its own list. One list had every worker for a writer.
+- 20: a `TaskGroup` owns the workers; they send completed rows through an asyncio queue, and their owner builds the final list after they finish.
 - The code `ASYNC230` finds nothing: the file is written after the loop has ended.
 
 ## done criteria
@@ -298,7 +431,7 @@ The module can be imported without one of its variables being set.
 
 ## notes
 
-The rows of one step stood in the order the workers added them, which is the order their calls ended in. `t_offset_ms` is that moment, so the sort keeps it.
+E5 correction, 2026-12-20: `Settings` and `Reply` have explicit constructors and read-only properties; `Call`, the persisted CSV row, remains a Struct. The original row order is completion order, even when two calls have the same integer-millisecond timestamp. The queue preserves that order without sorting or concurrent list writers. The step's start is still taken before the client is created, and wall time is sampled before offset as in the old code.
 
 Importing the script used to end the program when a variable was missing. The message is now printed when it runs, and is the same.
 
