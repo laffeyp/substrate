@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from substrate.topology.definition import Topology
-from substrate.topologies.coding_flow import coding_flow_topology
-from substrate.topologies.coding_flow.topology import ci_responders
-from substrate.topologies.coding_flow.task import kvstore_task
+from example_topologies.coding_flow import coding_flow_topology
+from example_topologies.coding_flow.topology import ci_responders
+from example_topologies.coding_flow.task import kvstore_task
 
 
 def test_coding_flow_is_a_topology_composing_the_fragment() -> None:

@@ -10,7 +10,7 @@ from typing import Unpack
 from example_topologies.prompts import prompt_environment
 from substrate import RunResult
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate.topologies.coding_flow.task import kvstore_task
+from example_topologies.coding_flow.task import kvstore_task
 from substrate.topology.runtime import RunOptions
 
 from .selection import Selection

@@ -119,7 +119,6 @@ src/substrate/
   topologies/
     best_of_n/topology.py
     code_review/topology.py
-    coding_flow/topology.py
 ```
 
 The tree above changes only in the commit that changes the code.
@@ -365,6 +364,11 @@ example_topologies/
     writing.py
     records/
     templates/
+  coding_flow/
+    __init__.py
+    gate.py
+    task.py
+    topology.py
   conversation/
     __init__.py
     events.py

@@ -8,6 +8,7 @@ __all__ = [
     "ci_configurations",
     "code_evolution",
     "code_synthesis",
+    "coding_flow",
     "command_line",
     "conversation",
     "debate",

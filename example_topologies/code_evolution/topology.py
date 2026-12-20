@@ -24,12 +24,12 @@ from substrate import (
     threshold_count,
 )
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from substrate.topologies.coding_flow.gate import (
+from example_topologies.coding_flow.gate import (
     parse_artifacts,
     run_gate,
     sanitize_candidate_artifacts,
 )
-from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
+from example_topologies.coding_flow.task import CodingTask, kvstore_task
 
 from .cost import NO_COST, syntax_cost
 from .selection import Program, Selection, best

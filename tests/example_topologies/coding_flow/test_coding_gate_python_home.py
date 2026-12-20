@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.topologies.coding_flow.gate import gate_environment
+from example_topologies.coding_flow.gate import gate_environment
 from substrate_command_line.interpreter import (
     OWN_PYTHONHOME,
     own_interpreter_env,

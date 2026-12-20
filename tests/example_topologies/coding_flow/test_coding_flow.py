@@ -7,10 +7,10 @@ import pytest
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders
-from substrate.topologies.coding_flow.topology import ci_responders
-from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
-from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
+from example_topologies.coding_flow import coding_flow_topology, walkthrough_responders
+from example_topologies.coding_flow.topology import ci_responders
+from example_topologies.coding_flow.gate import parse_artifacts, run_gate
+from example_topologies.coding_flow.task import CodingTask, kvstore_task
 from substrate_testing.exception_repr_sites import sites_writing_a_repr
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
@@ -195,5 +195,7 @@ async def test_a_failing_drafter_still_closes_the_loop(tmp_path) -> None:
     assert len(cands) == 2 and all("model call failed" in c for c in cands)
 
 
-def test_no_coding_flow_record_site_writes_a_repr() -> None:
-    assert not sites_writing_a_repr(["topologies/coding_flow/topology.py"])
+def test_no_coding_flow_record_site_writes_a_repr(repository_root) -> None:
+    folder = repository_root / "example_topologies"
+
+    assert not sites_writing_a_repr(["coding_flow/topology.py"], folder)

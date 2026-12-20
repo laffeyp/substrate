@@ -11,13 +11,13 @@ from typing import Any
 from msgspec import Struct
 
 from substrate_command_line.interpreter import own_interpreter_env
-from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders
-from substrate.topologies.coding_flow.gate import (
+from example_topologies.coding_flow import coding_flow_topology, walkthrough_responders
+from example_topologies.coding_flow.gate import (
     parse_artifacts,
     run_gate,
     sanitize_candidate_artifacts,
 )
-from substrate.topologies.coding_flow.task import CodingTask
+from example_topologies.coding_flow.task import CodingTask
 from research.assay.oracle import ExternalGraderOracle
 from research.assay.suite import ABLATION, BASELINE, FULL, Arm, Case, Suite
 

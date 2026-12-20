@@ -15,7 +15,7 @@ from substrate.event.lifecycle import ProducerFailed, ProducerStarted
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelUsage
 from substrate_testing.time_budget import run_as_recorded
-from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
+from example_topologies.coding_flow.task import CodingTask, kvstore_task
 from tests.support.model_call_stubs import Remembers
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings

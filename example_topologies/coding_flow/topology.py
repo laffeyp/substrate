@@ -10,15 +10,15 @@ from typing import Any
 
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
-from ...utils import describe_error
-from ...producer.error_to_event import on_failure
+from substrate.utils import describe_error
+from substrate.producer.error_to_event import on_failure
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.model_call import Responder, ModelRequest
-from ...topology.topology import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 
-from ..best_of_n import best_of_n_topology
-from ..best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
+from substrate.topologies.best_of_n import best_of_n_topology
+from substrate.topologies.best_of_n.contracts import Candidate, Draft, Exhausted, Solved, Verdict
 from .gate import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from .task import CodingTask, kvstore_task
 

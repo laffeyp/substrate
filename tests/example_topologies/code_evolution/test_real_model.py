@@ -10,7 +10,7 @@ from example_topologies.code_evolution.selection import Selection
 from example_topologies.prompts import prompt_environment
 from example_topologies.responders import model_responder
 from substrate_language_models.model_call import ModelUsage
-from substrate.topologies.coding_flow.task import CodingTask
+from example_topologies.coding_flow.task import CodingTask
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 

@@ -184,6 +184,6 @@ Then the folder takes its line in `__all__` of `example_topologies/__init__.py`,
 - `example_topologies/README.md` — the examples, their commands and their records.
 - `example_topologies/pipeline/topology.py` — a named class with a retry, a Route, a pause and an input Producer.
 - `src/substrate/__init__.py` — every public name: `Topology`, `Producer`, `View`, `Trigger`, `Route`, `Slot`, `Initial` and their fields.
-- `src/substrate/topologies/coding_flow/topology.py` — a `Topology` that includes `best_of_n_topology`.
+- `example_topologies/coding_flow/topology.py` — a `Topology` that includes `best_of_n_topology`.
 - `docs/api.md` — the full public surface: the firing policies, the standard Views and policies, the record/inspection functions.
 - `docs/specs/product_spec/draft8.md` §8 — the dual-mode discipline, normatively.
