@@ -102,7 +102,7 @@ None; the card changes no behavior.
 
 One text changes with a name: `shape_row` writes the name of an error's class into `detail`, so a cell the firewall refuses now reads `FirewallViolationError`. Its `reason`, which the report counts, is the same.
 
-No class keeps its old name beside the new one, because nothing outside `research/` imports them. The modules stay where they are; the deck reports the standard's name for a module of errors.
+No class keeps its old name beside the new one, because nothing outside `research/` imports them. Card 290 brings them into one `exceptions.py`.
 
 ## self-review checklist
 

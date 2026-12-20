@@ -1,6 +1,6 @@
-# Deck: research-swebench, cards 261–289
+# Deck: research-swebench, cards 261–290
 
-The group is the 57 files `CHUNKS.md` lists under "research-swebench" and `research/tests/conftest.py`, all in substrate. The cards are written against substrate `28afd394`, whose source is that of `de6c351f` for these files, and quote each file as the earlier cards leave it. Cards 290–300 are unused, and no row is left unwritten.
+The group is the 57 files `CHUNKS.md` lists under "research-swebench" and `research/tests/conftest.py`, all in substrate. The cards are written against substrate `28afd394`, whose source is that of `de6c351f` for these files, and quote each file as the earlier cards leave it. Cards 291–300 are unused, and no row is left unwritten.
 
 All cards are committed in substrate. They run after the cards of `research-assay`, in the order of their numbers.
 
@@ -12,6 +12,7 @@ From the plan, pass 5, the brief, and the lists the earlier decks leave for this
 2. Every code of the standard on for them. An ignore that lasts names its file and its reason.
 3. A topology that a function returns becomes a named class with everything the function takes (comment 31).
 4. The bodies that read an input from a dict with defaults read it by its type (deck of `example-topologies`).
+5. The errors of the package in its `exceptions.py` (rule 6).
 
 ## Searches
 
@@ -121,6 +122,9 @@ No topology of the group is deprecated.
 | 287 | the-reasons-of-a-failed-cell-are-tested-with-imports-at-the-top | finish | two tests | 013, 227, 269, 281 |
 | 288 | the-harness-binding-asks-for-its-extras-by-name | finish | two tests | 268 |
 | 289 | the-codes-are-on-for-the-benchmark | finish | `pyproject.toml` | 250, 261 to 288 |
+| 290 | the-errors-of-the-benchmark-are-in-one-module | move | `errors.py` to `exceptions.py`, `firewall.py`, `confirmatory.py`, one test; three importers by command | 261, 265, 266, 274, 278, 281, 286, 289 |
+
+290 runs last, so the cards before it quote `errors.py`, and `FirewallViolationError` in `firewall.py`, as they stand then. No card after it names either old place.
 
 ## Coverage of the 58 files
 
@@ -131,7 +135,7 @@ No topology of the group is deprecated.
 | `confirmatory.py` | 281 |
 | `container.py` | no change. Read; it breaks no rule |
 | `container_agent.py` | 282 |
-| `errors.py` | 261, 266 |
+| `errors.py` | 261, 266, and 290, which makes it `exceptions.py` |
 | `grade_producer.py` | 276 |
 | `harness.py` | 268 |
 | `host.py` | 283 |
@@ -146,7 +150,7 @@ No topology of the group is deprecated.
 | `solver/assemble.py` | 271, 272, 274 |
 | `solver/ci_configuration.py` | 273, and the rename of 274 |
 | `solver/docker_test_runner.py` | 267 |
-| `solver/firewall.py` | 261, 265 |
+| `solver/firewall.py` | 261, 265, 290 |
 | `solver/localize.py` | 271 |
 | `solver/repair.py` | 272 |
 | `solver/select_regression.py` | 264 |
@@ -198,6 +202,7 @@ Files outside the group that a card changes: `research/scripts/flask_solve.py` a
 For the groups beside and after:
 
 - **`research-assay`**, card 250 narrows `"research/**"` in `pyproject.toml` and leaves two lines for this group's files, which card 289 quotes and takes out.
+- **`research-assay`** imports no error of this group. Its one error goes to `research/assay/exceptions.py` in its card 221, by the same rule.
 - **`research-assay`**, card 246 rewrites the confirmatory script. It calls this group's functions as these cards leave them, and keeps the words that `test_image_pull_events.py`, `test_per_cell_timeout.py` and `test_confirmatory_runner_exception_scope.py` look for. Its `_emit_stderr_event` writes the line `BoundaryEvents` writes. The card runs before 263 makes the class, so the two stand side by side.
 - **`closing`.** `docs/swebench/attaching-a-topology-to-swebench.md` imports `substrate.assay`, which is gone since the research code left the library. `pyproject.toml` turns a warning of `swebench_solver_topology_with_test_selection` into an error (lines 115 to 123 today); no code of the repository has had that function for some time, and the comment counts tests that are gone.
 
@@ -215,7 +220,6 @@ For the groups beside and after:
 
 ## To report
 
-- **The home of the errors.** Rule 6 and the structure test ask for a module named `exceptions.py`. `research/swebench/` has `errors.py`, and `FirewallViolationError` stands in `firewall.py`. The structure test does not read `research/`, and neither the plan nor the forms give the folder a tree, so no card moves them.
 - **Four texts of a refusal.** `host.py` and `container_agent.py` refuse a leaking instance with a `ValueError` and their own words, `matrix.py` and `assemble.py` with `FirewallViolationError`. The words reach the record and the class of the report's reason, so the cards keep both.
 - **`timeout_for_instance` never finds `scikit-learn/scikit-learn`.** It takes the name of the repository up to the first hyphen, as today. The table gives that repository 3600 seconds, which is the default, so nothing differs.
 - **Two tests read the source of the confirmatory script** and ask for words in it. The script imports `datasets` at its top, which is not installed where the tests run, so it cannot be called there.
@@ -234,5 +238,7 @@ Probes, all in the scratch folder `swebench/`. Scripts lifted the cards' code bl
 - The repair, run on the new class, gives its committed record with no divergence.
 - The pieces of text that a card quotes to replace were looked up and followed on scratch copies of the twelve files they stand in. Each stands once. This found an old block in card 287 that ended inside a line.
 - The content assertions that `grep` can answer were run on the lifted files, as the last card leaves them. This found one in card 283 that matched a test's name.
+
+- Card 290 was followed on the lifted files after the others: the same tests pass, mypy finds nothing, and `exceptions.py` alone defines an error.
 
 No card was applied to the repository. Not run: the commands of the cards themselves, each state between two cards, card 289, and everything that needs Docker, the network or a model.
