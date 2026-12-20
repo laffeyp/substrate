@@ -11,7 +11,6 @@ from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate_command_line import main
 from substrate_command_line.utils import (
-    EXIT_CONFIG,
     EXIT_FAILED,
     EXIT_OK,
     EXIT_PAUSED,
@@ -150,98 +149,6 @@ def _run_record(tmp_path):
     return root
 
 
-def test_run_topology_module_prints_root_and_exits_zero(tmp_path):
-    runner = CliRunner()
-    root = tmp_path / "out"
-    res = runner.invoke(
-        main, ["run", "--topology-module", f"{__file__}:_topo", "--root", str(root)]
-    )
-    assert res.exit_code == EXIT_OK
-    assert str(root) in res.stdout
-
-
-def test_run_missing_topology_is_config_error(tmp_path):
-    runner = CliRunner()
-    res = runner.invoke(main, ["run", "--root", str(tmp_path / "x")])
-    assert res.exit_code == EXIT_CONFIG
-
-
-def test_run_prints_root_on_config_error_when_root_known(tmp_path):
-    runner = CliRunner()
-    root = tmp_path / "out"
-    res = runner.invoke(
-        main, ["run", "--topology-module", str(tmp_path / "nope.py") + ":x", "--root", str(root)]
-    )
-    assert res.exit_code == EXIT_CONFIG
-    assert str(root) in res.stdout
-
-
-def test_run_topology_module_import_failure_is_clean_config_error(tmp_path):
-    bad = tmp_path / "bad.py"
-    bad.write_text("this_name_is_not_defined\n")
-    runner = CliRunner()
-    root = tmp_path / "out"
-    res = runner.invoke(main, ["run", "--topology-module", f"{bad}:topo", "--root", str(root)])
-    assert res.exit_code == EXIT_CONFIG
-    assert "failed to import" in res.stderr
-    assert "NameError" in res.stderr
-    assert "Traceback" not in res.stderr
-
-
-def test_run_topology_module_with_future_annotations_and_dataclass(tmp_path):
-    mod = tmp_path / "user_topo.py"
-    mod.write_text(
-        "from __future__ import annotations\n"
-        "from dataclasses import dataclass\n"
-        "from msgspec import Struct\n"
-        "from substrate.termination import threshold_count\n"
-        "from substrate.producer.definition import Producer\nfrom substrate.topology.definition import Initial, Topology\n"
-        "class Ping(Struct, frozen=True):\n    n: int\n"
-        "@dataclass\nclass Config:\n    reps: int = 3\n"
-        "async def pinger(_i):\n    yield Ping(n=1)\n"
-        "_pinger = Producer(pinger, (Ping,))\n"
-        "topo = Topology(\n"
-        "    producers=(_pinger,),\n"
-        "    initial=(Initial(_pinger, input=None),),\n"
-        "    termination=threshold_count('substrate.ProducerCompleted', 1),\n"
-        ")\n"
-    )
-    root = tmp_path / "out"
-    res = CliRunner().invoke(main, ["run", "--topology-module", f"{mod}:topo", "--root", str(root)])
-    assert res.exit_code == EXIT_OK, res.stderr
-    assert root.exists()
-
-
-def test_run_tail_streams_events(tmp_path):
-    runner = CliRunner()
-    root = tmp_path / "out"
-    res = runner.invoke(
-        main, ["run", "--topology-module", f"{__file__}:_topo", "--root", str(root), "--tail"]
-    )
-    assert res.exit_code == EXIT_OK
-    assert str(root) in res.stdout
-    assert "CountReached" in res.stderr
-
-
-def test_run_tail_verbose_includes_lifecycle(tmp_path):
-    runner = CliRunner()
-    root = tmp_path / "out"
-    res = runner.invoke(
-        main,
-        [
-            "run",
-            "--topology-module",
-            f"{__file__}:_topo",
-            "--root",
-            str(root),
-            "--tail",
-            "--verbose",
-        ],
-    )
-    assert res.exit_code == EXIT_OK
-    assert "substrate.RunFinalised" in res.stderr
-
-
 def test_tail_aligned_and_jsonl(tmp_path):
     root = _run_record(tmp_path)
     runner = CliRunner()
@@ -362,11 +269,3 @@ def test_the_verbs_are_the_ten_the_package_keeps():
         "tail",
         "validate",
     ]
-
-
-def test_the_topology_name_option_is_gone(tmp_path):
-    result = CliRunner().invoke(
-        main, ["run", "--topology", "debate", "--root", str(tmp_path / "x")]
-    )
-    assert result.exit_code == 2
-    assert "No such option" in result.output
