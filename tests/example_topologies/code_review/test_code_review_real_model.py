@@ -6,7 +6,7 @@ import pytest
 
 from substrate.event.lifecycle import ProducerCancelled
 from substrate_language_models.ollama.responder import OllamaResponder
-from example_topologies.code_review import DEFAULT_ROLES, code_review_topology
+from example_topologies.code_review import DEFAULT_ROLES, CodeReview
 from example_topologies.code_review.topology import CritiquePosted, VerdictRendered
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
@@ -27,7 +27,7 @@ def get_user(name):
 @pytest.mark.timeout(300)
 async def test_the_roles_differ_and_the_verdict_cancels_who_is_still_at_work(tmp_path):
     require_models(MODEL)
-    review = code_review_topology(
+    review = CodeReview(
         CODE,
         responders={role: OllamaResponder(MODEL, max_tokens=256) for role in DEFAULT_ROLES},
         judge=OllamaResponder(MODEL, max_tokens=256),

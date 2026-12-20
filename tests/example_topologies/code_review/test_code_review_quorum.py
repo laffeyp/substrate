@@ -10,7 +10,7 @@ from substrate_command_line import main
 from substrate_command_line.utils import EXIT_OK
 from substrate.event.lifecycle import ProducerFailed
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from example_topologies.code_review import DEFAULT_ROLES, code_review_topology
+from example_topologies.code_review import DEFAULT_ROLES, CodeReview
 from example_topologies.code_review.ci_configuration import RECORDS
 from example_topologies.code_review.topology import VerdictRendered
 from tests.support.model_call_stubs import Raises
@@ -22,7 +22,7 @@ def _review(*, quorum=3, failing=()):
         role: Raises() if role in failing else DeterministicResponder(seed=seed)
         for seed, role in enumerate(DEFAULT_ROLES)
     }
-    return code_review_topology(
+    return CodeReview(
         "def f(x):\n    return x / 0\n",
         responders=reviewers,
         judge=DeterministicResponder(seed=99),

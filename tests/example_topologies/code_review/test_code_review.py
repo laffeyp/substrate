@@ -7,7 +7,7 @@ import pytest
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from example_topologies.code_review import DEFAULT_ROLES, code_review_topology
+from example_topologies.code_review import DEFAULT_ROLES, CodeReview
 
 CODE = "def f(x):\n    return x/0\n"
 
@@ -18,7 +18,7 @@ def _responders() -> dict[str, DeterministicResponder]:
 
 @pytest.mark.timeout(15)
 async def test_judge_fires_once_at_quorum(tmp_path):
-    topo = code_review_topology(
+    topo = CodeReview(
         CODE,
         responders=_responders(),
         judge=DeterministicResponder(seed=99),
@@ -47,7 +47,7 @@ async def test_judge_fires_once_at_quorum(tmp_path):
 
 @pytest.mark.timeout(15)
 async def test_verdict_grounded_in_critiques(tmp_path):
-    topo = code_review_topology(
+    topo = CodeReview(
         CODE, responders=_responders(), judge=DeterministicResponder(seed=7), quorum=3
     )
     await Runtime(tmp_path / "run").run(topo)
@@ -61,7 +61,7 @@ async def test_verdict_grounded_in_critiques(tmp_path):
 
 @pytest.mark.timeout(15)
 async def test_cancel_others_records_cancellation(tmp_path):
-    topo = code_review_topology(
+    topo = CodeReview(
         CODE,
         responders=_responders(),
         judge=DeterministicResponder(seed=1),
@@ -109,9 +109,7 @@ class _VerdictJudge(DeterministicResponder):
     ],
 )
 async def test_judge_decision_comes_from_the_model_reply(tmp_path, reply, decision):
-    topo = code_review_topology(
-        CODE, responders=_responders(), judge=_VerdictJudge(reply), quorum=3
-    )
+    topo = CodeReview(CODE, responders=_responders(), judge=_VerdictJudge(reply), quorum=3)
     await Runtime(tmp_path / "run").run(topo)
     verdict = next(e for e in read_record(tmp_path / "run") if e["kind"] == "VerdictRendered")
     assert verdict["payload"]["decision"] == decision

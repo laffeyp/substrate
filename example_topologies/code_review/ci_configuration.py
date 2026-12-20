@@ -7,12 +7,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Unpack
 
-from substrate import RunResult, Topology
+from substrate import RunResult
 from substrate.topology.runtime import RunOptions
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import Responder
 
-from .topology import DEFAULT_ROLES, code_review_topology
+from .topology import DEFAULT_ROLES, CodeReview
 
 RECORDS = Path(__file__).parent / "records"
 CODE = "def f(x):\n    return x / 0\n"
@@ -26,8 +26,8 @@ def stand_in_judge() -> Responder:
     return DeterministicResponder(seed=99)
 
 
-def ci_mode_topology() -> Topology:
-    return code_review_topology(
+def ci_mode_topology() -> CodeReview:
+    return CodeReview(
         CODE,
         responders=stand_in_reviewers(),
         judge=stand_in_judge(),

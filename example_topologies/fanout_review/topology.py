@@ -10,7 +10,7 @@ from msgspec import Struct
 
 from substrate import Initial, Topology, input_producer
 from substrate_language_models.model_call import Responder
-from example_topologies.code_review import code_review_topology
+from example_topologies.code_review import CodeReview
 
 
 class ReviewSubject(Struct, frozen=True):
@@ -40,7 +40,7 @@ class FanoutReview(Topology):
         deterministic: bool = False,
     ) -> None:
         reviewing = tuple(reviewers) if roles is None else roles
-        panel = code_review_topology(
+        panel = CodeReview(
             subject.content,
             responders=reviewers,
             judge=judge,

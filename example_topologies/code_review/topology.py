@@ -5,30 +5,42 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from enum import StrEnum
 from typing import Any
 
 from msgspec import Struct
 
+from substrate import (
+    Initial,
+    Join,
+    Once,
+    Predicate,
+    Producer,
+    Topology,
+    Trigger,
+    all_completed,
+    any_of,
+    cancel_all_others,
+    completed,
+    kind_buffer,
+    quiescence,
+)
 from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
-from substrate.predicate.predicate import Predicate, completed
-from substrate.producer.producer import Producer
-from substrate.termination.policy import quiescence
-from substrate.termination.recipes import all_completed, any_of, cancel_all_others
-from substrate.topology.join import Join
-from substrate.topology.topology import Initial, Topology
-from substrate.trigger import Once, Trigger
-from substrate.view.standard import kind_buffer
-
-_Body = Callable[[Any], AsyncIterator[Any]]
 
 DEFAULT_ROLES: tuple[str, ...] = ("security", "performance", "style", "correctness", "clarity")
+_SUMMARY_CHARS = 200
 
 
 class _Vocab(StrEnum):
     CRITIQUES = "critiques"
     ADJUDICATE = "adjudicate"
+
+
+class Decision(StrEnum):
+    APPROVE = "approve"
+    REQUEST_CHANGES = "request-changes"
+    BLOCK = "block"
 
 
 class CritiquePosted(Struct, frozen=True):
@@ -38,114 +50,131 @@ class CritiquePosted(Struct, frozen=True):
     line_refs: tuple[int, ...] = ()
 
 
-CRITIQUES = kind_buffer(CritiquePosted, _Vocab.CRITIQUES)
-
-
 class VerdictRendered(Struct, frozen=True):
     decision: str
     cited_roles: tuple[str, ...]
     n_critiques: int
 
 
-def _severity_of(text: str) -> int:
-    return (sum(text.encode()) % 5) + 1
+class Adjudication(Struct, frozen=True):
+    critiques: tuple[CritiquePosted, ...]
+
+
+CRITIQUES = kind_buffer(CritiquePosted, _Vocab.CRITIQUES)
+
+
+class CodeReview(Topology):
+    def __init__(
+        self,
+        code: str,
+        *,
+        responders: Mapping[str, Responder],
+        judge: Responder | None,
+        roles: tuple[str, ...] = DEFAULT_ROLES,
+        quorum: int = 3,
+        deterministic: bool = True,
+        slow_roles: frozenset[str] = frozenset(),
+        linger_seconds: float = 0.0,
+    ) -> None:
+        reviewers: list[Producer[Any, Any]] = [
+            Producer(
+                _reviewer_factory(
+                    role,
+                    code,
+                    responders[role],
+                    wait_seconds=linger_seconds if role in slow_roles else 0.0,
+                ),
+                (CritiquePosted, ModelUsage),
+                key=role,
+                deterministic=deterministic,
+            )
+            for role in roles
+        ]
+        judge_producer: Producer[Any, Any] = Producer(
+            _judge_factory(judge), (VerdictRendered, ModelUsage), deterministic=deterministic
+        )
+        quorum_of_critiques = Join(on=CritiquePosted, view=CRITIQUES, count=quorum)
+        super().__init__(
+            producers=(*reviewers, judge_producer),
+            views=(CRITIQUES,),
+            triggers=(
+                Trigger(
+                    on=CritiquePosted,
+                    start=judge_producer,
+                    when=Predicate(quorum_of_critiques.ready),
+                    input=lambda context: Adjudication(tuple(quorum_of_critiques.group(context))),
+                    policy=Once(),
+                    name=_Vocab.ADJUDICATE,
+                ),
+            ),
+            initial=tuple(Initial(reviewer, None) for reviewer in reviewers),
+            termination=any_of(
+                cancel_all_others(completed(judge_producer)), all_completed(), quiescence()
+            ),
+        )
 
 
 def _reviewer_factory(
-    role: str, code: str, responder: Responder, linger_seconds: float = 0.0
-) -> _Body:
-    async def reviewer(_input: Any) -> AsyncIterator[CritiquePosted | ModelUsage]:
-        if linger_seconds > 0:
-            await asyncio.sleep(linger_seconds)
-        reply = await responder.respond(
-            ModelRequest(
-                prompt=f"You are the {role.upper()} reviewer. Review this code for {role} problems ONLY and name "
-                f"the single most important {role} issue in one sentence; ignore issues outside {role}.\n{code}"
-            )
+    role: str, code: str, responder: Responder, *, wait_seconds: float
+) -> Callable[[None], AsyncIterator[CritiquePosted | ModelUsage]]:
+    async def reviewer(_input: None) -> AsyncIterator[CritiquePosted | ModelUsage]:
+        if wait_seconds > 0:
+            await asyncio.sleep(wait_seconds)
+        reply = await responder.respond(ModelRequest(prompt=_review_prompt(role, code)))
+        yield reply.usage
+        yield CritiquePosted(
+            role=role, severity=_severity_of(reply.text), summary=reply.text[:_SUMMARY_CHARS]
         )
-        text, usage = reply.text, reply.usage
-        yield usage
-        yield CritiquePosted(role=role, severity=_severity_of(text), summary=text[:200])
 
     return reviewer
 
 
-_DECISIONS = ("approve", "request-changes", "block")
+def _review_prompt(role: str, code: str) -> str:
+    return (
+        f"You are the {role.upper()} reviewer. Review this code for {role} problems ONLY and name "
+        f"the single most important {role} issue in one sentence; ignore issues outside {role}."
+        f"\n{code}"
+    )
 
 
-def _decision_in(text: str) -> str | None:
-    low = text.lower()
-    found = [(low.rfind(d), d) for d in _DECISIONS if d in low]
-    return max(found)[1] if found else None
+def _severity_of(text: str) -> int:
+    return (sum(text.encode()) % 5) + 1
 
 
-def _judge_factory(responder: Responder) -> _Body:
-    async def judge(inp: Any) -> AsyncIterator[VerdictRendered | ModelUsage]:
-        crits = inp.get("critiques", []) if hasattr(inp, "get") else []
-        roles = tuple(c["role"] for c in crits)
-        max_sev = max((int(c["severity"]) for c in crits), default=0)
-        model_decision = None
-        if responder is not None and roles:
-            reply = await responder.respond(
-                ModelRequest(
-                    prompt="Adjudicate these code-review critiques. Name the most serious in one sentence, "
-                    "then end with exactly one verdict word: block, request-changes, or approve.\n"
-                    + "\n".join(f"- {c['role']}: {c.get('summary', '')}" for c in crits)
-                )
-            )
-            text, usage = reply.text, reply.usage
-            yield usage
-            model_decision = _decision_in(text)
-        decision = model_decision or (
-            "block" if max_sev >= 4 else "request-changes" if max_sev >= 2 else "approve"
+def _judge_factory(
+    responder: Responder | None,
+) -> Callable[[Adjudication], AsyncIterator[VerdictRendered | ModelUsage]]:
+    async def judge(given: Adjudication) -> AsyncIterator[VerdictRendered | ModelUsage]:
+        decision = None
+        if responder is not None and given.critiques:
+            reply = await responder.respond(ModelRequest(prompt=_judge_prompt(given.critiques)))
+            yield reply.usage
+            decision = _decision_in(reply.text)
+        yield VerdictRendered(
+            decision=(decision or _decision_by_severity(given.critiques)).value,
+            cited_roles=tuple(critique.role for critique in given.critiques),
+            n_critiques=len(given.critiques),
         )
-        yield VerdictRendered(decision=decision, cited_roles=roles, n_critiques=len(crits))
 
     return judge
 
 
-def code_review_topology(
-    code: str,
-    *,
-    responders: Mapping[str, Responder],
-    judge: Responder,
-    roles: tuple[str, ...] = DEFAULT_ROLES,
-    quorum: int = 3,
-    deterministic: bool = True,
-    slow_roles: frozenset[str] = frozenset(),
-    linger_seconds: float = 0.0,
-) -> Topology:
-    reviewers: list[Producer[Any, Any]] = [
-        Producer(
-            _reviewer_factory(
-                role, code, responders[role], linger_seconds if role in slow_roles else 0.0
-            ),
-            (CritiquePosted, ModelUsage),
-            key=role,
-            deterministic=deterministic,
-        )
-        for role in roles
-    ]
-    judge_producer: Producer[Any, Any] = Producer(
-        _judge_factory(judge), (VerdictRendered, ModelUsage), deterministic=deterministic
+def _judge_prompt(critiques: Sequence[CritiquePosted]) -> str:
+    listed = "\n".join(f"- {critique.role}: {critique.summary}" for critique in critiques)
+    return (
+        "Adjudicate these code-review critiques. Name the most serious in one sentence, "
+        f"then end with exactly one verdict word: block, request-changes, or approve.\n{listed}"
     )
-    critiques_in = Join(on=CritiquePosted, view=CRITIQUES, count=quorum)
-    adjudicate: Trigger[CritiquePosted, Any] = Trigger(
-        on=CritiquePosted,
-        start=judge_producer,
-        when=Predicate(critiques_in.ready),
-        input=lambda c: {"critiques": critiques_in.group(c)},
-        policy=Once(),
-        name=_Vocab.ADJUDICATE,
-    )
-    return Topology(
-        producers=(*reviewers, judge_producer),
-        views=(CRITIQUES,),
-        triggers=(adjudicate,),
-        initial=tuple(Initial(r, None) for r in reviewers),
-        termination=any_of(
-            cancel_all_others(completed(judge_producer)),
-            all_completed(),
-            quiescence(),
-        ),
-    )
+
+
+def _decision_in(text: str) -> Decision | None:
+    lowered = text.lower()
+    named = [decision for decision in Decision if decision in lowered]
+    return max(named, key=lowered.rfind, default=None)
+
+
+def _decision_by_severity(critiques: Sequence[CritiquePosted]) -> Decision:
+    highest = max((critique.severity for critique in critiques), default=0)
+    if highest >= 4:
+        return Decision.BLOCK
+    return Decision.REQUEST_CHANGES if highest >= 2 else Decision.APPROVE
