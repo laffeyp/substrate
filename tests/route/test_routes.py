@@ -6,16 +6,14 @@ from enum import StrEnum
 
 from msgspec import Struct
 
+from substrate.event.kinds import INJECTION_APPLIED, INPUT_BUILD_FAILED, PRODUCER_STARTED
 from substrate.event.lifecycle import ProducerFailed
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from substrate.trigger import PerEvent
-from substrate.termination.policy import quiescence
-from substrate_testing.assertions import assert_event
-from substrate.trigger import Ctx, Trigger
-from substrate.topology.definition import Initial, Topology
 from substrate.producer.producer import Producer
+from substrate.record.record_reader import read_record
 from substrate.route import Route, Slot
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Trigger
+from substrate_testing.assertions import assert_event
 
 
 class CountReached(Struct, frozen=True):
@@ -26,87 +24,70 @@ class Echoed(Struct, frozen=True):
     echoed: int
 
 
+class _TriggerName(StrEnum):
+    BAD_BUILD = "bad-build"
+
+
 async def counter(_input):
     for n in (1, 2, 3):
         yield CountReached(n=n)
 
 
-async def echo(inp):
-    yield Echoed(echoed=inp["last_n"])
+async def echo(given):
+    yield Echoed(echoed=given["last_n"])
 
 
-_counter = Producer(counter, (CountReached,))
-_echo = Producer(echo, (Echoed,))
-_last_n = Slot(int, name="last_n")
+_COUNTER = Producer(counter, (CountReached,))
+_ECHO = Producer(echo, (Echoed,))
+_LAST_N = Slot(int, name="last_n")
 
 
-class _TriggerName(StrEnum):
-    BAD_BUILD = "bad-build"
+def _counting(trigger, *routes):
+    return Topology(
+        producers=(_COUNTER, _ECHO),
+        initial=(Initial(_COUNTER, None),),
+        routes=routes,
+        triggers=(trigger,),
+    )
 
 
-_route_topo = Topology(
-    producers=(_counter, _echo),
-    initial=(Initial(_counter, input=None),),
-    routes=(
-        Route(
-            on=CountReached,
-            into=_last_n,
-            transform=lambda event: event.n,
-            name="stash-n",
-        ),
-    ),
-    triggers=(
-        Trigger(
-            on=CountReached,
-            start=_echo,
-            input=lambda ctx: {"last_n": ctx[_last_n]},
-            policy=PerEvent(),
-        ),
-    ),
-    termination=quiescence(),
-)
+async def test_a_trigger_reads_what_a_route_staged_for_the_same_event(tmp_path):
+    topology = _counting(
+        Trigger(on=CountReached, start=_ECHO, input=lambda context: {"last_n": context[_LAST_N]}),
+        Route(on=CountReached, into=_LAST_N, transform=lambda event: event.n, name="stash-n"),
+    )
 
+    await topology.run(tmp_path)
 
-async def test_route_staged_message_visible_same_cycle(tmp_path):
-    await Runtime(tmp_path / "r").run(_route_topo)
-    envs = list(read_record(tmp_path / "r"))
-    echoed = sorted(e["payload"]["echoed"] for e in envs if e["kind"] == "Echoed")
-    assert echoed == [1, 2, 3]
-    assert_event(tmp_path / "r", "substrate.InjectionApplied", target_input_slot="last_n")
-
-
-def _unsealable_input(_ctx: Ctx[CountReached]) -> object:
-    return object()
-
-
-_unsealable_topo = Topology(
-    producers=(_counter, _echo),
-    initial=(Initial(_counter, input=None),),
-    triggers=(
-        Trigger(
-            on=CountReached,
-            start=_echo,
-            input=_unsealable_input,
-            policy=PerEvent(),
-            name=_TriggerName.BAD_BUILD,
-        ),
-    ),
-    termination=quiescence(),
-)
-
-
-async def test_unsealable_input_becomes_input_build_failed(tmp_path):
-    await Runtime(tmp_path / "r").run(_unsealable_topo)
-    assert_event(tmp_path / "r", "substrate.InputBuildFailed", trigger_id="bad-build")
-    started = [
-        e
-        for e in read_record(tmp_path / "r")
-        if e["kind"] == "substrate.ProducerStarted" and e["payload"]["producer"]["kind"] == "echo"
+    echoed = [
+        frame["payload"]["echoed"] for frame in read_record(tmp_path) if frame["kind"] == "Echoed"
     ]
-    assert started == []
+    assert sorted(echoed) == [1, 2, 3]
+    assert_event(tmp_path, INJECTION_APPLIED, target_input_slot="last_n")
+
+
+async def test_an_input_that_cannot_be_recorded_starts_nothing_and_is_recorded(tmp_path):
+    topology = _counting(
+        Trigger(
+            on=CountReached,
+            start=_ECHO,
+            input=lambda context: object(),
+            name=_TriggerName.BAD_BUILD,
+        )
+    )
+
+    await topology.run(tmp_path)
+
+    assert_event(tmp_path, INPUT_BUILD_FAILED, trigger_id="bad-build")
+    started = [
+        frame["payload"]["producer"]["kind"]
+        for frame in read_record(tmp_path)
+        if frame["kind"] == PRODUCER_STARTED
+    ]
+    assert started == ["counter"]
 
 
 def test_a_route_listens_to_the_recorded_kinds_of_its_event_types():
-    route = Route(on=(CountReached, ProducerFailed), into=_last_n, transform=lambda event: 0)
+    route = Route(on=(CountReached, ProducerFailed), into=_LAST_N, transform=lambda event: 0)
 
     assert route.kinds == {"CountReached", "substrate.ProducerFailed"}
