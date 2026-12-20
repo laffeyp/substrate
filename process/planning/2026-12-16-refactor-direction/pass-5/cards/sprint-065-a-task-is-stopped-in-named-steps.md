@@ -70,7 +70,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 OUTPUT_CAP_BYTES = 5 * 1024**3
 _MONITOR_INTERVAL_S = 1.0
@@ -78,10 +78,23 @@ _PS_SECONDS = 5
 _END_SECONDS = 5
 
 
-class _Process(NamedTuple):
-    pid: int
-    parent: int
-    group: int
+class _Process:
+    def __init__(self, pid: int, parent: int, group: int) -> None:
+        self._pid = pid
+        self._parent = parent
+        self._group = group
+
+    @property
+    def pid(self) -> int:
+        return self._pid
+
+    @property
+    def parent(self) -> int:
+        return self._parent
+
+    @property
+    def group(self) -> int:
+        return self._group
 
 
 def _group_alive(pgid: int) -> bool:
@@ -386,6 +399,7 @@ New:
 
 ### Content assertions
 
+- `sh -c '! grep -n "NamedTuple" src/substrate_tools/background_tasks.py'`
 - `sh -c '! git grep -nE "by_model|pgid=proc" -- src/substrate_tools'`
 - `sh -c 'test "$(git grep -h "os.killpg(pgid, signal.SIGKILL)" -- src/substrate_tools | wc -l)" -eq 1'`
 
@@ -413,6 +427,8 @@ The tests run real commands. `bash_stop` ends a child that called `setsid()`, a 
 `stop` reads as four steps, and no method takes a boolean.
 
 ## notes
+
+Build correction (E5, 2026-12-20): `_Process` shows its constructor under rule 15 and keeps its fields read-only. Its callers construct it with three values and read its named fields; none uses tuple operations. If the earlier version of this card is already built, apply only this class replacement and remove `NamedTuple` from its typing import, preserve later edits, and run this card's assertions and commands before committing the correction.
 
 `Task` stays a `@dataclass` until the annotations come out after pass 6 (direction 27). Its one constructor call, in `shell_tool.py`, always gave `proc`, so the branch for a task without one goes.
 

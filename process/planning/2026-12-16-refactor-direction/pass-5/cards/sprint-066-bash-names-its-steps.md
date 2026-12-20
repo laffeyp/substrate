@@ -70,7 +70,7 @@ import threading
 import time
 from enum import Enum, auto
 from pathlib import Path
-from typing import Annotated, Any, Final, NamedTuple
+from typing import Annotated, Any, Final
 
 from msgspec import Meta, Struct
 
@@ -114,9 +114,18 @@ class _Ending(Enum):
     GOES_ON = auto()
 
 
-class _Shown(NamedTuple):
-    text: str
-    is_cut: bool
+class _Shown:
+    def __init__(self, text: str, *, is_cut: bool) -> None:
+        self._text = text
+        self._is_cut = is_cut
+
+    @property
+    def text(self) -> str:
+        return self._text
+
+    @property
+    def is_cut(self) -> bool:
+        return self._is_cut
 
 
 class _LineReports:
@@ -351,6 +360,7 @@ def bash_tasks(
 
 ### Content assertions
 
+- `sh -c '! grep -n "NamedTuple" src/substrate_tools/shell_tool.py'`
 - `sh -c 'test "$(grep -c "120.0" src/substrate_tools/shell_tool.py)" -eq 1'`
 - `uv run --locked --extra dev --python 3.12 python -c 'import msgspec; from substrate_tools.shell_tool import Bash; from substrate_tools.tool_arguments import arguments_schema; limit = arguments_schema(Bash)["properties"]["timeout_s"]["maximum"]; assert msgspec.json.encode(limit) == b"600"'`
 
@@ -379,6 +389,8 @@ The tests run real commands: each ending, the two cuts with the files they leave
 No function of the module is longer than `_answer`, and none changes a variable of another.
 
 ## notes
+
+Build correction (E5, 2026-12-20): `_Shown` shows its constructor under rule 15 and keeps its fields read-only. Every caller already passes `is_cut` by name. No caller uses tuple operations. If the earlier version of this card is already built, apply only this class replacement and remove `NamedTuple` from its typing import, preserve later edits, and run this card's assertions and commands before committing the correction.
 
 `BASH_MAX_TIMEOUT_S` is written `600`, not `600.0`, because the number stands in the schema a model is shown, and `600.0` would be written out so there.
 

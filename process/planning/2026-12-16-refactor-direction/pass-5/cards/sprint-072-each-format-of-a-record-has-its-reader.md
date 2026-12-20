@@ -92,7 +92,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from itertools import islice
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 import msgspec
 from msgspec import UNSET, Struct
@@ -151,13 +151,46 @@ _NEAR_ENTRIES_READ = 50
 Lines 104–348, from `def _filter_events` to the end. New:
 
 ```python
-class _Request(NamedTuple):
-    record: str
-    format: str
-    wanted: dict[str, Any]
-    limit: Any
-    next_seq: int = 0
-    compare_record: Any = None
+class _Request:
+    def __init__(
+        self,
+        record: str,
+        format: str,
+        wanted: dict[str, Any],
+        limit: object,
+        next_seq: int = 0,
+        compare_record: object = None,
+    ) -> None:
+        self._record = record
+        self._format = format
+        self._wanted = wanted
+        self._limit = limit
+        self._next_seq = next_seq
+        self._compare_record = compare_record
+
+    @property
+    def record(self) -> str:
+        return self._record
+
+    @property
+    def format(self) -> str:
+        return self._format
+
+    @property
+    def wanted(self) -> dict[str, Any]:
+        return self._wanted
+
+    @property
+    def limit(self) -> object:
+        return self._limit
+
+    @property
+    def next_seq(self) -> int:
+        return self._next_seq
+
+    @property
+    def compare_record(self) -> object:
+        return self._compare_record
 
     @property
     def root(self) -> Path:
@@ -436,6 +469,7 @@ def test_a_range_of_times_that_holds_nan_leaves_no_event_out(record: Path) -> No
 
 ### Content assertions
 
+- `sh -c '! grep -n "NamedTuple" src/substrate_tools/record_tools.py'`
 - `sh -c '! grep -nE "_inspect_record_impl|_filter_events|if format_name" src/substrate_tools/record_tools.py'`
 - `uv run --locked --extra dev --python 3.12 python -c 'from substrate_tools.record_tools import INSPECT_RECORD_SCHEMA as schema; assert schema["properties"]["format"] == {"type": "string", "enum": ["summary", "narrate", "events", "first_divergence", "run_graph"]}'`
 
@@ -464,6 +498,8 @@ None; the tests read a real record in each format, page by page, and the group `
 No function of the module holds a test on the format.
 
 ## notes
+
+Build correction (E5, 2026-12-20): `_Request` shows its constructor under rule 15 and keeps its fields read-only, with the same defaults. Its callers use no tuple operations. `limit` and `compare_record` remain unvalidated values, typed `object` at the new constructor and properties; the existing readers still interpret them. If the earlier version of this card is already built, apply only this class replacement and remove `NamedTuple` from its typing import, preserve later edits and tests, and run this card's assertions and commands before committing the correction.
 
 What a model sends in `filter` is kept as it came, and each value is read where it is compared: a range that is no pair is passed over, and a bound may be a number in a string. A type that refused such a value at the door would answer a call differently.
 

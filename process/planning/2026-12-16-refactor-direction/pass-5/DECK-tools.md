@@ -195,7 +195,7 @@ For the groups that follow:
 
 ## To report
 
-- **Build finding, 2026-12-20: explicit constructors.** The new private `NamedTuple` types `_Process` (065), `_Shown` (066), `_Request` (072) and `_Write` (073) need correction under rule 15 before line D is merged. Their fields and any tuple operations their callers use must be preserved. The existing `Tool` type is not a new class in this pass.
+- **Build finding, 2026-12-20: explicit constructors.** Cards 065, 066, 072 and 073 now give `_Process`, `_Shown`, `_Request` and `_Write` explicit constructors and read-only fields under rule 15. No caller uses tuple operations on these private types; the repeated-write guard compares their `file` fields. Each card's notes specify the bounded correction to its already-built source. These four corrections must be built and checked before line D is merged. The existing `Tool` type is not a new class in this pass. The four new absence assertions fail on the old source, and the corrected code blocks pass the formatter's check.
 
 - **`parse_tool_call` still gives `tuple[str, Any]`.** Rule 16 would give it a type of its own. Its readers are in the groups `example-topologies`, `session-prompts-and-drivers` and `app-tests-session`, and the form gives it no new shape.
 - **`write_file` answers "wrote N bytes" with the number of characters.** The recorded table pins it, so it stays.

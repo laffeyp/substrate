@@ -83,7 +83,7 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Callable
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 from msgspec import Struct
 
@@ -114,9 +114,18 @@ class ToolOutcome(Struct, frozen=True):
     error: str
 
 
-class _Write(NamedTuple):
-    file: Path
-    path: str
+class _Write:
+    def __init__(self, file: Path, path: str) -> None:
+        self._file = file
+        self._path = path
+
+    @property
+    def file(self) -> Path:
+        return self._file
+
+    @property
+    def path(self) -> str:
+        return self._path
 
 
 class ToolRunner:
@@ -549,6 +558,7 @@ async def test_a_tool_is_told_of_the_run_it_is_in(tmp_path):
 
 ### Content assertions
 
+- `sh -c '! grep -n "NamedTuple" src/substrate_tools/runner.py'`
 - `sh -c '! grep -nE "topologies|ToolProgress|ToolResult|inject_event" src/substrate_tools/runner.py'`
 - `uv run --locked --extra dev --python 3.12 python -c 'import inspect; from substrate_tools.runner import ToolOutcome, ToolOutput, ToolRunner; assert list(inspect.signature(ToolRunner.run).parameters) == ["self", "tool", "arguments", "call_id"]; assert ToolOutput.__struct_fields__ == ("chunk", "offset", "eof"); assert ToolOutcome.__struct_fields__ == ("output", "ok", "error")'`
 
@@ -580,6 +590,8 @@ The tests run real tools: files are written and read, `bash` reports its lines, 
 A caller gets from `ToolRunner` everything `tool_runner` gave it, but for the events, which it builds itself.
 
 ## notes
+
+Build correction (E5, 2026-12-20): `_Write` shows its constructor under rule 15 and keeps its fields read-only. The repeated-write guard compares `write.file` with `last_write.file`, not the containers; no caller uses tuple operations. If the earlier version of this card is already built, apply only this class replacement and remove `NamedTuple` from its typing import, preserve later edits and tests, and run this card's assertions and commands before committing the correction.
 
 The runner is not told the step of a call. The old form put it on the events it built; the caller builds them now, and has the step.
 
