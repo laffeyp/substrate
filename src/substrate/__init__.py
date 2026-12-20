@@ -36,6 +36,7 @@ from .exceptions import (
 from .record.exceptions import (
     FrameTooLargeError,
     RecordIncompleteError,
+    RecordNotAtRestError,
     ReplayError,
     SegmentDamagedError,
     TornFrameError,
@@ -43,7 +44,6 @@ from .record.exceptions import (
     UnsupportedFrameVersionError,
 )
 from .utils import describe_error
-from .runtime.exceptions import RecordNotAtRestError
 from .runtime.external_event import ExternalEvent, append_at_rest
 from .event.kinds import (
     LIFECYCLE_KINDS,
