@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the usage the deterministic and Ollama responders report, and that a run records it."""
 
+import pytest
 from msgspec import Struct
 
 from substrate.termination.recipes import all_completed
@@ -73,32 +74,36 @@ async def test_respond_to_returns_stable_usage():
     assert u1.total_tokens() == u1.prompt_tokens + u1.completion_tokens
 
 
-def test_ollama_usage_parse_reads_the_discarded_fields():
-    data = {
-        "model": "llama3.2:1b",
-        "message": {"role": "assistant", "content": "20"},
-        "prompt_eval_count": 137,
-        "eval_count": 12,
-        "prompt_eval_duration": 400_000_000,
-        "eval_duration": 2_000_000_000,
-        "load_duration": 5_000_000_000,
-        "total_duration": 7_400_000_000,
-        "done": True,
-    }
-    usage = OllamaResponder._usage(data, "llama3.2:1b")
-    assert usage.model == "llama3.2:1b"
-    assert usage.prompt_tokens == 137
-    assert usage.completion_tokens == 12
-    assert usage.wall_ms == 2400
-    assert usage.estimated is False
-    assert OllamaResponder("m")._content(data) == "20"
+def test_the_usage_of_an_ollama_reply_counts_its_tokens_and_the_time_of_its_two_phases():
+    reply = OllamaResponder("llama3.2:1b").streamed_reply(
+        "20",
+        {
+            "prompt_eval_count": 137,
+            "eval_count": 12,
+            "prompt_eval_duration": 400_000_000,
+            "eval_duration": 2_000_000_000,
+            "load_duration": 5_000_000_000,
+            "total_duration": 7_400_000_000,
+            "done": True,
+        },
+    )
+
+    assert reply.text == "20"
+    assert reply.usage == ModelUsage(
+        model="llama3.2:1b", prompt_tokens=137, completion_tokens=12, wall_ms=2400
+    )
 
 
-def test_ollama_usage_parse_falls_back_to_total_duration_without_eval_phases():
-    usage = OllamaResponder._usage({"total_duration": 1_500_000_000, "eval_count": 3}, "m")
-    assert usage.wall_ms == 1500 and usage.completion_tokens == 3
-
-
-def test_ollama_usage_parse_degrades_on_missing_fields():
-    usage = OllamaResponder._usage({"message": {"content": "x"}}, "m")
-    assert usage.prompt_tokens == 0 and usage.completion_tokens == 0 and usage.wall_ms == 0
+@pytest.mark.parametrize(
+    ("reported", "usage"),
+    [
+        (
+            {"total_duration": 1_500_000_000, "eval_count": 3},
+            ModelUsage(model="m", prompt_tokens=0, completion_tokens=3, wall_ms=1500),
+        ),
+        ({}, ModelUsage(model="m", prompt_tokens=0, completion_tokens=0, wall_ms=0)),
+    ],
+    ids=["no-phases", "nothing"],
+)
+def test_the_usage_of_a_reply_that_reports_less(reported, usage):
+    assert OllamaResponder("m").streamed_reply("x", reported).usage == usage
