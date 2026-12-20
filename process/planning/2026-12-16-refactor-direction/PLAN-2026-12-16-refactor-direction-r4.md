@@ -133,7 +133,7 @@ Comments 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13. Internal moves first, then the publ
 | `Topology.run()`, which creates each run's log, sequence counter and staged messages | `Runtime.run(topology)` |
 | `View` as one class, as technical spec §16 defines it | the `View(name, make, decode)` declaration and the separate instance `make()` returns; declared in both repositories, eight of them in the session topology, with five View classes of its own |
 | `Predicate` as a rule object with `and`, `or`, `not`; `completed` converted | `type Predicate = Callable[[Ctx], bool]` |
-| An input Producer for outside events, validated like any other | `ExternalEvent`, `Runtime.inject_event`, the external event of `Runtime.resume`, `append_at_rest`, `Topology.external`, `RecordNotAtRestError`; used by 16 files across both repos |
+| An input Producer for outside events, validated like any other | `ExternalEvent`, `Runtime.inject_event`, the external event of `Runtime.resume`, `append_at_rest`, `Topology.external`; used by 16 files across both repos |
 | A Topology run inside a Producer, as a Producer | `EmbeddedSubstrate`, `Embedded`, `EmbeddedInput`, `InnerRootRequired`, `EmbeddedRunFailed` (`producer/embedded.py`, 261 lines) |
 | Topologies composing with Topologies; `namespaced()` on Topology | `Fragment`, `Topology.as_fragment`; used in 9 files, among them the session topology's fragments in substrate-ui |
 

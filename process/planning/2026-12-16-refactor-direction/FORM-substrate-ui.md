@@ -55,7 +55,7 @@ backend/                      from daemon/; its modules and folders keep their n
     pair_coding.py
     README.md
     manifests/                the five *.manifest.toml and the four *.bundle folders
-command_line/                 unchanged; `python -m command_line <verb>` stays
+command_line/                 its modules keep their names, with exceptions.py beside them; `python -m command_line <verb>` stays
 topologies/
   __init__.py
   session/                    configuration.py from topology_configuration.py; topology.py from topology_definition.py,
@@ -66,11 +66,11 @@ topologies/
 | --- | --- | --- |
 | `build_and_review_runs/topology_fragment.py` | `build_and_review_runs/report_topology.py`, class `ReportTopology(Topology)`, which the session includes | `Fragment` goes (the plan). The prompt fragments are events of the session and stay |
 | a driver, today a name string and a dict of 15 keys in `cli_catalog.py` | `model_drivers/driver.py`: the frozen Structs `Driver`, with its name and those 15 keys as typed fields, `ModelFamily` and `ModelPin`, which its `versions` hold. `cli_catalog.py` keeps `KNOWN_CLI_ADAPTERS`, now `dict[str, Driver]`; `roster.py` and the routes in `backend/drivers/` read it | comment 22 |
-| `session_errors.py` | `RECORD_TORN` in `backend/exchange.py`; the other four in `backend/sessions/lifecycle.py`, because several route modules answer with them | a constant is in the module it configures (rule 7) |
+| `session_errors.py` | `RECORD_TORN` in `backend/exchange.py`; `SESSION_DELETED`, `SESSION_ENDED_MID_TURN` and `FRESH_SESSION_NEVER_OPENED` in `backend/sessions/lifecycle.py`, because several route modules answer with them. `SESSION_ENDED_MID_DELEGATE` stays in `delegate_tool.py`, its home | a constant is in the module it configures (rule 7) |
 | `substrate_boundary.py` | gone; each name is imported from its own home | every substrate name it gathers is public |
 | `demo_topologies.py`, `gen_demo_records.py` | `scripts/generate/` | they make records for tests |
 
-**Input from outside.** One input Producer, `SESSION_INPUT` in `session_inputs/input_producer.py`, emits every event that comes from outside a run: `UserMessage`, `SessionEndRequested`, `InterruptRequested`, `FileWritten` and `TopologyRunStarted`. `SESSION_EXTERNAL` goes. `append.py`, `interrupt.py`, `dispatcher.py` and `run_table.py` keep what they do, and each hands its event to that Producer:
+**Input from outside.** One input Producer, `SESSION_INPUT` in `session_inputs/input_producer.py`, recorded as `SessionProducerKind.SESSION_INPUT`, `"session_input"`, emits every event that comes from outside a run: `UserMessage`, `SessionEndRequested`, `InterruptRequested`, `FileWritten` and `TopologyRunStarted`. `SESSION_EXTERNAL` goes. `append.py`, `interrupt.py`, `dispatcher.py` and `run_table.py` keep what they do, and each hands its event to that Producer:
 
 | Case | Today | After |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ Two things follow from an event that has a Producer:
 
 **Interrupts stop what they stop today.** A hard interrupt cancels the live model, or else the live tool; a soft one cancels the model, and during a tool only records `InterruptRequested`, through `SESSION_INPUT`. The child named by `record_root`, the interrupt that arrives before the loop is up, the time limit, the quit and the runs of `one_shot_runs.py` all stay. The cancel itself stays `Runtime.cancel_producer`, which ends one Producer; the policy's cancel-others would end every one but the sender.
 
-- **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them, with the names and fields they have, so that old records read. The session's `tool` Producer yields `ToolProgress` itself, as the tool loop's does. `scripts/gen_kinds.py` finds every kind among the events the Producers declare.
+- **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them, with the names and fields they have, so that old records read. The session's `tool` Producer yields `ToolProgress` itself, as the tool loop's does. `scripts/gen_kinds.py` no longer adds `INJECTED_EVENT_KINDS`, `FILE_WRITTEN` and `TOPOLOGY_RUN_STARTED`, which Producers now declare; it still adds the kinds of old records.
 - **The baseline.** `session_records/views.py` reads it from `SessionStarted`, and from `RunStarted` in a record whose `SessionStarted` has none, so the Structure page keeps its rows.
 - **Faces.** No `__init__.py` is empty. The face of `topologies/session/` names `SessionTopology`, its configuration and its events (comments 28 and 29). A folder whose modules stand in more than one layer of the contract `session-layers` is a collection: its `__all__` lists its modules and it imports none (rule 5), because a full face there makes the imports circular. `tests/orchestration/test_modules_import_alone.py` proves each one. The line of `WORKING_AGREEMENT.md` that asks for empty files goes.
 
@@ -166,7 +166,7 @@ One wheel, `substrate-kernel`, which `scripts/release/fetch-python-runtime.sh` b
 | `turn_execution/` | `SessionEndedMidTurnError`, `SessionBusyError`, `FreshSessionRequiresUserMessageError`, `TornRecordOnResumeError` |
 | `workspace_access/` | `WorkspaceEscapeError` |
 
-  A name that reaches the trace or a wire answer as text keeps its old text there.
+  A fault's text begins with the name of its class, as it does today, so the new name stands there, and the test that reads `"ChildDied: …"` reads the new one. No part of the app looks for a class by that text. `exceptions` takes the layer of `session_vocabulary.refusals` in the two contracts that list every module.
 - No internal subpackage. No module carries a leading underscore.
 - The ruff codes of the standard, the structure test and the import contracts run in the commit hook and CI. A code the code still breaks is named in `per-file-ignores`, and the card that mends the last module of a folder takes it out.
 - The app's Python has no consumer outside the repository.

@@ -1,6 +1,6 @@
 # The files of pass 5, and who cards them
 
-Pass 5 starts from `2f82b2f7` on branch `pass5`; substrate-ui from `d2914853`. The pass is complete when every file below is carded and built, or shown by its writer to need no change.
+Pass 5 starts from `2f82b2f7` on branch `pass5`; substrate-ui from `d2914853`. The pass is complete when every file below is carded and built, or shown by its writer to need no change, and every setting in the last section names what is there.
 
 A stage starts when the one before it is written, because its cards quote files as that one leaves them. Groups of one stage that share no file start together (S3).
 
@@ -13,13 +13,15 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 1 | core-and-models | 49 | 2 | 001–060 | at once | `models/` to `substrate_language_models`, `evaluation/` to `substrate_assays`, `substrate_home` to `utils.py`; `append_input` and what `start_producer` returns; the settings every later move uses |
 | 1 | tools | 29 | 1 | 061–110 | after core-and-models | `tools/` to `substrate_tools`, with `runner.py` |
 | 1 | testing-and-commands | 48 | 2 | 111–160 | after tools | `substrate_testing` and `substrate_command_line` |
-| 2 | example-topologies | 76 | 3 | 161–220 | after testing-and-commands | `examples/` becomes `example_topologies/`; the four come in as classes |
+| 2 | session-events | 20 | 1 | 381–400 | after testing-and-commands | the session declares its five tool events and runs its tools through `ToolRunner`; it imports nothing of the tool loop. The old `tool_runner.py` and `origin` stay until then, and go in example-topologies |
+| 2 | example-topologies | 76 | 3 | 161–220 | after session-events | `examples/` becomes `example_topologies/`; the four come in as classes |
 | 2 | research-assay | 51 | 2 | 221–260 | after example-topologies | the new imports; rules 11 to 21; every code on |
 | 2 | research-swebench | 57 | 2 | 261–300 | after example-topologies | the same |
-| 2 | substrate-tests-and-scripts | 109 | 4 | 301–360 | after testing-and-commands | every code on for `scripts/` and `tests/`; rule 21 |
-| 3 | app-imports | 252 | 1 | 401–440 | after the substrate groups | the app imports the new packages; `substrate_boundary.py` and `session_errors.py` go |
-| 3 | session-forms | 38 | 2 | 441–500 | after app-imports | Predicates, the input Producer, Topologies composed, `SessionTopology`; `Topology.baseline` unused |
-| 3 | session-prompts-and-drivers | 34 | 1 | 501–550 | after session-forms | class `Driver`; the errors; faces |
+| 2 | substrate-tests-and-scripts | 109 | 4 | 301–360 | after example-topologies | every code on for `scripts/` and `tests/`; rule 21 |
+| 3 | app-imports | 252 | 1 | 401–420 | after the substrate groups | the app imports the new packages; `substrate_boundary.py` and `session_errors.py` go |
+| 3 | app-errors-and-commands | 67 | 2 | 421–440 | after app-imports | every `exceptions.py` of the app with its new names and their importers, in one group, at the paths the packages have then; the rest of `command_line/` to rules 11 to 21 |
+| 3 | session-forms | 38 | 2 | 441–500 | after app-errors-and-commands | Predicates, the input Producer, Topologies composed, `SessionTopology`; `Topology.baseline` unused |
+| 3 | session-prompts-and-drivers | 34 | 1 | 501–550 | after session-forms | class `Driver`, with its readers `daemon/drivers/login.py`, `daemon/drivers/routes.py`, `daemon/sessions/routes_agent.py` and `routes_turn.py` in the same card; faces |
 | 3 | session-records-and-language | 60 | 2 | 551–600 | after session-forms | the new imports, faces, docstrings, rules 11 to 21 |
 | 4 | backend | 45 | 2 | 601–650 | after the session groups | `daemon/` to `backend/`, `launch/` to `backend/applications/`; the driver routes |
 | 4 | electron-hosts | 11 | 1 | 651–690 | at once, beside the substrate groups | the four long files cut |
@@ -501,6 +503,33 @@ tests/view/test_standard.py
 tests/view/test_view.py
 ```
 
+## session-events
+
+In substrate-ui:
+
+```
+substrate_boundary.py
+tests/orchestration/session/test_defect_turn_state_view.py
+tests/orchestration/session/test_kind_names.py
+tests/orchestration/session/test_session_declared.py
+tests/orchestration/session/test_session_record_turns.py
+tests/orchestration/session/test_turn_state_advance.py
+topologies/session/build_and_review_runs/run_table.py
+topologies/session/events.py
+topologies/session/model_drivers/response_execution.py
+topologies/session/predicates.py
+topologies/session/producers/lifecycle.py
+topologies/session/producers/model_step.py
+topologies/session/producers/registrations.py
+topologies/session/prompt_assembly/model_prompt.py
+topologies/session/session_records/context_slice.py
+topologies/session/session_records/handoff_measure.py
+topologies/session/session_records/session_record.py
+topologies/session/triggers/factories.py
+topologies/session/views/projections.py
+topologies/session/views/turn_state.py
+```
+
 ## app-imports
 
 Every file of substrate-ui that imports a package leaving `substrate`, or one of the two root modules that go, 252 files. A move that tools make whole rewrites the imports; the writer reads in full only the files a card changes by hand:
@@ -758,6 +787,80 @@ topologies/session/triggers/factories.py
 topologies/session/triggers/inputs.py
 topologies/session/views/projections.py
 topologies/session/views/turn_state.py
+```
+
+## app-errors-and-commands
+
+In substrate-ui:
+
+```
+command_line/__init__.py
+command_line/__main__.py
+command_line/builder.py
+command_line/bundle.py
+command_line/chat.py
+command_line/chat_stream.py
+command_line/configuration.py
+command_line/console.py
+command_line/daemon.py
+command_line/daemon_client.py
+command_line/handoff.py
+command_line/language.py
+command_line/session.py
+daemon/application_services/shutdown.py
+daemon/exchange.py
+daemon/runs/routes_topology.py
+daemon/sessions/language.py
+daemon/sessions/routes_agent.py
+daemon/sessions/routes_edit.py
+daemon/sessions/routes_open.py
+daemon/sessions/routes_turn.py
+daemon/workspace/listing.py
+daemon/workspace/read.py
+daemon/workspace/routes_read.py
+daemon/workspace/routes_search.py
+daemon/workspace/routes_write.py
+daemon/workspace/search.py
+launch/catalog.py
+launch/one_shot_runs.py
+tests/orchestration/applications/test_application_manifests.py
+tests/orchestration/applications/test_one_shot_runs_report.py
+tests/orchestration/bundles/test_bundles.py
+tests/orchestration/bundles/test_template_interpolation.py
+tests/orchestration/command_line/test_chat_last_reply.py
+tests/orchestration/delegation/test_delegate_reaches_an_ended_or_vanished_session.py
+tests/orchestration/registry/test_catalog.py
+tests/orchestration/registry/test_name_collision.py
+tests/orchestration/registry/test_name_index.py
+tests/orchestration/registry/test_registry_consolidated.py
+tests/orchestration/registry/test_registry_core.py
+tests/orchestration/registry/test_turn_lock_timeout.py
+tests/orchestration/session_ending/test_session_ending.py
+tests/orchestration/stopping/test_program_stop.py
+tests/orchestration/stopping/test_runs_in_their_windows.py
+tests/orchestration/stopping/test_work_refused_while_stopping.py
+tests/orchestration/turns/test_dispatcher.py
+tests/orchestration/vocabulary/test_refusals.py
+tests/orchestration/workspace/test_workspace_folder.py
+tests/test_language_in_child_722.py
+tests/test_quit_queued_turn_699.py
+tests/test_server_shutdown_skips_fresh_sessions.py
+tests/test_session_hunks_418.py
+tests/test_session_registry_first_turn_uses_run.py
+tests/test_session_search_434.py
+tests/test_session_search_435.py
+tests/test_workspace_files_348.py
+topologies/session/child_session_delegation/delegate_tool.py
+topologies/session/language_analysis/child_process.py
+topologies/session/language_analysis/views_cache.py
+topologies/session/prompt_assembly/guidance_bundles/bundles.py
+topologies/session/prompt_assembly/guidance_bundles/template.py
+topologies/session/session_management/ending.py
+topologies/session/session_management/session_catalog/name_index.py
+topologies/session/session_tools/run_topology.py
+topologies/session/session_vocabulary/refusals.py
+topologies/session/turn_execution/dispatcher.py
+topologies/session/workspace_access/folder.py
 ```
 
 ## session-forms
@@ -1841,3 +1944,10 @@ They move with their folder, or only a path or an import in them changes, by the
 | closing | `tests/test_encoding.py`, `tests/test_exceptions.py`, `tests/test_guides_import.py`, `tests/test_installed_public_examples.py`, `tests/test_public_api.py`, `tests/conftest.py`, `conftest.py`, `demo.sh` in substrate | 8 |
 | harness | the modules at the top of `harness/`, `electron-builder.config.js`, `vite.config.ts`, `vulture_whitelist.py` in substrate-ui | 19 |
 | none | `src/substrate/` but for the packages that leave, `utils.py`, `__init__.py`, `__main__.py`, and the modules of `append_input` and `start_producer`: the rest of the core does not change | 72 |
+
+## Settings
+
+Each is changed by the card that moves what it names, and `closing` reads every one against the tree as it then stands.
+
+- **substrate:** `pyproject.toml`, `uv.lock`, `.githooks/pre-commit`, `.github/workflows/`, `scripts/ci_local.sh`.
+- **substrate-ui:** `pyproject.toml`, `uv.lock`, `.importlinter`, `.pre-commit-config.yaml`, `.github/workflows/`, `package.json`, the `tsconfig.json` files, `vite.config.ts`, `electron-builder.config.js`, `eslint.config.mjs`, `eslint-suppressions.json`, `.dependency-cruiser.cjs`, `.dependency-cruiser-known-violations.json`, `knip.jsonc`, `.jscpd.json`, `.nycrc.json`, `stryker.config.json`, `mypy.ini`, `ruff.toml`, `setup.cfg`, `.coveragerc`, `pytest.ini`, `vulture_whitelist.py`, `scripts/baselines/`, `scripts/dead_code_baseline.json`, `scripts/complexity_baseline.json`, `harness/library/product_imports.json`, `WORKING_AGREEMENT.md`.

@@ -175,9 +175,9 @@ A card that moves a package changes, in the same commit, every setting that name
 Two things change in it, both for events from outside a run:
 
 - **`append_input(record_root, initial) -> int`**, in `topology/at_rest.py`, is the new form of `append_at_rest`, which pass 3 replaced by no function. It takes an `Initial` of an input Producer in place of a bare event, and writes the Producer's start, its event and its end. Everything else is `append_at_rest`'s: it takes the lock, refuses with `RecordNotAtRestError` a folder with no record and a record that ends with neither a pause nor `RunFinalised`, opens the next run of a finalised record with the `RunStarted` it had, states the pause again, and returns the seq of the event. `RecordNotAtRestError` goes to `record/exceptions.py` and stays.
-- **`Runtime.start_producer`** returns the instance it starts, so that a caller can find its event on the record.
+- **`Runtime.start_producer`** returns the instance it starts, so that a caller can find its event on the record. An input that cannot be recorded raises `RegistrationError` to the caller, as `inject_event` and `append_at_rest` do, and so it does from `append_input`.
 
-`append_at_rest` is deprecated beside them, and goes in pass 6 with the other old forms.
+The module stands with the others of `topology/` in the contracts, and `runtime/external_event.py` does not import it. `append_at_rest` is deprecated beside them, and goes in pass 6 with the other old forms.
 
 ### The example topologies
 
