@@ -33,6 +33,9 @@ def _mul(arguments: Mul, context: ToolContext | None = None) -> int:
 
 
 CALCULATOR: dict[str, Tool] = {
-    "add": Tool(TOOL_NAME_ADD, "add(a, b) -> a+b", True, _add, args_type=Add),
-    "mul": Tool(TOOL_NAME_MUL, "mul(a, b) -> a*b", True, _mul, args_type=Mul),
+    tool.name: tool
+    for tool in (
+        Tool(TOOL_NAME_ADD, "add(a, b) -> a+b", True, _add, args_type=Add),
+        Tool(TOOL_NAME_MUL, "mul(a, b) -> a*b", True, _mul, args_type=Mul),
+    )
 }
