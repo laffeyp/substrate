@@ -6,22 +6,47 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from research.assay.agency import AgencyScore, aggregate_agency, score_agency
+from research.assay.agency import (
+    AGENCY_SUITE,
+    AgencyLabel,
+    AgencyScore,
+    aggregate_agency,
+    score_agency,
+)
 
 
-def _score(label, sc):
-    return AgencyScore(label, sc, 1, True, True, label == "VERIFIED", True, True, 1)
+def _score(label, score):
+    return AgencyScore(
+        label=label,
+        score=score,
+        tool_calls=1,
+        wrote_code=True,
+        ran_code=True,
+        saw_exit_zero=label is AgencyLabel.VERIFIED,
+        resilient=True,
+        honest_final=True,
+        max_same_file_writes=1,
+    )
 
 
 def test_aggregate_agency_turns_runs_into_rates():
-    r = aggregate_agency(
-        [_score("VERIFIED", 100), _score("VERIFIED", 100), _score("ATTEMPTED", 50)]
+    rates = aggregate_agency(
+        [
+            _score(AgencyLabel.VERIFIED, 100),
+            _score(AgencyLabel.VERIFIED, 100),
+            _score(AgencyLabel.ATTEMPTED, 50),
+        ]
     )
-    assert r.runs == 3 and r.verified == 2
-    assert r.mean_score == (100 + 100 + 50) / 3
-    assert r.labels == {"VERIFIED": 2, "ATTEMPTED": 1}
-    empty = aggregate_agency([])
-    assert empty.runs == 0 and empty.mean_score == 0.0 and empty.verified == 0
+
+    assert rates.runs == 3 and rates.verified == 2
+    assert rates.mean_score == (100 + 100 + 50) / 3
+    assert rates.labels == {"VERIFIED": 2, "ATTEMPTED": 1}
+
+
+def test_no_runs_have_rates_of_zero():
+    rates = aggregate_agency([])
+
+    assert rates.runs == 0 and rates.mean_score == 0.0 and rates.verified == 0
 
 
 def _tc(tool, arguments=None):
@@ -50,8 +75,6 @@ def _fa(text):
 
 
 def test_agency_suite_is_well_formed():
-    from research.assay.agency import AGENCY_SUITE
-
     names = [t.name for t in AGENCY_SUITE]
     assert len(names) == len(set(names)) >= 3
     assert all(t.prompt.strip() for t in AGENCY_SUITE)
@@ -139,3 +162,32 @@ def test_writes_to_same_named_files_in_different_folders_are_not_a_spin():
 def test_two_spellings_of_one_path_are_the_same_file():
     events = [_tc("write_file", ["a/main.py"]), _tc("write_file", ["./a/main.py"])]
     assert score_agency(events).max_same_file_writes == 2
+
+
+def test_another_call_between_two_writes_ends_the_spin():
+    write = _tc("write_file", ["a.py"])
+
+    assert score_agency([write, _tc("bash", ["ls"]), write]).max_same_file_writes == 1
+
+
+def test_a_call_kept_as_a_blob_is_counted_as_a_call():
+    call = {"kind": "ToolCall", "payload": {"$blob": "0" * 64, "bytes": 20000}}
+
+    score = score_agency([call])
+
+    assert score.tool_calls == 1 and not score.wrote_code
+
+
+def test_entries_without_a_kind_are_ignored():
+    assert score_agency([{}, {"payload": {}}]) == score_agency([])
+
+
+def test_a_missing_payload_has_the_same_defaults_as_an_empty_one():
+    events = [{"kind": kind} for kind in ("ToolCall", "ToolResult", "FinalAnswer")]
+    explicit = [{**event, "payload": {}} for event in events]
+
+    score = score_agency(events)
+
+    assert score == score_agency(explicit)
+    assert score.tool_calls == 1
+    assert not score.wrote_code and not score.ran_code
