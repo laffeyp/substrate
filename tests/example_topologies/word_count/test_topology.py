@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.word_count import Document, Mapped, Reduced, WordCount
 from substrate import RunStatus
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def _totals(root):

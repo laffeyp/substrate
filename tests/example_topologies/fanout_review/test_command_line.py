@@ -9,7 +9,7 @@ import pytest
 from example_topologies.fanout_review import ReviewSubject
 from example_topologies.fanout_review.command_line import MAX_DIFF_CHARS, changed_files, main
 from example_topologies.code_review.topology import VerdictRendered
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def _git(repository, *arguments):

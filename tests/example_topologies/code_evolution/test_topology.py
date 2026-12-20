@@ -17,7 +17,7 @@ from substrate_language_models.model_call import ModelUsage
 from substrate_testing.time_budget import run_as_recorded
 from example_topologies.coding_flow.task import CodingTask, kvstore_task
 from tests.support.model_call_stubs import Remembers
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 _PROGRAM = "def f(x: int) -> int:\n    return x + 1"

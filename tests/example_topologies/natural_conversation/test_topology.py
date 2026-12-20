@@ -13,7 +13,7 @@ from example_topologies.natural_conversation.ci_configuration import (
     STAND_INS,
 )
 from substrate import first_divergence, read_record
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 INSTRUMENTS = three_instruments(INSTRUMENT_STAND_IN, prompts=PROMPTS, deterministic=True)

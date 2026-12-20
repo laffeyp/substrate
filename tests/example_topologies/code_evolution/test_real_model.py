@@ -12,7 +12,7 @@ from example_topologies.responders import model_responder
 from substrate_language_models.model_call import ModelUsage
 from example_topologies.coding_flow.task import CodingTask
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 

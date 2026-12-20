@@ -19,7 +19,7 @@ from substrate import read_record
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import RunStarted
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 async def _run(tmp_path, code=CODE):

@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.adversarial_pair import Artifact
 from example_topologies.adversarial_pair.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 @pytest.mark.parametrize(("attempts", "versions"), [("0", [0]), ("1", [0, 1])])

@@ -8,7 +8,7 @@ from example_topologies.research_sweep import Finding, Gaps, Synthesis
 from example_topologies.research_sweep.command_line import main
 from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 MODEL = "qwen2.5:7b-instruct"
 

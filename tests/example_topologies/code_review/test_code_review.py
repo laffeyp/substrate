@@ -19,7 +19,7 @@ from substrate import RunStatus, assert_replayable, first_divergence, read_recor
 from substrate.event.lifecycle import ProducerCancelled, ProducerFailed, TerminationMatched
 from substrate_language_models.model_call import ModelUsage
 from tests.support.model_call_stubs import Raises, Remembers, Says
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 

@@ -8,7 +8,7 @@ from example_topologies.recursive_decomposition import SolutionReached, SubtaskP
 from example_topologies.recursive_decomposition.command_line import main
 from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 

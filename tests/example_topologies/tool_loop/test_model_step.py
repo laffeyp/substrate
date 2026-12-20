@@ -11,7 +11,7 @@ from substrate import RunStatus, read_record
 from substrate_language_models.model_call import ModelResponse
 from substrate_tools.calculator import CALCULATOR
 from tests.support.model_call_stubs import USAGE, Remembers
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.tool_argument_suite import file_and_shell_tools
 
 TASK = "add 1 and 1"

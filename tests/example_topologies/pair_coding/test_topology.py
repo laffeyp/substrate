@@ -20,7 +20,7 @@ from substrate.event.lifecycle import InjectionApplied, ProducerStarted
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelUsage
 from substrate_testing.time_budget import run_as_recorded
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 _PROMPTS = prompt_environment("example_topologies.pair_coding")

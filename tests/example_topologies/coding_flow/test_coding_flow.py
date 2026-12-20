@@ -9,7 +9,7 @@ from substrate import Topology, read_record
 from substrate.event.lifecycle import ProducerFailed
 from substrate_testing.exception_repr_sites import sites_writing_a_repr
 from tests.support.model_call_stubs import Raises, Remembers, Says
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 TASK = kvstore_task()
 

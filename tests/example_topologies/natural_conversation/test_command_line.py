@@ -7,7 +7,7 @@ import pytest
 from example_topologies.conversation import Turn
 from example_topologies.conversation.instruments import Grade
 from example_topologies.natural_conversation.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_instruments_listen_unless_the_run_is_bare(tmp_path):

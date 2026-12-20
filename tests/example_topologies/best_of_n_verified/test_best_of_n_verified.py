@@ -11,7 +11,7 @@ from substrate_language_models.model_call import ModelUsage
 from example_topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
 from tests.support.echoing_model import Echoes
 from tests.support.model_call_stubs import Raises, Says
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 PROMPTS = prompt_environment("example_topologies.best_of_n_verified")
 TASK = "name a prime number"

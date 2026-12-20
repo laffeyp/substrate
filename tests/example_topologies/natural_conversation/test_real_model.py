@@ -8,7 +8,7 @@ from example_topologies.conversation import Turn
 from example_topologies.conversation.instruments import CommonGround, Grade, Repair
 from example_topologies.natural_conversation.command_line import main
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 MODEL = "llama3.2:1b"
 

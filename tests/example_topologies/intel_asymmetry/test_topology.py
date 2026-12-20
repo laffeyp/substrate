@@ -9,7 +9,7 @@ from example_topologies.intel_asymmetry import Assessment, IntelAsymmetry, Joint
 from example_topologies.intel_asymmetry.ci_configuration import PROMPTS, STAND_INS
 from substrate import first_divergence, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 async def test_each_turn_ends_with_the_call_of_its_analyst(tmp_path):

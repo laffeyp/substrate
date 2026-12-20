@@ -11,7 +11,7 @@ from substrate.event.lifecycle import ProducerCancelled
 from example_topologies.code_review import DEFAULT_ROLES
 from example_topologies.code_review.topology import CritiquePosted, VerdictRendered
 from tests.support.model_call_stubs import Remembers, Says
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 class SaysLate(Says):

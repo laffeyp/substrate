@@ -5,7 +5,7 @@
 from example_topologies.code_synthesis import CodeChunk, OuterArtifact
 from example_topologies.code_synthesis.ci_configuration import CODE
 from example_topologies.code_synthesis.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_command_leaves_two_records_side_by_side(tmp_path):

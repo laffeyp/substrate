@@ -20,7 +20,7 @@ from substrate.event.lifecycle import ProducerEmittedInvalidEvent, ProducerFaile
 from substrate_testing.time_budget import run_as_recorded
 from substrate_tools import Tool
 from substrate_tools.calculator import CALCULATOR
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 

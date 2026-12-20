@@ -7,7 +7,7 @@ import pytest
 from example_topologies.pipeline import Recovered, Row
 from example_topologies.pipeline.command_line import main
 from substrate import read_record
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_command_pauses_and_a_second_one_recovers_the_row(tmp_path):

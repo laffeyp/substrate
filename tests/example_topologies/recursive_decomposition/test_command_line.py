@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.recursive_decomposition import DepthBudgetExceeded, SolutionReached
 from example_topologies.recursive_decomposition.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_command_cuts_the_task_to_the_depth_and_fanout_it_is_given(tmp_path):

@@ -8,7 +8,7 @@ import pytest
 
 from example_topologies.k_means import Assigned, CentersMoved, KMeans, Settled
 from substrate import RunStatus
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 TWO_PAIRS = ((0.0,), (1.0,), (10.0,), (11.0,))
 

@@ -19,7 +19,7 @@ from substrate.event.lifecycle import (
     RunStarted,
     TerminationMatched,
 )
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 

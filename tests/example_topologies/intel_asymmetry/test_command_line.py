@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.intel_asymmetry import JointCall
 from example_topologies.intel_asymmetry.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_analysts_run_for_the_rounds_they_are_given(tmp_path, capsys):

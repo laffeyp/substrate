@@ -7,7 +7,7 @@ import pytest
 from example_topologies.research_sweep import Document, ReadRequest, Synthesis
 from example_topologies.research_sweep.ci_configuration import DOCUMENTS
 from example_topologies.research_sweep.command_line import MAX_DOCUMENT_CHARS, main, read_document
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_a_document_is_the_name_and_the_text_of_its_file(tmp_path):

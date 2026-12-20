@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.conversation import Turn
 from example_topologies.debate.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_debate_runs_for_the_rounds_it_is_given(tmp_path, capsys):

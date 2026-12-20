@@ -7,7 +7,7 @@ import pytest
 from example_topologies.code_review import CritiquePosted, VerdictRendered
 from example_topologies.code_review.command_line import main
 from substrate.event.lifecycle import ProducerCancelled
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def _summaries(root):

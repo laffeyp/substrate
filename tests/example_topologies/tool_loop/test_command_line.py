@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.tool_loop.command_line import main
 from example_topologies.tool_loop import ToolCall
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 @pytest.mark.parametrize(("max_steps", "tools"), [(1, ["add"]), (4, ["add", "mul"])])

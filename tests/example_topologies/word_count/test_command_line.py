@@ -7,7 +7,7 @@ import pytest
 from example_topologies.word_count import Mapped, Reduced
 from example_topologies.word_count.ci_configuration import DOCUMENTS
 from example_topologies.word_count.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_files_are_counted_in_the_partitions_named(tmp_path):

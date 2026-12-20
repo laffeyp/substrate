@@ -7,7 +7,7 @@ import pytest
 from example_topologies.ensemble import Candidate, Verdict
 from example_topologies.ensemble.command_line import main
 from substrate.event.lifecycle import ProducerCancelled
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_command_records_five_answers_and_a_verdict(tmp_path):

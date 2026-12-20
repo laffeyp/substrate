@@ -7,7 +7,7 @@ import pytest
 from example_topologies.game_of_life import Generation
 from example_topologies.game_of_life.command_line import main
 from example_topologies.game_of_life.grid import BLINKER, GLIDER
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_flags_name_the_pattern_and_the_generations(tmp_path):

@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.pair_coding import CodeChunk
 from example_topologies.pair_coding.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_command_writes_the_chunks_of_the_file_it_is_given(tmp_path):

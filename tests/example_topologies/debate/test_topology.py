@@ -8,7 +8,7 @@ from example_topologies.conversation import Turn
 from example_topologies.debate import Debate
 from example_topologies.debate.ci_configuration import PROMPTS, STAND_INS
 from substrate import RunStatus
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 async def test_the_sides_alternate_for_three_rounds(tmp_path):

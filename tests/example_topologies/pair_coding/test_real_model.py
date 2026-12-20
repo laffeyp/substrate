@@ -11,7 +11,7 @@ from example_topologies.pair_coding.topology import DriverTurn
 from substrate import read_record
 from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 pytestmark = pytest.mark.realmodel

@@ -7,7 +7,7 @@ import pytest
 from example_topologies.tool_loop.command_line import main
 from example_topologies.tool_loop import FinalAnswer, ToolResult
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 pytestmark = pytest.mark.realmodel
 

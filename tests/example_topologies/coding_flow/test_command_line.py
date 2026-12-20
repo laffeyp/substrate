@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
 from example_topologies.coding_flow.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_last_of_the_candidates_passes_the_gate(tmp_path):

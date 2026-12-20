@@ -15,7 +15,7 @@ from example_topologies.conversation.instruments.scoring import BrierScore
 from example_topologies.prompts import prompt_environment
 from substrate import RunStatus
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 _PROMPTS = prompt_environment("example_topologies.conversation")
 

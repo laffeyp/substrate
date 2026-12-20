@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.prisoners_dilemma import Decision
 from example_topologies.prisoners_dilemma.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_dilemma_runs_into_the_folder_it_is_given(tmp_path, capsys):

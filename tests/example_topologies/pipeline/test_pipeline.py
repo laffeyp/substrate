@@ -25,7 +25,7 @@ from substrate.event.lifecycle import (
     TerminationMatched,
 )
 from tests.support.echoing_model import Echoes
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 RETRY = "transform-may-retry-on-producer-emitted-invalid-event"

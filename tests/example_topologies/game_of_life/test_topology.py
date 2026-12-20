@@ -10,7 +10,7 @@ from example_topologies.game_of_life import CellNext, GameOfLife, Generation
 from example_topologies.game_of_life.grid import BLINKER, GLIDER
 from substrate import RUN_FINALISED, RunStatus, first_divergence, read_last_envelope
 from substrate_testing.time_budget import NO_BUDGET_US
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 BLINKER_TURNED = (
     (0, 0, 0, 0, 0),

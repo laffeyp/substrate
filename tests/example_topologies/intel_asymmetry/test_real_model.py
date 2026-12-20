@@ -9,7 +9,7 @@ from example_topologies.intel_asymmetry import JointCall
 from example_topologies.intel_asymmetry.ci_configuration import ANSWERS
 from example_topologies.intel_asymmetry.command_line import main
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 MODEL = "qwen2.5:7b-instruct"
 

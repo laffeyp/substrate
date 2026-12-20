@@ -7,7 +7,7 @@ import pytest
 from example_topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
 from example_topologies.coding_flow.command_line import main
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 MODELS = ["qwen2.5-coder:7b", "qwen2.5:7b-instruct"]
 

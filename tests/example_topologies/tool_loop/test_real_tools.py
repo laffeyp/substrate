@@ -16,7 +16,7 @@ from substrate.topology.run_result import CURRENT_RUNTIME, current_record_root
 from substrate_tools import Tool
 from substrate_tools.tool import ToolContext
 from tests.support.host_tools import requires_sips
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.tool_argument_suite import file_and_shell_tools
 
 CAP_BYTES = 48_000

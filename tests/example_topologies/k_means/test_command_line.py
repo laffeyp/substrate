@@ -7,7 +7,7 @@ import pytest
 from example_topologies.k_means import Assigned, CentersMoved, Settled
 from example_topologies.k_means.ci_configuration import POINTS
 from example_topologies.k_means.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 @pytest.fixture

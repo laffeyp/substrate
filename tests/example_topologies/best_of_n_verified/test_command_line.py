@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.best_of_n_verified.command_line import main
 from example_topologies.best_of_n import Candidate, Verdict
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_flags_set_the_number_of_drafts(tmp_path):

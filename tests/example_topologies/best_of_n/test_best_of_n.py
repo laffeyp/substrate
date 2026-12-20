@@ -6,7 +6,7 @@ from msgspec import Struct, convert
 
 from example_topologies.best_of_n import BestOfN, Candidate, Draft, Exhausted, Solved, Verdict
 from substrate import Initial, Topology, any_of, quiescence, read_record, threshold_count
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 from tests.support.trigger_firings import firings
 
 

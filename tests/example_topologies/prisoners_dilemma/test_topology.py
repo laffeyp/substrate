@@ -9,7 +9,7 @@ from example_topologies.prisoners_dilemma import Choice, Decision, PrisonersDile
 from example_topologies.prisoners_dilemma.ci_configuration import PROMPTS, STAND_INS
 from substrate import RunStatus, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 async def test_each_prisoner_speaks_once(tmp_path):

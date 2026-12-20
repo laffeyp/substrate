@@ -9,7 +9,7 @@ from example_topologies.code_synthesis.command_line import main
 from substrate import read_record
 from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 MODEL = "qwen2.5:7b-instruct"
 

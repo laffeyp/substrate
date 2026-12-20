@@ -10,7 +10,7 @@ from substrate import Initial, Topology, quiescence, read_record
 from substrate.event.kinds import PRODUCER_COMPLETED, PRODUCER_EMITTED_INVALID
 from substrate_language_models.model_call import ModelUsage
 from tests.support.model_call_stubs import USAGE, Raises, Says
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 _TASK = CodingTask(name="any", spec="Write it.", gate="false", fixtures={}, ci_good="", ci_bad="")
 

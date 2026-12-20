@@ -6,7 +6,7 @@ import pytest
 
 from example_topologies.code_evolution import Evolved, Genome
 from example_topologies.code_evolution.command_line import main
-from tests.support.recorded_events import recorded
+from example_topologies.recorded_events import recorded
 
 
 def test_the_command_runs_the_generations_and_candidates_it_is_given(tmp_path):
