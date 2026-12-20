@@ -844,7 +844,7 @@ Each branch that moves has the test that pins it:
 
 - 12: `contextlib.aclosing` closes the inner generator; `nullcontext` stands for no channel, as before.
 - 13: what an item makes is chosen by its type in one `match`, whose cases each name a step.
-- 14: `harness_stream` did seven jobs in 146 lines, with three functions inside it.
+- 14: `harness_stream` did seven jobs in 146 lines, with two functions inside it.
 - 15: the lengths of the thinking and the reply are kept by the class that counts them, and a `HarnessStep` keeps the count of its MCP calls and the ids it has seen echoed.
 - 16: the items and the Events have types; `native_stream` gives a `NativeReply`.
 - 20: `_merged_items` starts the two readers, and cancels and waits for both before it ends.
