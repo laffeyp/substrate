@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import AsyncIterator, Callable, Mapping
 from pathlib import Path
@@ -37,20 +38,21 @@ def changed_files(repo: str | Path, ref: str = "HEAD~1") -> str:
         ["git", "-C", str(repo), "diff", ref],
         capture_output=True,
         text=True,
+        errors="replace",
         check=True,
     ).stdout
     others = subprocess.run(
-        ["git", "-C", str(repo), "ls-files", "--others", "--exclude-standard"],
+        ["git", "-C", str(repo), "ls-files", "--others", "--exclude-standard", "-z"],
         capture_output=True,
-        text=True,
         check=True,
-    ).stdout.split()
+    ).stdout.split(b"\0")[:-1]
     new_blocks = []
-    for f in others:
+    for f in map(os.fsdecode, others):
         block = subprocess.run(
             ["git", "-C", str(repo), "diff", "--no-index", "--", "/dev/null", f],
             capture_output=True,
             text=True,
+            errors="replace",
             check=False,
         ).stdout
         if block:
