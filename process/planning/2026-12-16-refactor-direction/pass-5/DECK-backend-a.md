@@ -4,7 +4,7 @@ The group is one part of the files `CHUNKS.md` lists under "backend", all in sub
 
 All cards are committed in substrate-ui. They run after 583, in the order of their numbers, and the app works after each. 601 and 602 are the moves; every card of `writer-backend-b` comes after 602. No card of this deck changes a file of 626 and after but `backend/runs/routes_topology.py`, one call (604), and `backend/app_state.py` (618).
 
-**What is done and what is not.** Every file has its card or its reason. The branches of the routes for an app without sessions, which 618 makes unreachable, stand in the files of `writer-backend-b`: see "Cross-package".
+**What is done and what is not.** Every file has its card or its reason. The branches of the routes for an app without sessions, which 618 makes unreachable, go in cards 631 and 633 to 641 of `writer-backend-b`.
 
 ## Concerns
 
@@ -156,7 +156,7 @@ Assertions that go (C12), each because it named a path a move takes away: in 602
 
 ## Cross-package
 
-- **`writer-backend-b`** was told by message of the numbers of the moves, the new mypy command, the faces that are theirs, the two signatures, and that the trace names the function that refuses. It was then told of 617 and 618: that its new tests which call `install_registry` (in 636, 638 and the two cards after 639) drop the line, that the import lines 626 quotes in `app_state.py` change, and that the branches for `sessions is None` in its files are for its cards to take out. No answer had come when this deck was closed. mypy passes over the branches, so the app works whether they stand or not.
+- **`writer-backend-b`** was told by message of the numbers of the moves, the new mypy command, the faces that are theirs, the two signatures, and that the trace names the function that refuses. It was then told of 617 and 618: that its new tests which call `install_registry` (in 636, 638 and the two cards after 639) drop the line, that the import lines 626 quotes in `app_state.py` change, and that the branches for `sessions is None` in its files are for its cards to take out. It has done all three: the branches go in 631 and 633 to 641, 626 quotes the imports as 618 leaves them, and no card from 626 to 644 names `install_registry`. mypy passes over the branches, so the app works between 618 and those cards.
 - **`electron-hosts`** may be built before or after. The commands of 601 rewrite the paths in whatever file of `electron/` stands.
 - **`electron-main`** and **`window-move`** find `backend/` in the comments of `electron/`, `web/` and `harness/`.
 - **`app-scripts`** has the generator of `signals_gen.py`, and `scripts/check_server_refs.py`, where a variable is still named `daemon`. When it moves the three `run_*.py`, the README of the applications names them.
@@ -165,9 +165,8 @@ Assertions that go (C12), each because it named a path a move takes away: in 602
 
 ## To report
 
-1. **The branches for an app without sessions** stand in the route files until a card of `writer-backend-b` takes them out. If none does, they need a card; 619 to 625 are free.
-2. **`_refuse_foreign_host` does four checks in one method.** The trace names the method that refuses, so cutting it would change a payload. The same holds for every route: a refusal moved into a helper is traced under the helper's name. The supervisor has ruled that it stays so.
-3. **Three `@dataclass` results stay in `one_shot_runs.py`** until after pass 6 (direction 27).
+1. **`_refuse_foreign_host` does four checks in one method.** The trace names the method that refuses, so cutting it would change a payload. The same holds for every route: a refusal moved into a helper is traced under the helper's name. The supervisor has ruled that it stays so.
+2. **Three `@dataclass` results stay in `one_shot_runs.py`** until after pass 6 (direction 27).
 
 ## How it was read, and the probes
 

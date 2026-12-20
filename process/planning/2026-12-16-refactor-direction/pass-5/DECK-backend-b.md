@@ -100,6 +100,7 @@ A test asserts what it asserted, with these exceptions (C12). `test_daemon_descr
 - **A fault in reading the tail of a record before a turn** kept the turn's place in the queue for good. It gives the place back. A client that hangs up while a turn's answer is written ends in the route's fault first (638).
 - **An assay's cells file** is passed over at `OSError` and `ValueError`, which are what reading JSON from a file raises, and not at every exception (642).
 - **The ids of a new session** are minted once and not twice (640).
+- **The function a fault names.** `SERVER_FAULTED.where` is the deepest function of the app a fault passed through. Where a card moves a step of a route into a function, a fault in that step names the new function. The functions that refuse stay, so `API_REFUSED.cause` names the one it names today (all cards).
 - Nothing else: routes, answers, status codes, headers, texts, tags, limits and the order of the checks are as today.
 
 ## Gaps in the plan that were filled
