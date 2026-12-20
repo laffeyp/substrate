@@ -19,7 +19,7 @@ from .ci_configuration import stand_in_judge, stand_in_reviewers
 from .topology import FanoutReview, ReviewSubject
 
 MAX_DIFF_CHARS = 24_000
-DEFAULT_REF = "HEAD~1"
+DEFAULT_COMMIT = "HEAD~1"
 
 
 def _new_files(repository: Path) -> list[str]:
@@ -42,7 +42,7 @@ def _new_file_diff(repository: Path, name: str) -> str:
     ).stdout
 
 
-def changed_files(repository: Path, ref: str = DEFAULT_REF) -> str:
+def changed_files(repository: Path, ref: str = DEFAULT_COMMIT) -> str:
     diffs = [_diff(repository, ref)]
     diffs += [_new_file_diff(repository, name) for name in _new_files(repository)]
     changes = "\n".join(diff for diff in diffs if diff).strip()
@@ -65,7 +65,7 @@ def _parser() -> ArgumentParser:
     )
     parser.add_argument(
         "--ref",
-        default=DEFAULT_REF,
+        default=DEFAULT_COMMIT,
         help="the commit the working tree is compared with; %(default)s",
     )
     parser.add_argument(

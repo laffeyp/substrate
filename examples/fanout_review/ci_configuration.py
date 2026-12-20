@@ -17,7 +17,7 @@ from .topology import FanoutReview, ReviewSubject
 
 RECORDS = Path(__file__).parent / "records"
 SUBJECT = ReviewSubject.of(
-    ref="HEAD~1",
+    compared_with="HEAD~1",
     content=(
         "diff --git a/app.py b/app.py\n"
         "--- a/app.py\n"

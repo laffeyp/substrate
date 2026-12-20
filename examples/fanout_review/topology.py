@@ -19,8 +19,8 @@ class ReviewSubject(Struct, frozen=True):
     content: str
 
     @classmethod
-    def of(cls, ref: str, content: str) -> ReviewSubject:
-        return cls(ref=ref, chars=len(content), content=content)
+    def of(cls, compared_with: str, content: str) -> ReviewSubject:
+        return cls(ref=compared_with, chars=len(content), content=content)
 
 
 SUBJECT = input_producer(ReviewSubject)
