@@ -66,7 +66,7 @@ Changelog = "https://github.com/laffeyp/substrate/blob/main/CHANGELOG.md"
 substrate = "substrate.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/substrate"]
+packages = ["src/substrate", "examples"]
 
 # The sdist carries the package, the examples, the tests and the project files, nothing else. Without
 # this list hatch packed everything git tracks, process/runs included: 18,336 assay record files,
@@ -166,7 +166,6 @@ max-doc-length = 100
 ]
 "src/substrate/conformance/**" = ["ANN401"]
 "src/substrate/evaluation/**" = ["ANN401"]
-"src/substrate/examples/**" = ["ANN401"]
 "src/substrate/installation/**" = ["ANN401"]
 "src/substrate/models/**" = ["ANN401", "SLF001", "FBT001"]
 "src/substrate/testing_support/**" = ["S101", "ANN401", "SLF001"]
@@ -292,7 +291,6 @@ forbidden_modules = [
   "substrate.models",
   "substrate.tools",
   "substrate.topologies",
-  "substrate.examples",
   "research",
 ]
 allow_indirect_imports = false
@@ -334,7 +332,7 @@ allow_indirect_imports = true
 name = "general computation imports no adapters, concrete topologies, examples or research"
 type = "forbidden"
 source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance"]
-forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "substrate.examples", "research"]
+forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "examples", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -348,14 +346,14 @@ allow_indirect_imports = true
 name = "adapters import no product topology, examples or CLI"
 type = "forbidden"
 source_modules = ["substrate.models", "substrate.tools"]
-forbidden_modules = ["substrate.topologies", "substrate.examples", "substrate.cli", "research"]
+forbidden_modules = ["substrate.topologies", "examples", "substrate.cli", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "reusable topologies import no examples, research or CLI"
 type = "forbidden"
 source_modules = ["substrate.topologies"]
-forbidden_modules = ["substrate.examples", "research", "substrate.cli"]
+forbidden_modules = ["examples", "research", "substrate.cli"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -368,7 +366,7 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "examples do not import CLI"
 type = "forbidden"
-source_modules = ["substrate.examples", "examples"]
+source_modules = ["examples"]
 forbidden_modules = ["substrate.cli"]
 allow_indirect_imports = true
 

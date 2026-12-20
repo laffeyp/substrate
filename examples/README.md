@@ -1,7 +1,7 @@
 # Examples
 
 Each folder here is one topology that runs from the command line and leaves a run record. The
-examples are in the repository and are not installed with the package. Run them from the
+package installs them as `examples`, with the extra of that name. Run them from the
 repository's root:
 
 ```

@@ -9,7 +9,7 @@
 - `runtime/` holds only deprecated forms and old paths. Pass 6 removes it.
 - Three modules the whole library shares, at the top: `exceptions.py`, `encoding.py`, `utils.py`.
 - A part's central module is named for what it holds: `bus/bus.py`, `view/view.py`. The `definition.py` beside it, where there is one, is the old path, and goes in pass 6.
-- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`, `__main__.py`, and what is left of `examples/`. Where each goes is under "What pass 5 changes".
+- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`, and `__main__.py`. Where each goes is under "What pass 5 changes".
 
 ## The target tree
 
@@ -112,7 +112,6 @@ src/substrate/
     utils.py
   conformance/
   evaluation/
-  examples/
   installation/
   models/
     exceptions.py
@@ -184,7 +183,7 @@ That is 19 example topologies, each a named class with a command. `code_evolutio
 
 ## The examples
 
-The top-level `examples/` folder of the repository: a package that is not installed, run as `python -m examples.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them. The structure test reads this block; `records/` and `templates/` are listed without their files.
+The top-level `examples/` folder of the repository: a package that the wheel installs beside `substrate`, run as `python -m examples.<name>` from the repository's root. One folder for each example, and the modules several of them call beside them. The structure test reads this block; `records/` and `templates/` are listed without their files.
 
 ```
 examples/
@@ -388,7 +387,7 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 ## Package faces (rule 5)
 
 - Every `__init__.py` imports its package's public names and lists them in `__all__`. It names what code outside the package imports, the types those names take or return, and the package's own errors. What only the package or its tests use is left out (rule 11).
-- `examples/`, in the package and at the top level, and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
+- `examples/` and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
 - A face leaves out a name that one of its own modules bears: `replay` in `record/`, `model_step` and `tool_runner` in `topologies/tool_loop/`.
 - `producer/__init__.py` does not name `embedded`, `topology_producer`, `error_to_event` or `input_producer`. The first three stand above the parts in the layers, and the first two would load the record for every module that needs only `Producer`. All four are reached by their module paths, and the public names among them from `substrate`.
 - A module that is only run with `python -m` is a command, and no face names it.
@@ -418,15 +417,13 @@ Each keeps working until pass 5 moves substrate-ui to the new one; pass 6 remove
 git grep -hoP '^\s*(from|import) \Ksubstrate\b[\w.]*' -- '*.py' ':(exclude)_deprecated' ':(exclude)runs' ':(exclude)process' | sort | uniq -c
 ```
 
-Three places reach `substrate.examples` by a string instead: `launch/catalog.py`, `command_line/bundle.py` and `topologies/session/prompt_assembly/guidance_bundles/bundles.py`.
-
 ## Tests (rule 10)
 
 `tests/<area>/` mirrors the package, `tests/support/` holds helpers that several folders share, `tests/scripts/` tests the repository's `scripts/`, and `fixtures/` and `golden/` hold data. `pyproject.toml` sets aside, for `tests/`, the codes that pass 5 turns on there.
 
 ## Tooling, as installed
 
-- The codes of the standard are in `pyproject.toml` and run in the commit hook and CI. `[tool.ruff.lint.per-file-ignores]` names each folder where a code is still off. The pass that mends a folder takes its ignore out: `cli/` in pass 4, every other in pass 5, with what is left of `examples/`.
+- The codes of the standard are in `pyproject.toml` and run in the commit hook and CI. `[tool.ruff.lint.per-file-ignores]` names each folder where a code is still off. The pass that mends a folder takes its ignore out: `cli/` in pass 4, every other in pass 5.
 - `tests/test_structure.py` runs in the commit hook. Until pass 5 it does not ask the packages that leave for an error base, nor for a top level that holds only the library.
 - `src/substrate/py.typed` is empty by PEP 561, and is the one file allowed to be.
 - `PLC0415` has one lasting ignore, `models/ollama/connection.py`: `httpx` is an optional extra.

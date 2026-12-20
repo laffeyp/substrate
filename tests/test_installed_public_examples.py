@@ -28,15 +28,14 @@ def _run(*command: str, cwd: Path, environment: dict[str, str]) -> str:
 _PROBE = """
 import importlib
 import importlib.metadata
-import importlib.resources
 import importlib.util
 import json
 import sys
 import sysconfig
-import tomllib
 from pathlib import Path
 
 import substrate
+from examples.prompts import prompt_environment
 from substrate import RUN_FINALISED, RUN_STARTED, read_first_envelope, read_last_envelope
 from substrate.models.token_count import count_tokens
 from substrate.topologies.code_review.ci_configuration import RECORD
@@ -52,22 +51,11 @@ assert all(entry and not Path(entry).resolve().is_relative_to(checkouts) for ent
 assert all(Path(entry).resolve() != Path.cwd().resolve() for entry in sys.path)
 
 for name in ("best_of_n_verified", "fanout_review", "research_sweep"):
-    module = importlib.import_module(f"substrate.examples.{name}")
+    module = importlib.import_module(f"examples.{name}")
     assert Path(module.__file__).resolve().is_relative_to(site_packages), module.__file__
-
-examples = importlib.resources.files("substrate.examples")
-manifests = examples.joinpath("manifests")
-for name in ("best_of_n_verified", "code_review", "research_sweep"):
-    manifest = manifests.joinpath(f"{name}.manifest.toml")
-    bundle = manifests.joinpath(f"{name}.bundle")
-    template = examples.joinpath("templates", f"{name}.tmpl.md")
-    assert tomllib.loads(manifest.read_text(encoding="utf-8"))["name"] == name
-    bundle_info = bundle.joinpath("bundle.toml").read_text(encoding="utf-8")
-    assert tomllib.loads(bundle_info)["bundle"]["name"] == name
-    for prompt in ("methodology.md", "style.md"):
-        assert bundle.joinpath(prompt).read_text(encoding="utf-8").strip(), (name, prompt)
-    assert bundle.joinpath("per-turn.md").is_file() == (name == "code_review"), name
-    assert template.read_text(encoding="utf-8").strip()
+for name in ("best_of_n_verified", "research_sweep"):
+    assert prompt_environment(f"examples.{name}").list_templates(), name
+assert importlib.util.find_spec("substrate.examples") is None
 assert count_tokens("A packaged tokenizer.") > 0
 
 assert RECORD.resolve().is_relative_to(site_packages), RECORD
@@ -80,7 +68,6 @@ assert last and last["kind"] == RUN_FINALISED, RECORD
 assert importlib.util.find_spec("substrate.language") is None
 for name in (
     "daemon",
-    "examples",
     "launch",
     "orchestration",
     "server",
@@ -137,6 +124,8 @@ def test_installed_public_examples(tmp_path: Path) -> None:
         "--locked",
         "--no-dev",
         "--no-emit-project",
+        "--extra",
+        "examples",
         "--no-hashes",
         "--project",
         str(repository),
@@ -166,7 +155,7 @@ def test_installed_public_examples(tmp_path: Path) -> None:
         str(python),
         "--constraints",
         str(constraints),
-        str(wheel),
+        f"{wheel}[examples]",
         cwd=tmp_path,
         environment=environment,
     )

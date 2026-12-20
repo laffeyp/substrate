@@ -18,7 +18,6 @@ OUTSIDE_LIBRARY: frozenset[str] = frozenset(
         "cli",
         "conformance",
         "evaluation",
-        "examples",
         "installation",
         "models",
         "testing_support",

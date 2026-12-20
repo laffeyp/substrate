@@ -112,7 +112,6 @@ backend/
     handoff.py
     language.py
     session.py
-    templates/                from src/substrate/examples/templates/
   topologies/
     __init__.py
     session/
@@ -161,9 +160,9 @@ The folders of `topologies/session/` keep their modules, but for these:
 | `tools/globalthis_allowed.txt` | empty |
 | the empty `per-turn.md` and `style.md` of the shipped bundles, and `scripts/baselines/entries/.gitkeep` | empty; the loader takes a missing file for an empty one |
 
-**The topologies its applications run.** `best_of_n_verified`, `fanout_review` and `research_sweep` come into the app from `src/substrate/examples/`, with what they use of `best_of_n` and `code_review`, as `backend/topologies/<name>.py`. The app runs them, so they are its own, and it imports no example topology. The three `scripts/run_*.py` run them from there, in `scripts/development/`.
+**The example topologies a session can start.** `best_of_n_verified`, `fanout_review` and `research_sweep` are example topologies of substrate. The app holds no version of them: it imports the ones substrate installs, as the three `scripts/run_*.py` do, in `scripts/development/`.
 
-The bundles the app uses move from `src/substrate/examples/manifests/` to `topologies/session/prompt_assembly/guidance_bundles/shipped/`.
+Their manifests and bundles are in `manifests/`, with the app's own, since 2026-12-19.
 
 ## Tests
 
@@ -198,7 +197,7 @@ One folder for each purpose (comment 26; CPython's `Tools/`):
 
 ## Layers
 
-The contracts of `.importlinter` stand, with the new names. From the top: `backend.command_line` and `backend.__main__`; `backend.server`; `backend.applications`; `backend.topologies`; the packages of substrate. The layers inside `server/` and inside `topologies/session/` stay as they are written there. Two are added: nothing imports `example_topologies`, and nothing in `backend` imports `substrate_testing` or `substrate_command_line`, but for `substrate_command_line.interpreter`.
+The contracts of `.importlinter` stand, with the new names. From the top: `backend.command_line` and `backend.__main__`; `backend.server`; `backend.applications`; `backend.topologies`; the packages of substrate. The layers inside `server/` and inside `topologies/session/` stay as they are written there. Two are added: nothing in `topologies/` imports `example_topologies`, and nothing in `backend` imports `substrate_testing` or `substrate_command_line`, but for `substrate_command_line.interpreter`.
 
 ## What the app bundles
 

@@ -203,7 +203,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 - **The session takes what is its own.** `ToolProgress`, `emit_tool_progress` and `ToolCallOrigin`, with the `origin` field, serve the session alone. They move to `topologies/session/` in substrate-ui and leave the tool loop. The session also declares its own `ToolCall`, `ToolResult` and `FinalAnswer` in `topologies/session/events.py`, with the same names and fields, so that old records still read. It then imports nothing from the tool loop.
 - **The tool loop goes on doing what it does,** as an example topology that uses the tools.
 - **One folder.** `examples/` becomes `example_topologies/`, at the root of the repository, run as `python -m example_topologies.<name>`. `best_of_n`, `code_review`, `coding_flow` and `tool_loop` move into it from `src/substrate/topologies/`, and no example topology stands there twice. Their users in `research/`, `scripts/` and the tests follow.
-- **The two folders in the library go:** `src/substrate/topologies/`, and `src/substrate/examples/` when substrate-ui has left it (below).
+- **The two folders in the library go:** `src/substrate/topologies/`; `src/substrate/examples/` is gone already (below).
 
 **The session topology onto the new forms.**
 - **Predicates.** `topologies/session/predicates.py` holds `phase_is`, `answers_reply`, `turn_open` and `final_reply`, written as bare functions. No file under `topologies/` imports `Predicate`. They become Predicates.
@@ -216,7 +216,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 
 **Organization to the pass-1 standard.**
 - **The `__init__.py` files:** 32 in source, with the `dist-electron*` bundle copies excluded. 22 are empty, 8 hold a header or docstring, 2 have code.
-- **What is left of `substrate.examples`.** `launch/` runs its three modules as applications; `command_line/bundle.py` reads its `templates/`, `topologies/session/prompt_assembly/guidance_bundles/bundles.py` its bundles, and three `scripts/run_*.py` its modules. The modules, templates and bundles the app uses move into the app, and then `src/substrate/examples/` is deleted.
+- **`src/substrate/examples/` is deleted** (done 2026-12-19). It held old versions of three examples. The app uses the ones in `examples/`, which the wheel installs; their manifests and bundles are in `launch/manifests/`, and their wizard templates beside the app's own.
 - **The session topology:** `topologies/session/` holds 23 of them across 28 folders, and 12 of those folders hold two modules or fewer.
 - **The working-agreement rule:** the line requiring empty files, "`topologies/session/__init__.py` … Empty. Every importer names the module that owns the name it uses" (`WORKING_AGREEMENT.md:284`), is replaced.
 - **Docstrings:** 14 files in `topologies/` cite stages, sprints or sections in theirs.
@@ -267,7 +267,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 **Gate.**
 - Nothing is lost, from `pass1-before-build` and `main` to the end of this pass: a comparison of the public names, the commands and their options, the routes, the tools of a session, and the parameters, events and fields of every example topology finds nothing gone but what the comments and this plan name for removal. `CLOSE.md` holds its output.
 - `src/substrate/topologies/`, `src/substrate/examples/` and `examples/` are gone. Every example topology is in `example_topologies/`, once.
-- Nothing in substrate-ui imports an example topology, and the tools import no topology. An import contract or a check in the commit hook holds each.
+- The session topology imports no example topology, and the tools import no topology. There is one version of each example topology, and whatever uses it imports that one. An import contract or a check in the commit hook holds each.
 - substrate-ui uses no deprecated substrate form.
 - The pass-1 gate holds in substrate-ui too: no empty files, every `__init__.py` states its parts.
 - No folder is named `launch/`, and every application, route and tool it served still works.

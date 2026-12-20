@@ -85,7 +85,7 @@ As you can see here, it's possible to get a precise yet legible implementation o
 
 [`examples/`](examples/README.md) holds 18 topologies that run from the command line, among them a
 debate, a pipeline that retries and pauses for a person, a search for better programs, the Game of
-Life and a word count. They are in the repository and are not installed with the package. From a
+Life and a word count. The package installs them with the extra `examples`. From a
 checkout, this runs a debate and replays it:
 
 ```sh
