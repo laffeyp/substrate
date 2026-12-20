@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# ci_local_ubuntu.sh — the ubuntu cells of the CI matrix, run locally via Docker.
+# Runs the Ubuntu half of .github/workflows/ci.yml on this machine, in Docker.
 #
-# Companion to scripts/ci_local.sh (the host-OS cells): covers the linux/glibc axis the host
-# can't. The repo is COPIED into the container (mounted read-only), so the run never writes
-# root-owned files into the working tree. Honest caveats vs hosted CI:
-#   - Arch: runs linux/arm64 natively on Apple Silicon (hosted ubuntu-latest is x86_64).
-#     Same glibc/linux axis, different ISA; pass `--platform linux/amd64` via DOCKER_PLATFORM
-#     for the emulated x86 run if the ISA matters (slow).
-#   - realmodel tests skip (no Ollama in the container) — same as hosted CI.
+# Usage: scripts/ci_local_ubuntu.sh [3.12 3.13 3.14]   (default: 3.12)
 #
-# Usage: scripts/ci_local_ubuntu.sh [3.12 3.13 3.14]   (default: 3.12 only — the smoke cell)
+# The repository is mounted read-only and copied into the container, so nothing in the working tree is
+# written. On Apple silicon the container runs linux/arm64, where the hosted run has x86_64;
+# DOCKER_PLATFORM=linux/amd64 runs that one, emulated and slowly. The tests with a live model are
+# skipped, as they are there. The image is the full one, because the slim one has no git, which the
+# tests of the workspaces need.
 set -u
 cd "$(dirname "$0")/.."
 if [ $# -gt 0 ]; then versions=("$@"); else versions=(3.12); fi
@@ -20,8 +18,6 @@ overall=0
 summary=()
 for py in "${versions[@]}"; do
   echo "=== gates (docker ubuntu, py${py}) ==="
-  # the NON-slim image: it carries git, which the swebench workspace/solver tests need (hosted
-  # ubuntu runners preinstall it; the slim image's absence failed 29 tests — a real env diff).
   img="ghcr.io/astral-sh/uv:python${py}-bookworm"
   if docker run --rm ${platform:+--platform "$platform"} -v "$(pwd):/src:ro" "$img" sh -c '
       set -e
