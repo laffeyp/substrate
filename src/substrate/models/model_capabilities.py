@@ -1,55 +1,23 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Protocols a Responder may also meet: tools, streaming, metadata, introspection and vision."""
+"""The old path of `substrate_language_models.model_capabilities`."""
 
-from __future__ import annotations
+from substrate_language_models.model_capabilities import (
+    CommandMetadata,
+    ContextLengthUnknown,
+    IntrospectionUnavailable,
+    ModelIntrospection,
+    StreamingResponder,
+    ToolCallingResponder,
+    VisionCapable,
+)
 
-from collections.abc import AsyncIterator
-from typing import Any, Protocol, runtime_checkable
-
-from .exceptions import ContextLengthUnknown as ContextLengthUnknown
-from .exceptions import IntrospectionUnavailable as IntrospectionUnavailable
-from .model_call import ModelUsage
-
-
-@runtime_checkable
-class ToolCallingResponder(Protocol):
-    async def achat_tools(
-        self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
-    ) -> dict[str, object]: ...
-
-    async def achat_tools_metered(
-        self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
-    ) -> tuple[dict[str, object], ModelUsage]: ...
-
-
-@runtime_checkable
-class StreamingResponder(Protocol):
-    @property
-    def stream_format(self) -> str | None: ...
-
-    @property
-    def system_channel(self) -> bool: ...
-
-    def astream(self, prompt: str, *, system: str = "") -> AsyncIterator[Any]: ...
-
-
-@runtime_checkable
-class CommandMetadata(Protocol):
-    name: str
-
-    @property
-    def command(self) -> tuple[str, ...]: ...
-
-
-@runtime_checkable
-class ModelIntrospection(Protocol):
-    @property
-    def model(self) -> str: ...
-
-    def context_tokens(self) -> int: ...
-
-
-@runtime_checkable
-class VisionCapable(Protocol):
-    def vision_capable(self) -> bool: ...
+__all__ = [
+    "CommandMetadata",
+    "ContextLengthUnknown",
+    "IntrospectionUnavailable",
+    "ModelIntrospection",
+    "StreamingResponder",
+    "ToolCallingResponder",
+    "VisionCapable",
+]

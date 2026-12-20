@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator, Mapping
 from msgspec import Struct
 
 from substrate.termination.recipes import all_completed, any_of, cancel_all_others
-from substrate.models.model_call import ModelRequest, Responder
+from substrate_language_models.model_call import ModelRequest, Responder
 from substrate.producer.definition import Producer
 from substrate.topology.definition import Initial, Topology
 from substrate.trigger import Once, Trigger

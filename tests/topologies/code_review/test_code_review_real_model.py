@@ -5,7 +5,7 @@
 import pytest
 
 from substrate.event.lifecycle import ProducerCancelled
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, code_review_topology
 from substrate.topologies.code_review.topology import CritiquePosted, VerdictRendered
 from tests.support.ollama_models import require_models

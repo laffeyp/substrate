@@ -106,7 +106,7 @@ def main() -> None:
 
     import asyncio
 
-    from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+    from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
     from substrate import Runtime, read_record
     from research.swebench.harness import run_swebench
     from research.swebench.predictions import make_prediction, read_resolved

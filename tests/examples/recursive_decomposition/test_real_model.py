@@ -6,7 +6,7 @@ import pytest
 
 from examples.recursive_decomposition import SolutionReached, SubtaskProposed
 from examples.recursive_decomposition.command_line import main
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 

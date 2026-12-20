@@ -7,7 +7,7 @@ import pytest
 from examples.adversarial_pair import Artifact, Challenge
 from examples.adversarial_pair.command_line import main
 from substrate.event.lifecycle import InjectionApplied
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 

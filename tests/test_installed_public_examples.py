@@ -37,7 +37,7 @@ from pathlib import Path
 import substrate
 from examples.prompts import prompt_environment
 from substrate import RUN_FINALISED, RUN_STARTED, read_first_envelope, read_last_envelope
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 from substrate.topologies.code_review.ci_configuration import RECORD
 
 checkouts = Path(sys.argv[1])

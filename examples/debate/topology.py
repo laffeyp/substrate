@@ -7,7 +7,7 @@ from __future__ import annotations
 from jinja2 import Environment
 
 from examples.conversation import Conversation, Speaker
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 TOPIC = "Open-source AI development is, on net, safer than closed development."
 ROUNDS = 3

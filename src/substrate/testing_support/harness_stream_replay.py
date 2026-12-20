@@ -7,7 +7,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from substrate.models.command_line.responder import CommandLineResponder
+from substrate_language_models.command_line.responder import CommandLineResponder
 
 FIXTURES = Path(__file__).parent / "harness_streams"
 

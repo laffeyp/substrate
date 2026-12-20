@@ -9,7 +9,7 @@ from examples.conversation.instruments import Grade, Grader, losses_by_speaker, 
 from examples.conversation.instruments.scoring import BrierScore
 from examples.prompts import prompt_environment
 from substrate import RunStatus
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.recorded_events import recorded
 
 _PROMPTS = prompt_environment("examples.conversation")

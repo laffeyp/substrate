@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from examples.responders import model_responder
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 TURN_MAX_TOKENS = 1024
 

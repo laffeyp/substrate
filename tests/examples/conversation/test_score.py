@@ -15,7 +15,7 @@ from examples.conversation.instruments import Grader
 from examples.conversation.score import EXIT_CONFIG, main
 from examples.prompts import prompt_environment
 from substrate import Initial, Producer, Topology
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 _PROMPTS = prompt_environment("examples.conversation")
 

@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Unpack
 
 from substrate import RunResult
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.ensemble_responder import EnsembleResponder
-from substrate.models.model_call import Responder
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.ensemble_responder import EnsembleResponder
+from substrate_language_models.model_call import Responder
 from substrate.topology.runtime import RunOptions
 from substrate.tools.calculator import CALCULATOR
 from substrate.topologies.tool_loop.model_step import model_step

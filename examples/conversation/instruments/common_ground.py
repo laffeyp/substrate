@@ -10,7 +10,7 @@ from jinja2 import Environment
 from msgspec import Struct
 
 from substrate import Ctx, Route, Slot
-from substrate.models.model_call import ModelRequest, Responder
+from substrate_language_models.model_call import ModelRequest, Responder
 
 from ..events import TRANSCRIPT, Turn
 from .instrument import Instrument, InstrumentName

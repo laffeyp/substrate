@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from examples.command_line import run_example, run_flags
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 from .ci_configuration import MUTATOR, TASK
 from .selection import Selection

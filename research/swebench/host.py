@@ -8,7 +8,7 @@ import asyncio
 import shutil
 from typing import Any, Protocol
 
-from substrate.models.model_call import ModelRequest, ModelResponse
+from substrate_language_models.model_call import ModelRequest, ModelResponse
 from research.swebench.solver.applier import apply_candidate
 from research.swebench.solver.firewall import firewall_check
 from research.swebench.workspace import graded_test_files, host_clone, workspace_diff

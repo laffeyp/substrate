@@ -244,4 +244,4 @@ Levels 1, 2, and 3(a) ship in v1.0, along with **D-8 log-equivalence** for diffi
 - The three reference topologies (an ensemble with an adjudicator, an error cascade, code checked while it is written) with a live local model: `docs/walkthroughs/README.md`.
 - The full public API: `docs/api.md`.
 - Evolving event schemas without breaking old records: `docs/schema-evolution.md`.
-- A custom LLM backend: implement `Responder` (`from substrate.models.model_call import Responder`).
+- A custom LLM backend: implement `Responder` (`from substrate_language_models.model_call import Responder`).

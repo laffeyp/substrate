@@ -7,8 +7,8 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any
 
-from substrate.models.model_call import ModelRequest, Responder
-from substrate.models.model_capabilities import ToolCallingResponder
+from substrate_language_models.model_call import ModelRequest, Responder
+from substrate_language_models.model_capabilities import ToolCallingResponder
 from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall
 from substrate.tools.tool import TOOL_NAME_BASH, Tool
 from substrate.tools.tool_arguments import ollama_tools, parse_tool_call, describe_suite

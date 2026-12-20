@@ -28,7 +28,7 @@ from substrate import (
     quiescence,
 )
 from substrate.event.lifecycle import ProducerEmittedInvalidEvent
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 from substrate.termination.policy import TermContext
 
 MAX_RETRIES = 1

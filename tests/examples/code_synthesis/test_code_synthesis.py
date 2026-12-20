@@ -18,7 +18,7 @@ from examples.prompts import prompt_environment
 from substrate import read_record
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import RunStarted
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.recorded_events import recorded
 
 

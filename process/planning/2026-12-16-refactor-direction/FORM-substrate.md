@@ -116,8 +116,6 @@ src/substrate/
   installation/
   models/
     exceptions.py
-    command_line/exceptions.py
-    ollama/exceptions.py
   testing_support/
   tools/
     exceptions.py

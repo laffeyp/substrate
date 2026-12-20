@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.topology.topology import Topology
 
 from .topology import DEFAULT_ROLES, code_review_topology

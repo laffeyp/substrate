@@ -23,7 +23,7 @@ from substrate import (
     quiescence,
     threshold_count,
 )
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 
 
 class Document(Struct, frozen=True):

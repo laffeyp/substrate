@@ -21,11 +21,11 @@ from research.assay import (
 )
 from research.assay.oracle import LOG_PROJECTION
 from substrate_assays.assay_format import Verdict
-from substrate.models.model_call import ModelRequest
+from substrate_language_models.model_call import ModelRequest
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelUsage
 
 
 def test_result_grader_error_band_defaults_none() -> None:

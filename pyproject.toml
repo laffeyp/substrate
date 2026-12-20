@@ -66,7 +66,7 @@ Changelog = "https://github.com/laffeyp/substrate/blob/main/CHANGELOG.md"
 substrate = "substrate.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/substrate", "src/substrate_assays", "examples"]
+packages = ["src/substrate", "src/substrate_assays", "src/substrate_language_models", "examples"]
 
 # The sdist carries the package, the examples, the tests and the project files, nothing else. Without
 # this list hatch packed everything git tracks, process/runs included: 18,336 assay record files,
@@ -75,6 +75,7 @@ packages = ["src/substrate", "src/substrate_assays", "examples"]
 include = [
   "src/substrate",
   "src/substrate_assays",
+  "src/substrate_language_models",
   "/examples",
   "tests",
   "README.md",
@@ -166,7 +167,7 @@ max-doc-length = 100
   "ANN401", "SLF001", "FBT001",
 ]
 "src/substrate/conformance/**" = ["ANN401"]
-"src/substrate/models/**" = ["ANN401", "SLF001", "FBT001"]
+"src/substrate_language_models/**" = ["ANN401", "FBT001"]
 "src/substrate/testing_support/**" = ["S101", "ANN401", "SLF001"]
 "src/substrate/tools/**" = ["ANN401"]
 "src/substrate/topologies/**" = ["ANN401"]
@@ -182,12 +183,12 @@ max-doc-length = 100
 "research/scripts/**" = ["S108", "S310", "S311"]
 "conftest.py" = ["PLC0415", "ANN401", "SLF001", "FBT001"]
 # httpx is an optional extra; the package must load without it.
-"src/substrate/models/ollama/connection.py" = ["PLC0415"]
+"src/substrate_language_models/ollama/connection.py" = ["PLC0415"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src/substrate", "src/substrate_assays", "examples"]
+files = ["src/substrate", "src/substrate_assays", "src/substrate_language_models", "examples"]
 
 # `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (research.swebench.harness)
 # lazy-imports it only on the Architect's box for a real Docker eval run. It ships no type stubs and is
@@ -212,7 +213,7 @@ ignore_missing_imports = true
 # intentionally core after extraction; the typed builder only assembles that core representation.
 # No generic layering redesign is introduced.
 [tool.importlinter]
-root_packages = ["substrate", "substrate_assays", "examples"]
+root_packages = ["substrate", "substrate_assays", "substrate_language_models", "examples"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -336,14 +337,14 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "production code imports no test support"
 type = "forbidden"
-source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate_assays", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.cli"]
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate_assays", "substrate.conformance", "substrate_language_models", "substrate.tools", "substrate.topologies", "substrate.cli"]
 forbidden_modules = ["substrate.testing_support"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "adapters import no product topology, examples or CLI"
 type = "forbidden"
-source_modules = ["substrate.models", "substrate.tools"]
+source_modules = ["substrate_language_models", "substrate.tools"]
 forbidden_modules = ["substrate.topologies", "examples", "substrate.cli", "research"]
 allow_indirect_imports = true
 
@@ -357,7 +358,7 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "public package does not import the examples, private UI or research"
 type = "forbidden"
-source_modules = ["substrate", "substrate_assays"]
+source_modules = ["substrate", "substrate_assays", "substrate_language_models"]
 forbidden_modules = ["examples", "topologies", "launch", "daemon", "server", "orchestration", "research"]
 allow_indirect_imports = true
 
@@ -366,11 +367,15 @@ name = "the packages beside the core stand in layers, and the core imports none 
 type = "layers"
 layers = [
   "examples",
-  "substrate_assays",
+  "substrate_assays | substrate_language_models",
   "substrate",
 ]
 ignore_imports = [
   "substrate.evaluation.* -> substrate_assays.*",
+  "substrate.models.** -> substrate_language_models.**",
+  "substrate.testing_support.* -> substrate_language_models.**",
+  "substrate.tools.* -> substrate_language_models.**",
+  "substrate.topologies.** -> substrate_language_models.**",
 ]
 
 [[tool.importlinter.contracts]]

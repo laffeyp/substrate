@@ -5,7 +5,7 @@
 import subprocess
 from pathlib import Path
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from research.swebench.solver.assemble import swebench_repair_topology

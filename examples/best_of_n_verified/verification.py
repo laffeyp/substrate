@@ -12,7 +12,7 @@ from jinja2 import Environment
 from msgspec import convert
 
 from substrate import on_failure
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 from substrate.topologies.best_of_n import Candidate, Verdict
 
 type Check = Callable[[str], tuple[bool, str]]

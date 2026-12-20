@@ -12,7 +12,7 @@ from jinja2 import Environment
 from examples.command_line import model_flags, run_example
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 from .ci_configuration import QUESTION, stand_in_adjudicator, stand_in_members
 from .report import report

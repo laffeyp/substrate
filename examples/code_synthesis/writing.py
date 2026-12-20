@@ -26,7 +26,7 @@ from substrate import (
     ViewName,
     kind_buffer,
 )
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 
 CHUNK_CHARS = 10
 

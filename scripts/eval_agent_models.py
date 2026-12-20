@@ -20,7 +20,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topologies.tool_loop.model_step import model_step

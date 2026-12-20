@@ -15,7 +15,7 @@ from typing import Any
 import msgspec
 from msgspec import UNSET, Struct
 
-from substrate.models.token_count import count_tokens
+from substrate_language_models.token_count import count_tokens
 from substrate.tools.tool import TOOL_NAME_INSPECT_RECORD, Tool, ToolContext
 from substrate.tools.utils import positive_integer, require_argument
 from substrate.record.record_reader import read_first_envelope, read_record

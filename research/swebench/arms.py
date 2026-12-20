@@ -14,7 +14,7 @@ from typing import Any, cast
 
 from research.assay.suite import Arm, Case, Topology
 from research.swebench.suite import PreparedPayload, safe_case_id
-from substrate.models.rate_limit import SemaphorePool
+from substrate_language_models.rate_limit import SemaphorePool
 
 
 def solver_topology_from_payload(

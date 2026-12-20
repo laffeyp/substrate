@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from msgspec import Struct
 
 from substrate import Initial, Topology, input_producer
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 from substrate.topologies.code_review import code_review_topology
 
 

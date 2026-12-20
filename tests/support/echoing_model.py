@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from substrate.models.model_call import ModelRequest, ModelResponse
+from substrate_language_models.model_call import ModelRequest, ModelResponse
 
 from .model_call_stubs import USAGE
 

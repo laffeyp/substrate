@@ -11,7 +11,7 @@ from jinja2 import Environment
 from msgspec import Struct
 
 from examples.conversation import Conversation, Outcome, Speaker
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 ROUNDS = 1
 _TALK = re.compile(r"\bTALK\b", re.IGNORECASE)

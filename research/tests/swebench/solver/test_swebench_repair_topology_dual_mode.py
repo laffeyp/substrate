@@ -59,7 +59,7 @@ def test_responders_none_defaults_to_deterministic(tmp_path):
 def test_responders_explicit_list_still_works(tmp_path):
     import asyncio
 
-    from substrate.models.deterministic_responder import DeterministicResponder
+    from substrate_language_models.deterministic_responder import DeterministicResponder
 
     repo = _fixture_repo(tmp_path)
     files = ["m.py"]

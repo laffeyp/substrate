@@ -4,7 +4,7 @@
 
 import pytest
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders

@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-from substrate.models.model_call import Responder
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.model_call import Responder
+from substrate_language_models.ollama.responder import OllamaResponder
 
 
 def model_responder(

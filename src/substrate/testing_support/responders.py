@@ -6,7 +6,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage, joined_prompt
+from substrate_language_models.model_call import (
+    ModelRequest,
+    ModelResponse,
+    ModelUsage,
+    joined_prompt,
+)
 
 
 async def plain_respond_to(self: Any, request: ModelRequest) -> ModelResponse:

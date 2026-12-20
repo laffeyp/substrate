@@ -35,7 +35,7 @@ def _case():
 
 
 def test_solver_topology_from_payload_returns_a_topology():
-    from substrate.models.deterministic_responder import DeterministicResponder
+    from substrate_language_models.deterministic_responder import DeterministicResponder
 
     topo = solver_topology_from_payload(
         _PAYLOAD, [DeterministicResponder(), DeterministicResponder()], n=2, max_rounds=1

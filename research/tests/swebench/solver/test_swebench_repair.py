@@ -5,13 +5,13 @@
 import subprocess
 from pathlib import Path
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.topology import Initial, Topology
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.topologies.best_of_n import Verdict, best_of_n_topology
 from research.swebench.solver.records import AppliedPatch
 from research.swebench.solver.repair import (

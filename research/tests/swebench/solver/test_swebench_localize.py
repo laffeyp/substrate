@@ -8,8 +8,8 @@ from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelUsage
 from research.swebench.solver.localize import (
     full_recall_at_k,
     localizer_factory,

@@ -7,7 +7,7 @@ import pytest
 from examples.best_of_n_verified import BestOfNVerified, verify_by_check, verify_by_model
 from examples.prompts import prompt_environment
 from substrate.event.lifecycle import ProducerCompleted
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from substrate.topologies.best_of_n import Candidate, Exhausted, Solved, Verdict
 from tests.support.echoing_model import Echoes
 from tests.support.model_call_stubs import Raises, Says

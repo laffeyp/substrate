@@ -29,8 +29,8 @@ from research.swebench.matrix import (
     swebench_repair_arm,
 )
 from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
-from substrate.models.exceptions import ProviderRateLimitedError
-from substrate.models.rate_limit import SemaphorePool
+from substrate_language_models.exceptions import ProviderRateLimitedError
+from substrate_language_models.rate_limit import SemaphorePool
 from research.swebench.solver.firewall import FirewallViolation
 
 _ERROR_UNCLASSIFIED = "unclassified_error"

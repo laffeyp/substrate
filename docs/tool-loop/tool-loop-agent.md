@@ -92,7 +92,7 @@ The agent is the `tool_loop` topology with a real model's step and the file and 
 import asyncio
 from pathlib import Path
 from substrate import read_record
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
 from substrate.tools.background_tasks import TaskTable

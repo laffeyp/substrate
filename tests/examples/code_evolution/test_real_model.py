@@ -9,7 +9,7 @@ from examples.code_evolution.command_line import main
 from examples.code_evolution.selection import Selection
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from substrate.topologies.coding_flow.task import CodingTask
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded

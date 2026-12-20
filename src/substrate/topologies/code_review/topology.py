@@ -11,7 +11,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ...models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 from ...predicate.predicate import Predicate, completed
 from ...producer.producer import Producer
 from ...termination.policy import quiescence

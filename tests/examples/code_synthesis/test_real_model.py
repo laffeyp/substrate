@@ -7,7 +7,7 @@ import pytest
 from examples.code_synthesis import Declaration, OuterArtifact
 from examples.code_synthesis.command_line import main
 from substrate import read_record
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 

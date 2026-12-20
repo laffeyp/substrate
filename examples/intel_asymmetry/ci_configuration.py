@@ -9,7 +9,7 @@ from typing import Unpack
 
 from examples.prompts import prompt_environment
 from substrate import RunResult
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.topology.runtime import RunOptions
 
 from .topology import IntelAsymmetry

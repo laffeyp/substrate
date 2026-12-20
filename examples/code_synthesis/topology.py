@@ -10,7 +10,7 @@ from pathlib import Path
 from msgspec import Struct
 
 from substrate import Export, Initial, Producer, Topology, topology_producer
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 
 from .writing import ArtifactReady, CheckedWriting, CodeChunk
 
