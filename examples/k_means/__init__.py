@@ -3,5 +3,6 @@
 """K-means clustering as a Topology."""
 
 from .lloyd import Point
+from .topology import Assigned, CentersMoved, KMeans, Settled
 
-__all__ = ["Point"]
+__all__ = ["Assigned", "CentersMoved", "KMeans", "Point", "Settled"]
