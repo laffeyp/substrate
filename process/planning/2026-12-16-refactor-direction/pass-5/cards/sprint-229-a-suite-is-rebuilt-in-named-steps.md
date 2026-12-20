@@ -126,8 +126,9 @@ New:
 def _roles_by_arm(rows: list[dict[str, Any]]) -> dict[str, str]:
     roles: dict[str, str] = {}
     for row in rows:
-        if row.get("arm"):
-            roles.setdefault(str(row["arm"]), str(row.get("role", "full")))
+        name = str(row.get("arm", ""))
+        if name and name not in roles:
+            roles[name] = str(row.get("role", "full"))
     return roles
 
 
@@ -139,7 +140,9 @@ def _cases_of_sidecar(entries: list[dict[str, Any]]) -> tuple[Case, ...]:
 
 
 def _cases_of_rows(rows: list[dict[str, Any]]) -> tuple[Case, ...]:
-    case_ids = dict.fromkeys(str(row["case_id"]) for row in rows if row.get("case_id"))
+    case_ids = dict.fromkeys(
+        case_id for row in rows if (case_id := str(row.get("case_id", "")))
+    )
     return tuple(_reported_case(case_id, case_id) for case_id in case_ids)
 
 
@@ -158,6 +161,23 @@ uv run --locked --extra dev --python 3.12 ruff format research/assay/cells.py
 ```
 
 ### Content assertions
+
+- Names are converted before empty-string filtering, as in the original reader:
+
+```sh
+uv run --locked --extra dev --python 3.12 python - <<'PY'
+from research.assay.cells import suite_from_meta
+from substrate_assays.assay_format import SWEBENCH_ASSAY_KIND
+rows = [{"arm": value, "case_id": value} for value in (0, False, None)]
+rows += [{}, {"arm": "", "case_id": ""}]
+suite = suite_from_meta({"assay_kind": SWEBENCH_ASSAY_KIND}, rows=rows)
+assert [arm.name for arm in suite.arms] == ["0", "False", "None", "swebench_solver"]
+assert [case.case_id for case in suite.cases] == ["0", "False", "None"]
+assert [case.ground_truth for case in suite.cases] == [
+    {"instance_id": name} for name in ("0", "False", "None")
+]
+PY
+```
 
 - `sh -c '! grep -nE "observed_arms|seen:" research/assay/cells.py'`
 - The eight reports that are kept are still built without a difference:
@@ -187,7 +207,7 @@ The second content assertion reads the cells, the meta and the sidecars of eight
 
 ## rules
 
-- 12: `dict.fromkeys` and `setdefault` keep the first of each, where two loops did.
+- 12: `dict.fromkeys` keeps the first case id, and the arm mapping keeps its first role.
 - 14: the arms, the cases of a sidecar and the cases of rows are each found by one function.
 
 ## done criteria
@@ -195,6 +215,8 @@ The second content assertion reads the cells, the meta and the sidecars of eight
 `research/assay/` breaks no code of the standard, which the second lint command shows for the whole folder.
 
 ## notes
+
+E5 correction, 2026-12-20: preserve conversion before filtering in both row helpers. Numeric zero, false and null were accepted as the nonempty strings `0`, `False` and `None`; only a missing key or empty string was omitted. A public `suite_from_meta` assertion covers those values and ordering, with the fallback control last.
 
 The meta and the rows stay dicts. They are what `substrate_assays.assay_format` reads, and their keys differ with the assay and the age of the run. `caseresult_from_row` is the place where a row becomes a `CaseResult`.
 
