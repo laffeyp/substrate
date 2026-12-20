@@ -1958,3 +1958,4 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 - `window-app` and `window-editor` both change `eslint-suppressions.json`, and `electron-hosts` does too. They are merged one after another.
 - Cards 501 to 519 and 551 to 583 run after 468: all three groups change `scripts/complexity_baseline.json`. 501 to 516 run before 551.
 - Card 325 is committed in substrate-ui and runs after 350. Card 349 runs after 324.
+- Card 618 runs before 691: it edits `invariants_server_pairing.spec.ts` at its old path. Cards 626 to 650 run after 618.
