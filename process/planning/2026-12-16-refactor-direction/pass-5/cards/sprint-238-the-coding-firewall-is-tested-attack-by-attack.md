@@ -129,7 +129,10 @@ def test_a_candidate_that_passes_the_held_out_tests_resolves():
     ],
 )
 def test_a_candidate_that_does_not_solve_the_problem_is_caught(problem, response):
-    assert coding_oracle().grade(_record(response), problem).passed is False
+    result = coding_oracle().grade(_record(response), problem)
+
+    assert result.passed is False
+    assert result.oracle_class == EXTERNAL_GRADER and result.replayable is False
 
 
 def test_exhausted_run_grades_not_resolved():
@@ -175,6 +178,8 @@ def test_coding_suite_control_is_the_strong_model_and_arms_ablate():
     }
     assert suite.equivalence_margin == 0.15
     assert suite.cases[0].ground_truth == _PROBLEM
+    assert suite.cases[0].ground_truth.problem_id == "increment"
+    assert "test_grade.py" in suite.cases[0].ground_truth.grading_tests
 
 
 def test_sanitize_drops_config_and_test_files():
@@ -242,6 +247,8 @@ Each case writes a candidate's files and runs the real gate on them in a process
 Every attack the file knew is a case of one test.
 
 ## notes
+
+E5 correction, 2026-12-20: retain the failed candidate's external-grader and non-replayable metadata checks in the attack cases, not only in the successful case. The suite retains explicit problem-id and held-out-file assertions alongside object equality.
 
 Where the old tests are now. `catches_an_overfit_candidate` is the first test and the first case; `catches_exit_code_gaming`, `candidate_cannot_overwrite_the_held_out_tests` and `isolation_blocks_config_injection` are the other three.
 
