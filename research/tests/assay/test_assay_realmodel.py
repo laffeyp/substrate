@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from msgspec import Struct
 
-from substrate.termination.recipes import all_completed
 from research.assay import (
     BASELINE,
     PASS,
@@ -18,11 +18,9 @@ from research.assay import (
     build_report,
     run_suite,
 )
-from substrate_language_models.model_call import ModelRequest
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate import Initial, Producer, Topology, all_completed
+from substrate_language_models.model_call import ModelRequest, ModelUsage
 from substrate_language_models.ollama.responder import OllamaResponder
-from substrate_language_models.model_call import ModelUsage
 
 pytestmark = pytest.mark.realmodel
 
@@ -30,48 +28,46 @@ _OLLAMA_V1 = "http://localhost:11434/v1"
 _MODEL = "qwen2.5:7b-instruct"
 
 
-def _require(*models: str) -> None:
+@pytest.fixture
+def model() -> str:
     try:
-        import httpx
-
-        ids = {m["id"] for m in httpx.get(_OLLAMA_V1 + "/models", timeout=4).json().get("data", [])}
-    except Exception as exc:  # noqa: BLE001 - any unreachability is a SKIP
-        pytest.skip(f"real-model assay skipped — Ollama not reachable ({type(exc).__name__})")
-    missing = [m for m in models if m not in ids]
-    if missing:
-        pytest.skip(f"real-model assay skipped — model(s) absent: {', '.join(missing)}")
+        served = httpx.get(_OLLAMA_V1 + "/models", timeout=4).json()
+    except (httpx.HTTPError, ValueError) as error:
+        pytest.skip(f"real-model assay skipped — Ollama not reachable ({type(error).__name__})")
+    if _MODEL not in {entry["id"] for entry in served.get("data") or []}:
+        pytest.skip(f"real-model assay skipped — model(s) absent: {_MODEL}")
+    return _MODEL
 
 
 @pytest.mark.timeout(120)
-async def test_metered_seam_captures_real_provider_accounting():
-    _require(_MODEL)
-    r = OllamaResponder(_MODEL, max_tokens=64)
-    _resp = await r.respond(
+async def test_metered_seam_captures_real_provider_accounting(model):
+    responder = OllamaResponder(model, max_tokens=64)
+
+    reply = await responder.respond(
         ModelRequest(prompt="In one short sentence, what is an append-only log?")
     )
-    text, usage = _resp.text, _resp.usage
+
+    usage = reply.usage
     assert usage.estimated is False, (
         f"metered seam did not mark live usage as provider truth: {usage}"
     )
     assert usage.prompt_tokens > 0, f"no real prompt tokens from the provider: {usage}"
     assert usage.completion_tokens > 0, f"no real completion tokens from the provider: {usage}"
     assert usage.wall_ms > 0, f"no real inference latency from the provider: {usage}"
-    assert usage.model == _MODEL
-    assert text.strip(), "the live model returned empty content"
+    assert usage.model == model
+    assert reply.text.strip(), "the live model returned empty content"
 
 
 class _Answer(Struct, frozen=True):
     text: str
 
 
-def _real_metered_topology(model_name: str):  # noqa: ANN201
-
-    async def answerer(_inp):  # noqa: ANN001, ANN202
-        r = OllamaResponder(model_name, max_tokens=32)
-        _resp = await r.respond(ModelRequest(prompt="Reply with a single word: ready"))
-        text, usage = _resp.text, _resp.usage
-        yield usage
-        yield _Answer(text=text)
+def _metered_topology(model_name):
+    async def answerer(_given):
+        responder = OllamaResponder(model_name, max_tokens=32)
+        reply = await responder.respond(ModelRequest(prompt="Reply with a single word: ready"))
+        yield reply.usage
+        yield _Answer(text=reply.text)
 
     producer = Producer(answerer, (ModelUsage, _Answer), deterministic=False)
     return Topology(
@@ -81,29 +77,27 @@ def _real_metered_topology(model_name: str):  # noqa: ANN201
     )
 
 
+def _has_answered(envelopes):
+    answers = [event["payload"]["text"] for event in envelopes if event["kind"] == _Answer.__name__]
+    return bool(answers) and bool(str(answers[-1]).strip())
+
+
 @pytest.mark.timeout(180)
-async def test_assay_aggregates_real_usage_end_to_end(tmp_path):
-    _require(_MODEL)
-
-    def _produced_answer(envelopes):  # noqa: ANN001, ANN202
-        finals = [e for e in envelopes if e["kind"] == "_Answer"]
-        return bool(finals and str(finals[-1]["payload"]["text"]).strip())
-
+async def test_assay_aggregates_real_usage_end_to_end(tmp_path, model):
     suite = Suite(
         name="realmodel-smoke",
         version="0.1",
         cases=(Case("c1", {}, True),),
-        arms=(
-            Arm(name="baseline", role=BASELINE, build=lambda case: _real_metered_topology(_MODEL)),
-        ),
-        oracle=LogProjectionOracle(extract=_produced_answer, metric="produced_answer"),
+        arms=(Arm(name="baseline", role=BASELINE, build=lambda _case: _metered_topology(model)),),
+        oracle=LogProjectionOracle(extract=_has_answered, metric="produced_answer"),
         control_arm="baseline",
         primary_metric="produced_answer",
         null_rule="n/a (smoke test, single arm)",
     )
-    results = await run_suite(suite, tmp_path, trials=1)
-    report = build_report(suite, results)
-    arm = report.arms[0]
+
+    report = build_report(suite, await run_suite(suite, tmp_path, trials=1))
+
+    (arm,) = report.arms
     assert report.control_check.state == PASS
     assert arm.model_calls >= 1, "no model call landed on the record"
     assert arm.completion_tokens > 0, "no real completion tokens aggregated into the report"
