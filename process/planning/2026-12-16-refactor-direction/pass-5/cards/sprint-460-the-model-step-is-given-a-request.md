@@ -15,7 +15,7 @@ A Trigger that starts the model step gives it a `StepRequest`, a frozen Struct, 
 
 ## prerequisites
 
-- 387, 407, 408, 452 (change the imports of `model_step.py`)
+- 387, 407, 408, 452 (change the imports of `model_step.py`; the last three those of `inputs.py` too)
 - 442 (changes the callers in `factories.py`)
 - 455 (the face of `triggers/`, which loads `inputs.py`)
 

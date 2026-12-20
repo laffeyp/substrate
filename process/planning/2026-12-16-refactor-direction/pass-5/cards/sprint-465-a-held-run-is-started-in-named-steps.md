@@ -32,7 +32,7 @@ pass_kind: finish
 
 ### Emits
 
-- none — behavior-preserving
+- none; no tag of the trace and no kind of the record changes
 
 ### Consumes
 
@@ -364,7 +364,7 @@ __all__ = [
 
 ## observation contract
 
-None; the card changes no behavior. `test_callers_hold.py` starts, stops, steps through, replays and lists runs, and reads the start on the caller's record. `test_runs_in_their_windows.py` stops a run held back at each step of `start`. `test_run_routes_182.py` reads the listing over HTTP.
+One answer differs, under "notes": a run that ends while it is being listed. `test_callers_hold.py` starts, stops, steps through, replays and lists runs, and reads the start on the caller's record. `test_runs_in_their_windows.py` stops a run held back at each step of `start`. `test_run_routes_182.py` reads the listing over HTTP.
 
 ## rules
 
@@ -381,7 +381,7 @@ None; the card changes no behavior. `test_callers_hold.py` starts, stops, steps 
 
 `HeldRun` is the module's older `@dataclass` and stays until the annotations come out.
 
-A row of the listing asks once whether its run has ended. It asked twice, and a run that ended between the two was listed as ended with no outcome.
+A row of the listing asks once whether its run has ended. It asked twice, and a run that ended between the two was listed as ended with no outcome. Now it is listed as running, or as ended with its outcome.
 
 `Runtime.run` stays, for the reason card 447 gives.
 
@@ -391,5 +391,5 @@ A row of the listing asks once whether its run has ended. It asked twice, and a 
 - [x] `context_files` covers what the builder reads.
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
-- [x] No observation contract is needed.
+- [x] The observation contract is present.
 - [x] One file, one concept.

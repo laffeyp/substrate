@@ -15,7 +15,7 @@ Four tests of the session, of 74 to 192 lines, each read as one long body. Each 
 
 ## prerequisites
 
-- 453, 467 (the names the tests use)
+- 453, 467, 469, 470 (the names the tests use)
 - 941–957 (the places of the files)
 - 961, 962, 965, 968, 969, 971, 974 (change the files)
 - 1012, 1013, 1014

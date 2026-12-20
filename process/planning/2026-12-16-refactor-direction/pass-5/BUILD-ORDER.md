@@ -43,7 +43,7 @@ Each group quotes files as the group before it leaves them.
 
 | Line | Cards, in order | Repository | Waits for |
 | --- | --- | --- | --- |
-| K | 421–440, 441–468, 501–519, 551–583 | substrate-ui | I, J |
+| K | 421–440, 441–470, 501–519, 551–583 | substrate-ui | I, J |
 | L | 601–619, 626–645 | substrate-ui | K |
 | M | 691–696, 821–825 | substrate-ui; 824 in substrate | L |
 | N | 851–866, 876–887, 889–895, 900 | substrate-ui; 853 in substrate | M |

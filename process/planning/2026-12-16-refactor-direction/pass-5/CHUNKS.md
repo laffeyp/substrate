@@ -1956,7 +1956,7 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 
 - The app's commit hook reads substrate's files by path, in `scripts/baselines/names.json` and `private_imports.json`. From card 014 to card 137, and from card 161 to card 186, those paths are the old ones, and the hook refuses every commit in substrate-ui. `electron-hosts`, `window-app` and `window-editor` need nothing of substrate, so they are built first, or beside a substrate that stands before card 014.
 - `window-app` and `window-editor` both change `eslint-suppressions.json`, and `electron-hosts` does too. They are merged one after another.
-- Cards 501 to 519 and 551 to 583 run after 468: all three groups change `scripts/complexity_baseline.json`. 501 to 516 run before 551.
+- Cards 501 to 519 and 551 to 583 run after 470: all three groups change `scripts/complexity_baseline.json`. 501 to 516 run before 551.
 - Card 325 is committed in substrate-ui and runs after 350. Card 349 runs after 324.
 - Card 029 runs with the group core-and-models, and before 388.
 - Cards 901 to 940 run before 941.

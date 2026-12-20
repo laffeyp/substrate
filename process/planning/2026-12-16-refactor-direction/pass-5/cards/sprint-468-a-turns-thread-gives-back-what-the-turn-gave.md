@@ -15,14 +15,14 @@ pass_kind: finish
 
 ## prerequisites
 
-- 447 (the dispatcher that calls it, and reads a `RunResult`)
+- 447 (changes the imports of `threads.py` and how a run in flight is told to stop; its dispatcher calls `run_on_worker` and reads a `RunResult`)
 - 459 (gives `runtime_setup.py` its docstring)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `topologies/session/turn_execution/threads.py`
+- `topologies/session/turn_execution/threads.py`, as card 447 leaves it
 - `topologies/session/turn_execution/dispatcher.py`, as card 447 leaves it
 - `topologies/session/turn_execution/handles.py`
 - `tests/orchestration/turns/test_threads.py`
@@ -42,6 +42,7 @@ pass_kind: finish
 
 - `run_on_worker` keeps its name, its parameters and the words of its two `TimeoutError`s. An error of the coroutine reaches the caller as it was raised, a `TimeoutError` of its own too.
 - `_STOP_GRACE_S`, `RunInFlight`, `wait_all_set`, `stop_in_flight`, `QUIT_CAUSE` and `QUIT_CALLER` stay.
+- `once_the_turn_has_begun` stays, and a turn past its time while it loads still waits for its message: the stop goes through `stop_in_flight`, as today. The last two tests of `test_turn_input.py` hold it.
 - The loop is closed before the caller goes on.
 
 ## artifact contract

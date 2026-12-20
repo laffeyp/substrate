@@ -15,7 +15,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 467 (leaves `start.py`)
+- 470 (leaves `start.py`)
 - 569 (leaves the constant in `catalog.py`)
 - 582 (gives the name its home)
 
@@ -24,7 +24,7 @@ pass_kind: architecture
 - `../standards/python-form.md`, rule 12
 - `../sdd-kit-3/AGENTS.md`
 - `topologies/session/session_management/session_catalog/catalog.py`, as card 569 leaves it
-- `topologies/session/build_and_review_runs/start.py`, as card 467 leaves it
+- `topologies/session/build_and_review_runs/start.py`, as card 470 leaves it
 - `topologies/session/session_management/state_folders.py`, as card 582 leaves it
 
 ## signal contract
@@ -87,7 +87,7 @@ from topologies.session.session_management.session_catalog.record_status import 
 from topologies.session.session_management.state_folders import WORKTREES_FOLDER
 ```
 
-2. **`start.py`**, which names the folder once after card 467. Old:
+2. **`start.py`**, which names the folder once after card 470. Old:
 
 ```python
         worktrees=base / "wt",

@@ -52,7 +52,7 @@ pass_kind: finish
 
 - `topologies/session/triggers/inputs.py`
 - `topologies/session/triggers/ending_message.py`
-- `topologies/session/triggers/factories.py`, five reads
+- `topologies/session/triggers/factories.py`, four reads
 
 ### Edits
 

@@ -16,6 +16,7 @@ The eight Views of `views/projections.py` take the form substrate ships: each na
 ## prerequisites
 
 - 381, 383 (give the tool events at `topologies.session.events`)
+- 407, 453 (change other imports of `test_context_window.py` and `test_harness_prompt_measured.py`)
 - 455 (the face of `views/`)
 - 460 (reads `HistoryState`)
 - 462 (changes `scripts/complexity_baseline.json`)
