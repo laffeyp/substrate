@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Defines the result of one conformance check, its status, and the report of a whole run."""
+"""Defines a conformance check's name and number, its result, and the report of a whole run."""
 
 from __future__ import annotations
 
@@ -21,6 +21,32 @@ class CheckResult:
     name: str
     status: Status
     detail: str
+
+
+class Check:
+    def __init__(self, number: int, name: str) -> None:
+        self._number = number
+        self._name = name
+
+    @property
+    def number(self) -> int:
+        return self._number
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    def passed(self, detail: str) -> CheckResult:
+        return CheckResult(self.number, self.name, Status.PASS, detail)
+
+    def failed(self, detail: str) -> CheckResult:
+        return CheckResult(self.number, self.name, Status.FAIL, detail)
+
+    def deferred(self, detail: str) -> CheckResult:
+        return CheckResult(self.number, self.name, Status.DEFERRED, detail)
+
+    def skipped(self, detail: str) -> CheckResult:
+        return CheckResult(self.number, self.name, Status.SKIPPED, detail)
 
 
 @dataclass(frozen=True)
