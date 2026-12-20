@@ -4,10 +4,12 @@
 
 import msgspec
 import pytest
+import rfc8785
 from hypothesis import given
 from hypothesis import strategies as st
 
 import substrate.record.framing as framing
+from substrate.encoding import to_canonical_builtins
 from substrate.event import Event, ProducerRef
 from substrate.exceptions import CRCMismatchError
 from substrate.record.exceptions import FrameTooLargeError, TornFrameError
@@ -137,12 +139,9 @@ def test_property_frame_then_recover_roundtrips(seqs):
     assert cut == len(data)
 
 
-def test_crc_splice_is_byte_identical_to_full_reencode():
-    import rfc8785
-
-    from substrate.encoding import to_canonical_builtins
-
-    cases = [
+@pytest.mark.parametrize(
+    "event",
+    [
         Event(
             seq=0,
             kind="substrate.RunStarted",
@@ -174,15 +173,15 @@ def test_crc_splice_is_byte_identical_to_full_reencode():
                 "u2028": "line sep para",
             },
         ),
-    ]
-    for event in cases:
-        line = framing.frame(event)
-        b_disk = line[:-1]
-        builtins = to_canonical_builtins(event)
-        crc = b_disk[len(b'{"crc":"') :].split(b'"', 1)[0]
-        full = rfc8785.dumps({**builtins, "crc": crc.decode()})
-        assert b_disk == full, f"splice diverged from full re-encode for {event.kind}"
-        assert framing.verify_line(b_disk)["seq"] == event.seq
+    ],
+    ids=lambda event: event.kind,
+)
+def test_crc_splice_is_byte_identical_to_full_reencode(event):
+    line = framing.frame(event)[:-1]
+
+    crc = line[len(b'{"crc":"') :].split(b'"', 1)[0]
+    assert line == rfc8785.dumps({**to_canonical_builtins(event), "crc": crc.decode()})
+    assert framing.verify_line(line)["seq"] == event.seq
 
 
 def test_frame_fails_loud_if_a_key_sorts_before_crc():
