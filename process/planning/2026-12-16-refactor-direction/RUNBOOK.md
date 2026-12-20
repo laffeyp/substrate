@@ -72,7 +72,8 @@ A named class that holds its parts. Its `__init__` takes the topology's own para
 | `<root>/substrate`, `<root>/substrate-ui` | `pass1-before-build`, `main` | the working copies from before the refactor; **never touched** |
 | `<root>/worktrees/pass1`, `pass2`, `pass2-readers` | `pass1-run2`, `pass2`, `pass2-readers` | closed passes |
 | `<root>/worktrees/pass3/substrate`, `.../substrate-ui` | `pass3-run2` in both | closed pass |
-| `<root>/worktrees/pass4/substrate`, `.../substrate-ui` | `pass4` in both | **the latest code; the next pass is cut from its last commit** |
+| `<root>/worktrees/pass4/substrate`, `.../substrate-ui` | `pass4` in both | closed pass |
+| `<root>/worktrees/pass5/substrate`, `.../substrate-ui` | `pass5` in both | **the pass under way, cut from the end of pass 4** |
 
 Each pass works in its own folder beside these:
 

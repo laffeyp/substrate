@@ -1,6 +1,6 @@
 # Form of substrate
 
-*Where every module of substrate goes, under the rules of `standards/python-form.md`, as the code stands after pass 3. `tests/test_structure.py` reads the tree below. The supervisor of each pass brings this file up to that pass's target before its cards are written (checklist F4). How pass 1 reached this layout, name by name, is its record: `pass-1/FORM-pass-1.md`.*
+*Where every module of substrate goes, under the rules of `standards/python-form.md`, as the code stands after pass 4. `tests/test_structure.py` reads the tree below. The supervisor of each pass brings this file up to that pass's target before its cards are written (checklist F4). How pass 1 reached this layout, name by name, is its record: `pass-1/FORM-pass-1.md`.*
 
 ## The package
 
@@ -9,7 +9,7 @@
 - `runtime/` holds only deprecated forms and old paths. Pass 6 removes it.
 - Three modules the whole library shares, at the top: `exceptions.py`, `encoding.py`, `utils.py`.
 - A part's central module is named for what it holds: `bus/bus.py`, `view/view.py`. The `definition.py` beside it, where there is one, is the old path, and goes in pass 6.
-- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`, `__main__.py`. `examples/` leaves in pass 4, but for what substrate-ui imports (the plan, pass 4).
+- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/`, `topologies/`, `__main__.py`, and what is left of `examples/`. Where each goes is under "What pass 5 changes".
 
 ## The target tree
 
@@ -130,12 +130,57 @@ src/substrate/
 
 The tree above changes only in the commit that changes the code.
 
-## What pass 4 changes in the tree above
+## What pass 5 changes
 
-Each line is changed by the card that makes the change.
+Each line of the trees is changed by the card that makes the change. After the pass `src/substrate/` holds the core pieces and nothing else: from `cli/` to `topologies/` every folder of the tree above is gone, and `__main__.py` with them.
 
-- Added: `producer/error_to_event.py`, which holds `on_failure`. `producer/failure.py` becomes its old path, until pass 6. In `pyproject.toml` the new name takes the place of the old in the layers and in the `forbidden` contracts, because two modules of one layer may not import each other.
-- Removed: `examples/conversation/instruments/exceptions.py`. Of `src/substrate/examples/` there remain `__init__.py`, `best_of_n_verified.py`, `fanout_review.py`, `research_sweep.py`, `manifests/` and `templates/`, until pass 5. They are unchanged but for the face and for two faults of `fanout_review.py`, which card 263 mends (direction 29).
+### The packages that leave
+
+The repository becomes a uv workspace (uv documentation, "Using workspaces"): its root is still the distribution `substrate-kernel`, and each other package is a member in `packages/`, with its own `pyproject.toml`, `src/` and `tests/`. Their import names share a prefix, `substrate_`, and not the namespace `substrate`, which has an `__init__.py` and so cannot be shared (Python Packaging User Guide, "Packaging namespace packages").
+
+```
+packages/
+  language-models/
+    src/substrate_language_models/      from models/
+  tools/
+    src/substrate_tools/                from tools/, with runner.py from topologies/tool_loop/tool_runner.py
+  testing/
+    src/substrate_testing/              from testing_support/, with conformance/ as a subpackage
+  command-line/
+    src/substrate_command_line/         from cli/ and __main__.py, with home.py from installation/
+```
+
+| Leaves | To | Note |
+| --- | --- | --- |
+| `models/` | `substrate_language_models` | the name says what it holds (comment 20); `tokenizers` goes with it from the dependencies of the core |
+| `tools/` | `substrate_tools` | `runner.py` runs a tool and returns a plain result; it imports no topology |
+| `testing_support/`, `conformance/` | `substrate_testing` | `testing_support/calculator.py` only re-exports the calculator of the tools, and goes |
+| `cli/`, `__main__.py`, `installation/` | `substrate_command_line` | the console script `substrate` is its entry point; `click` and `rich` go with it; `substrate_home` leaves the face of `substrate` |
+| `evaluation/assay_format.py` | `research/assay/` | with the research code that uses it |
+| `topologies/`, `examples/` | `example_topologies/` | below |
+
+What each may import, from the top; none imports one above it, and the core imports none of them:
+
+1. `substrate_command_line`, `example_topologies`, `research`
+2. `substrate_testing`
+3. `substrate_tools`
+4. `substrate_language_models`
+5. `substrate`
+
+### The example topologies
+
+`examples/` becomes `example_topologies/`, and the four of `src/substrate/topologies/` come into it. The tree under "The examples" keeps its shape. These folders change:
+
+| Folder | Holds | From |
+| --- | --- | --- |
+| `best_of_n/` | the loop, its events and the two ways to verify | `topologies/best_of_n/`, `examples/best_of_n_verified/` |
+| `code_review/` | the reviewers and the judge, and the changes of a repository as their subject | `topologies/code_review/`, `examples/fanout_review/` |
+| `coding_flow/` | the flow, its `gate.py` and its `task.py` | `topologies/coding_flow/` |
+| `tool_loop/` | the loop, its `events.py` and its `model_step.py`, and the calculator as its tools | `topologies/tool_loop/`, `examples/tool_loop/` |
+
+That is 19 example topologies, each a named class with a command. `code_evolution/` imports the gate and the task of `coding_flow/`, as it does today; it and the four that configure `conversation/` are the only ones that import another.
+
+`ToolProgress`, `ToolCallOrigin`, the field `origin` and `emit_tool_progress` leave the tool loop for substrate-ui's session, which alone uses them.
 
 ## The examples
 
