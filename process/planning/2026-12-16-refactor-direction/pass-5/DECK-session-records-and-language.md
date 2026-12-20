@@ -131,7 +131,7 @@ No change by this group. Each was read against rules 8 and 11 to 21:
 ## The tests that pin today's answers
 
 - **New, card 555:** three digests taken from the untouched tree. The split of 1,262 committed texts, their whole profiles, and fifteen language lines of one list of events.
-- **New, cards 570 and 580:** fifteen refusals of a driver parameter, word for word; the recent folders' damaged files, order and cap. Each card runs its test on the old code first.
+- **New, cards 570 and 580:** fifteen refusals of a driver parameter, word for word; the recent folders' damaged files, order and cap, and a relative `SUBSTRATE_HOME`, whose folders are not shown. Each card runs its test on the old code first.
 - **New tests in old files:** 558, 559, 567, 568, 573, 576 and 579.
 - **Standing:** `test_language_drift_305.py` against river, `test_language_measures_304.py` against four libraries, `test_language_producer.py` with its pinned frames, `test_manifest_on_disk.py` byte for byte, `test_session_record_turns.py` over the committed records.
 

@@ -41,6 +41,7 @@ In `topologies/session/workspace_access/recent_workspaces.py` the file of recent
 - A row with no shape is given one when the file is written, and is not shown until then.
 - The list holds the stored folders, then those of the sessions, then the folder of the sessions when one of them has its own, then the sandbox.
 - A folder that is gone is not shown; the last two are shown whether or not they are there.
+- No relative folder is shown, the last two among them when `SUBSTRATE_HOME` is relative.
 
 ## artifact contract
 
@@ -139,6 +140,13 @@ def test_stored_folders_come_before_those_of_the_sessions(home: Path) -> None:
         {"path": str(home / "sessions"), "shape": "per-session-sandboxes"},
         {"path": str(home / "sandbox"), "shape": "sandbox"},
     ]
+
+
+def test_no_folder_of_a_relative_home_is_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SUBSTRATE_HOME", "relative-home")
+    sessions = [{"workspace": "/Users/x/.substrate/sessions/s_1/work", "workspace_shape": "flat"}]
+
+    assert recent_workspaces(sessions) == []
 ```
 
 2. **`recent_workspaces.py`**, the functions `remember_workspace` and `recent_workspaces`, to the end of the file. New:
@@ -183,6 +191,12 @@ def _add_folder(shapes: dict[str, str], path: str, shape: str) -> None:
         shapes[canonical] = shape
 
 
+def _add_state_folder(shapes: dict[str, str], folder: Path, shape: str) -> None:
+    canonical = canonical_workspace(str(folder))
+    if os.path.isabs(canonical):
+        shapes.setdefault(canonical, shape)
+
+
 def recent_workspaces(session_rows: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
     shapes: dict[str, str] = {}
     for row in _stored_rows():
@@ -197,10 +211,8 @@ def recent_workspaces(session_rows: Iterable[dict[str, Any]]) -> list[dict[str, 
             shape = row.get("workspace_shape", _classify_workspace_shape(workspace))
             _add_folder(shapes, workspace, shape or "path")
     if one_has_its_own:
-        shapes.setdefault(
-            canonical_workspace(str(state_folders.sessions_base())), "per-session-sandboxes"
-        )
-    shapes.setdefault(canonical_workspace(str(substrate_home() / "sandbox")), "sandbox")
+        _add_state_folder(shapes, state_folders.sessions_base(), "per-session-sandboxes")
+    _add_state_folder(shapes, substrate_home() / "sandbox", "sandbox")
     return [{"path": path, "shape": shape} for path, shape in shapes.items()]
 ```
 
@@ -286,7 +298,7 @@ The file is opened in one place, and no line of the module catches every error.
 
 The writer saw in a probe what msgspec raises: `DecodeError` and `UnicodeDecodeError`, both `ValueError`, and `RecursionError` for a list too deep.
 
-A folder of the sessions, and the sandbox, stand under the home of substrate, which is absolute and never counts as temporary, so the two questions asked of them had one answer.
+The folder of the sessions, and the sandbox, stand under the home of substrate. A folder under it never counts as temporary, so that is not asked of them. The home is what `SUBSTRATE_HOME` says, and that may be relative, so `_add_state_folder` asks whether each is absolute, as today.
 
 ## self-review checklist
 
