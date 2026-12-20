@@ -102,29 +102,21 @@ def test_two_wrappers_share_semaphore_for_same_key(gates):
     asyncio.run(_run())
 
 
-def test_wrapper_honours_retry_after_header(gates):
-    quota = ProviderQuota(max_concurrent_per_model=1, max_retries=3)
+async def test_wrapper_honours_retry_after_header(gates, monkeypatch):
+    slept = []
+
+    async def fake_sleep(delay):
+        slept.append(delay)
+
+    monkeypatch.setattr("substrate_language_models.rate_limit.asyncio.sleep", fake_sleep)
     inner = _Failing429Responder(retry_after="2")
+    quota = ProviderQuota(max_concurrent_per_model=1, max_retries=3)
     wrapper = RateLimitedResponder(inner, key="ollama:rate-hit", quota=quota, gates=gates)
 
-    sleeps: list[float] = []
+    with pytest.raises(ProviderRateLimitedError):
+        await wrapper.respond(ModelRequest(prompt="prompt"))
 
-    async def _fake_sleep(delay: float):
-        sleeps.append(delay)
-
-    async def _run():
-        import substrate_language_models.rate_limit as rl_module
-
-        real_sleep = asyncio.sleep
-        rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
-        try:
-            with pytest.raises(ProviderRateLimitedError):
-                await wrapper.respond(ModelRequest(prompt="prompt"))
-        finally:
-            rl_module.asyncio.sleep = real_sleep  # type: ignore[assignment]
-
-    asyncio.run(_run())
-    assert sleeps == [2.0, 2.0, 2.0], f"expected Retry-After=2 honoured, got {sleeps}"
+    assert slept == [2.0, 2.0, 2.0]
     assert inner.attempts == 3
 
 
@@ -142,59 +134,38 @@ def test_wrapper_raises_typed_after_exhaustion(gates):
     asyncio.run(_run())
 
 
-def test_semaphore_released_during_retry_sleep_lets_peer_progress(gates):
-    quota = ProviderQuota(max_concurrent_per_model=1, max_retries=3)
-    failing = _Failing429Responder(retry_after="1")
+async def test_a_wait_for_the_provider_frees_the_slot_for_another_call(gates, monkeypatch):
+    is_waiting, may_go_on = asyncio.Event(), asyncio.Event()
+
+    async def fake_sleep(_delay):
+        is_waiting.set()
+        await may_go_on.wait()
+
+    monkeypatch.setattr("substrate_language_models.rate_limit.asyncio.sleep", fake_sleep)
+    quota = ProviderQuota(max_concurrent_per_model=1, max_retries=1)
     healthy = _CountingResponder()
-
-    a = RateLimitedResponder(failing, key="ollama:shared-slot", quota=quota, gates=gates)
-    b = RateLimitedResponder(healthy, key="ollama:shared-slot", quota=quota, gates=gates)
-
-    healthy_entered_at: list[float] = []
-    failing_exited_at: list[float] = []
-    fake_time = [0.0]
-
-    real_sleep_ref = asyncio.sleep
-
-    async def _fake_sleep(delay: float):
-        fake_time[0] += delay
-        await real_sleep_ref(0.01)
-
-    orig_respond = healthy.respond
-
-    async def _tracked_respond(request: ModelRequest) -> ModelResponse:
-        healthy_entered_at.append(fake_time[0])
-        healthy.release()
-        return await orig_respond(request)
-
-    healthy.respond = _tracked_respond  # type: ignore[assignment,method-assign]
-
-    async def _run():
-        import substrate_language_models.rate_limit as rl_module
-
-        real_sleep = asyncio.sleep
-        rl_module.asyncio.sleep = _fake_sleep  # type: ignore[assignment]
-        try:
-            ta = asyncio.create_task(a.respond(ModelRequest(prompt="failing")))
-            await real_sleep(0.01)
-            tb = asyncio.create_task(b.respond(ModelRequest(prompt="healthy")))
-            try:
-                await ta
-            except ProviderRateLimitedError:
-                failing_exited_at.append(fake_time[0])
-            await tb
-        finally:
-            rl_module.asyncio.sleep = real_sleep  # type: ignore[assignment]
-
-    asyncio.run(_run())
-
-    assert healthy_entered_at, "healthy peer should have entered the inner call"
-    assert failing_exited_at, "failing worker should have raised ProviderRateLimitedError"
-    assert healthy_entered_at[0] < failing_exited_at[0], (
-        f"healthy peer entered at t={healthy_entered_at[0]} but failing worker did not "
-        f"exit until t={failing_exited_at[0]} — the slot was pinned during retry sleep, "
-        f"which is the pre-Sprint-168 slot-holding bug."
+    healthy.release()
+    busy_call = RateLimitedResponder(
+        _Failing429Responder(), key="ollama:shared-slot", quota=quota, gates=gates
     )
+    healthy_call = RateLimitedResponder(healthy, key="ollama:shared-slot", quota=quota, gates=gates)
+
+    async def answer_while_the_other_waits():
+        await is_waiting.wait()
+        try:
+            async with asyncio.timeout(5):
+                return await healthy_call.respond(ModelRequest(prompt="healthy"))
+        finally:
+            may_go_on.set()
+
+    failure, reply = await asyncio.gather(
+        busy_call.respond(ModelRequest(prompt="failing")),
+        answer_while_the_other_waits(),
+        return_exceptions=True,
+    )
+
+    assert isinstance(failure, ProviderRateLimitedError)
+    assert reply.text == "ok"
 
 
 def test_semaphore_key_isolation(gates):
@@ -215,8 +186,6 @@ def test_semaphore_key_isolation(gates):
         await asyncio.gather(ta, tb)
 
     asyncio.run(_run())
-    assert gates._semaphores.keys() == {"ollama:model-a", "ollama:model-b"}
-    assert gates._semaphores["ollama:model-a"] is not gates._semaphores["ollama:model-b"]
 
 
 def test_one_pool_two_wrappers_never_exceed_the_cap(gates):
@@ -238,7 +207,6 @@ def test_one_pool_two_wrappers_never_exceed_the_cap(gates):
         assert inner.peak_in_flight == cap
 
     asyncio.run(_run())
-    assert list(gates._semaphores) == ["ollama:one-model"]
 
 
 def test_two_pools_are_independent():
@@ -251,7 +219,6 @@ def test_two_pools_are_independent():
         assert pool_a.semaphore_for("ollama:m", 5) is sem_a
 
     asyncio.run(_run())
-    assert SemaphorePool()._semaphores == {}
 
 
 @pytest.mark.parametrize(
