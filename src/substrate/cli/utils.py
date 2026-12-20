@@ -8,7 +8,9 @@ import asyncio
 import importlib.util
 import sys
 import uuid
+from functools import cache
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import click
@@ -22,6 +24,8 @@ from substrate.event.kinds import (
     is_reserved,
 )
 from substrate.record.live import attach
+from substrate.topology.topology import Topology
+from substrate.utils import describe_error
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -33,26 +37,47 @@ EXIT_SIGINT = 130
 _err = Console(stderr=True, markup=False, soft_wrap=True)
 
 
-def _load_attr(spec: str) -> Any:
-    if ":" not in spec:
-        raise click.ClickException(f"expected path/to/module.py:attribute, got {spec!r}")
-    path_str, attr_name = spec.split(":", 1)
-    path = Path(path_str)
+@cache
+def _load_module(path: Path) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(f"_substrate_mod_{uuid.uuid4().hex}", path)
+    if spec is None or spec.loader is None:
+        raise click.ClickException(f"cannot load module: {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception as error:
+        del sys.modules[spec.name]
+        raise click.ClickException(f"failed to import {path}: {describe_error(error)}") from error
+    return module
+
+
+def load_attribute(reference: str) -> object:
+    path_text, separator, name = reference.partition(":")
+    if not separator:
+        raise click.ClickException(f"expected path/to/module.py:attribute, got {reference!r}")
+    path = Path(path_text)
     if not path.exists():
         raise click.ClickException(f"module not found: {path}")
-    mod_spec = importlib.util.spec_from_file_location(f"_substrate_mod_{uuid.uuid4().hex}", path)
-    if mod_spec is None or mod_spec.loader is None:
-        raise click.ClickException(f"cannot load module: {path}")
-    module = importlib.util.module_from_spec(mod_spec)
-    sys.modules[mod_spec.name] = module
-    try:
-        mod_spec.loader.exec_module(module)
-    except Exception as exc:
-        sys.modules.pop(mod_spec.name, None)
-        raise click.ClickException(f"failed to import {path}: {type(exc).__name__}: {exc}") from exc
-    if not hasattr(module, attr_name):
-        raise click.ClickException(f"module {path} has no attribute {attr_name!r}")
-    return getattr(module, attr_name)
+    module = _load_module(path.resolve())
+    if not hasattr(module, name):
+        raise click.ClickException(f"module {path} has no attribute {name!r}")
+    return getattr(module, name)
+
+
+def load_topology(reference: str | None) -> Topology:
+    if reference is None:
+        raise click.ClickException("--topology-module is required")
+    topology = load_attribute(reference)
+    if not isinstance(topology, Topology):
+        raise click.ClickException(
+            f"{reference} is of type {type(topology).__name__}, not a Topology"
+        )
+    return topology
+
+
+def _load_attr(spec: str) -> Any:
+    return load_attribute(spec)
 
 
 FAILURE_KINDS: frozenset[str] = frozenset(
