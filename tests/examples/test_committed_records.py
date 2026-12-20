@@ -9,7 +9,7 @@ import pytest
 
 import examples
 from substrate import all_divergences, read_record
-from substrate.testing_support.time_budget import NO_BUDGET_US
+from substrate_testing.time_budget import NO_BUDGET_US
 from substrate.topology.runtime import BUDGET_US
 
 EXAMPLES = Path(examples.__file__).parent

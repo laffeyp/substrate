@@ -111,7 +111,6 @@ src/substrate/
     run_result.py
   cli/
     utils.py
-  conformance/
   evaluation/
   installation/
   models/

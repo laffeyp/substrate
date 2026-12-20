@@ -10,7 +10,7 @@ from pathlib import Path
 import msgspec
 import pytest
 
-from substrate.testing_support.tool_arguments import golden_tool_schema
+from substrate_testing.tool_arguments import golden_tool_schema
 from substrate_tools import tool_arguments
 from substrate_tools.tool import Tool
 from substrate_tools.tool_arguments import (

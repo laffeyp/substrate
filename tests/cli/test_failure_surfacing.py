@@ -13,8 +13,8 @@ from substrate.topology.definition import Initial, Topology
 from substrate.termination.policy import quiescence
 from substrate.cli import main
 from substrate.cli.utils import EXIT_FAILED, EXIT_OK
-from substrate.testing_support.assertions import normalize
-from substrate.testing_support.assertions import pin_frames
+from substrate_testing.assertions import normalize
+from substrate_testing.assertions import pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 

@@ -4,8 +4,8 @@
 
 import pytest
 
-from substrate.conformance.report import run_conformance
-from substrate.conformance.result import Status
+from substrate_testing.conformance.report import run_conformance
+from substrate_testing.conformance.result import Status
 
 
 @pytest.mark.timeout(60)
@@ -28,7 +28,7 @@ async def test_check_6_is_deferred_not_pass():
 
 @pytest.mark.timeout(60)
 async def test_check_6_fails_on_a_level2_mismatch_not_masked_as_deferred():
-    import substrate.conformance.run_checks as conf
+    import substrate_testing.conformance.run_checks as conf
     from substrate.record.replay import HashMismatch, ReplayResult
 
     real_replay = conf.replay

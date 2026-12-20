@@ -11,7 +11,7 @@ from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
-from substrate.testing_support.assertions import assert_event
+from substrate_testing.assertions import assert_event
 from substrate.trigger import Ctx, Trigger
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.producer import Producer

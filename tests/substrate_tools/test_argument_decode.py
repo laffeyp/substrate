@@ -10,7 +10,7 @@ from typing import Any
 import msgspec
 import pytest
 
-from substrate.testing_support.tool_arguments import (
+from substrate_testing.tool_arguments import (
     assert_schema_matches_literal,
     at_root,
     golden_tool_schema,

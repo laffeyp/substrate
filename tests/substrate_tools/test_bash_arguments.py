@@ -12,9 +12,9 @@ from typing import Any
 
 import pytest
 
-from substrate.testing_support.background_task_start import start_background_task
-from substrate.testing_support.tool_argument_tables import pair, table_rows
-from substrate.testing_support.tool_arguments import at_root, mask_root, observe
+from substrate_testing.background_task_start import start_background_task
+from substrate_testing.tool_argument_tables import pair, table_rows
+from substrate_testing.tool_arguments import at_root, mask_root, observe
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.suite import file_and_shell_suite
 from substrate_tools.tool import Tool

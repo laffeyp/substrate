@@ -13,8 +13,8 @@ from urllib.response import addinfourl
 
 import pytest
 
-from substrate.testing_support.tool_argument_tables import pair, table_rows
-from substrate.testing_support.tool_arguments import assert_schema_matches_literal, observe
+from substrate_testing.tool_argument_tables import pair, table_rows
+from substrate_testing.tool_arguments import assert_schema_matches_literal, observe
 from substrate_tools.calculator import CALCULATOR
 from substrate_tools.web_tools import WEB_FETCH_MAX_BYTES
 from tests.support.tool_argument_suite import TABLE_FOLDER, file_and_shell_tools

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.testing_support.background_task_start import start_background_task
+from substrate_testing.background_task_start import start_background_task
 from substrate_tools.background_tasks import Task, TaskStatus, TaskTable
 from substrate_tools.shell_tool import Bash, BashOutput, BashStop, bash, bash_output, bash_stop
 from substrate_tools.suite import file_and_shell_suite

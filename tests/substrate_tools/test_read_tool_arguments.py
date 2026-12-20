@@ -13,8 +13,8 @@ from typing import Any
 import msgspec
 import pytest
 
-from substrate.testing_support.tool_argument_tables import pair, table_rows
-from substrate.testing_support.tool_arguments import (
+from substrate_testing.tool_argument_tables import pair, table_rows
+from substrate_testing.tool_arguments import (
     assert_schema_matches_literal,
     at_root,
     cancel_ctx,

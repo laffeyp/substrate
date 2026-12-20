@@ -238,7 +238,7 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
 
 def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
     from substrate_tools.file_tools import EditFile
-    from substrate.testing_support.tool_arguments import positional
+    from substrate_testing.tool_arguments import positional
 
     def edit(a):
         return SUITE["edit_file"].run(positional(EditFile, a))
@@ -258,7 +258,7 @@ def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
     import pytest as _pytest
 
     from substrate_tools.file_tools import EditFile
-    from substrate.testing_support.tool_arguments import positional
+    from substrate_testing.tool_arguments import positional
 
     def edit(a):
         return SUITE["edit_file"].run(positional(EditFile, a))

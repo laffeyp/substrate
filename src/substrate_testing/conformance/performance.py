@@ -11,15 +11,15 @@ from typing import Any
 
 from msgspec import defstruct
 
-from ..event.kinds import PRODUCER_COMPLETED
-from ..predicate.predicate import Predicate
-from ..producer.producer import Producer
-from ..record.record_reader import read_record
-from ..record.record_writer import NoFsync
-from ..termination.recipes import threshold_count
-from ..topology.topology import Initial, Topology
-from ..trigger import Trigger
-from ..view.standard import kind_count
+from substrate.event.kinds import PRODUCER_COMPLETED
+from substrate.predicate.predicate import Predicate
+from substrate.producer.producer import Producer
+from substrate.record.record_reader import read_record
+from substrate.record.record_writer import NoFsync
+from substrate.termination.recipes import threshold_count
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Trigger
+from substrate.view.standard import kind_count
 
 _BURST = 20_000
 

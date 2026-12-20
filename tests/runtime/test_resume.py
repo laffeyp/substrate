@@ -19,8 +19,8 @@ from substrate.termination.recipes import (
 )
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.testing_support.assertions import normalize
-from substrate.testing_support.assertions import pin_frames
+from substrate_testing.assertions import normalize
+from substrate_testing.assertions import pin_frames
 from tests.support.pause_resume import (
     ApprovalGranted,
     on_approval_trigger,

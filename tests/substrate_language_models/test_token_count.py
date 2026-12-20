@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from substrate_language_models.token_count import CLAUDE_FACTOR, count_tokens
-from substrate.testing_support.claude_token_texts import CODE, PROSE, SEED
+from substrate_testing.claude_token_texts import CODE, PROSE, SEED
 
 
 def test_the_tokenizer_counts() -> None:

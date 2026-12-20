@@ -18,7 +18,6 @@ ERROR_BASE = "SubstrateError"
 OUTSIDE_LIBRARY: frozenset[str] = frozenset(
     {
         "cli",
-        "conformance",
         "evaluation",
         "installation",
         "models",

@@ -9,7 +9,7 @@ from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
-from substrate.testing_support.assertions import assert_event, assert_no_event, assert_sequence
+from substrate_testing.assertions import assert_event, assert_no_event, assert_sequence
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.trigger import Trigger

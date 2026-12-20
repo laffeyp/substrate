@@ -28,7 +28,7 @@ from substrate_language_models.command_line.stream_parsers import (
     parser_for,
 )
 from substrate_language_models.model_call import ModelRequest
-from substrate.testing_support.harness_stream_replay import FIXTURES, REPLAY, replaying
+from substrate_testing.harness_stream_replay import FIXTURES, REPLAY, replaying
 
 
 def _parse(fmt: str, name: str) -> tuple[list[Any], str | None]:

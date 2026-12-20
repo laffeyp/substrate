@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from substrate.testing_support.tool_arguments import cancel_ctx
+from substrate_testing.tool_arguments import cancel_ctx
 from substrate_tools.exceptions import ToolCancelledError
 from substrate_tools.file_tools import (
     MAX_GLOB_HITS,

@@ -9,8 +9,8 @@ import sys
 
 import click
 
-from substrate.conformance.report import run_conformance
-from substrate.conformance.result import CheckResult, ConformanceReport, Status
+from substrate_testing.conformance.report import run_conformance
+from substrate_testing.conformance.result import CheckResult, ConformanceReport, Status
 
 from .utils import EXIT_FAILED, EXIT_OK, console
 

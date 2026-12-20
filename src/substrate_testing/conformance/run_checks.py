@@ -13,7 +13,7 @@ from typing import Any
 
 from msgspec import Struct
 
-from ..event.kinds import (
+from substrate.event.kinds import (
     PREDICATE_QUARANTINED,
     PRODUCER_COMPLETED,
     PRODUCER_EMITTED_INVALID,
@@ -22,20 +22,20 @@ from ..event.kinds import (
     TERMINATION_MATCHED,
     TRIGGER_FIRED,
 )
-from ..bus.phase import RunStatus
-from ..event.lifecycle import InvalidReason, ProducerFailed
-from ..predicate.predicate import Predicate
-from ..producer.input_producer import input_producer
-from ..producer.producer import Producer
-from ..producer.topology_producer import Export, topology_producer
-from ..record.projections.divergence import first_divergence
-from ..record.record_reader import read_record
-from ..record.replay import replay
-from ..termination.policy import Decision, TerminationPolicy, quiescence
-from ..termination.recipes import threshold_count
-from ..topology.runtime import Runtime
-from ..topology.topology import Initial, Topology
-from ..trigger import Ctx, Once, PerEvent, Trigger
+from substrate.bus.phase import RunStatus
+from substrate.event.lifecycle import InvalidReason, ProducerFailed
+from substrate.predicate.predicate import Predicate
+from substrate.producer.input_producer import input_producer
+from substrate.producer.producer import Producer
+from substrate.producer.topology_producer import Export, topology_producer
+from substrate.record.projections.divergence import first_divergence
+from substrate.record.record_reader import read_record
+from substrate.record.replay import replay
+from substrate.termination.policy import Decision, TerminationPolicy, quiescence
+from substrate.termination.recipes import threshold_count
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import Ctx, Once, PerEvent, Trigger
 from .result import CheckResult, Status
 
 

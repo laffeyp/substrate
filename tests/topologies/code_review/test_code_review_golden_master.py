@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from substrate.topologies.code_review.ci_configuration import RECORD, ci_configuration
-from substrate.testing_support.time_budget import run_as_recorded
+from substrate_testing.time_budget import run_as_recorded
 from substrate.record.projections.divergence import all_divergences, first_divergence
 
 

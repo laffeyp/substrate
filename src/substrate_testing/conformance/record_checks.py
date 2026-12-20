@@ -9,19 +9,19 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from ..event.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
-from ..exceptions import BusLockedError, ProducerNotFoundError
-from ..producer.producer import Producer
-from ..record import locking
-from ..record.projections.divergence import first_divergence
-from ..record.projections.provenance import trace_ancestry, view_at
-from ..record.record_reader import read_record
-from ..record.replay import replay
-from ..termination.policy import quiescence
-from ..termination.recipes import threshold_count
-from ..topology.topology import Initial, Topology
-from ..trigger import PerEvent, Trigger
-from ..view.standard import kind_count
+from substrate.event.kinds import INPUT_BUILD_FAILED, PRODUCER_COMPLETED, PRODUCER_STARTED
+from substrate.exceptions import BusLockedError, ProducerNotFoundError
+from substrate.producer.producer import Producer
+from substrate.record import locking
+from substrate.record.projections.divergence import first_divergence
+from substrate.record.projections.provenance import trace_ancestry, view_at
+from substrate.record.record_reader import read_record
+from substrate.record.replay import replay
+from substrate.termination.policy import quiescence
+from substrate.termination.recipes import threshold_count
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import PerEvent, Trigger
+from substrate.view.standard import kind_count
 from .performance import measure_append_rate
 from .result import CheckResult, Status
 from .run_checks import BASIC, COUNTER, CountReached

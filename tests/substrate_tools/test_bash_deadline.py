@@ -15,7 +15,7 @@ from queue import Queue
 import msgspec
 import pytest
 
-from substrate.testing_support.tool_arguments import cancel_ctx
+from substrate_testing.tool_arguments import cancel_ctx
 from substrate_tools.background_tasks import TaskTable
 from substrate_tools.shell_tool import BASH_MAX_TIMEOUT_S, Bash, bash
 

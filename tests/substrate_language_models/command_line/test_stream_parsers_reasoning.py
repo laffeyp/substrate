@@ -18,7 +18,7 @@ from substrate_language_models.command_line.stream_parsers import (
     StreamUsage,
     parser_for,
 )
-from substrate.testing_support.claude_harness_lines import (
+from substrate_testing.claude_harness_lines import (
     CLAUDE_LINES,
     FINAL,
     INTERIM,

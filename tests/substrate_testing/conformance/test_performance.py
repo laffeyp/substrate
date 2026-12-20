@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from substrate.conformance.performance import measure_append_rate
+from substrate_testing.conformance.performance import measure_append_rate
 
 _FLOOR = 40_000
 

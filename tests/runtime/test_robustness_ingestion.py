@@ -12,7 +12,7 @@ from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.runtime.execution import Runtime
-from substrate.testing_support.assertions import assert_event, assert_no_event
+from substrate_testing.assertions import assert_event, assert_no_event
 from substrate.topology.topology import Initial, Topology
 from tests.runtime.robustness_topologies import (
     bad_initial_input_topo,

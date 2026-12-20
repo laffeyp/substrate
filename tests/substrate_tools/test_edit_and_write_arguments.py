@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from substrate.testing_support.tool_argument_tables import pair, table_rows
-from substrate.testing_support.tool_arguments import at_root, mask_root, observe
+from substrate_testing.tool_argument_tables import pair, table_rows
+from substrate_testing.tool_arguments import at_root, mask_root, observe
 from tests.support.tool_argument_suite import TABLE_FOLDER, file_and_shell_tools
 
 

@@ -16,7 +16,7 @@ import pytest
 from msgspec import Struct
 
 from substrate import Initial, Producer, Topology, read_record
-from substrate.testing_support.tool_arguments import run_decoded
+from substrate_testing.tool_arguments import run_decoded
 from substrate_tools.record_tools import (
     cap_tokens,
     make_inspect_record,
