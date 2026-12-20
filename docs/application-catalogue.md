@@ -1,13 +1,9 @@
-# Application catalogue (Phase 2, sprint-100)
+# Application catalogue
 
-Public example topologies live in `src/substrate/examples/`, beside the reusable
-`src/substrate/topologies/` compositions. Substrate UI's mature daily-driver program lives
-in its own `topologies/session/` and consumes the public library. This refactor organizes
-existing examples; it does not redesign them into complete applications.
-
-This catalogue retains the Phase 2 design rationale and candidate list. The current executable
-CI inventory is `CI_CONFIGURATIONS` in `src/substrate/examples/ci_configurations.py`, not the
-historical `BUNDLED` registry. It contains ten deterministic example configurations.
+What each example is for, and which are worth building next. The examples are in the repository's
+`examples/`, and [their guide](../examples/README.md) gives the commands and the records. The
+ready-made topologies that a program can import are in `src/substrate/topologies/`. Substrate UI's
+own program, the session, is in that repository's `topologies/session/` and uses the public library.
 
 ## The organizing axis: instrument emergence, don't fake it
 
@@ -24,10 +20,10 @@ comes out: bake "short turns, acknowledge the other speaker" into the system
 prompt, or post-hoc stitch two monologues together. The shape arrives because the
 prompt wrote it. Pull the prompt and it disappears.
 
-The natural-conversation ablation makes the distinction runnable:
-`substrate tail src/substrate/examples/natural_conversation/records/ci_mode.record` (instruments on) versus
-`src/substrate/examples/natural_conversation_bare/records/ci_mode.record` (off). Same prompts, different dynamics. The delta is
-the substrate.
+The natural conversation makes the distinction runnable. `python -m examples.natural_conversation`
+runs with its instruments, and with `--bare` without them. The committed records of the two are
+`examples/natural_conversation/records/ci_mode.record` and `bare.record`. Same prompts, different
+dynamics. The delta is the substrate.
 
 ## The axes a topology varies (the design space)
 
@@ -36,39 +32,41 @@ Every application is a point in this space (the precursor's "axes that vary"):
 role symmetry · goal alignment · participant count (N) · memory across rounds · information
 asymmetry · round cadence · output type per role.
 
-## Built (Phase 2) — runnable via `substrate run --topology-module src/substrate/examples/ci_configurations.py:<name>`
+## Built
 
-| Topology | Structural driver (what it instruments) | Primitives exercised |
+Each is run with `python -m examples.<name>`.
+
+| Example | Structural driver (what it instruments) | Parts it exercises |
 |---|---|---|
-| `code_review` | quorum fan-in → adjudication → cancel-others | Producer, View, Predicate, Trigger(Once), Termination(any_of/cancel) |
-| `pair_coding` | route-context-into-the-next-instantiation | Producer, View, Trigger, **Route** |
-| `recursive_decomposition` | one recursive Trigger spawns at any depth; depth budget bounds it | Trigger(PerEvent, recursive), depth-budget predicate |
-| `debate` | positional asymmetry (opposite stipulated sides) | the conversation substrate (round-robin Turn cascade) |
-| `prisoners_dilemma` | payoff asymmetry, sequential reveal | conversation substrate, 1 round |
-| `intel_asymmetry` | information asymmetry (private intel → forced cross-questioning) | conversation substrate |
-| `natural_conversation` (+`_bare`) | the emergence ablation: common-ground + repair + scoring instruments toggled | conversation + 3 instruments (Producer+View+Route), the cheap-talk scoring loop |
-| `adversarial_pair` | writer vs vulnerability-finder, attempt-count-bounded refinement loop (GAN/red-team) | View-of-buffer + predicate-bounded loop |
+| `ensemble` | quorum fan-in → adjudication → cancel-others | `Join`, `Once`, `cancel_all_others` |
+| `pipeline` | a refusal is retried with its reason, escalated, and handed to a person | Route and Slot, `input_producer`, `pause_await_input` |
+| `code_synthesis` | code is checked while it is written, in a run of its own | a View with its own fold, `topology_producer` |
+| `pair_coding` | route-context-into-the-next-instantiation | Route and Slot |
+| `recursive_decomposition` | one recursive Trigger spawns at any depth; a budget bounds it | a Predicate and its inverse |
+| `debate` | positional asymmetry (opposite stipulated sides) | the conversation engine |
+| `prisoners_dilemma` | payoff asymmetry, sequential reveal | the conversation engine, one round |
+| `intel_asymmetry` | information asymmetry (private intelligence → forced cross-questioning) | the conversation engine |
+| `natural_conversation` | the emergence ablation: common ground, repair and scoring, on or off | the engine with three Topologies that it includes |
+| `adversarial_pair` | a writer against a finder of flaws, for a set number of attempts | a Route, and a View of the latest artifact |
+| `code_evolution` | selection: the cheapest programs that pass the gate breed the next generation | `Join` by generation |
+| `tool_loop` | a model acts through tools and reads what came of it | the ready-made `tool_loop_topology` |
+| `fanout_review` | a quorum review panel over a repository's changes | the ready-made `code_review_topology` |
+| `best_of_n_verified` | generate N → verify each → select the survivor, with correction | the ready-made `best_of_n_topology` |
+| `research_sweep` | map readers over documents → name the gaps → synthesize | `Join`, `on_failure` |
+| `game_of_life` | a generation exists when every cell of it has been computed | one Producer for each cell |
+| `word_count` | map, shuffle and reduce over many documents | a fan-out, a gate on a count, a second fan-out |
+| `k_means` | two Producers start each other until nothing moves | a loop that ends by quiescence |
 
-## Additional public examples and product delegation
+The last three call no model. They show that nothing in the runtime is about language models.
 
-`fanout_review.py`, `best_of_n_verified.py` and `research_sweep.py` live in the public
-`src/substrate/examples/` package. Their manifests and templates are public resources there.
-They are not entries in the ten-factory CI inventory. The `delegate` tool belongs to
-Substrate UI's session program. The table describes composition, not a claim that this
-organizational refactor has completed or revalidated every proposed live-model workflow.
+`code_review`, `coding_flow`, `best_of_n` and `tool_loop` are ready-made topologies of the library.
+Substrate UI's session adds one more composition: its `delegate` tool hands a subtask to a child
+run and folds the answer back.
 
-| Application | Structural driver | Composition |
-|---|---|---|
-| `fanout_review` | quorum review panel over a real git diff | composes `code_review` |
-| `best_of_n_verified` | generate N → verify each → select the survivor | composes `best_of_n_correction` |
-| `research_sweep` | map readers over a document set → critique gaps → synthesize | authored from primitives |
-| `delegate` (tool) | an agent hands a subtask to a child agent, folds the answer back | tool_loop tool + child run |
-
-Four instruments compose across the conversation topologies: **scoring** (proper
-rules — Brier, log-loss, spherical — close the cheap-talk loop), **common-ground**
-(Clark's shared state accretes per turn), **repair** (Schegloff's other-initiated
-repair fires and discriminates), and **grader** (scores prior confidence claims
-into a payoff).
+Three instruments listen to the natural conversation: the **common ground** (Clark's shared state
+accretes per turn), **repair** (Schegloff's other-initiated repair) and the **grader**, which grades
+each turn. `python -m examples.conversation.score` then scores the grades of a record by a proper
+rule: Brier, log loss or spherical.
 
 ## Candidates worth building next (ranked by coverage × emergence, deferred)
 
