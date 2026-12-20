@@ -69,7 +69,6 @@ New:
 import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
-from typing import NamedTuple
 
 from msgspec import Struct, convert, field
 
@@ -110,10 +109,23 @@ class CommentedCode(Struct, frozen=True):
     code: str
 
 
-class Change(NamedTuple):
-    first: int
-    last: int
-    lines: list[str]
+class Change:
+    def __init__(self, first: int, last: int, lines: list[str]) -> None:
+        self._first = first
+        self._last = last
+        self._lines = lines
+
+    @property
+    def first(self) -> int:
+        return self._first
+
+    @property
+    def last(self) -> int:
+        return self._last
+
+    @property
+    def lines(self) -> list[str]:
+        return self._lines
 ```
 
 3. From `def read_typescript(` to the line before `def files_with_long_lines(`, the four functions become:
@@ -386,6 +398,8 @@ None; the card changes no behavior. The third assertion compares the two version
 The keys of the reader's answer stand in `Comment` and `CommentedCode` alone.
 
 ## notes
+
+E5 correction, 2026-12-20: `Change` has an explicit constructor and read-only properties rather than a new NamedTuple. Its consumers sort by `.first` and read named fields; none uses tuple behavior. `Comment` and `CommentedCode` remain Structs decoded at the external JSON boundary. The full before/after comparison remains mandatory.
 
 `TYPESCRIPT_READER` keeps the description of its own first lines, and `scripts/strip_comments.cjs` was read and has no comment below its top. Neither `.cjs` file is in the list of `CHUNKS.md`; they belong with the scripts that run them.
 

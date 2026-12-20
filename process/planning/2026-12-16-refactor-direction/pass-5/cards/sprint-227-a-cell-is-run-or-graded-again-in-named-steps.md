@@ -68,7 +68,6 @@ import time
 from collections.abc import Awaitable, Callable, Coroutine, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import NamedTuple
 
 from msgspec import Struct
 
@@ -129,10 +128,23 @@ CellClassifier = Callable[[BaseException], tuple[str, bool]]
 OutcomeHook = Callable[[CellOutcome], Awaitable[None]]
 
 
-class _Cell(NamedTuple):
-    arm: Arm
-    case: Case
-    trial: int
+class _Cell:
+    def __init__(self, arm: Arm, case: Case, trial: int) -> None:
+        self._arm = arm
+        self._case = case
+        self._trial = trial
+
+    @property
+    def arm(self) -> Arm:
+        return self._arm
+
+    @property
+    def case(self) -> Case:
+        return self._case
+
+    @property
+    def trial(self) -> int:
+        return self._trial
 
     @property
     def name(self) -> str:
@@ -247,7 +259,11 @@ async def run_suite_with_salvage(
             if outcome.halt and outcome.exception is not None:
                 raise outcome.exception
 
-    wanted = [cell for cell in _cells(suite, trials) if skip is None or not skip(*cell)]
+    wanted = [
+        cell
+        for cell in _cells(suite, trials)
+        if skip is None or not skip(cell.arm, cell.case, cell.trial)
+    ]
     failure = await first_failure(settle(cell) for cell in wanted)
     if failure is not None:
         raise failure
@@ -277,17 +293,19 @@ async def _grade_again(
 ) -> CellOutcome:
     try:
         record, result = await asyncio.to_thread(_graded_record, root, cell.case, oracle)
+        return CellOutcome(
+            arm=cell.arm,
+            case=cell.case,
+            trial=cell.trial,
+            source=CellSource.SALVAGE,
+            root=str(root),
+            result=result,
+            usage=_ZERO_USAGE,
+            reproduction=project_reproduction_for_selected(record),
+            budget=budget,
+        )
     except Exception as error:  # noqa: BLE001 — the cell boundary: any error is classified into the report or halts the sweep
         return _failed_outcome(cell, root, budget, classify, error)
-    return CellOutcome(
-        *cell,
-        source=CellSource.SALVAGE,
-        root=str(root),
-        result=result,
-        usage=_ZERO_USAGE,
-        reproduction=project_reproduction_for_selected(record),
-        budget=budget,
-    )
 
 
 async def _run_cell(
@@ -296,18 +314,20 @@ async def _run_cell(
     try:
         async with asyncio.timeout(budget.time_s):
             run = await run_arm_on_case(cell.arm, cell.case, oracle, root, trial=cell.trial)
+        return CellOutcome(
+            arm=cell.arm,
+            case=cell.case,
+            trial=cell.trial,
+            source=CellSource.RUN,
+            root=run.root,
+            result=run.result,
+            usage=run.usage,
+            elapsed_ms=run.elapsed_ms,
+            reproduction=run.reproduction,
+            budget=budget,
+        )
     except Exception as error:  # noqa: BLE001 — the cell boundary: any error is classified into the report or halts the sweep
         return _failed_outcome(cell, root, budget, classify, error)
-    return CellOutcome(
-        *cell,
-        source=CellSource.RUN,
-        root=run.root,
-        result=run.result,
-        usage=run.usage,
-        elapsed_ms=run.elapsed_ms,
-        reproduction=run.reproduction,
-        budget=budget,
-    )
 
 
 def _failed_outcome(
@@ -315,7 +335,9 @@ def _failed_outcome(
 ) -> CellOutcome:
     reason, is_halting = classify(error)
     return CellOutcome(
-        *cell,
+        arm=cell.arm,
+        case=cell.case,
+        trial=cell.trial,
         source=CellSource.ERROR,
         root=str(root),
         exception=error,
@@ -354,6 +376,65 @@ assert list(inspect.signature(run_suite_with_salvage).parameters) == [
 
 ### Command exit codes
 
+- A reproduction projection error is classified and reported once for both continue and halt policies; this command returns 0:
+
+```sh
+uv run --locked --extra dev --python 3.12 python - <<'PY'
+import asyncio
+import tempfile
+from pathlib import Path
+from msgspec import Struct
+from substrate import Initial, Producer, Topology
+from substrate_assays.assay_format import CellSource
+from research.assay.oracle import LogProjectionOracle
+from research.assay.run import run_suite_with_salvage
+from research.assay.suite import Arm, Case, Suite
+
+class SelectedPatch(Struct, frozen=True):
+    slot: str
+
+async def selected(given):
+    yield SelectedPatch("not-an-integer")
+
+def must_not_run(case):
+    raise AssertionError("the existing record must be salvaged")
+
+async def check(root):
+    producer = Producer(selected, (SelectedPatch,), deterministic=True)
+    topology = Topology(producers=(producer,), initial=(Initial(producer, None),))
+    await topology.run(root / "salvage" / "arm__case__t0")
+    suite = Suite(
+        name="projection", version="1", cases=(Case("case", {}, None),),
+        arms=(Arm("arm", must_not_run),),
+        oracle=LogProjectionOracle(extract=lambda events: None),
+        primary_metric="match", null_rule="none",
+    )
+    for halt in (False, True):
+        reported = []
+
+        async def report(outcome):
+            reported.append(outcome)
+
+        try:
+            outcomes = await run_suite_with_salvage(
+                suite, root / "fresh", salvage_dir=root / "salvage",
+                classify_exception=lambda error: ("bad_slot", halt), on_outcome=report,
+            )
+        except ValueError as error:
+            assert halt and reported[0].exception is error
+        else:
+            assert not halt and outcomes == reported
+        assert len(reported) == 1
+        assert reported[0].source is CellSource.ERROR
+        assert isinstance(reported[0].exception, ValueError)
+        assert reported[0].exception_reason == "bad_slot"
+        assert reported[0].halt is halt
+
+with tempfile.TemporaryDirectory() as folder:
+    asyncio.run(check(Path(folder)))
+PY
+```
+
 - `uv run --locked --extra dev --python 3.12 ruff check research/assay` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select N999,N818,D100,D104,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115,RUF006,ASYNC210,ASYNC230,ASYNC251,PT011 research/assay/run.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check research/assay` returns 0
@@ -380,7 +461,9 @@ A `TaskGroup` raises an `ExceptionGroup`. Every caller, and two tests, catch the
 
 A test of `research/swebench/` reads this file and asks for at least two handlers of `Exception` and none of `BaseException`.
 
-`CaseResult` and `CellOutcome` keep their `@dataclass` until the annotations come out, after pass 6. `_Cell` is a `NamedTuple`, as `Check` of `substrate_testing` is.
+`CaseResult` and `CellOutcome` keep their `@dataclass` until the annotations come out, after pass 6. `_Cell` has an explicit constructor and read-only properties; its consumers use named fields, not tuple unpacking.
+
+E5 correction, 2026-12-20: preserve the complete old cell error boundary, including reproduction projection and outcome construction. A malformed selected/test slot is classified and reported once before any halt, just as a grading error is. The new internal `_Cell` also follows rule 15's visible-constructor requirement.
 
 ## self-review checklist
 
