@@ -58,7 +58,7 @@ pass_kind: architecture
 
 - line 14, `    EXIT_CONFIG,`
 - lines 153–242, from `def test_run_topology_module_prints_root_and_exits_zero` to the end of `test_run_tail_verbose_includes_lifecycle`
-- lines 449–454, the test `test_the_topology_name_option_is_gone`, the last of the file
+- lines 447–454, the test `test_the_topology_name_option_is_gone`, the last of the file, with the two empty lines before it, because none follow it
 
 **`test_run.py`**, the whole file. New:
 

@@ -13,6 +13,7 @@ The session's `tool` Producer runs its tools through one `ToolRunner` for each r
 
 ## prerequisites
 
+- 029 (a cancelled body is closed at once, so that a tool that floods the record stops with its cancel)
 - 073, 074 (`ToolRunner`, `ToolOutput` and `ToolOutcome`, in the face of `substrate_tools`)
 - 381 (gives the names of the events; installs that substrate; its test of the kinds takes both declarations)
 - 382–387 (the other modules of the topology take the classes from one path)

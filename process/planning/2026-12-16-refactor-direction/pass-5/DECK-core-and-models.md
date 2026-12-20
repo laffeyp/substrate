@@ -112,6 +112,7 @@ In the tests, 25 of `INP001`, which does not apply to them, and 34 of `ANN401`, 
 | 026 | the-rate-limit-is-tested-from-outside | finish | `test_rate_limit.py` | 014 |
 | 027 | two-tests-import-at-their-top | finish | two tests | 014, 016 |
 | 028 | the-system-text-is-read-where-it-arrives | finish | `test_system_channel_requests.py` | 014, 016, 019, 021–027 |
+| 029 | a-producers-body-is-closed-before-its-end-is-recorded | finish | `producer/supervisor.py`, a new test | none; before 388. Found by the review |
 
 `substrate/__init__.py` is changed by 002, 007 and 009, and `pyproject.toml` by 006, 010, 013, 014 and 020, each in that order.
 

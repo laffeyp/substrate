@@ -109,6 +109,19 @@ New:
 """Tests what `substrate install` links and writes, and what it does with what is already there."""
 ```
 
+Line 5. Old:
+
+```python
+from pathlib import Path
+```
+
+New:
+
+```python
+import sysconfig
+from pathlib import Path
+```
+
 Line 22. Old:
 
 ```python
@@ -124,7 +137,7 @@ def test_the_command_is_linked_to_the_installed_script(home: Path) -> None:
     link = home / ".local" / "bin" / "substrate"
     assert result.exit_code == 0, result.output
     assert link.is_symlink()
-    assert link.resolve().name == "substrate"
+    assert link.resolve() == (Path(sysconfig.get_path("scripts")) / "substrate").resolve()
     assert "open a new terminal" in result.stdout
 
 

@@ -143,6 +143,7 @@ New:
         }
         tool_kinds = {ToolCall.__name__, ToolProgress.__name__, ToolResult.__name__}
         assert written <= s.SESSION_KINDS | tool_kinds
+        assert {ToolCall.__name__, ToolResult.__name__} <= written
         assert ToolProgress in session.external
 ```
 
