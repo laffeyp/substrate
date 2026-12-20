@@ -7,42 +7,35 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from substrate_tools.shell_tool import Bash
 from substrate_tools.background_tasks import TaskTable
-from substrate.utils import substrate_home
-from substrate_tools.suite import file_and_shell_suite
-from tests.support.shell_exclusions import SHELL_EXCLUSIONS
+from substrate_tools.shell_tool import Bash, bash
 
 
-def _bash(root: Path, command: str) -> dict[str, object]:
-    out = file_and_shell_suite(
-        root,
-        owner="t295",
-        tasks=TaskTable(substrate_home() / "bash"),
-        environment_exclusions=SHELL_EXCLUSIONS,
-    )["bash"].run(Bash(command))
-    assert isinstance(out, dict)
-    return out
+def _run(root: Path, command: str) -> dict[str, object]:
+    return bash(root, "test", TaskTable(root / "bash"), Bash(command))
 
 
 def test_long_stdout_is_cut_with_a_marker_naming_the_whole(tmp_path: Path) -> None:
-    out = _bash(tmp_path, "seq 1 12000")
-    stdout = str(out["stdout"])
-    m = re.search(
+    stdout = str(_run(tmp_path, "seq 1 12000")["stdout"])
+
+    marker = re.search(
         r"\[bash: stdout cut to its first 48,000 of ([\d,]+) bytes; the whole output is in (\S+)\.",
         stdout,
     )
-    assert m, stdout[-300:]
-    total = int(m.group(1).replace(",", ""))
-    assert total == len("".join(f"{i}\n" for i in range(1, 12001)))
-    assert Path(m.group(2)).read_text().splitlines()[-1] == "12000"
+    assert marker, stdout[-300:]
+    whole = "".join(f"{i}\n" for i in range(1, 12001))
+    assert int(marker.group(1).replace(",", "")) == len(whole)
+    assert Path(marker.group(2)).read_text() == whole
 
 
 def test_long_stderr_is_cut_with_a_marker(tmp_path: Path) -> None:
-    out = _bash(tmp_path, "seq 1 20000 1>&2")
-    assert str(out["stderr"]).startswith("[bash: stderr cut to its last 48,000 of ")
+    answer = _run(tmp_path, "seq 1 20000 1>&2")
+
+    assert str(answer["stderr"]).startswith("[bash: stderr cut to its last 48,000 of ")
 
 
 def test_short_output_has_no_marker(tmp_path: Path) -> None:
-    out = _bash(tmp_path, "echo hi; echo err 1>&2")
-    assert out["stdout"] == "hi\n" and "[bash:" not in str(out["stderr"])
+    answer = _run(tmp_path, "echo hi; echo err 1>&2")
+
+    assert answer["stdout"] == "hi\n"
+    assert answer["stderr"] == "err\n"
