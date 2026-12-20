@@ -15,12 +15,12 @@
 | 1 | files and folders to Python standards (substrate) | closed, `pass-1/CLOSE.md` |
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
-| 4 | the examples and the command line (substrate) | **next; not started; needs the Architect's approval (P1)** |
-| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | not started |
+| 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md` |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **next; not started; needs the Architect's approval (P1)** |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 
-New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. An example or a session still in the old form is work that passes 4 and 5 have yet to do.
+New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. A session still in the old form is work that pass 5 has yet to do.
 
 Nothing is pushed or merged to `main`.
 
@@ -70,14 +70,15 @@ A named class that holds its parts. Its `__init__` takes the topology's own para
 | --- | --- | --- |
 | `<root>/substrate`, `<root>/substrate-ui` | `pass1-before-build`, `main` | the working copies from before the refactor; **never touched** |
 | `<root>/worktrees/pass1`, `pass2`, `pass2-readers` | `pass1-run2`, `pass2`, `pass2-readers` | closed passes |
-| `<root>/worktrees/pass3/substrate`, `.../substrate-ui` | `pass3-run2` in both | **the latest code; the next pass is cut from its last commit** |
+| `<root>/worktrees/pass3/substrate`, `.../substrate-ui` | `pass3-run2` in both | closed pass |
+| `<root>/worktrees/pass4/substrate`, `.../substrate-ui` | `pass4` in both | **the latest code; the next pass is cut from its last commit** |
 
 Each pass works in its own folder beside these:
 
 ```
-R="<root>"; mkdir "$R/worktrees/pass4"; cd "$R/worktrees/pass4"
-git -C "$R/substrate"    worktree add -b pass4 "$PWD/substrate"    pass3-run2
-git -C "$R/substrate-ui" worktree add -b pass4 "$PWD/substrate-ui" pass3-run2
+R="<root>"; mkdir "$R/worktrees/pass5"; cd "$R/worktrees/pass5"
+git -C "$R/substrate"    worktree add -b pass5 "$PWD/substrate"    pass4
+git -C "$R/substrate-ui" worktree add -b pass5 "$PWD/substrate-ui" pass4
 ln -s ../../sdd-kit-3 sdd-kit-3; ln -s ../../standards standards
 cd substrate-ui && npm ci && bash scripts/install-local-substrate.sh
 ```
@@ -87,7 +88,7 @@ substrate-ui runs on an installed copy of the substrate beside it. After any cha
 ## Commit
 
 ```
-git -c core.hooksPath=.githooks commit -m "pass 4, card NNN: <what it does>"
+git -c core.hooksPath=.githooks commit -m "pass 5, card NNN: <what it does>"
 ```
 
 The setting is given on the command because the worktrees share one git config. The hook runs the format, lint, type and structure checks. It is never skipped.
@@ -156,7 +157,7 @@ Three things to know when reading the results:
 On its own sessions, beside the installed app:
 
 ```
-open -n --env SUBSTRATE_HOME="$HOME/.substrate-dev" "<root>/worktrees/pass3/substrate-ui/dist-electron/mac-arm64/Substrate.app"
+open -n --env SUBSTRATE_HOME="$HOME/.substrate-dev" "<root>/worktrees/pass4/substrate-ui/dist-electron/mac-arm64/Substrate.app"
 ```
 
 ## To begin the next pass
