@@ -89,15 +89,48 @@ def _graded_record(root: Path | str, case: Case, oracle: Oracle) -> tuple[list[E
     return record, oracle.grade(record, case.ground_truth)
 
 
+class _Cell:
+    def __init__(self, arm: Arm, case: Case, trial: int) -> None:
+        self._arm = arm
+        self._case = case
+        self._trial = trial
+
+    @property
+    def arm(self) -> Arm:
+        return self._arm
+
+    @property
+    def case(self) -> Case:
+        return self._case
+
+    @property
+    def trial(self) -> int:
+        return self._trial
+
+    @property
+    def name(self) -> str:
+        return cell_name(self.arm.name, self.case.case_id, self.trial)
+
+
+def cell_name(arm: str, case_id: str, trial: int) -> str:
+    return f"{arm}__{case_id}__t{trial}"
+
+
 async def run_suite(suite: Suite, root_dir: Path | str, *, trials: int = 1) -> list[CaseResult]:
     base = Path(root_dir)
-    results: list[CaseResult] = []
-    for arm in suite.arms:
-        for case in suite.cases:
-            for t in range(trials):
-                root = base / f"{arm.name}__{case.case_id}__t{t}"
-                results.append(await run_arm_on_case(arm, case, suite.oracle, root, trial=t))
-    return results
+    return [
+        await run_arm_on_case(cell.arm, cell.case, suite.oracle, base / cell.name, trial=cell.trial)
+        for cell in _cells(suite, trials)
+    ]
+
+
+def _cells(suite: Suite, trials: int) -> list[_Cell]:
+    return [
+        _Cell(arm, case, trial)
+        for arm in suite.arms
+        for case in suite.cases
+        for trial in range(trials)
+    ]
 
 
 class PerCellBudget(Struct, frozen=True):
