@@ -349,7 +349,7 @@ None; the card changes no behavior. The tests of the file routes read each answe
 
 Two faults of the watch are nearer to what happened now. When the workspace went between the look at its folder and the first snapshot, `sent` had no value yet, and the fault that was reported was an `UnboundLocalError`; it is the `FileNotFoundError` itself now. When the socket raised at the question whether the client is there, the watch ended and still does.
 
-The same frame is written by `routes_events.py` and the driver routes in their own way. `Exchange` has no method for it, and the form names none.
+Card 645 gives the frame of a stream its one writer, in `Exchange`, and takes `_send_frame` out again.
 
 ## self-review checklist
 

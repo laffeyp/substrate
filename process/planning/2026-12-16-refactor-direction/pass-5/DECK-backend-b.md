@@ -1,10 +1,10 @@
-# Deck: backend, writer b, cards 626–644
+# Deck: backend, writer b, cards 626–645
 
-The part of the group is `daemon/drivers/`, `daemon/runs/`, `daemon/sessions/` and `daemon/workspace/` of substrate-ui: 24 files, 3,429 lines. `writer-backend-a` has the rest and cards 601–618. The cards are written against substrate-ui `c8944615` and quote each file at `backend/…` as the earlier cards leave it. Cards 645–650 are unused.
+The part of the group is `daemon/drivers/`, `daemon/runs/`, `daemon/sessions/` and `daemon/workspace/` of substrate-ui: 24 files, 3,429 lines. `writer-backend-a` has the rest and cards 601–618. The cards are written against substrate-ui `c8944615` and quote each file at `backend/…` as the earlier cards leave it. Cards 646–650 are unused.
 
 All cards are committed in substrate-ui. They run after 618, in the order of their numbers, and the app works after each.
 
-**What is done and what is not.** Each of the 20 modules has one card, and the four faces share 644. `workspace/exceptions.py`, which card 423 makes, needs no change. The new code has not been built: ruff and mypy have seen each new module alone, and the tests, `lint-imports` and the dead-code check run on it for the first time at the build.
+**What is done and what is not.** Each of the 20 modules has one card, and the four faces share 644. 645 changes three of the modules once more, with `backend/exchange.py`, by the supervisor's ruling on this deck. `workspace/exceptions.py`, which card 423 makes, needs no change. The new code has not been built: ruff and mypy have seen each new module alone, and the tests, `lint-imports` and the dead-code check run on it for the first time at the build.
 
 ## Concerns
 
@@ -48,6 +48,8 @@ Run from the root of substrate-ui at `c8944615`.
 
 **S7. What names a file's inside.** `git grep -nE 'from daemon\.(drivers|runs|sessions|workspace)' -- '*.py' '*.ts'`: `handler.py`, `server.py`, 23 test files and three lines of `harness/file_service_parity.ts`. The tests that read a private name or a file's text are named in the cards.
 
+**S8. The frame of a stream.** `git grep -n wfile -- daemon`: nine writes, each with its flush, in `drivers/routes.py` 2, `sessions/routes_events.py` 4 and `workspace/routes_read.py` 3, and the one of `Exchange.send`, which writes a whole answer. The nine go to `Exchange.send_frame` (645).
+
 ### Found by reading
 
 | Where | What | Card |
@@ -87,8 +89,9 @@ Run from the root of substrate-ui at `c8944615`.
 | 642 | the-record-routes-read-then-answer | finish | `runs/routes_records.py`; a new test | 419, 445, 618, 641 |
 | 643 | each-refusal-of-a-run-has-its-code | finish | `runs/routes_topology.py` | 425, 604, 607, 642 |
 | 644 | the-four-folders-state-their-public-names | finish | four `__init__.py` | 603, 626–643 |
+| 645 | the-frame-of-a-stream-has-one-writer | finish | `exchange.py`, one method; its callers in `drivers/routes.py`, `workspace/routes_read.py` and `sessions/routes_events.py`; a new test | 609, 618, 626, 631, 636, 644 |
 
-Changed by more than one card, in the order of the numbers: `names.json` (626–643); `complexity_baseline.json` (626–628, 633, 636, 638–641); `WORKING_AGREEMENT.md` (626–628, 634, 641, 642).
+Changed by more than one card, in the order of the numbers: `names.json` (626–643); `complexity_baseline.json` (626–628, 633, 636, 638–641); `WORKING_AGREEMENT.md` (626–628, 634, 641, 642, 645); `drivers/routes.py` (626, 645); `routes_read.py` (631, 645); `routes_events.py` (636, 645). `exchange.py` is card 609's, and 645 adds a method to it.
 
 A test asserts what it asserted, with these exceptions (C12). `test_daemon_descriptor_bound.py`, `test_server_security_boundary_110.py` and the fixture of `test_pty_routes_characterization.py` read the dict of a sign-in; they ask the `SignIn` (626). `test_file_lines_469.py` read a counter of the module (628). `test_session_patch_fields_parity_162.py` read the text of two lists that are gone; it asks the route for each field (641). `test_observation_tool.py` plants its change in the line as it is written now (638).
 
@@ -116,14 +119,13 @@ A test asserts what it asserted, with these exceptions (C12). `test_daemon_descr
 ## Cross-package
 
 - **`writer-backend-a`**: 626 changes two lines and the imports of `app_state.py`, as 618 leaves them. `load_daemon_config` keeps its dict, which 616 and 618 read. Its note that the branches for `sessions is None` are for these cards is carried out.
-- **`app-tests-daemon`** has five new tests to place: `test_event_stream_routes.py`, `test_turn_refusals.py`, `test_create_refusals.py`, `test_patch_refusals.py`, `test_record_routes.py`. Several tests carry `# type: ignore` for answers that have a type now.
+- **`app-tests-daemon`** has six new tests to place: `test_stream_frames.py`, `test_event_stream_routes.py`, `test_turn_refusals.py`, `test_create_refusals.py`, `test_patch_refusals.py`, `test_record_routes.py`. Several tests carry `# type: ignore` for answers that have a type now.
 - **`electron-hosts`**: comments of `electron/service_host/` name `_git_out`, `_git_bytes`, `_diff_base`, `_scratch_index`, `search_regex` and `body_buffers`. All keep their names.
 
 ## To report
 
 1. **A sign-in whose program is not installed leaves two descriptors open.** The terminal is opened before the program is started, and nothing closes it when the start fails. It is so today, and 626 does not change it.
 2. **A live stream of a sign-in stops at 512 KiB.** The stream counts by the length of a buffer that stops growing, so output past that is not sent until the command ends. It is so today, and 626 keeps it. A login prints far less.
-3. **The same frame of an event stream is written in three modules.** `Exchange` has no method for it and the form names none, so each module writes its own.
 
 ## How it was read, and the probes
 
@@ -135,5 +137,6 @@ Probes, in the scratch folder `backend-b/`:
 - Typed copies of the new pure functions were compared with the functions of today on random input, and gave the same: the globs (300,000), the replacement and the lines of a search (200,000), the pass that indexes a file (700 files), the last whole character of a piece (200,000). 627, 628 and 630 hold such a comparison of the real code.
 - Three scripts read the cards and wrote none. One gave each new file to ruff on standard input, for the codes, the format, the complexity and the abbreviated names. One gave the 21 new modules, each alone, to mypy, with the modules that do not exist yet passed over; it found one name, which card 445 makes. One looked up each old block in the tree: all stand there once but the imports of `app_state.py`, which 618 writes.
 - The new tests were run from the scratch folder on the code of today, with an app that has its sessions as 618 gives it: 80 passed. So did the tests that 637 and 639 add, 3 and 4.
+- The four tests of 645 were run so too, and passed. The copy that ran differs from the card in three things, because today's code has no type for a driver and no name for the 15 seconds: it gives the driver as a dict, does not shorten the wait for a ping, and waits 45 seconds for an answer. The old blocks of 645 were looked up in the files cards 626, 631 and 636 give, and in `exchange.py`.
 
 No card was applied to any copy of the tree. Neither repository was changed but for the cards and this deck.
