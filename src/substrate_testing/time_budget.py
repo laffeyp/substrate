@@ -8,15 +8,17 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from substrate.event.kinds import RUN_STARTED
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import BUDGET_US, Runtime
+from substrate.topology.runtime import BUDGET_US
+from substrate.topology.topology import Topology
 
 NO_BUDGET_US = 10**9
 
 
-async def run_as_recorded(root: Path, topology: Callable[[], Any]) -> list[dict[str, Any]]:
-    await Runtime(root, budget_us=NO_BUDGET_US).run(topology())
+async def run_as_recorded(root: Path, topology: Callable[[], Topology]) -> list[dict[str, Any]]:
+    await topology().run(root, budget_us=NO_BUDGET_US)
     envelopes = list(read_record(root))
-    started = next(e for e in envelopes if e["kind"] == "substrate.RunStarted")
+    started = next(envelope for envelope in envelopes if envelope["kind"] == RUN_STARTED)
     started["payload"]["config"]["budget_us"] = BUDGET_US
     return envelopes
