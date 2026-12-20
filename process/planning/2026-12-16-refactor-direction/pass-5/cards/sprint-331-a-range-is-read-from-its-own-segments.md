@@ -59,14 +59,22 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import NamedTuple
 
 import pytest
 
 
-class OpenedSegment(NamedTuple):
-    name: str
-    flags: int
+class OpenedSegment:
+    def __init__(self, name: str, flags: int) -> None:
+        self._name = name
+        self._flags = flags
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def flags(self) -> int:
+        return self._flags
 
 
 def keep_opened_segments(monkeypatch: pytest.MonkeyPatch) -> list[OpenedSegment]:
@@ -201,6 +209,8 @@ New:
 
 ### Content assertions
 
+Before these assertions and checks, run `uv run --locked --extra dev --python 3.12 ruff format tests/record/opened_segments.py tests/record/test_read_range.py`.
+
 - `sh -c '! grep -n "reader_mod\|_read_bytes_nofollow" tests/record/test_read_range.py'`
 - `grep -q "def keep_opened_segments" tests/record/opened_segments.py`
 
@@ -225,6 +235,8 @@ None; the tests are the check.
 The test of a range says which files were opened, whatever function opens them.
 
 ## notes
+
+E5 correction, 2026-12-20: `OpenedSegment` has an explicit constructor and read-only name/flags properties. Its consumers use only those fields, not tuple operations. Every assertion and the operating-system observation boundary remain unchanged.
 
 The old spy did not see the open segment, which the reader opens elsewhere. The new one does, and `len(names) < len(sealed)` still holds: the range is at the end of a record of more than five sealed segments.
 
