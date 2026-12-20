@@ -149,19 +149,31 @@ def test_a_built_topology_is_the_declaration_made_of_the_same_parts(
 
 
 def test_two_builds_share_neither_their_tuples_nor_their_baseline(
-    builder: TopologyBuilder,
+    builder: TopologyBuilder, direct: Topology,
 ) -> None:
     first, second = builder.build(), builder.build()
 
+    assert type(first) is Topology
     assert first is not second
-    assert all(getattr(first, name) is not getattr(second, name) for name in _PARTS)
+    assert first == second == direct
+    assert first.termination is second.termination is direct.termination
+    assert first.baseline is not second.baseline
+    for name in _PARTS:
+        expected = getattr(direct, name)
+        left, right = getattr(first, name), getattr(second, name)
+        assert isinstance(left, tuple) and isinstance(right, tuple)
+        assert left is not right
+        assert all(
+            original is one is two
+            for original, one, two in zip(expected, left, right, strict=True)
+        )
     first.baseline["seed"] = 7
     assert second.baseline == builder.build().baseline == {"seed": 3}
 
 
 def test_a_baseline_is_copied_when_it_is_set(builder: TopologyBuilder) -> None:
     baseline = {"seed": 3}
-    builder.set_baseline(MappingProxyType(baseline))
+    assert builder.set_baseline(MappingProxyType(baseline)) is builder
 
     baseline["seed"] = 99
 
@@ -182,7 +194,8 @@ def test_the_last_policy_and_baseline_set_are_built(builder: TopologyBuilder) ->
 def test_what_is_added_after_a_build_comes_last_in_the_next_and_leaves_it_alone(
     builder: TopologyBuilder, direct: Topology
 ) -> None:
-    earlier = builder.build()
+    earlier, repeated = builder.build(), builder.build()
+    earlier.baseline["seed"] = 7
     producer = builder.add_producer(replace(direct.producers[0], key="later"))
     later = {
         "producers": producer,
@@ -192,14 +205,20 @@ def test_what_is_added_after_a_build_comes_last_in_the_next_and_leaves_it_alone(
         "initial": builder.add_initial(Initial(producer, 5)),
         "external": builder.add_external(OutsideLater),
     }
-    builder.set_termination(quiescence())
-    builder.set_baseline({"replacement": 11})
+    policy = quiescence()
+    assert builder.set_termination(policy) is builder
+    assert builder.set_baseline({"replacement": 11}) is builder
 
     expanded = builder.build()
 
-    assert earlier == direct
-    assert earlier.termination is direct.termination
+    assert repeated == direct
+    assert earlier.termination is repeated.termination is direct.termination
+    assert expanded.termination is policy
+    assert expanded.baseline == {"replacement": 11}
+    assert earlier.baseline == {"seed": 7}
+    assert repeated.baseline == direct.baseline == {"seed": 3}
     for name, added in later.items():
+        assert getattr(earlier, name) == getattr(repeated, name) == getattr(direct, name)
         assert getattr(expanded, name) == (*getattr(direct, name), added)
         assert getattr(expanded, name)[-1] is added
 
@@ -303,6 +322,8 @@ None; the tests are the check.
 A builder that breaks one promise fails one test.
 
 ## notes
+
+E5 correction, 2026-12-20: retain both earlier builds' tuple types, distinct tuple identities and original part identities. The expansion case mutates the first build's baseline before changing the builder and adding parts, then checks that both earlier baselines, policies and tuple contents survived, together with the expanded policy and baseline. The mapping-proxy setter still returns the builder. The test count remains thirteen.
 
 Where the old assertions are. Of `test_repeated_builds_snapshot_pieces_and_baseline`: the package's name, `run` and `validate` in the first two tests; what each call gives back in the next two; the equal declaration and the same parts in the fifth; the separate tuples and baselines in the sixth; the copy of the baseline in the seventh; the replaced policy and baseline in the eighth; the parts added later in the ninth. `test_build_uses_topology_validation` is the tenth and the eleventh, and the records are the last two.
 
