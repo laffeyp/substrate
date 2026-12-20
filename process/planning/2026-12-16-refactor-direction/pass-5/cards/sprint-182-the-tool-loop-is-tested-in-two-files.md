@@ -138,9 +138,17 @@ async def test_the_loop_ends_on_an_answer_when_its_steps_are_spent(tmp_path, max
     assert events[-1]["kind"] == RUN_FINALISED
 
 
-def test_a_loop_without_steps_is_refused():
-    with pytest.raises(ValueError, match="max_steps must be >= 1, got 0"):
-        _loop(max_steps=0)
+@pytest.mark.parametrize("max_steps", [0, -1])
+async def test_a_loop_without_steps_makes_one_call_and_answers(tmp_path, max_steps):
+    calls = [("add", [1, 1])] * 9
+
+    events = await run_as_recorded(tmp_path, lambda: _loop(*calls, max_steps=max_steps))
+
+    assert len(recorded(tmp_path, ToolCall)) == 1
+    assert firings(events, "continue") == []
+    assert len(firings(events, "wrap-up")) == 1
+    assert recorded(tmp_path, FinalAnswer) == [FinalAnswer(text="2", steps=1)]
+    assert events[-1]["kind"] == RUN_FINALISED
 
 
 @pytest.mark.parametrize(
@@ -420,6 +428,8 @@ The folder has five files of tests: the topology, the model's step, the real too
 ## notes
 
 Where the old tests are now. In `test_topology.py`: the seven it had; `test_tool_loop_runs_to_final_answer`, `test_failed_tool_is_an_observation_not_a_crash`, `test_step_budget_ends_on_a_final_answer`, `test_tool_loop_is_deterministic` and `test_run_is_reproducible`, `test_non_encodable_tool_output_is_an_observation_not_an_emit_crash`, and the two of the declaration. In `test_real_tools.py`: the file that is written, read and edited, the edit that fits two places, the call without an argument, the second write, the large answer, the two of a long read, the image, the two of the reports of `bash` and the context.
+
+`test_a_loop_without_steps_makes_one_call_and_answers` is new: it shows that the class does with a `max_steps` below 1 what the function did. The refusal is the command's, and `test_no_steps_is_a_usage_error` of `test_command_line.py` tests it.
 
 `test_tool_producer_uses_state_for_prev_write` asked whether the Producer has a `state`. What it is for is tested now: one loop is run twice, and the first write of the second run is taken. The hooks a tool leaves are tested in `test_runner.py`, where a cancel runs them. `test_tool_progress_struct_shape` read back the fields of a Struct; each field is in the events the new tests compare.
 

@@ -156,10 +156,11 @@ def run_gate(
         return _failed("no artifacts: the candidate wrote no files")
     with tempfile.TemporaryDirectory(prefix="coding_flow_") as folder:
         sandbox = Path(folder)
-        outside = _first_path_outside(sandbox, artifacts)
-        if outside is not None:
-            return _failed(f"candidate wrote a path outside the sandbox: {outside!r}")
-        _write(artifacts, sandbox)
+        for path, content in artifacts.items():
+            target = (sandbox / path).resolve()
+            if not target.is_relative_to(sandbox.resolve()):
+                return _failed(f"candidate wrote a path outside the sandbox: {path!r}")
+            _write(target, content)
         return _result_of(gate, sandbox, timeout=timeout, environment=gate_environment(environment))
 
 
@@ -167,16 +168,9 @@ def _failed(summary: str) -> GateResult:
     return GateResult(passed=False, returncode=_NO_EXIT_CODE, summary=summary)
 
 
-def _first_path_outside(sandbox: Path, artifacts: dict[str, str]) -> str | None:
-    inside = sandbox.resolve()
-    return next((p for p in artifacts if not (inside / p).resolve().is_relative_to(inside)), None)
-
-
-def _write(artifacts: dict[str, str], sandbox: Path) -> None:
-    for path, content in artifacts.items():
-        target = sandbox / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content)
+def _write(target: Path, content: str) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content)
 
 
 def _result_of(
@@ -250,7 +244,7 @@ Each refusal of the gate is one line.
 
 ## notes
 
-A path outside the sandbox is now found before any file is written. The files that came before it went into the sandbox, which is deleted, so nothing that can be seen changes.
+Each path is checked before its file is written, in the order the candidate gave them, as today.
 
 `example_topologies/coding_flow/task.py` was read and does not change. It holds one Struct, four texts and the task they make.
 

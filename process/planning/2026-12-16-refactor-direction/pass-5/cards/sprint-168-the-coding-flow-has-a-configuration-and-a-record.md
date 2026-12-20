@@ -38,7 +38,7 @@ pass_kind: functional
 
 ### Invariants
 
-- `ci_responders` takes `task` and `n`, and `walkthrough_responders` takes `models`, `temperature` and `max_tokens`, with the same defaults, and each gives the same Responders.
+- `ci_responders` takes `task` and `n`, and `walkthrough_responders` takes `models`, `temperature` and `max_tokens`, with the same defaults, and each gives the same Responders: `ci_responders` gives none for an `n` below 1.
 - `walkthrough_responders` is still found on the face of the package.
 - The record is the same on each run.
 
@@ -84,8 +84,10 @@ TASK = kvstore_task()
 
 
 def ci_responders(task: CodingTask, n: int = 3) -> list[Responder]:
-    drafts = [task.ci_bad] * (n - 1) + [task.ci_good]
-    return [DeterministicResponder(seed=slot, menu=[draft]) for slot, draft in enumerate(drafts)]
+    return [
+        DeterministicResponder(seed=slot, menu=[task.ci_good if slot == n - 1 else task.ci_bad])
+        for slot in range(n)
+    ]
 
 
 def walkthrough_responders(

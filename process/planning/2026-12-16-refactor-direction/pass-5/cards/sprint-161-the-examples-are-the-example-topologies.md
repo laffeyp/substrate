@@ -358,8 +358,13 @@ from example_topologies import prompts
 
 
 def prompt_environment(*packages: str) -> Environment:
-    renamed = (f"example_topologies.{package.removeprefix('examples.')}" for package in packages)
-    return prompts.prompt_environment(*renamed)
+    return prompts.prompt_environment(*(_new_name(package) for package in packages))
+
+
+def _new_name(package: str) -> str:
+    if not package.startswith("examples."):
+        return package
+    return f"example_topologies.{package.removeprefix('examples.')}"
 ```
 
 **`examples/best_of_n_verified/__init__.py`**:
@@ -439,7 +444,8 @@ for path in ("best_of_n_verified", "fanout_review", "fanout_review.command_line"
     old, new = import_module(f"examples.{path}"), import_module(f"example_topologies.{path}")
     assert all(getattr(old, name) is getattr(new, name) for name in old.__all__), path
 from examples.prompts import prompt_environment
-assert "draft.j2" in prompt_environment("examples.best_of_n_verified").list_templates()
+for package in ("examples.best_of_n_verified", "example_topologies.best_of_n_verified"):
+    assert "draft.j2" in prompt_environment(package).list_templates()
 '
 ```
 
@@ -475,7 +481,7 @@ Nothing in substrate names the old path, and `examples/` holds re-exports alone.
 
 A folder that moves whole moves in one card (`CHUNKS.md`), after the pattern of cards 014 and 061.
 
-`examples/prompts.py` is a function and no re-export. `PackageLoader` looks for a folder `templates/` inside the package it is given, and the old packages have none, so the old name is turned into the new one. The app passes `"examples.best_of_n_verified"` and `"examples.research_sweep"`.
+`examples/prompts.py` is a function and no re-export. `PackageLoader` looks for a folder `templates/` inside the package it is given, and the old packages have none, so the old name is turned into the new one. Any other package is passed on as it is named. The app passes `"examples.best_of_n_verified"` and `"examples.research_sweep"`.
 
 The seven modules of the old path are those `git grep` finds imported in substrate-ui at `c8944615`: in `launch/builders.py`, `scripts/run_best_of_n_verified.py`, `run_fanout_review.py` and `run_research_sweep.py`, and `tests/orchestration/applications/test_shipped_manifests.py`. Its install script compares the folder `examples/` of the source with the installed one, which still holds.
 

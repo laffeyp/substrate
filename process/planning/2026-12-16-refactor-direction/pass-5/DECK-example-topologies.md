@@ -120,6 +120,18 @@ Each card that makes a class says this in its invariants, and asserts the signat
 
 No event loses a field but `ToolCall` and `ToolResult`, which lose `origin`, as the plan says. No flag and no record of any example topology goes.
 
+Every default is the function's. For `deterministic` it is `False` in `BestOfN` and `CodingFlow`, and `True` in `CodeReview` and `ToolLoop`. Each class takes every value its function takes and does the same with it. A `max_steps` below 1 gives one tool call and the last answer; only the command refuses it, with the message it has today.
+
+What differs, and cannot be avoided:
+
+| Where | What differs | Why |
+| --- | --- | --- |
+| `ToolLoop`, against the example's class of that name | that class took its step by place, held the calculator, had `deterministic=False` as its default, and raised a `ValueError` for a `max_steps` below 1 | two forms become one, and it is the function's (178) |
+| `step_input`, `answer_text`, `stopped_answer`, `trailing_failures`, and a `Script` of a caller's own | a result is a `ToolResult` and no dict, `step_input` gives a `StepInput` and no tuple, and a result without one of its four required fields is refused | rule 16 (179) |
+| the bodies of `BestOfN`, `CodingFlow` and the `tool` Producer | an input without one of its keys is refused, where it had a default | rule 16; the Triggers give every key, and the bodies are private (164, 166, 176) |
+| `RECORD` and `ci_configuration` of the code review | `RECORDS` and `ci_mode_topology` | the names every example topology has (171) |
+| `best_of_n_fragment` and the four functions | gone, but for `tool_loop_topology` at its old path | the plan |
+
 ## Coverage of the 76 files
 
 | Files | Card after the move |
@@ -192,7 +204,6 @@ For the groups that follow:
 
 ## To report
 
-- **`max_steps` below 1.** The function took it and ran as with 1; the example's class refused it. One class cannot do both. `ToolLoop` refuses it, because a test and the command's message hold that, and nobody in either repository gives fewer than one. The old function refuses it too, since it returns the class.
 - **The app's hook between 161 and 186** fails on its gate for names, as it does between 014 and 137.
 - **`example_topologies` reads `substrate.utils.describe_error` and `substrate.event`**, which are not in `substrate.__all__`. They did before, as part of the library.
 
@@ -203,7 +214,8 @@ The 76 files, the standard, the plan, the checklist, `FORM-substrate.md`, `CHUNK
 Probes, all in the scratch folder `example-topologies/`. Scripts lifted the cards' code blocks there and changed no card. Where a package does not exist yet, a shim gave today's modules its name.
 
 - The final modules of the four: ruff finds nothing, and mypy takes the 22 files in strict mode.
-- The tests of cards 164 to 166, 169, 170, 173, 175 and 180 to 182: 117 passed on those modules, with real gates, files and commands. The one with live models was not run.
+- The tests of cards 164 to 166, 169, 170, 173, 175 and 180 to 182, and the tool loop's command test: they pass on those modules, with real gates, files and commands. The one with live models was not run.
+- Old and new side by side: the tool loop with `max_steps` of -1, 0, 1, 2 and 4 records the same events, calls, results and answers; `ci_responders` gives the same stand-ins for `n` of -1, 0, 1 and 3; `run_gate` gives the same result for nine pairs of files and gate. With these, 140 tests passed.
 - `best_of_n_verified` and the code review, run on the new classes, give their committed records event for event. The tool loop's two differ from theirs in the first event, in `origin`, and in the inputs that held it. The coding flow's new record is the same on two runs.
 - The edits of `pyproject.toml` and of the form were followed from card 006 to 179 on copies of those two files. This showed a contract line that card 166 left without a match and an import in card 176 that the layers contract would refuse; both are mended. Five texts of contracts the script could not follow were checked by reading.
 - Every old block quoted from a file that an earlier command rewrites was looked up in that file as the commands leave it.

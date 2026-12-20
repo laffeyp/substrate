@@ -92,8 +92,8 @@ class StepInput(Struct, frozen=True):
     final: bool = False
 
 
-def step_input(given: Mapping[str, object]) -> StepInput:
-    return convert(given, StepInput)
+def step_input(given: Mapping[str, object] | None) -> StepInput:
+    return StepInput() if given is None else convert(given, StepInput)
 
 
 def model_step(responder: Responder, tools: dict[str, Tool], task: str) -> ModelStep:
@@ -302,7 +302,9 @@ No ignore of a code is left for the example topologies, nor for what is left of 
 
 ## notes
 
-The input of a step is still recorded and handed over as the dict it was, so a `ModelStep` written by somebody else is given what it was given. `step_input` is how one reads it. A `Script` of a caller's own reads a result's `output` where it read `["output"]`; the two scripts of the folder are the only ones.
+The input of a step is still recorded and handed over as the dict it was, so a `ModelStep` written by somebody else is given what it was given. `step_input` is how one reads it. A step that is started with nothing, `None`, still begins at step 0 without results.
+
+Three things differ for code that calls these functions itself, because a result now has its type (rule 16). `step_input` gives a `StepInput`, where it gave three values in a tuple. `answer_text`, `stopped_answer`, `trailing_failures` and a `Script` read `result.output`, where they read `result["output"]`. And a result without `call_id`, `tool`, `output` or `step` is refused, where each reader had a default of its own. Nothing in either repository does any of the three but `script.py` and one test, which change here.
 
 `stopped_answer` is given results that end in a failure, and a failed `ToolResult` always holds its error, so the words `tool failed` could not be reached.
 

@@ -43,7 +43,8 @@ pass_kind: architecture
 ### Invariants
 
 - The function takes `model_step`, `tools`, `max_steps` (4) and `deterministic` (`True`), all by name, and the class has every one, with the same defaults. A loop is deterministic only if every tool is.
-- The example's class refused fewer than one step with a `ValueError`, and the one class does.
+- The class takes every `max_steps` the function takes. Below 1 it does what the function does: one tool call, and then the last answer.
+- `python -m example_topologies.tool_loop --max-steps 0` ends as a usage error with the message it has today, `max_steps must be >= 1, got 0`. The command refuses, and not the class.
 - The Producers `model` and `tool`, the Triggers `run-tool`, `continue` and `wrap-up`, the View `results`, the first input and the end are the same.
 - The events, `scripted_step`, `listed`, `add_then_multiply` and the two CI configurations stay, and neither record changes.
 - The command keeps `--root`, `--model`, `--task` and `--max-steps`.
@@ -154,8 +155,6 @@ class ToolLoop(Topology):
         max_steps: int = 4,
         deterministic: bool = True,
     ) -> None:
-        if max_steps < 1:
-            raise ValueError(f"max_steps must be >= 1, got {max_steps}")
         repeatable = deterministic and all(tool.deterministic for tool in tools.values())
         model: Producer[Any, Any] = Producer(
             model_step, (ToolCall, FinalAnswer), deterministic=repeatable
@@ -358,18 +357,31 @@ from .topology import ToolLoop
 Old:
 
 ```python
+    model = scripted_model() if arguments.model is None else model_responder(arguments.model)
+    try:
         loop = ToolLoop(
             model_step(model, CALCULATOR, arguments.task),
             max_steps=arguments.max_steps,
+            deterministic=arguments.model is None,
+        )
+    except ValueError as error:
+        parser.error(str(error))
+    return run_example(loop.run(arguments.root))
 ```
 
 New:
 
 ```python
-        loop = ToolLoop(
-            model_step=model_step(model, CALCULATOR, arguments.task),
-            tools=CALCULATOR,
-            max_steps=arguments.max_steps,
+    if arguments.max_steps < 1:
+        parser.error(f"max_steps must be >= 1, got {arguments.max_steps}")
+    model = scripted_model() if arguments.model is None else model_responder(arguments.model)
+    loop = ToolLoop(
+        model_step=model_step(model, CALCULATOR, arguments.task),
+        tools=CALCULATOR,
+        max_steps=arguments.max_steps,
+        deterministic=arguments.model is None,
+    )
+    return run_example(loop.run(arguments.root))
 ```
 
 5. The old path. Each file begins with these two lines, which are not repeated below:
@@ -657,8 +669,11 @@ empty = inspect.Parameter.empty
 assert taken == {"model_step": empty, "tools": empty, "max_steps": 4, "deterministic": True}
 assert all(getattr(old_events, name) is getattr(events, name) for name in old_events.__all__)
 assert old_step.model_step is new_step.model_step
-loop = topology.tool_loop_topology(model_step=scripted_step(), tools=CALCULATOR, max_steps=2)
-assert type(loop) is ToolLoop
+for max_steps in (2, 0, -1):
+    loop = topology.tool_loop_topology(
+        model_step=scripted_step(), tools=CALCULATOR, max_steps=max_steps
+    )
+    assert type(loop) is ToolLoop
 '
 ```
 
@@ -693,9 +708,11 @@ Every example topology is in `example_topologies/`, once.
 
 `tool_loop_topology` cannot be a re-export, because the app calls it by that name, so it is a function that returns the class (`CHUNKS.md`). In substrate-ui, after card 393, `substrate_boundary.py` and `demo_topologies.py` use it and `model_step`, and `command_line/chat_stream.py` and one test use the three strings.
 
-The function took a `max_steps` of 0 or less and ran as with 1: one call, then the last answer. The example's class refused it, and its command tells the person so. The one class keeps the refusal, which a test holds. Nobody in either repository gives fewer than one.
+Where the function and the example's class differed, the one class does what the function does:
 
-Two more features of the two old forms meet here: the default of `deterministic` was `True` in the function and `False` in the class, and every caller of the class gave it. The class takes the function's.
+- `max_steps` below 1. The function makes one call and then asks for the last answer; the example's class raised a `ValueError`. The class now runs, and card 182 tests it. The refusal moves to the command, which gave the person that message, and `test_no_steps_is_a_usage_error` still holds it.
+- `deterministic`. Its default is `True` in the function and was `False` in the example's class. Every caller of that class gave it.
+- The tools. The example's class held the calculator and took its step by place; the function takes both by name. The configuration and the command give the calculator, as the form says.
 
 hatch finds the packages of an editable install by their files, so the arena copies the folder before `uv sync`.
 
