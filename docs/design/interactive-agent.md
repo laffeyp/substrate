@@ -37,7 +37,7 @@ The human's role each turn is therefore **watching and steering**, not approving
 ### 3.3 Terminal commands — **`chat` / `run`, streaming into the dock**
 
 The terminal already parses commands (`runTerm` / `termSubmit`) and reads the record. M1 adds the drive commands:
-- `run <topology>` — launch a bundled topology live (the thin control `/api/launch` already does this; M1 makes the terminal a first-class caller of it and follows the result live).
+- `run <topology>` — launch one of the examples live (the thin control `/api/launch` already does this; M1 makes the terminal a first-class caller of it and follows the result live).
 - `chat <message>` (or bare text at the prompt) — the human turn: POST the message as the driving input to a live `tool_loop` run (a fresh run, or a resume of a parked one), then stream the model output + tool results back into the terminal dock as they land on the record.
 
 The terminal reads the live record the same way the GUI does (one cursor); it POSTs to the live run and reads it back. The dock streams model content + `ToolResult` payloads as they are written.
