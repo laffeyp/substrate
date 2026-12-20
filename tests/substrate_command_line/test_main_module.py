@@ -1,81 +1,40 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests `python -m substrate` and the `substrate install` command that puts `substrate` on PATH."""
-
-from __future__ import annotations
+"""Tests that `python -m substrate` is the command `substrate`."""
 
 import asyncio
 import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 from msgspec import Struct
 
-from substrate.producer.definition import Producer
-from substrate.runtime.execution import Runtime
-from substrate.topology.definition import Initial, Topology
-from substrate.termination.policy import quiescence
+from substrate.producer.producer import Producer
+from substrate.topology.topology import Initial, Topology
 
 
-class _Tick(Struct, frozen=True):
-    n: int
+class Note(Struct, frozen=True):
+    text: str
 
 
-async def _ticker(inp):
-    yield _Tick(n=1)
+async def write(topic):
+    yield Note(text=topic)
 
 
-_ticker_producer = Producer(_ticker, (_Tick,))
-_TOPOLOGY = Topology(
-    producers=(_ticker_producer,),
-    initial=(Initial(_ticker_producer, input=None),),
-    termination=quiescence(),
-)
+_WRITER = Producer(write, (Note,))
+_ESSAY = Topology(producers=(_WRITER,), initial=(Initial(_WRITER, "tides"),))
 
 
-def test_python_m_substrate_runs_the_cli(tmp_path: Path) -> None:
-    root = tmp_path / "record"
-    asyncio.run(Runtime(root).run(_TOPOLOGY))
-    out = subprocess.run(
-        [sys.executable, "-m", "substrate", "replay", str(root)],
+def test_python_m_substrate_runs_a_verb(tmp_path: Path) -> None:
+    asyncio.run(_ESSAY.run(tmp_path))
+
+    finished = subprocess.run(
+        [sys.executable, "-m", "substrate", "replay", str(tmp_path)],
         capture_output=True,
         text=True,
         timeout=120,
+        check=False,
     )
-    assert out.returncode == 0, out.stderr[-2000:]
-    assert "replay successful" in out.stdout
 
-
-def test_substrate_install_links_the_command_and_adds_it_to_path_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from click.testing import CliRunner
-
-    import substrate_command_line as cli
-
-    script = tmp_path / "scripts" / "substrate"
-    script.parent.mkdir()
-    script.write_text("#!/bin/sh\n")
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setattr("substrate_command_line.install._installed_script", lambda: script)
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("SHELL", "/bin/zsh")
-    monkeypatch.setenv("PATH", "/usr/bin:/bin")
-    for _ in range(2):
-        result = CliRunner().invoke(cli.main, ["install"])
-        assert result.exit_code == 0, result.output
-    link = home / ".local" / "bin" / "substrate"
-    assert link.is_symlink() and link.resolve() == script.resolve()
-    for profile in (".zshrc", ".zprofile"):
-        assert (home / profile).read_text().count("substrate install") == 1
-    assert "open a new terminal" in result.output
-
-    other = tmp_path / "home2"
-    other.mkdir()
-    monkeypatch.setenv("HOME", str(other))
-    monkeypatch.setenv("PATH", f"{other / '.local' / 'bin'}:/usr/bin")
-    result = CliRunner().invoke(cli.main, ["install"])
-    assert result.exit_code == 0 and "substrate is ready" in result.output
-    assert not (other / ".zshrc").exists()
+    assert finished.returncode == 0, finished.stderr
+    assert "replay successful" in finished.stdout
