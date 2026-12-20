@@ -1,6 +1,6 @@
-# Deck: session-records-and-language, cards 551–580
+# Deck: session-records-and-language, cards 551–583
 
-The group is the 60 files `CHUNKS.md` lists under "session-records-and-language", all in substrate-ui; `session_vocabulary/refusals.py` is gone after card 425. The cards are written against substrate-ui `c8944615` and quote each file as cards 384, 385, 405, 408, 419, 425 to 430, 443, 445, 447 and 451 to 455 leave it. Cards 581–600 are unused, and no row is left unwritten.
+The group is the 60 files `CHUNKS.md` lists under "session-records-and-language", all in substrate-ui; `session_vocabulary/refusals.py` is gone after card 425. The cards are written against substrate-ui `c8944615` and quote each file as cards 384, 385, 405, 408, 419, 425 to 430, 443, 445, 447, 451 to 455 and 467 leave it. Cards 584–600 are unused, and no row is left unwritten.
 
 All cards are committed in substrate-ui. They run after 468, in the order of their numbers, and the app works after each. Cards 462 and 463 take entries out of `scripts/complexity_baseline.json`, which seven cards here also change.
 
@@ -24,7 +24,7 @@ Run from the root of substrate-ui at `c8944615`, each without `_deprecated/`, `r
 D104   seven empty faces                                             551, 552, 553
 D100   program_dependencies.py, current_record.py                    565, 578
 N818   child_process.py 1, name_index.py 1, refusals.py 7            426, 428, 425
-FBT001 refusals.py:27                                                below, "To report"
+FBT001 refusals.py:27                                                581, in exceptions.py
 FBT001 text.py:243                                                   556
 FBT001 manifest_edits.py:130                                         570
 FBT001 session_records/catalog.py:135                                575
@@ -97,8 +97,11 @@ ANN401 from_manifest.py:87                                           574
 | 578 | two-readers-of-a-record-are-plain | finish | `handoff_measure.py`, `current_record.py` | 385 |
 | 579 | a-worktree-is-added-in-one-place | finish | `git_rules.py`, its test | 552 |
 | 580 | the-folders-used-lately-are-read-in-one-place | finish | `recent_workspaces.py`, a new test | 552 |
+| 581 | a-missing-builder-is-told-by-name-that-it-is-a-composites | finish | `topologies/session/exceptions.py` | 425 |
+| 582 | the-folder-of-the-worktrees-has-its-name | fold | `state_folders.py`, `git_rules.py` | 579 |
+| 583 | the-catalog-and-the-runs-read-that-name | retarget | `session_catalog/catalog.py`, `build_and_review_runs/start.py` | 467, 569, 582 |
 
-Changed by more than one card, in the order of the numbers: `WORKING_AGREEMENT.md` (551 to 553, 564, 571), `scripts/complexity_baseline.json` (556, 560, 561, 570, 573, 577, 580), `scripts/baselines/names.json` (557, 561, 567, 570), `scripts/dead_code_baseline.json` (556, 568), `session_catalog/__init__.py` (553, 571).
+Changed by more than one card, in the order of the numbers: `git_rules.py` (579, 582), `session_catalog/catalog.py` (569, 583), `WORKING_AGREEMENT.md` (551 to 553, 564, 571, 582), `scripts/complexity_baseline.json` (556, 560, 561, 570, 573, 577, 580), `scripts/baselines/names.json` (557, 561, 567, 570), `scripts/dead_code_baseline.json` (556, 568), `session_catalog/__init__.py` (553, 571).
 
 ## Coverage of the 60 files
 
@@ -111,13 +114,14 @@ Changed by more than one card, in the order of the numbers: `WORKING_AGREEMENT.m
 | `session_catalog/`: `catalog`, `manifest`, `manifest_edits`, `manifest_file`, `name_index`, `record_status`, `status_buckets` | 569, 567, 570, 567, 568, 571, 572 |
 | `session_creation/`: `claude_code_transcript`, `from_manifest` | 573, 574 |
 | `session_records/`: `catalog`, `context_slice`, `current_record`, `handoff_measure`, `session_record` | 575, 576, 578, 578, 577 |
-| `workspace_access/`: `git_rules`, `recent_workspaces` | 579, 580 |
-| `session_vocabulary/refusals.py` | gone after 425 |
+| `workspace_access/`: `git_rules`, `recent_workspaces` | 579 and 582, 580 |
+| `session_management/state_folders.py` | 582 |
+| `session_vocabulary/refusals.py` | gone after 425; what it held, 581 |
 
 No change by this group. Each was read against rules 8 and 11 to 21:
 
 - `settings.py`, the text measures' `lexicon.py` and `relation.py`, and the five files of `text_measurement/catalog/`
-- `background_work.py`, `state_folders.py`, `end_callbacks.py`
+- `background_work.py`, `end_callbacks.py`
 - `damage.py`, `record_tail.py`, the three modules of `run_lineage/`; `views.py`, whose body card 445 rewrites
 - `controls.py`, `prompt_sources.py`; `kinds.py`, which card 443 changes
 - `folder.py`, which card 430 changes
@@ -137,14 +141,14 @@ No committed record or fixture changes.
 
 ## Differences that cannot be seen, or are named
 
-- **569, 572:** a manifest's status is one of the four or the manifest is refused, as before. A status with no bucket would now be an error; it left the session out of the list.
-- **562:** a `SessionChanged` whose payload is no mapping would now fail; it gave an empty change. The session writes none.
+- **569, 572:** no manifest on disk can reach the list with a status that has no bucket. `manifest_from_dict` refuses any status but the four, and the boot scan then skips the folder; `test_the_status_of_a_manifest_is_one_of_the_four` (567) pins the refusal. The catalog's map is filled in three ways: from that reader, from `create`, which writes `RUNNING`, and from `update` and `set_name`, which go through `replace` and so through the same reader. All four statuses have a bucket. So no code and no test is added for a fifth.
+- **562:** nothing differs. The guard that gave an empty change for a payload that is no mapping never ran: `language_lines` reads the payload first and raises. Today's view was given `null`, a list, a string and a number as the payload of a `SessionChanged` and of a `LanguageDrift`, and raised for all eight. An earlier text of this deck said such a record gave an empty change; that was wrong. There is no answer to keep, so no test pins one.
 - **568:** the read inside the exclusive lock also takes a shared lock on `by-name.json`, which nobody locks exclusively.
 - **580:** a stored folder that cannot be asked whether it exists is not shown; it ended the reading of the file, and the rows after it were not shown either.
 
 ## Cross-package
 
-- **`session-forms`**: card 571 changes three lines of `dispatcher.py` as card 447 leaves it, and card 574 changes `from_manifest.py` as 453 leaves it. Cards 460 to 468 touch no file of this group. Card 467 says `start_build` and `start_review` keep their parameters, which 574 uses.
+- **`session-forms`**: card 571 changes three lines of `dispatcher.py` as card 447 leaves it, and card 574 changes `from_manifest.py` as 453 leaves it. Card 583 changes one argument in `start.py` as card 467 leaves it. Cards 460 to 468 touch no file of this group. Card 467 says `start_build` and `start_review` keep their parameters, which 574 uses.
 - **`session-prompts-and-drivers`**: no name they use changes. `extract_context_slice` gives a named tuple, and their two callers unpack it as before. Card 565 takes `ApplicationStarter` from `session_tools/run_topology.py`, which must stay there. Card 574 calls `responders.mcp_flags` and `write_mcp_config` by place, with the three arguments card 504 leaves.
 - **`backend`**: card 570 changes one argument in `daemon/sessions/routes_edit.py`. After 565 no module of `topologies/` imports `launch`; the contract `session-below-daemon` is theirs to change.
 - **`app-tests-session`** has the docstrings of the tests of the group, which tell of sprints, and `test_language_measures_304.py:_cmu`, a private name read by a test.
@@ -158,13 +162,13 @@ No committed record or fixture changes.
 | What a full face names | what code outside the folder imports, the types those names take or give, and the folder's errors; what only tests use is left out | `FORM-substrate.md`, "Package faces"; rule 11 |
 | Where `ApplicationStarter` is declared | it stays where it is, and the sessions take it from there | rule 12: the Protocol exists |
 | How a changed number would be found | digests of today's values, written to nine digits, without those a zlib build decides | the brief; Feathers's characterization tests, which the plan names |
+| The home of the folder name `wt`, which three modules write | `WORKTREES_FOLDER` in `state_folders.py`, which names the other folders; a name and not a path, because the catalog is given its own sessions folder. Two cards, for C3 | rules 7 and 12; the supervisor's word |
 | Names of private steps, types and tests | chosen by the cards | a name inside a part is left to the writer |
 
 ## To report
 
-1. **One code is left after the group, in a file that leaves it.** `NoBuilder.__init__` takes `composite: bool` by place (`FBT001`). Card 425 moves the class to `topologies/session/exceptions.py` and keeps the line. Its one caller gives the argument by name, so a `*` before it is the whole change. No group has the file's body.
-2. **`session_worktree_diff` and the catalog both name the folder `wt`.** `workspace_access` is below the catalog and may not import it, and `state_folders.py` is below both. The name could live there. The plan does not say, so each keeps its own.
-3. **`__all__` of `controls.py` and `kinds.py` leave out names that other modules import**, such as `Control` and `COMPACTION_ROLLING_WINDOW`. The faces list them. No rule asks a module for an `__all__`, and the cards leave the two lists.
+1. **The language view of a record with such a damaged event fails, today and after.** It is the case under "562" above. The daemon answers 500 and the session's other pages read. A refactor keeps it; mending it would be a change of behavior.
+2. **`__all__` of `controls.py` and `kinds.py` leave out names that other modules import**, such as `Control` and `COMPACTION_ROLLING_WINDOW`. The faces list them. No rule asks a module for an `__all__`, and the cards leave the two lists.
 
 ## How it was read, and the probes
 

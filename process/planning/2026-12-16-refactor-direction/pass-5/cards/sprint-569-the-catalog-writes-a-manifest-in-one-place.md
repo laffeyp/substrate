@@ -250,7 +250,7 @@ The catalog writes a manifest in `_keep` and, where it was read, in `_load`, and
 
 A folder of the base that is a file has no `manifest.json` under it, so the question whether it is a folder is gone.
 
-`session_worktree_diff` in `git_rules.py` names the same folder, `wt`, from the side of the workspace, which may not import the catalog.
+Two other modules name the folder `wt`. Cards 582 and 583 give the name one home, and take the constant out of here.
 
 `make_worktree` still runs before the name is claimed, as today.
 

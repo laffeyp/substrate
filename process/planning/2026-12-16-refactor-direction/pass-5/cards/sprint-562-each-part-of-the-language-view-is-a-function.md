@@ -191,7 +191,7 @@ None; the card changes no behavior. The tests read the mean, the spread and each
 
 ## notes
 
-`_payload` gave an empty dict for a payload that is no mapping. Both events are Structs of the session, whose payload is always one, and a shift with none failed at `source_seq` already.
+`_payload` would have given an empty dict for a payload that is no mapping, but no record ever got one from it. A `SessionChanged` with such a payload fails before it, in `language_lines`, which reads its `field` first; a `LanguageDrift` fails at `source_seq`. The writer gave today's view `null`, a list, a string and a number as the payload of each: all eight raise. So the guard goes, and a record that has a view today has the same one.
 
 The lines of a lane were gathered again for each of the thirteen watched measures; they are gathered once.
 
