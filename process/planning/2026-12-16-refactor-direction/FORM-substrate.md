@@ -73,6 +73,7 @@ src/substrate/
     terminator.py
   topology/
     __init__.py
+    at_rest.py
     builder.py
     definition.py
     join.py
