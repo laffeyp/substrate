@@ -15,10 +15,10 @@ A group of more than 35 files has more than one writer (S1). Each takes whole fo
 | 1 | testing-and-commands | 48 | 2 | 111–160 | after tools | `substrate_testing` and `substrate_command_line` |
 | 2 | session-events | 20 | 1 | 381–400 | after testing-and-commands | the session declares its five tool events and runs its tools through `ToolRunner`; it imports nothing of the tool loop. `scripts/gen_kinds.py` and `substrate_boundary.py` stop naming `INJECTED_EVENT_KINDS`. The old `tool_runner.py` and `origin` stay until then, and go in example-topologies. The old function `tool_loop_topology` stays until app-imports has moved `demo_topologies.py` off it, and goes there |
 | 2 | example-topologies | 76 | 3 | 161–220 | after session-events | `examples/` becomes `example_topologies/`; the four come in as classes |
-| 2 | research-assay | 51 | 2 | 221–260 | after example-topologies | the new imports; rules 11 to 21; every code on |
-| 2 | research-swebench | 57 | 2 | 261–300 | after example-topologies | the same |
-| 2 | substrate-tests-and-scripts | 109 | 4 | 301–360 | after example-topologies | every code on for `scripts/` and `tests/`; rule 21 |
-| 3 | app-imports | 252 | 1 | 401–420 | after the substrate groups | the app imports the new packages; `substrate_boundary.py` and `session_errors.py` go |
+| 2 | research-assay | 51 | 1 | 221–260 | after example-topologies | the new imports; rules 11 to 21; every code on |
+| 2 | research-swebench | 57 | 1 | 261–300 | after example-topologies | the same |
+| 2 | substrate-tests-and-scripts | 109 | 2 | 301–360 | after example-topologies | every code on for `scripts/` and `tests/`; rule 21. Writer a: `scripts/` and every folder but two, cards 301–330; writer b: `tests/record/` and `tests/runtime/`, cards 331–360 |
+| 3 | app-imports | 252 | 1 | 401–420 | after example-topologies | the app imports the new packages; `substrate_boundary.py` and `session_errors.py` go |
 | 3 | app-errors-and-commands | 67 | 2 | 421–440 | after app-imports | every `exceptions.py` of the app with its new names and their importers, in one group, at the paths the packages have then; the rest of `command_line/` to rules 11 to 21 |
 | 3 | session-forms | 38 | 2 | 441–500 | after app-errors-and-commands | Predicates, the input Producer, Topologies composed, `SessionTopology`; `Topology.baseline` unused |
 | 3 | session-prompts-and-drivers | 34 | 1 | 501–550 | after session-forms | class `Driver`, with its readers `daemon/drivers/login.py`, `daemon/drivers/routes.py`, `daemon/sessions/routes_agent.py` and `routes_turn.py` in the same card; faces |
@@ -1954,5 +1954,5 @@ Each is changed by the card that moves what it names, and `closing` reads every 
 
 ## For the build order
 
-- The app's commit hook reads substrate's files by path, in `scripts/baselines/names.json` and `private_imports.json`. From card 014 to card 137 those paths are the old ones, and the hook refuses every commit in substrate-ui. `electron-hosts`, `window-app` and `window-editor` need nothing of substrate, so they are built first, or beside a substrate that stands before card 014.
+- The app's commit hook reads substrate's files by path, in `scripts/baselines/names.json` and `private_imports.json`. From card 014 to card 137, and from card 161 to card 186, those paths are the old ones, and the hook refuses every commit in substrate-ui. `electron-hosts`, `window-app` and `window-editor` need nothing of substrate, so they are built first, or beside a substrate that stands before card 014.
 - `window-app` and `window-editor` both change `eslint-suppressions.json`, and `electron-hosts` does too. They are merged one after another.
