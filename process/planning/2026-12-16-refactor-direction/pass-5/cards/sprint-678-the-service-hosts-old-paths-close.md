@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, `electron/service_host/search.ts` stops exporting the last four names that moved, because nothing imports them there any more, and the opening texts of `search.ts` and `electron/service_host/files.ts` say what each file holds now.
+In substrate-ui, `electron/service_host/search.ts` stops exporting the last two names that moved, because nothing imports them there any more, and the opening texts of `search.ts` and `electron/service_host/files.ts` say what each file holds now.
 
 ## prerequisites
 
@@ -74,7 +74,6 @@ In substrate-ui, `electron/service_host/search.ts` stops exporting the last four
 import { Pacer, pyLines, readText, under } from "./search_text";
 
 export { compileQuery, spansOf };
-export type { SearchJob, SearchReport };
 ```
 
 New:
@@ -135,6 +134,8 @@ No module of the service host passes on another's name; every file in the folder
 `listing.ts` has exactly 500 lines, which the size check allows, and does not change.
 
 The text that went told when each route came. What it said of each route stands in the opening text of the module that answers it.
+
+Build correction, 2026-12-20 (E5): the quoted exports follow corrected cards 671 and 672, which remove the unused type exports with their last importers.
 
 ## self-review checklist
 

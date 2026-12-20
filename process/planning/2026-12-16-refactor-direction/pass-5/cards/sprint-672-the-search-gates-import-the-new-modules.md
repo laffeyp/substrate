@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, `harness/search_worker_pool.ts` and `harness/service_host_thread.ts` import each moved name from the module that holds it. Their checks do not change. `electron/service_host/search.ts` stops exporting the pool's names, whose last importers there were these two.
+In substrate-ui, `harness/search_worker_pool.ts` and `harness/service_host_thread.ts` import each moved name from the module that holds it. Their checks do not change. `electron/service_host/search.ts` stops exporting the pool's names and `SearchJob`, whose last importers there were these two.
 
 ## prerequisites
 
@@ -49,7 +49,7 @@ In substrate-ui, `harness/search_worker_pool.ts` and `harness/service_host_threa
 
 - `harness/search_worker_pool.ts`
 - `harness/service_host_thread.ts`
-- `electron/service_host/search.ts`, one line
+- `electron/service_host/search.ts`, its exports
 
 ### Edits
 
@@ -91,15 +91,11 @@ import type { HostPort } from "../electron/window_host/host_port";
 **`electron/service_host/search.ts`**, as card 671 left it. Old:
 
 ```ts
-export type { SearchJob, SearchReport };
+export type { SearchJob };
 export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_worker_pool";
 ```
 
-New:
-
-```ts
-export type { SearchJob, SearchReport };
-```
+Delete both lines.
 
 **`scripts/baselines/entries/electron-hosts-672.json`**, new. The import check lets the harness import a product module only when the list names it:
 
@@ -145,7 +141,7 @@ Both files import the modules that hold the names, and both gates pass.
 
 ## notes
 
-The old export goes in this commit, because the hook `dead-code` refuses an `export … from` that nothing imports.
+The old exports go in this commit, because the hook `dead-code` refuses an export that nothing imports. Build correction, 2026-12-20 (E5): this includes `SearchJob`, and the old block follows the correction of card 671.
 
 The two harness files are the group harness's, which is carded after this one is built and quotes them as this card leaves them.
 

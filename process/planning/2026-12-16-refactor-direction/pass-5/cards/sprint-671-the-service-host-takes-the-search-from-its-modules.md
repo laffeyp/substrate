@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-In substrate-ui, the two modules of the service host that still take a moved name from `search.ts` take it from its own module: `electron/service_host/files.ts` and `electron/service_host/search_worker.ts`. `search.ts` stops exporting `SearchRunner`, whose last importer there was `files.ts`.
+In substrate-ui, the two modules of the service host that still take a moved name from `search.ts` take it from its own module: `electron/service_host/files.ts` and `electron/service_host/search_worker.ts`. `search.ts` stops exporting `SearchRunner` and `SearchReport`, whose last importer there was `files.ts`.
 
 ## prerequisites
 
@@ -48,7 +48,7 @@ In substrate-ui, the two modules of the service host that still take a moved nam
 
 - `electron/service_host/files.ts`
 - `electron/service_host/search_worker.ts`
-- `electron/service_host/search.ts`, one line
+- `electron/service_host/search.ts`, its exports
 
 ### Edits
 
@@ -92,7 +92,7 @@ import { runSearchJob } from "./search";
 import type { SearchJob } from "./search_job";
 ```
 
-**`electron/service_host/search.ts`**, one line. Old:
+**`electron/service_host/search.ts`**, its exports. Old:
 
 ```ts
 export type { SearchJob, SearchReport };
@@ -103,7 +103,7 @@ export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_w
 New:
 
 ```ts
-export type { SearchJob, SearchReport };
+export type { SearchJob };
 export { SearchWorkers, searchWorkers, type SearchWorkerStats } from "./search_worker_pool";
 ```
 
@@ -139,7 +139,7 @@ No module of the service host takes a moved name from `search.ts`.
 
 `files.ts` no longer loads `search.ts`: the search's code is loaded by the Worker, which is where it runs.
 
-The old export goes here and not in card 678, because the hook `dead-code` runs at every commit and refuses an `export … from` that nothing imports.
+The old exports go here and not in card 678, because the hook `dead-code` runs at every commit and refuses an export that nothing imports. Build correction, 2026-12-20 (E5): this includes the local type export `SearchReport`. Cards 672 and 678 quote the resulting exports; 672 also removes `SearchJob` when its last importer moves.
 
 ## self-review checklist
 
