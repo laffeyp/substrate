@@ -245,12 +245,12 @@ async def check_17_input_build_failed(root: Path) -> CheckResult:
         termination=quiescence(),
     )
     frames = await recorded_frames(topology, root)
-    failed = {
-        frame["payload"]["trigger_id"] for frame in frames_of_kind(frames, INPUT_BUILD_FAILED)
-    }
-    started = {
+    failed = [
+        frame["payload"].get("trigger_id") for frame in frames_of_kind(frames, INPUT_BUILD_FAILED)
+    ]
+    started = [
         frame["payload"]["producer"]["kind"] for frame in frames_of_kind(frames, PRODUCER_STARTED)
-    }
+    ]
     if build_fails.id not in failed or never_started.kind in started:
         return _INPUT_BUILD_FAILED.failed("InputBuildFailed not recorded or Producer started")
     return _INPUT_BUILD_FAILED.passed("input_builder raise -> sequenced event; no Producer started")
@@ -357,6 +357,8 @@ async def measure_append_rate(root: Path, *, burst: int = _BURST) -> tuple[float
 No verdict of the module writes a number or a name, and no Producer takes `Any`.
 
 ## notes
+
+Build correction (E5, 2026-12-20): check 17 keeps the original `get` of `trigger_id`, so an input-build failure without that field does not raise. The collected values are lists, preserving the original equality tests without adding a hashability requirement.
 
 Check 11's Producer starts itself for each count it emits, and stops when the doubled number is too large to record. It did before: the record of either form holds 158 started Producers.
 
