@@ -1,16 +1,27 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the start of an initial Producer and what a resumed run takes from its record."""
+"""Tests the start of a Producer without a Trigger and what a resumed run takes back."""
 
 import pytest
+from msgspec import Struct
 
 from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
 from substrate.event.lifecycle import INITIAL_TRIGGER_ID, InputBuildFailed
+from substrate.exceptions import RegistrationError
 from substrate.producer.producer import Producer
 from substrate.producer.start import ProducerStart
 from substrate.record.record_writer import RecordWriter
-from substrate.topology.run_start import RestoredRun, initial_start, restore_run
+from substrate.topology.run_start import (
+    RestoredRun,
+    initial_start,
+    prepare_outside_start,
+    restore_run,
+)
 from substrate.topology.topology import Initial
+
+
+class Topic(Struct, frozen=True):
+    name: str
 
 
 async def writer(_input):
@@ -49,6 +60,20 @@ def test_an_initial_input_that_cannot_be_recorded_is_a_recorded_failure(record):
     assert isinstance(failed, InputBuildFailed)
     assert failed.trigger_id == INITIAL_TRIGGER_ID
     assert "InputTypeError" in failed.error
+
+
+def test_a_start_from_outside_is_the_start_of_an_initial_producer(record):
+    start = prepare_outside_start(record, Initial(_WRITER, {"topic": "tides"}))
+
+    assert start.fired.trigger_id == start.fired.firing_key == INITIAL_TRIGGER_ID
+    assert start.producer.kind == "writer"
+    assert start.input == {"topic": "tides"}
+
+
+@pytest.mark.parametrize("given", [object(), float("nan"), Topic(name=1)])
+def test_an_outside_input_that_cannot_be_recorded_is_refused_by_name(record, given):
+    with pytest.raises(RegistrationError, match='the input of "writer" cannot be recorded'):
+        prepare_outside_start(record, Initial(_WRITER, given))
 
 
 def test_an_empty_record_restores_nothing():
