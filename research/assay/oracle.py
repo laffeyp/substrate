@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import operator
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Protocol, runtime_checkable
 
@@ -37,7 +38,7 @@ class Result(Struct, frozen=True):
 
 @runtime_checkable
 class Oracle(Protocol):
-    def grade(self, record: Record, ground_truth: Any) -> Result: ...
+    def grade(self, record: Record, ground_truth: object) -> Result: ...
 
 
 class LogProjectionOracle:
@@ -50,11 +51,9 @@ class LogProjectionOracle:
     ) -> None:
         self._extract = extract
         self._metric = metric
-        self._compare: Callable[[Any, Any], bool] = compare or (
-            lambda observed, target: bool(observed == target)
-        )
+        self._compare: Callable[[Any, Any], bool] = compare or operator.eq
 
-    def grade(self, record: Record, ground_truth: Any) -> Result:
+    def grade(self, record: Record, ground_truth: object) -> Result:
         envelopes = list(record)
         observed = self._extract(envelopes)
         passed = self._compare(observed, ground_truth)
@@ -78,7 +77,7 @@ class ExternalGraderOracle:
         self._grader = grader
         self._metric = metric
 
-    def grade(self, record: Record, ground_truth: Any) -> Result:
+    def grade(self, record: Record, ground_truth: object) -> Result:
         envelopes = list(record)
         passed, detail = self._grader(envelopes, ground_truth)
         return Result(
