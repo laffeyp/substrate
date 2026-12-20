@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""The prisoner's dilemma between two stand-ins that call no model, and the place of its record."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Unpack
+
+from examples.prompts import prompt_environment
+from substrate import RunResult
+from substrate.models.deterministic_responder import DeterministicResponder
+from substrate.topology.runtime import RunOptions
+
+from .topology import PrisonersDilemma
+
+RECORDS = Path(__file__).parent / "records"
+PROMPTS = prompt_environment("examples.prisoners_dilemma", "examples.conversation")
+ANSWERS = ["STAY SILENT", "TALK"]
+STAND_INS = (
+    DeterministicResponder(seed=0, menu=ANSWERS),
+    DeterministicResponder(seed=1, menu=ANSWERS),
+)
+
+
+async def ci_mode(record_root: Path, **options: Unpack[RunOptions]) -> RunResult:
+    dilemma = PrisonersDilemma(*STAND_INS, prompts=PROMPTS, deterministic=True)
+    return await dilemma.run(record_root, **options)
+
+
+RUNS = {"ci_mode": ci_mode}
