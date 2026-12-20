@@ -87,7 +87,7 @@ async def test_python_m_substrate_runs_a_verb(tmp_path: Path) -> None:
         [sys.executable, "-m", "substrate", "replay", str(tmp_path)],
         capture_output=True,
         text=True,
-        timeout=25,
+        timeout=120,
         check=False,
     )
 
@@ -138,12 +138,12 @@ def test_the_command_is_linked_to_the_installed_script(home: Path) -> None:
     assert result.exit_code == 0, result.output
     assert link.is_symlink()
     assert link.resolve() == (Path(sysconfig.get_path("scripts")) / "substrate").resolve()
-    assert "open a new terminal" in result.stdout
 
 
 def test_a_second_install_changes_nothing(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SHELL", "/bin/zsh")
-    CliRunner().invoke(main, ["install"])
+    first = CliRunner().invoke(main, ["install"])
+    assert first.exit_code == 0, first.output
     link = home / ".local" / "bin" / "substrate"
     linked = link.readlink()
 
@@ -151,6 +151,7 @@ def test_a_second_install_changes_nothing(home: Path, monkeypatch: pytest.Monkey
 
     assert result.exit_code == 0, result.output
     assert link.readlink() == linked
+    assert "open a new terminal" in result.stdout
     for profile in (".zshrc", ".zprofile"):
         assert (home / profile).read_text().count("substrate install") == 1
 
@@ -158,13 +159,14 @@ def test_a_second_install_changes_nothing(home: Path, monkeypatch: pytest.Monkey
 def test_a_folder_that_is_on_path_needs_no_line_in_a_profile(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("SHELL", "/bin/zsh")
     monkeypatch.setenv("PATH", f"{home / '.local' / 'bin'}:/usr/bin")
 
     result = CliRunner().invoke(main, ["install"])
 
     assert result.exit_code == 0, result.output
     assert "substrate is ready" in result.stdout
-    assert not (home / ".profile").exists()
+    assert not (home / ".zshrc").exists()
 
 
 def test_a_file_in_the_way_is_left_as_it_is(home: Path) -> None:
@@ -195,6 +197,8 @@ None; the tests are the check. Each sets `HOME` to a folder of its own.
 No test of the command line replaces a piece of the project.
 
 ## notes
+
+Build correction (E5, 2026-12-20): the subprocess keeps its original 120-second timeout. The split install tests retain both successful invocations, the new-terminal message after the second invocation, and the original zsh case whose existing PATH must leave `.zshrc` absent. The earlier card shortened the timeout and changed or omitted these checks.
 
 `uv run` installs the project in its environment, so the console script is beside the interpreter. Two of the three tests already in `test_install.py` link it.
 
