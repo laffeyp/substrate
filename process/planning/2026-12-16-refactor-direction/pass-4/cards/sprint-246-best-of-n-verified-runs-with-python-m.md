@@ -97,7 +97,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     drafter, verify = stand_in_drafter(), verify_by_check(has_answer_six)
     if arguments.model is not None:
         drafter = model_responder(arguments.model)
-        verify = verify_by_model(arguments.task, model_responder(arguments.model), prompts)
+        verify = verify_by_model(model_responder(arguments.model), prompts)
     try:
         best = BestOfNVerified(
             arguments.task,

@@ -92,7 +92,8 @@ ollama pull llama3.2:1b
 ollama pull qwen2.5:7b-instruct
 ```
 
-Each command prints the place of its record. Without `--root` it is a new folder under `runs/`.
+Each command prints the place of its record. Without `--root` it is a new folder under `runs/`. A
+`ModelUsage` event goes before each answer and names the model that gave it.
 
 ### The ensemble
 
@@ -143,14 +144,15 @@ uv run substrate tail runs/code
 uv run substrate tail runs/code_inner
 ```
 
-A model writes two functions. Their text reaches the inner run in chunks of 30 characters, so a
+A model writes two functions. Their text reaches the inner run in chunks of ten characters, so a
 function is split between chunks. Each function is announced as soon as it is whole, and checked
 while the rest is still being written.
 
 In the records:
 
 - the inner one, `runs/code_inner`, holds every `CodeChunk`, a `Declaration` and a
-  `DeclarationChecked` for each function, and one `ArtifactReady` when all of them are valid;
+  `DeclarationChecked` for each function, the first of them before the last `CodeChunk`, and one
+  `ArtifactReady` when all of them are valid;
 - the outer one, `runs/code`, holds one `OuterArtifact` with their number, and none of the events
   of the writing.
 
@@ -168,7 +170,6 @@ test.
 
 - `uv run --locked --extra dev --python 3.12 substrate tail examples/ensemble/records/ci_mode.record` returns 0
 - `uv run --locked --extra dev --python 3.12 substrate replay examples/pipeline/records/ci_mode.record --level 2` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/test_guides_import.py` returns 0
 
 ## observation contract
 
@@ -184,7 +185,7 @@ The page names only files and commands that exist.
 
 ## notes
 
-The page is replaced whole, because every command on it named a module that is gone: `substrate.reference.walkthrough` has not existed for some time. The three transcripts go with it. They were printed by that module, name Producers that no longer exist (`member-slowA`), and show two of the faults that cards 229 and 235 mend: one artifact counted for two functions, and a retry of junk. A run of the command gives the reader a whole record in their place.
+The page is replaced whole. Its three commands for a live model name `substrate.reference.walkthrough`, which does not exist, and the others read or write records that card 262 removes. The three transcripts go too: they are the printed lines of the old walkthrough, whose place the commands of the examples take, and they name Producers and a Trigger that no longer exist (`member-slowA`, `to-transform`). A run of the command gives the reader a whole record in their place.
 
 The old line about models that make mistakes is kept in the second paragraph.
 

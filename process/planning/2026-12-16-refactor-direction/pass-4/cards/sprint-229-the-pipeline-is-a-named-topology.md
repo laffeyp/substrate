@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 006 (creates the package `examples`)
 
 ## context_files
 
@@ -30,7 +30,7 @@ pass_kind: architecture
 
 ### Emits
 
-- no tag of the vocabulary; the Topology's own events are `Row`, `Transformed`, `RetryExhausted`, `OperatorOverride` and `Recovered`, with the fields they have today
+- no tag of the vocabulary; the Topology's own events are `Row`, `Transformed`, `RetryExhausted`, `OperatorOverride` and `Recovered`, with the fields they have today, and `ModelUsage`, what each answer cost
 - `substrate.ProducerEmittedInvalidEvent`, `substrate.InjectionApplied`, `substrate.InputBuildFailed` and `substrate.TerminationMatched`, emitted by the library when a row is faulty
 
 ### Consumes
@@ -118,7 +118,7 @@ from substrate import (
     quiescence,
 )
 from substrate.event.lifecycle import ProducerEmittedInvalidEvent
-from substrate.models.model_call import ModelRequest, Responder
+from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 from substrate.termination.policy import TermContext
 
 MAX_RETRIES = 1
@@ -161,7 +161,7 @@ class Faults(Struct, frozen=True):
     always: int | None = None
     malformed: int | None = None
 
-    def refuse(self, given: Transform) -> bool:
+    def refuses(self, given: Transform) -> bool:
         return given.row == self.always or (given.row == self.once and given.attempt == 1)
 
 
@@ -199,15 +199,18 @@ async def recover(override: OperatorOverride, /) -> AsyncIterator[Recovered]:
 
 def _transformer(
     responder: Responder, faults: Faults, *, deterministic: bool
-) -> Producer[Transform, Transformed | BadEmission]:
-    async def transform(given: Transform, /) -> AsyncIterator[Transformed | BadEmission]:
-        if faults.refuse(given):
+) -> Producer[Transform, Transformed | ModelUsage | BadEmission]:
+    async def transform(
+        given: Transform, /
+    ) -> AsyncIterator[Transformed | ModelUsage | BadEmission]:
+        if faults.refuses(given):
             yield BadEmission(row=given.row, junk="<<invalid>>")
             return
         reply = await responder.respond(ModelRequest(prompt=given.raw))
+        yield reply.usage
         yield Transformed(row=given.row, out=reply.text, attempt=given.attempt)
 
-    return Producer(transform, (Transformed,), deterministic=deterministic)
+    return Producer(transform, (Transformed, ModelUsage), deterministic=deterministic)
 
 
 def _refused_row(invalid: ProducerEmittedInvalidEvent) -> int:
@@ -360,6 +363,8 @@ The two faults, each seen by running the old form:
 - The run paused at the first `RetryExhausted` and cancelled what was still running. With a Responder that takes 0.2 seconds no row at all was transformed. The rule now asks for `context.quiescent`, so the pause comes when only the operator can go on.
 
 `reason` reaches the retry through the Route, as the product spec asks of this topology. It is in the retry's recorded input.
+
+`ModelUsage` puts on the record which model gave each answer; the live test of card 233 reads it.
 
 ## self-review checklist
 

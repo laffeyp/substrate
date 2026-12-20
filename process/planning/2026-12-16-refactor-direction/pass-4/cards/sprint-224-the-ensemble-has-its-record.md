@@ -142,7 +142,7 @@ The record is committed, and a fresh run matches it event for event.
 
 ## notes
 
-C9: the record is new by design. Against `r1` the kinds of the Producers are `answer-m0` and not `member-m0`, the adjudicator's input is a Struct, and the id of the Trigger is `adjudicate-ready-on-candidate`. `r1` was written under an older vocabulary, 0.2, and the old code no longer writes it.
+C9: the record is new by design. Against `r1` the kinds of the Producers are `answer-m0` and not `member-m0`, the adjudicator's input is a Struct, the id of the Trigger is `adjudicate-ready-on-candidate`, each answer is preceded by its `ModelUsage`, and the order differs: the five members start, and then their answers come, where in `r1` each member ran to its end before the next started. `r1` was written under an older vocabulary, 0.2, and the old code no longer writes it.
 
 A probe ran the old ensemble six times on this configuration: the six records did not diverge.
 

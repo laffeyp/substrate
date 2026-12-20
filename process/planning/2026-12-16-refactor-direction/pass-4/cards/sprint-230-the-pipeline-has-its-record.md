@@ -132,7 +132,7 @@ The record is committed, and a fresh run matches it event for event.
 
 ## notes
 
-C9: the record is new by design. Against `r2` the retry of row 1 asks for "beta" and not for the junk, the pause comes after the last row is done, the operator's event is started by `input-operator-override`, and the inputs are Structs.
+C9: the record is new by design. Against `r2` the retry of row 1 asks for "beta" and not for the junk, the pause comes after the last row is done, the operator's event is started by `input-operator-override`, the inputs are Structs, each answer is preceded by its `ModelUsage`, and the refused payload of row 2 is `<<invalid>>`, as that of row 1 is, where `r2` had `<<persistently-invalid>>`.
 
 ## self-review checklist
 

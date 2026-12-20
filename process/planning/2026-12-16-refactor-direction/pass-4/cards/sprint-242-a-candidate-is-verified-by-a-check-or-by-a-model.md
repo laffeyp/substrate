@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`examples/best_of_n_verified/verification.py` is created with the two ways to verify a candidate, each a function that returns a Producer's body: `verify_by_check` and `verify_by_model`. `examples/best_of_n_verified/__init__.py` names them.
+`examples/best_of_n_verified/verification.py` is created with the two ways to verify a candidate, `verify_by_check` and `verify_by_model`. Each gives a function that takes the task and returns a Producer's body, so the Topology hands over its own task. `examples/best_of_n_verified/__init__.py` names them.
 
 ## prerequisites
 
@@ -87,7 +87,8 @@ from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 from substrate.topologies.best_of_n import Candidate, Verdict
 
 type Check = Callable[[str], tuple[bool, str]]
-type Verify = Callable[[dict[str, object]], AsyncIterator[Verdict | ModelUsage]]
+type Validate = Callable[[dict[str, object]], AsyncIterator[Verdict | ModelUsage]]
+type Verify = Callable[[str], Validate]
 
 _VERDICT_WORD = re.compile(r"\b(?:PASS|FAIL)\b", re.IGNORECASE)
 
@@ -129,19 +130,25 @@ def verify_by_check(check: Check) -> Verify:
         passed, summary = check(candidate.response)
         yield _verdict(candidate, Source.CHECK, passed=passed, summary=summary)
 
-    return on_failure(validate, emit=_failed(Source.CHECK))
+    body = on_failure(validate, emit=_failed(Source.CHECK))
+    return lambda _task: body
 
 
-def verify_by_model(task: str, verifier: Responder, prompts: Environment) -> Verify:
-    async def validate(given: dict[str, object]) -> AsyncIterator[Verdict | ModelUsage]:
-        candidate = convert(given, Candidate)
-        prompt = prompts.get_template("verify.j2").render(task=task, response=candidate.response)
-        reply = await verifier.respond(ModelRequest(prompt=prompt))
-        yield reply.usage
-        passed, summary = read_verdict(reply.text)
-        yield _verdict(candidate, Source.MODEL, passed=passed, summary=summary)
+def verify_by_model(verifier: Responder, prompts: Environment) -> Verify:
+    def verify(task: str) -> Validate:
+        async def validate(given: dict[str, object]) -> AsyncIterator[Verdict | ModelUsage]:
+            candidate = convert(given, Candidate)
+            prompt = prompts.get_template("verify.j2").render(
+                task=task, response=candidate.response
+            )
+            reply = await verifier.respond(ModelRequest(prompt=prompt))
+            yield reply.usage
+            passed, summary = read_verdict(reply.text)
+            yield _verdict(candidate, Source.MODEL, passed=passed, summary=summary)
 
-    return on_failure(validate, emit=_failed(Source.MODEL))
+        return on_failure(validate, emit=_failed(Source.MODEL))
+
+    return verify
 ```
 
 ### Content assertions
@@ -165,7 +172,7 @@ Card 245 observes both ways: a pass, a failure and an error of each.
 
 - 12: `on_failure` turns an error into the failed `Verdict`; `Candidate` already has the fields of the body's input.
 - 13: two interchangeable behaviors are a Strategy, in Python two functions that return one type. The old body asked `isinstance` what it had been given.
-- 16: the input is turned into a `Candidate` where it enters the body.
+- 16: the input is turned into a `Candidate` where it enters the body, and the task is the Topology's and is not given a second time.
 - 17: one word, verify, for the act; the old code also said check, validate and judge.
 - 19: `on_failure` is the one broad catch, and it records the failure.
 
@@ -178,6 +185,8 @@ Each way gives a body that a validator of `best_of_n_topology` can run.
 The module is cut from `topology.py` because how a candidate is verified can change without the loop (form, "The examples").
 
 The bodies still receive a dict, because `best_of_n_topology` builds one until pass 5 (`CHUNKS.md`, "Types"). They are named `validate` so that a fingerprint in the record says what the Producer `validator` runs.
+
+A check has no use for the task, which its author knew, so `verify_by_check` leaves it aside.
 
 `read_verdict` takes the first of the two words in the reply, as the two patterns of the old `verdict_passed` did together.
 

@@ -13,6 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
+- 006 (creates the package `examples`)
 - 234 (creates the template `write.j2`)
 
 ## context_files
@@ -29,7 +30,7 @@ pass_kind: architecture
 
 ### Emits
 
-- no tag of the vocabulary; the Topology's own events are `CodeChunk`, which gains `is_last`, `Declaration`, `DeclarationChecked`, which takes the place of `TypecheckOk`, and `ArtifactReady`
+- no tag of the vocabulary; the Topology's own events are `CodeChunk`, which gains `is_last`, `Declaration`, `DeclarationChecked`, which takes the place of `TypecheckOk`, `ArtifactReady`, and `ModelUsage`, what the writing cost
 
 ### Consumes
 
@@ -37,7 +38,8 @@ pass_kind: architecture
 
 ### Invariants
 
-- Each declaration is announced once, whole.
+- Each declaration, a function or a class with its decorators, is announced once, whole.
+- Code that cannot be read as Python is announced when the writing ends, and refused.
 - The module reads no file and chooses no model.
 
 ## artifact contract
@@ -82,8 +84,9 @@ from __future__ import annotations
 
 import ast
 import asyncio
-import re
+import tokenize
 from collections.abc import AsyncIterator
+from io import StringIO
 
 from jinja2 import Environment
 from msgspec import Struct, convert
@@ -101,11 +104,13 @@ from substrate import (
     ViewName,
     kind_buffer,
 )
-from substrate.models.model_call import ModelRequest, Responder
+from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 
-CHUNK_CHARS = 30
+CHUNK_CHARS = 10
 
-_DECLARATION = re.compile(r"^(?:async )?def .*(?:\n(?:[ \t].*)?)*", re.MULTILINE)
+_DECLARATION_WORDS = frozenset({"async", "class", "def"})
+_INDENTATION = {tokenize.INDENT: 1, tokenize.DEDENT: -1}
+_BETWEEN_STATEMENTS = frozenset({tokenize.COMMENT, tokenize.NL, tokenize.ENDMARKER})
 
 
 class CodeChunk(Struct, frozen=True):
@@ -132,25 +137,71 @@ class Announce(Struct, frozen=True):
 
 
 class WrittenCode(Struct, frozen=True):
-    text: str = ""
+    unfinished: str = ""
     declared: int = 0
     new: tuple[Declaration, ...] = ()
     is_whole: bool = False
 
 
-def _declarations_in(code: str) -> list[str]:
-    return [found.group().rstrip() for found in _DECLARATION.finditer(code)]
+class Statement(Struct):
+    first_word: str
+    first_line: int
+    last_line: int = 0
+
+
+def _statements_in(code: str) -> tuple[list[Statement], bool]:
+    statements: list[Statement] = []
+    depth, begins = 0, True
+    try:
+        for token in tokenize.generate_tokens(StringIO(code).readline):
+            if token.type in _INDENTATION:
+                depth += _INDENTATION[token.type]
+            elif token.type == tokenize.NEWLINE:
+                begins = True
+                if statements:
+                    statements[-1].last_line = token.start[0]
+            elif begins and token.type not in _BETWEEN_STATEMENTS:
+                begins = False
+                if depth == 0 and statements and statements[-1].first_word == "@":
+                    statements[-1].first_word = token.string
+                elif depth == 0:
+                    statements.append(Statement(token.string, first_line=token.start[0]))
+    except (tokenize.TokenError, SyntaxError):
+        return statements, False
+    return statements, True
+
+
+def _declarations(statements: list[Statement], code: str) -> list[str]:
+    lines = StringIO(code).readlines()
+    return [
+        "".join(lines[statement.first_line - 1 : statement.last_line]).rstrip()
+        for statement in statements
+        if statement.first_word in _DECLARATION_WORDS
+    ]
+
+
+def _whole_and_unfinished(code: str) -> tuple[list[str], str]:
+    statements, _ = _statements_in(code)
+    if not statements:
+        return [], code
+    unfinished = StringIO(code).readlines()[statements[-1].first_line - 1 :]
+    return _declarations(statements[:-1], code), "".join(unfinished)
+
+
+def _ended(unfinished: str) -> list[str]:
+    statements, is_readable = _statements_in(unfinished)
+    return _declarations(statements, unfinished) if is_readable else [unfinished.strip()]
 
 
 def _add_chunk(code: WrittenCode, event: Event) -> WrittenCode:
     chunk = convert(event.payload, CodeChunk)
-    text = code.text + chunk.text
-    begun = _declarations_in(text)
-    whole = begun if chunk.is_last else begun[:-1]
-    new = enumerate(whole[code.declared :], start=code.declared)
+    whole, unfinished = _whole_and_unfinished(code.unfinished + chunk.text)
+    if chunk.is_last:
+        whole += _ended(unfinished)
+    new = enumerate(whole, start=code.declared)
     return WrittenCode(
-        text=text,
-        declared=len(whole),
+        unfinished=unfinished,
+        declared=code.declared + len(whole),
         new=tuple(Declaration(index=index, source=source) for index, source in new),
         is_whole=chunk.is_last,
     )
@@ -179,16 +230,17 @@ async def publish(artifact: ArtifactReady, /) -> AsyncIterator[ArtifactReady]:
 
 def _writer(
     task: str, responder: Responder, prompts: Environment, *, deterministic: bool
-) -> Producer[None, CodeChunk]:
-    async def write(_: None, /) -> AsyncIterator[CodeChunk]:
+) -> Producer[None, CodeChunk | ModelUsage]:
+    async def write(_: None, /) -> AsyncIterator[CodeChunk | ModelUsage]:
         prompt = prompts.get_template("write.j2").render(task=task)
-        code = (await responder.respond(ModelRequest(prompt=prompt))).text
-        for start in range(0, len(code), CHUNK_CHARS):
+        reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
+        for start in range(0, len(reply.text), CHUNK_CHARS):
             end = start + CHUNK_CHARS
-            yield CodeChunk(text=code[start:end], is_last=end >= len(code))
+            yield CodeChunk(text=reply.text[start:end], is_last=end >= len(reply.text))
             await asyncio.sleep(0)
 
-    return Producer(write, (CodeChunk,), deterministic=deterministic)
+    return Producer(write, (CodeChunk, ModelUsage), deterministic=deterministic)
 
 
 ANNOUNCER = Producer(announce, (Declaration,), deterministic=True)
@@ -250,7 +302,7 @@ class CheckedWriting(Topology):
 ### Content assertions
 
 - `uv run --locked --extra dev --python 3.12 python -c "from examples.code_synthesis import CheckedWriting"`
-- `sh -c '! grep -nE "dataclass|\bAny\b|\.get\(|BufferView" examples/code_synthesis/writing.py'`
+- `sh -c '! grep -nE "dataclass|\bAny\b|\.get\(|BufferView|import re$" examples/code_synthesis/writing.py'`
 
 ### Command exit codes
 
@@ -262,15 +314,17 @@ class CheckedWriting(Topology):
 
 ## observation contract
 
-Card 238 observes the Topology, with a test for each of the three mended faults.
+Card 238 observes the Topology, with a test for each of the three mended faults and for each shape a declaration can have.
 
 ## rules
 
-- 11: what counts as a declaration, and how code is cut into chunks, are decided here and nowhere else.
-- 12: `ast.parse` checks a declaration, and `kind_buffer` keeps the checks.
+- 11: where a declaration ends, and how code is cut into chunks, are decided here and nowhere else.
+- 12: Python's own tokenizer reads the statements and `ast.parse` checks them; `kind_buffer` keeps the checks.
+- 14: reading the statements, taking the declarations among them and folding a chunk are functions of their own.
 - 15: the old `_DeclCountKey`, a firing policy's key that kept its own copy of the text, is gone; the View holds the state.
 - 16: `declared` and `new` are folded from the chunks once; every input is a frozen Struct.
 - 18: the writer is a Responder that is handed in.
+- 19: the tokenizer's two errors say that the text ends inside a statement or is not Python. Both are caught where they are answered: more text may come, and at the end the text is announced and refused.
 
 ## done criteria
 
@@ -282,13 +336,19 @@ The module is cut from `topology.py` because it is a Topology with a decision of
 
 The three faults, each read in the old code:
 
-- A declaration counted as complete when the first indented line of its body had begun. With chunks of 30 characters `def add(a, b):\n    return a + ` was checked, and it does not parse. A declaration is now whole when the next one begins or the writing ends.
+- A declaration counted as complete when the first indented line of its body had begun, so half a line was checked. A declaration is now whole when the next statement at the top level begins or the writing ends.
 - The Trigger fired once for a chunk, with the last declaration only, so a chunk that completed two lost one. The View now holds all the new ones, and one Producer announces them.
 - The artifact was ready at the first declaration that passed, so it always said one, and the others could still fail. It is now ready when the code is whole and every declaration has passed.
 
+A line at the left margin does not by itself begin a statement: it may stand inside brackets or a triple-quoted string, or be a comment. `tokenize` knows these (Python documentation, `tokenize`; the language reference, "Lexical analysis", implicit line joining). It gives `INDENT` and `DEDENT` for the depth and `NEWLINE` for the end of a logical line, and raises where the text breaks off. Only the statement still being written is read again with the next chunk.
+
+A decorator begins the declaration that follows it. A comment between two declarations belongs to neither. Other statements, an import or a call, are not declarations and are not checked; text that cannot be tokenized at all, such as prose with an apostrophe, is announced whole at the end and refused.
+
 `DeclarationChecked` takes the place of `TypecheckOk`, which carried `ok=False` for code that failed and checked no types (rule 17).
 
-`await asyncio.sleep(0)` lets the event loop run the checker between two chunks, which is what the example shows. A probe of two small Producers gave "A A A A B B B B" without it and "A A B A B A B B" with it, the same in four runs of four.
+`CHUNK_CHARS` is 10, so that the two short functions of the default task are still being written when the first is checked; with 30 they were over in three chunks. `await asyncio.sleep(0)` lets the event loop run the checker between two chunks. Without it the writer gives every chunk first.
+
+`ModelUsage` puts on the record which model wrote the code; the live test of card 240 reads it.
 
 The default policy of a Trigger is `PerEvent`, and the default termination is quiescence; both are what this Topology needs.
 

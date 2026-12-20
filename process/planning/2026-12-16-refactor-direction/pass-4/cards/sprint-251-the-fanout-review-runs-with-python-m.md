@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`examples/fanout_review/command_line.py` is created with the example's flags, `--repository` and `--ref`, `changed_files`, which asks git for the changes, and `main()`. `examples/fanout_review/__main__.py` calls it. A new file whose name holds a space is now reviewed.
+`examples/fanout_review/command_line.py` is created with the example's flags, `--repository`, `--ref` and `--quorum`, `changed_files`, which asks git for the changes, and `main()`. `examples/fanout_review/__main__.py` calls it. A new file is now reviewed whatever its name holds, and a file that is not UTF-8 no longer ends the review.
 
 ## prerequisites
 
@@ -62,6 +62,7 @@ pass_kind: architecture
 
 from __future__ import annotations
 
+import os
 import subprocess
 from argparse import ArgumentParser
 from collections.abc import Sequence
@@ -76,23 +77,28 @@ from .topology import FanoutReview, ReviewSubject
 MAX_DIFF_CHARS = 24_000
 
 
-def _git(repository: Path, *arguments: str) -> str:
-    command = ["git", "-C", str(repository), *arguments]
-    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
-
-
 def _new_files(repository: Path) -> list[str]:
-    listed = _git(repository, "ls-files", "--others", "--exclude-standard", "-z")
-    return [name for name in listed.split("\0") if name]
+    command = ["git", "-C", str(repository), "ls-files", "--others", "--exclude-standard", "-z"]
+    listed = subprocess.run(command, capture_output=True, check=True).stdout
+    return [os.fsdecode(name) for name in listed.split(b"\0") if name]
+
+
+def _diff(repository: Path, ref: str) -> str:
+    command = ["git", "-C", str(repository), "diff", ref]
+    return subprocess.run(
+        command, capture_output=True, text=True, errors="replace", check=True
+    ).stdout
 
 
 def _new_file_diff(repository: Path, name: str) -> str:
     command = ["git", "-C", str(repository), "diff", "--no-index", "--", "/dev/null", name]
-    return subprocess.run(command, capture_output=True, text=True, check=False).stdout
+    return subprocess.run(
+        command, capture_output=True, text=True, errors="replace", check=False
+    ).stdout
 
 
 def changed_files(repository: Path, ref: str) -> str:
-    diffs = [_git(repository, "diff", ref)]
+    diffs = [_diff(repository, ref)]
     diffs += [_new_file_diff(repository, name) for name in _new_files(repository)]
     changes = "\n".join(diff for diff in diffs if diff).strip()
     if not changes:
@@ -115,6 +121,12 @@ def _parser() -> ArgumentParser:
     parser.add_argument(
         "--ref", default="HEAD~1", help="the commit the working tree is compared with; %(default)s"
     )
+    parser.add_argument(
+        "--quorum",
+        type=int,
+        default=3,
+        help="how many critiques start the judge, at most one for each role; %(default)s",
+    )
     return parser
 
 
@@ -129,6 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ReviewSubject(ref=arguments.ref, content=changes),
         reviewers=reviewers,
         judge=judge,
+        quorum=arguments.quorum,
         deterministic=arguments.model is None,
     )
     return run_example(review.run(arguments.root))
@@ -167,7 +180,7 @@ Card 252 observes the command and the changes it finds.
 
 ## rules
 
-- 14: `changed_files` names its steps; asking git, listing the new files and showing one are functions of their own.
+- 14: `changed_files` names its steps; showing the changed files, listing the new ones and showing one are functions of their own.
 - 18: the program git is run here, at the edge, before the Topology is built and before any event loop runs.
 - 19: git's failure is raised. The one call without `check` is `git diff --no-index`, which exits with 1 when the files differ, as they always do here.
 
@@ -177,7 +190,9 @@ The command reviews the repository it stands in, or the one `--repository` names
 
 ## notes
 
-The old code split the list of new files at every space, so git was asked for parts of a name such as `my notes.md` and the file was left out of the review. `-z` ends each name with a NUL character, which no name can hold (git documentation, `git-ls-files`, "OUTPUT").
+The old code split the list of new files at every space, so git was asked for parts of a name such as `my notes.md` and the file was left out of the review. `-z` ends each name with a NUL character, which no name can hold (git documentation, `git-ls-files`, "OUTPUT"), and gives the name as it is, where git otherwise quotes a letter outside ASCII. `os.fsdecode` turns the name into text and gives back the same bytes when the file is opened.
+
+The old code also decoded git's output strictly, so one file in another encoding, `café` in Latin-1 for instance, ended the review with a `UnicodeDecodeError`. `errors="replace"` puts a mark in the place of each byte that cannot be read, as `read_document` of card 258 does.
 
 ## self-review checklist
 

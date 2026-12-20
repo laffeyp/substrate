@@ -15,7 +15,10 @@ pass_kind: architecture
 
 - 224, 230, 237 (write the new records)
 - 260 (takes the old records out of `docs/walkthroughs/README.md`)
-- the closing group's cards for `CONTRIBUTING.md`, `demo.sh`, `docs/demo.md`, `docs/design/substrate-as-a-tool.md` and `docs/tool-loop/tool-loop-futures.md`, which name the old records or the script today. This card is built after them.
+- 336 (takes the old records and the script out of `CONTRIBUTING.md`)
+- 341 (takes the old records out of `demo.sh` and `docs/demo.md`)
+- 342 (takes the old records out of `docs/design/substrate-as-a-tool.md`)
+- 343 (takes the old records out of `docs/tool-loop/tool-loop-futures.md`)
 
 ## context_files
 
@@ -78,7 +81,7 @@ Both are gone, and nothing outside `process/` names them.
 
 ## notes
 
-This is the last card of the group and the only one that waits for another group built later. If the first assertion fails, a file still names the old records: stop and report it (E4).
+This is the only card of the group that waits for another group built later, so it is built after 343. If the first assertion fails, a file still names the old records: stop and report it (E4).
 
 The old records `r1` to `r3-inner` were written under the vocabulary 0.2 and name Producers and Triggers that the code no longer has.
 

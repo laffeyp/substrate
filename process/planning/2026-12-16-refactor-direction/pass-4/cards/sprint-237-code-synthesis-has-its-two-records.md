@@ -99,6 +99,18 @@ RUNS = {"ci_mode": ci_mode}
 
 ### Content assertions
 
+- A function is checked before the last chunk is written:
+
+```
+uv run --locked --extra dev --python 3.12 python -c '
+from substrate import read_record
+record = "examples/code_synthesis/records/ci_mode_inner.record"
+kinds = [event["kind"] for event in read_record(record)]
+last_chunk = max(place for place, kind in enumerate(kinds) if kind == "CodeChunk")
+assert kinds.index("DeclarationChecked") < last_chunk
+'
+```
+
 - `sh -c 'test "$(grep -hc "\"kind\":\"OuterArtifact\"" examples/code_synthesis/records/ci_mode.record/*.jsonl)" -eq 1'`
 - `sh -c 'test "$(grep -hc "\"kind\":\"DeclarationChecked\"" examples/code_synthesis/records/ci_mode_inner.record/*.jsonl)" -eq 2'`
 - `grep -q '"declarations":2' examples/code_synthesis/records/ci_mode.record/events-000001.open.jsonl`
@@ -119,11 +131,11 @@ RUNS = {"ci_mode": ci_mode}
 
 ### Input fixtures
 
-- The 64 characters of `add` and `mul`, streamed in three chunks whose ends fall inside the functions.
+- The 64 characters of `add` and `mul`, streamed in seven chunks of ten characters at most, whose ends fall inside the functions.
 
 ### Expected runtime signals
 
-- In the inner record three `CodeChunk`, two `Declaration`, two `DeclarationChecked` and one `ArtifactReady`; in the outer one `OuterArtifact` with two declarations.
+- In the inner record seven `CodeChunk`, two `Declaration`, two `DeclarationChecked`, the first of them before the last `CodeChunk`, one `ModelUsage` and one `ArtifactReady`; in the outer one `OuterArtifact` with two declarations.
 
 ## rules
 
@@ -136,7 +148,7 @@ Both records are committed, and a fresh run matches them event for event.
 
 ## notes
 
-C9: the records are new by design. Against `r3` and `r3-inner` the chunks have an equal length and say which is last, `DeclarationChecked` takes the place of `TypecheckOk`, the artifact counts two declarations and not one, and the outer input is the name of the inner record and not its path.
+C9: the records are new by design. Against `r3` and `r3-inner` the chunks have an equal length and say which is last, a function is checked while the next is still being written, the writer's `ModelUsage` comes first, `DeclarationChecked` takes the place of `TypecheckOk`, the artifact counts two declarations and not one, and the outer input is the name of the inner record and not its path.
 
 ## self-review checklist
 

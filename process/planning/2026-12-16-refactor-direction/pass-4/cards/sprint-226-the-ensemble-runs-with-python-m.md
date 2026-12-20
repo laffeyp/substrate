@@ -128,8 +128,13 @@ def _ensemble(arguments: Namespace) -> Ensemble:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
-    return run_example(_ensemble(arguments).run(arguments.root))
+    parser = _parser()
+    arguments = parser.parse_args(argv)
+    try:
+        ensemble = _ensemble(arguments)
+    except ValueError as error:
+        parser.error(str(error))
+    return run_example(ensemble.run(arguments.root))
 ```
 
 **`examples/ensemble/__main__.py`**, the whole new file:
@@ -168,6 +173,7 @@ Card 227 observes the command, with the stand-ins and with a live model.
 - 12: `model_flags`, `run_example`, `prompt_environment` and `model_responder` are the shared ones.
 - 16: the names of the members, and the question asked by default, are read from the CI configuration.
 - 18: the choice of a model is made here, and the Topology is handed Responders.
+- 19: a quorum the Topology refuses is told to the user as a usage error, by the parser.
 
 ## done criteria
 

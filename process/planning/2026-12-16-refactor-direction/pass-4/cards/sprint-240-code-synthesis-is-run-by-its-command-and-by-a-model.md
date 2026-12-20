@@ -85,6 +85,7 @@ import pytest
 from examples.code_synthesis import Declaration, OuterArtifact
 from examples.code_synthesis.command_line import main
 from substrate import read_record
+from substrate.models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 
@@ -100,10 +101,12 @@ def test_a_model_writes_two_functions_and_the_artifact_leaves(tmp_path):
 
     declarations = recorded(tmp_path / "run_inner", Declaration)
     (artifact,) = recorded(tmp_path / "run", OuterArtifact)
+    (usage,) = recorded(tmp_path / "run_inner", ModelUsage)
     kinds = {event["kind"] for event in read_record(tmp_path / "run")}
     assert len(declarations) >= 2
     assert artifact.declarations == len(declarations)
     assert not kinds & {"CodeChunk", "Declaration", "DeclarationChecked"}
+    assert usage.model == MODEL
 ```
 
 ### Content assertions
@@ -125,7 +128,7 @@ def test_a_model_writes_two_functions_and_the_artifact_leaves(tmp_path):
 ### Expected runtime signals
 
 - Two records; the outer one holds one `OuterArtifact` and no event of the writing.
-- From the live model at least two `Declaration`, all valid, and an artifact that counts them.
+- From the live model at least two `Declaration`, all valid, an artifact that counts them, and a `ModelUsage` that names the model.
 
 ## rules
 

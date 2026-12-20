@@ -81,7 +81,7 @@ def _verdict(*, passed, summary, source):
 
 
 def _model_body(verifier):
-    return verify_by_model("t", verifier, prompt_environment("examples.best_of_n_verified"))
+    return verify_by_model(verifier, prompt_environment("examples.best_of_n_verified"))("t")
 
 
 @pytest.mark.parametrize(
@@ -103,7 +103,7 @@ def test_a_reply_without_a_verdict_word_says_so():
 
 
 def test_a_check_gives_one_verdict_with_its_reason():
-    body = verify_by_check(lambda response: (response == "y", "nope"))
+    body = verify_by_check(lambda response: (response == "y", "nope"))("t")
 
     assert drain(body, CANDIDATE) == [_verdict(passed=False, summary="nope", source="check")]
 
@@ -113,7 +113,7 @@ def test_a_check_that_raises_fails_the_candidate():
         raise ValueError("bad check")
 
     failed = _verdict(passed=False, summary="(verify failed: ValueError)", source="check")
-    assert drain(verify_by_check(check), CANDIDATE) == [failed]
+    assert drain(verify_by_check(check)("t"), CANDIDATE) == [failed]
 
 
 def test_a_model_gives_its_usage_and_then_a_verdict():
@@ -200,7 +200,7 @@ async def test_a_second_draft_is_asked_for_with_the_feedback_on_the_first(tmp_pa
 
 async def test_the_verifier_is_shown_the_task_and_the_candidate(tmp_path):
     best = BestOfNVerified(
-        TASK, drafter=Says("7"), verify=verify_by_model(TASK, Echoes(), PROMPTS), prompts=PROMPTS
+        TASK, drafter=Says("7"), verify=verify_by_model(Echoes(), PROMPTS), prompts=PROMPTS
     )
 
     await best.run(tmp_path)

@@ -30,7 +30,7 @@ pass_kind: architecture
 
 ### Emits
 
-- no tag of the vocabulary; the Topology's own events are `Candidate` and `Verdict`, with the fields they have today
+- no tag of the vocabulary; the Topology's own events are `Candidate` and `Verdict`, with the fields they have today, and `ModelUsage`, what each answer cost
 
 ### Consumes
 
@@ -95,7 +95,7 @@ from substrate import (
     completed,
     kind_buffer,
 )
-from substrate.models.model_call import ModelRequest, Responder
+from substrate.models.model_call import ModelRequest, ModelUsage, Responder
 
 
 class Candidate(Struct, frozen=True):
@@ -117,28 +117,30 @@ CANDIDATES = kind_buffer(Candidate)
 
 def _member(
     name: str, question: str, responder: Responder, *, linger_seconds: float, deterministic: bool
-) -> Producer[None, Candidate]:
-    async def answer(_: None, /) -> AsyncIterator[Candidate]:
+) -> Producer[None, Candidate | ModelUsage]:
+    async def answer(_: None, /) -> AsyncIterator[Candidate | ModelUsage]:
         await asyncio.sleep(linger_seconds)
         reply = await responder.respond(ModelRequest(prompt=question))
+        yield reply.usage
         yield Candidate(member=name, answer=reply.text)
 
-    return Producer(answer, (Candidate,), key=name, deterministic=deterministic)
+    return Producer(answer, (Candidate, ModelUsage), key=name, deterministic=deterministic)
 
 
 def _adjudicator(
     question: str, responder: Responder, prompts: Environment, *, deterministic: bool
-) -> Producer[Adjudicate, Verdict]:
-    async def adjudicate(given: Adjudicate, /) -> AsyncIterator[Verdict]:
+) -> Producer[Adjudicate, Verdict | ModelUsage]:
+    async def adjudicate(given: Adjudicate, /) -> AsyncIterator[Verdict | ModelUsage]:
         prompt = prompts.get_template("adjudicate.j2").render(
             question=question, candidates=given.candidates
         )
         reply = await responder.respond(ModelRequest(prompt=prompt))
+        yield reply.usage
         named = (candidate for candidate in given.candidates if candidate.member in reply.text)
         chosen = next(named, given.candidates[0])
         yield Verdict(chosen=chosen.member, answer=chosen.answer)
 
-    return Producer(adjudicate, (Verdict,), deterministic=deterministic)
+    return Producer(adjudicate, (Verdict, ModelUsage), deterministic=deterministic)
 
 
 class Ensemble(Topology):
@@ -154,6 +156,8 @@ class Ensemble(Topology):
         linger_seconds: float = 0.0,
         deterministic: bool = False,
     ) -> None:
+        if quorum > len(members):
+            raise ValueError(f"quorum must be <= {len(members)} members, got {quorum}")
         answering = tuple(
             _member(
                 name,
@@ -207,6 +211,7 @@ Card 225 observes the Topology: when the adjudicator starts, what it picks and w
 - 15: the class sets no attribute of its own; `super().__init__` gets every part.
 - 16: the adjudicator's input is a frozen Struct.
 - 18: the Responders and the environment of the prompts are handed in.
+- 19: a quorum that can never be met raises when the Topology is built. The old form finalised without a verdict.
 
 ## done criteria
 
@@ -215,6 +220,10 @@ Card 225 observes the Topology: when the adjudicator starts, what it picks and w
 ## notes
 
 `deterministic` describes the Producers in the record. It switches no code, so rule 14 does not touch it, and the Responders come from the caller in both cases.
+
+`ModelUsage` puts on the record which model gave each answer; the live test of card 227 reads it. Best-of-N, the code review and the research sweep record it already.
+
+A member always awaits its sleep, of no length where it does not linger, so the five start together and then answer. The old body slept only where it lingered, and each member ran to its end before the next began.
 
 The id of the Trigger becomes `adjudicate-ready-on-candidate`, because its rule is now a named one. A reply that names no member still gives the first candidate, as today.
 

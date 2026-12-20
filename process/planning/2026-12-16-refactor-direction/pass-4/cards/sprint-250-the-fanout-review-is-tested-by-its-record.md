@@ -13,6 +13,7 @@ pass_kind: observation
 
 ## prerequisites
 
+- 018 (adds `Remembers` to `tests/support/model_call_stubs.py`)
 - 101 (creates `recorded`)
 - 249 (creates the subject and the stand-ins)
 
@@ -57,22 +58,20 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests that the changes are recorded, shown to every reviewer, and judged."""
 
+import asyncio
+
 from examples.fanout_review import FanoutReview, ReviewSubject
 from examples.fanout_review.ci_configuration import SUBJECT, stand_in_judge, stand_in_reviewers
 from substrate.event.lifecycle import ProducerCancelled
 from substrate.topologies.code_review import DEFAULT_ROLES
 from substrate.topologies.code_review.topology import CritiquePosted, VerdictRendered
-from tests.support.model_call_stubs import Says
+from tests.support.model_call_stubs import Remembers, Says
 from tests.support.recorded_events import recorded
 
 
-class Remembers(Says):
-    def __init__(self):
-        super().__init__("looks fine")
-        self.prompts = []
-
+class SaysLate(Says):
     async def respond(self, request):
-        self.prompts.append(request.prompt)
+        await asyncio.sleep(5)
         return await super().respond(request)
 
 
@@ -99,13 +98,13 @@ async def test_every_role_criticizes_and_a_judge_decides(tmp_path):
 
 
 async def test_each_reviewer_is_shown_the_changes(tmp_path):
-    reviewers = {"security": Remembers(), "clarity": Remembers()}
+    reviewers = {"security": Remembers("looks fine"), "clarity": Remembers("looks fine")}
 
     await _review(reviewers).run(tmp_path)
 
-    asked = [prompt for reviewer in reviewers.values() for prompt in reviewer.prompts]
+    asked = [request for reviewer in reviewers.values() for request in reviewer.requests]
     assert len(asked) == 2
-    assert all(SUBJECT.content in prompt for prompt in asked)
+    assert all(SUBJECT.content in request.prompt for request in asked)
 
 
 async def test_two_reviewers_are_enough_for_a_verdict(tmp_path):
@@ -115,8 +114,8 @@ async def test_two_reviewers_are_enough_for_a_verdict(tmp_path):
     assert verdict.cited_roles == ("security", "clarity")
 
 
-async def test_the_reviewers_still_at_work_are_cancelled_after_the_verdict(tmp_path):
-    await _review(slow_roles=frozenset({"clarity"}), linger_seconds=5.0).run(tmp_path)
+async def test_a_reviewer_still_at_work_is_cancelled_after_the_verdict(tmp_path):
+    await _review({**stand_in_reviewers(), "clarity": SaysLate("fine")}).run(tmp_path)
 
     (cancelled,) = recorded(tmp_path, ProducerCancelled)
     assert cancelled.producer.kind == "reviewer-clarity"
@@ -145,7 +144,7 @@ async def test_the_reviewers_still_at_work_are_cancelled_after_the_verdict(tmp_p
 
 ## rules
 
-- 12: `Says` answers for a reviewer; `Remembers` adds only the prompts it was given, because a critique on the record is cut at 200 characters and does not show them.
+- 12: `Says` and `Remembers` are the shared stand-ins. `Remembers` keeps what it was asked, because a critique on the record is cut at 200 characters and does not show it. `SaysLate` adds only the wait.
 - 21: the Topology runs whole, and only the models are replaced.
 
 ## done criteria

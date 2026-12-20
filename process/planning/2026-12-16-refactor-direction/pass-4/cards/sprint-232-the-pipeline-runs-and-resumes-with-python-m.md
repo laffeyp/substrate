@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`examples/pipeline/command_line.py` is created with the example's flags, `--rows` and `--override`, and `main()`. `examples/pipeline/__main__.py` calls it. Without `--override` the command runs the pipeline until it pauses; with it the command resumes the paused record and recovers the row it names.
+`examples/pipeline/command_line.py` is created with the example's flags, `--rows` and `--override`, and `main()`. `examples/pipeline/__main__.py` calls it. Without `--override` the command runs the pipeline until it pauses; with it the command resumes the paused record and recovers the row it names, if that record is of a run that paused and the row was escalated.
 
 ## prerequisites
 
@@ -63,15 +63,19 @@ from __future__ import annotations
 
 from argparse import ArgumentParser
 from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from msgspec import convert
 
 from examples.command_line import model_flags, run_example
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
-from substrate import Initial
+from substrate import TERMINATION_MATCHED, Decision, Initial, read_record
 from substrate.models.model_call import Responder
 
 from .ci_configuration import FAULTS, ROWS, stand_in_transformer
-from .topology import OPERATOR, OperatorOverride, Pipeline
+from .topology import OPERATOR, OperatorOverride, Pipeline, RetryExhausted
 
 MAX_TOKENS = 64
 
@@ -100,11 +104,23 @@ def _model_transformer(model: str) -> Responder:
     return model_responder(model, system=system, max_tokens=MAX_TOKENS)
 
 
+def _is_paused(events: Sequence[dict[str, Any]]) -> bool:
+    if not events or events[-1]["kind"] != TERMINATION_MATCHED:
+        return False
+    return bool(events[-1]["payload"]["decision"] == Decision.PAUSE_AWAIT_INPUT)
+
+
+def _waits_for(record_root: Path, row: int) -> bool:
+    events = list(read_record(record_root, resolve_blobs=True))
+    escalated = (event["payload"] for event in events if event["kind"] == RetryExhausted.__name__)
+    return _is_paused(events) and row in [convert(e, RetryExhausted).row for e in escalated]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
-    if arguments.override is not None and not arguments.root.exists():
-        parser.error("--override needs the --root of a paused run")
+    if arguments.override is not None and not _waits_for(arguments.root, arguments.override):
+        parser.error(f"{arguments.root} holds no run that paused for row {arguments.override}")
     model = arguments.model
     pipeline = Pipeline(
         arguments.rows,
@@ -159,7 +175,7 @@ Card 233 observes the command, with the stand-in and with a live model.
 
 - 12: `run_example` runs either coroutine, and argparse reports the usage error.
 - 18: the choice of a model is made here, and the Topology is handed a Responder.
-- 19: an override without a paused run is refused before anything runs.
+- 19: the record is read before anything runs, and an override is refused unless the run in it paused and the row was escalated. A finished run, an empty folder and a row that was sound are usage errors, and the record is left as it was.
 
 ## done criteria
 

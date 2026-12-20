@@ -60,6 +60,8 @@ Two tests of the whole example are created. `test_command_line.py` runs `main()`
 # Copyright (C) 2026 Peter Laffey
 """Tests that the command of the ensemble runs what its flags say."""
 
+import pytest
+
 from examples.ensemble import Candidate, Verdict
 from examples.ensemble.command_line import main
 from substrate.event.lifecycle import ProducerCancelled
@@ -78,6 +80,13 @@ def test_two_members_that_linger_are_cancelled(tmp_path):
 
     assert len(recorded(tmp_path, Candidate)) == 3
     assert len(recorded(tmp_path, ProducerCancelled)) == 2
+
+
+def test_a_quorum_of_more_than_the_members_is_a_usage_error(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        main(["--quorum", "9", "--root", str(tmp_path)])
+
+    assert "quorum must be <= 5 members, got 9" in capsys.readouterr().err
 ```
 
 **`tests/examples/ensemble/test_real_model.py`**, the whole new file:
@@ -90,9 +99,11 @@ def test_two_members_that_linger_are_cancelled(tmp_path):
 import pytest
 
 from examples.ensemble import Candidate, Ensemble, Verdict
+from examples.ensemble.command_line import main
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
 from substrate.event.lifecycle import ProducerCancelled
+from substrate.models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 
@@ -128,12 +139,25 @@ async def test_members_disagree_and_an_adjudicator_picks_one(tmp_path):
     assert len({candidate.answer.strip().lower() for candidate in candidates}) >= 2
     assert verdict.chosen in SEEDS
     assert len(recorded(tmp_path / "run", ProducerCancelled)) == 2
+
+
+@pytest.mark.realmodel
+@pytest.mark.timeout(120)
+def test_the_model_the_command_names_gives_every_answer(tmp_path):
+    require_models(MEMBER_MODEL)
+
+    main(["--model", MEMBER_MODEL, "--root", str(tmp_path / "run")])
+
+    models = [usage.model for usage in recorded(tmp_path / "run", ModelUsage)]
+    assert len(recorded(tmp_path / "run", Verdict)) == 1
+    assert len(models) >= 4
+    assert set(models) == {MEMBER_MODEL}
 ```
 
 ### Content assertions
 
 - `grep -q "pytest.mark.realmodel" tests/examples/ensemble/test_real_model.py`
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/ensemble/test_command_line.py)" -eq 2'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/ensemble/test_command_line.py)" -eq 3'`
 
 ### Command exit codes
 
@@ -151,7 +175,9 @@ async def test_members_disagree_and_an_adjudicator_picks_one(tmp_path):
 ### Expected runtime signals
 
 - Five `Candidate` and one `Verdict`; with `--linger 5` three `Candidate` and two `substrate.ProducerCancelled`.
+- With `--quorum 9` a usage error, and no run.
 - From the live models at least two different answers, one `Verdict` and two cancelled members.
+- From `main()` with `--model llama3.2:1b` a `ModelUsage` for each answer, all of that model.
 
 ## rules
 
@@ -161,7 +187,7 @@ async def test_members_disagree_and_an_adjudicator_picks_one(tmp_path):
 
 ## done criteria
 
-The three tests pass; on a machine without the two models the third is skipped with its reason.
+The five tests pass; on a machine without the models the last two are skipped with their reason.
 
 ## notes
 

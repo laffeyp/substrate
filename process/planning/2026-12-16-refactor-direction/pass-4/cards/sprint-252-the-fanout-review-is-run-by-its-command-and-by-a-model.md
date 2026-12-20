@@ -96,13 +96,21 @@ def test_a_changed_file_is_found_and_left_as_it_was(repository):
     assert _git(repository, "status", "--porcelain") == before
 
 
-def test_a_new_file_is_found_also_with_a_space_in_its_name(repository):
-    (repository / "my notes.py").write_text("def leak(password):\n    print(password)\n")
+@pytest.mark.parametrize("name", ["notes.py", "my notes.py", "naïve.py", 'a "quoted" name.py'])
+def test_a_new_file_is_found_by_any_name(repository, name):
+    (repository / name).write_text("def leak(password):\n    print(password)\n")
+
+    assert "print(password)" in changed_files(repository, "HEAD")
+
+
+@pytest.mark.parametrize("name", ["calc.py", "new.py"], ids=["a changed file", "a new file"])
+def test_a_file_that_is_not_utf_8_is_reviewed(repository, name):
+    (repository / name).write_bytes(b"def caf\xe9():\n    return 1\n")
 
     changes = changed_files(repository, "HEAD")
 
-    assert "my notes.py" in changes
-    assert "print(password)" in changes
+    assert "def caf\N{REPLACEMENT CHARACTER}():" in changes
+    assert "return 1" in changes
 
 
 def test_a_repository_without_changes_says_so(repository):
@@ -133,6 +141,15 @@ def test_the_command_reviews_the_repository_it_is_given(repository, tmp_path):
     (subject,) = recorded(tmp_path / "run", ReviewSubject)
     assert "no zero guard" in subject.content
     assert len(recorded(tmp_path / "run", VerdictRendered)) == 1
+
+
+def test_the_quorum_is_the_number_of_critiques_the_judge_reads(repository, tmp_path):
+    flags = ["--repository", str(repository), "--ref", "HEAD", "--root", str(tmp_path / "run")]
+
+    main([*flags, "--quorum", "5"])
+
+    (verdict,) = recorded(tmp_path / "run", VerdictRendered)
+    assert verdict.n_critiques == 5
 ```
 
 **`tests/examples/fanout_review/test_real_model.py`**, the whole new file:
@@ -142,52 +159,51 @@ def test_the_command_reviews_the_repository_it_is_given(repository, tmp_path):
 # Copyright (C) 2026 Peter Laffey
 """Tests on a live model that the roles see different faults in one change, and a judge decides."""
 
+import subprocess
+
 import pytest
 
-from examples.fanout_review import FanoutReview, ReviewSubject
-from examples.responders import model_responder
-from substrate.topologies.code_review import DEFAULT_ROLES
+from examples.fanout_review.command_line import main
+from substrate.models.model_call import ModelUsage
 from substrate.topologies.code_review.topology import CritiquePosted, VerdictRendered
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 
 MODEL = "qwen2.5:7b-instruct"
-CHANGE = """\
---- /dev/null
-+++ b/users.py
-@@ -0,0 +1,8 @@
-+def get_user(name):
-+    q = "SELECT * FROM users WHERE name = '" + name + "'"
-+    rows = db.execute(q)
-+    out = []
-+    for r in rows:
-+        for s in rows:
-+            if r.id == s.id: out.append(r)
-+    return out
+NEW_FILE = """\
+def get_user(name):
+    q = "SELECT * FROM users WHERE name = '" + name + "'"
+    rows = db.execute(q)
+    out = []
+    for r in rows:
+        for s in rows:
+            if r.id == s.id: out.append(r)
+    return out
 """
 
 
 @pytest.mark.realmodel
 @pytest.mark.timeout(300)
-async def test_the_roles_differ_and_a_judge_decides(tmp_path):
+def test_the_roles_differ_and_a_judge_decides(tmp_path):
     require_models(MODEL)
-    review = FanoutReview(
-        ReviewSubject(ref="HEAD", content=CHANGE),
-        reviewers={role: model_responder(MODEL, max_tokens=256) for role in DEFAULT_ROLES},
-        judge=model_responder(MODEL, max_tokens=256),
-    )
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+    (tmp_path / "users.py").write_text(NEW_FILE)
+    run = tmp_path / "run"
 
-    await review.run(tmp_path / "run")
+    main(["--model", MODEL, "--repository", str(tmp_path), "--ref", "HEAD", "--root", str(run)])
 
-    critiques = recorded(tmp_path / "run", CritiquePosted)
+    critiques = recorded(run, CritiquePosted)
     assert len({critique.summary.lower() for critique in critiques}) >= 2
-    assert len(recorded(tmp_path / "run", VerdictRendered)) == 1
+    assert len(recorded(run, VerdictRendered)) == 1
+    assert {usage.model for usage in recorded(run, ModelUsage)} == {MODEL}
 ```
 
 ### Content assertions
 
 - `grep -q "pytest.mark.realmodel" tests/examples/fanout_review/test_real_model.py`
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/fanout_review/test_command_line.py)" -eq 6'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/fanout_review/test_command_line.py)" -eq 8'`
 
 ### Command exit codes
 
@@ -199,13 +215,14 @@ async def test_the_roles_differ_and_a_judge_decides(tmp_path):
 
 ### Input fixtures
 
-- A git repository with one commit and one change; then with a new file, with nothing changed and with a file of 48,000 characters.
+- A git repository with one commit and one change; then with a new file under four names, two of which git quotes or splits, with a file in Latin-1, with nothing changed and with a file of 48,000 characters.
 - For the live model, a new file with an injection and a loop inside a loop.
 
 ### Expected runtime signals
 
 - One `ReviewSubject` that holds the change, and one `VerdictRendered`.
-- From the live model at least two different critiques.
+- With `--quorum 5` a verdict on five critiques.
+- From the live model at least two different critiques, and no `ModelUsage` of another.
 
 ## rules
 
@@ -214,11 +231,11 @@ async def test_the_roles_differ_and_a_judge_decides(tmp_path):
 
 ## done criteria
 
-The seven tests pass; on a machine without the model the live one is skipped with its reason.
+The nine tests, thirteen cases in all, pass; on a machine without the model the live one is skipped with its reason.
 
 ## notes
 
-The live test uses the code of `test_code_review_role_divergence_and_cancel`, written as a change. That test is of `code_review` itself, and the closing group moves it.
+The live test puts the code of `test_code_review_role_divergence_and_cancel` into a repository as a new file and runs the command on it. That test is of `code_review` itself, and the closing group moves it.
 
 ## self-review checklist
 

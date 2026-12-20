@@ -57,6 +57,8 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests when the ensemble's adjudicator starts, what it picks, and whom its end cancels."""
 
+import pytest
+
 from examples.ensemble import Candidate, Ensemble, Verdict
 from examples.ensemble.ci_configuration import QUESTION, stand_in_adjudicator, stand_in_members
 from examples.prompts import prompt_environment
@@ -121,11 +123,16 @@ async def test_the_record_replays_its_decisions(tmp_path):
 
     assert recorded(tmp_path, RunStarted)[0].config["replay_ceiling"] == "3a"
     assert assert_replayable(tmp_path, "2").decisions_verified > 0
+
+
+def test_a_quorum_of_more_than_the_members_is_refused():
+    with pytest.raises(ValueError, match="quorum must be <= 5 members, got 6"):
+        _ensemble(quorum=6)
 ```
 
 ### Content assertions
 
-- `sh -c 'test "$(grep -c "^async def test_" tests/examples/ensemble/test_ensemble.py)" -eq 4'`
+- `sh -c 'test "$(grep -cE "^(async )?def test_" tests/examples/ensemble/test_ensemble.py)" -eq 5'`
 
 ### Command exit codes
 
@@ -153,7 +160,7 @@ async def test_the_record_replays_its_decisions(tmp_path):
 
 ## done criteria
 
-The four tests pass.
+The five tests pass.
 
 ## notes
 

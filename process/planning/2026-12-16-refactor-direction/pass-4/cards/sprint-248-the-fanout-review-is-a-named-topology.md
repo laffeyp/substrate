@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 006 (creates the package `examples`)
 
 ## context_files
 
@@ -99,8 +99,6 @@ class FanoutReview(Topology):
         reviewers: Mapping[str, Responder],
         judge: Responder,
         quorum: int = 3,
-        slow_roles: frozenset[str] = frozenset(),
-        linger_seconds: float = 0.0,
         deterministic: bool = False,
     ) -> None:
         panel = code_review_topology(
@@ -110,8 +108,6 @@ class FanoutReview(Topology):
             roles=tuple(reviewers),
             quorum=min(quorum, len(reviewers)),
             deterministic=deterministic,
-            slow_roles=slow_roles,
-            linger_seconds=linger_seconds,
         )
         super().__init__(
             producers=(SUBJECT,),
@@ -140,6 +136,7 @@ Card 250 observes the Topology: the recorded subject, the critiques and the verd
 
 ## rules
 
+- 11: the old function's `slow_roles` and `linger_seconds` are gone, because no example gives them a value; a slow model is a slow Responder.
 - 12: `code_review_topology` is included; `input_producer` yields an event it is handed, which is all the old `subject` Producer did.
 - 16: the roles are the keys of `reviewers` and are not given a second time; `chars` was the length of `content` and is gone.
 - 18: the changes are handed in. The old function ran git while the Topology was built.

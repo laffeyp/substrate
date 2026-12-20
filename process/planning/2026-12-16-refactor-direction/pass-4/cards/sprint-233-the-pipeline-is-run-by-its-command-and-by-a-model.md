@@ -62,6 +62,7 @@ import pytest
 
 from examples.pipeline import Recovered, Row
 from examples.pipeline.command_line import main
+from substrate import read_record
 from tests.support.recorded_events import recorded
 
 
@@ -80,11 +81,27 @@ def test_the_rows_are_those_the_flag_names(tmp_path):
     assert recorded(tmp_path, Row) == [Row(row=0, raw="one")]
 
 
-def test_an_override_without_a_paused_run_is_a_usage_error(tmp_path, capsys):
-    with pytest.raises(SystemExit):
-        main(["--override", "2", "--root", str(tmp_path / "nowhere")])
+@pytest.mark.parametrize(
+    ("earlier", "row"),
+    [
+        ([], "2"),
+        ([["--rows", "one"]], "0"),
+        ([[], ["--override", "2"]], "2"),
+        ([[]], "0"),
+    ],
+    ids=["an empty folder", "a run without a fault", "a resumed run", "a sound row"],
+)
+def test_an_override_that_no_run_waits_for_is_a_usage_error(tmp_path, capsys, earlier, row):
+    root = ["--root", str(tmp_path)]
+    for arguments in earlier:
+        main([*arguments, *root])
+    before = list(read_record(tmp_path))
 
-    assert "--root of a paused run" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        main(["--override", row, *root])
+
+    assert f"holds no run that paused for row {row}" in capsys.readouterr().err
+    assert list(read_record(tmp_path)) == before
 ```
 
 **`tests/examples/pipeline/test_real_model.py`**, the whole new file:
@@ -98,6 +115,7 @@ import pytest
 
 from examples.pipeline import Recovered, Transformed
 from examples.pipeline.command_line import main
+from substrate.models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 
@@ -116,6 +134,7 @@ def test_a_model_transforms_the_sound_rows_and_the_operator_recovers_the_other(t
     assert (paused, resumed) == (2, 0)
     assert {row.row for row in transformed} == {0, 1}
     assert all(row.out.strip() for row in transformed)
+    assert [usage.model for usage in recorded(tmp_path / "run", ModelUsage)] == [MODEL] * 2
     assert recorded(tmp_path / "run", Recovered) == [Recovered(row=2, by="operator")]
 ```
 
@@ -143,7 +162,7 @@ def test_a_model_transforms_the_sound_rows_and_the_operator_recovers_the_other(t
 
 ### Expected log substrings
 
-- `--root of a paused run` on standard error.
+- `holds no run that paused for row` on standard error, for an empty folder, a run without a fault, a run already resumed and a row that was sound; the record does not change.
 
 ## rules
 

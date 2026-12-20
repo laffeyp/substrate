@@ -110,7 +110,7 @@ class BestOfNVerified(Topology):
             n=n,
             max_rounds=max_rounds,
             draft_body=_draft_by_model(task, drafter, prompts),
-            validate_body=verify,
+            validate_body=verify(task),
             validator_emits=(Verdict, ModelUsage),
             deterministic=deterministic,
         )
@@ -162,7 +162,7 @@ Card 245 observes the Topology: a solved run, a corrected one, an exhausted one 
 
 - 12: `best_of_n_topology` is included, as `coding_flow_topology` includes it; `Draft` already has the fields of the drafter's input.
 - 15: the class sets no attribute of its own.
-- 16: the input is turned into a `Draft` where it enters the body.
+- 16: the input is turned into a `Draft` where it enters the body. The class gives its one task to the drafter and to the verifier, so a draft is never verified against another.
 - 18: the drafter, the way to verify and the prompts are handed in.
 - 19: a number of candidates below one raises when the Topology is built.
 

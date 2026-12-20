@@ -56,6 +56,8 @@ pass_kind: observation
 # Copyright (C) 2026 Peter Laffey
 """Tests what code synthesis checks while code is written, and what leaves the inner run."""
 
+import pytest
+
 from examples.code_synthesis import (
     CodeChunk,
     CodeSynthesis,
@@ -116,12 +118,40 @@ async def test_two_declarations_that_one_chunk_completes_are_both_announced(tmp_
     assert sources == ["def a(): pass", "def b(): pass"]
 
 
-async def test_a_declaration_is_announced_before_the_writing_ends(tmp_path):
-    await _run(tmp_path, CODE * 4)
+SHAPES = {
+    "a signature over lines": "def add(\n    a: int,\n    b: int,\n) -> int:\n    return a + b",
+    "a class": "class Stack:\n    def __init__(self):\n        self.items = []",
+    "a decorated function": "@cache\n@traced\ndef add(a, b):\n    return a + b",
+    "a comment at the margin": "def add(a, b):\n    total = a + b\n# the sum\n    return total",
+    "a text at the margin": 'def usage():\n    return """\nadd a b\ndef is a word\n"""',
+}
+
+
+@pytest.mark.parametrize("declaration", SHAPES.values(), ids=SHAPES)
+async def test_a_declaration_of_any_shape_is_announced_whole_and_once(tmp_path, declaration):
+    await _run(tmp_path, f"import os\n\n{declaration}\n\n# the second\n{declaration}\n")
+
+    announced = recorded(tmp_path / "inner", Declaration)
+    assert [found.source for found in announced] == [declaration] * 2
+    assert all(checked.is_valid for checked in recorded(tmp_path / "inner", DeclarationChecked))
+    assert recorded(tmp_path / "outer", OuterArtifact) == [OuterArtifact(declarations=2)]
+
+
+@pytest.mark.parametrize("opening", ["\\\n\n", "    x = 1\n"], ids=["a backslash", "an indent"])
+async def test_text_before_the_first_statement_does_not_stop_the_reading(tmp_path, opening):
+    result = await _run(tmp_path, f"{opening}def add(a, b):\n    return a + b\n")
+
+    (declaration,) = recorded(tmp_path / "inner", Declaration)
+    assert "return a + b" in declaration.source
+    assert result.status == "finalised"
+
+
+async def test_a_declaration_is_checked_before_the_writing_ends(tmp_path):
+    await _run(tmp_path, CODE)
 
     kinds = [event["kind"] for event in read_record(tmp_path / "inner")]
     last_chunk = len(kinds) - 1 - kinds[::-1].index("CodeChunk")
-    assert kinds.index("Declaration") < last_chunk
+    assert kinds.index("DeclarationChecked") < last_chunk
 
 
 async def test_the_artifact_counts_every_declaration(tmp_path):
@@ -130,8 +160,13 @@ async def test_the_artifact_counts_every_declaration(tmp_path):
     assert recorded(tmp_path / "outer", OuterArtifact) == [OuterArtifact(declarations=2)]
 
 
-async def test_code_that_does_not_parse_gives_no_artifact(tmp_path):
-    await _run(tmp_path, "def add(a, b):\n    return a + b\ndef mul(a, b:\n    return a * b\n")
+@pytest.mark.parametrize(
+    "broken",
+    ["def mul(a, b:\n    return a * b", "def mul(a, b):\n    return 'a * b", "def mul(a, b)\n"],
+    ids=["an open bracket", "an open string", "no colon"],
+)
+async def test_code_that_does_not_parse_is_refused_and_gives_no_artifact(tmp_path, broken):
+    await _run(tmp_path, f"def add(a, b):\n    return a + b\n{broken}")
 
     checks = recorded(tmp_path / "inner", DeclarationChecked)
     assert [checked.is_valid for checked in checks] == [True, False]
@@ -140,7 +175,7 @@ async def test_code_that_does_not_parse_gives_no_artifact(tmp_path):
 
 ### Content assertions
 
-- `sh -c 'test "$(grep -c "^async def test_" tests/examples/code_synthesis/test_code_synthesis.py)" -eq 7'`
+- `sh -c 'test "$(grep -c "^async def test_" tests/examples/code_synthesis/test_code_synthesis.py)" -eq 9'`
 
 ### Command exit codes
 
@@ -152,24 +187,25 @@ async def test_code_that_does_not_parse_gives_no_artifact(tmp_path):
 
 ### Input fixtures
 
-- The code of the CI configuration, the same four times over, two functions on one line each, and a function without its closing bracket.
+- The code of the CI configuration; two functions on one line each; five shapes of a declaration, each twice with a comment between, after an import; and a second function with an open bracket, an open string or no colon.
 
 ### Expected runtime signals
 
 - One `OuterArtifact`, with the number of all declarations, or none where one does not parse.
-- Each `Declaration` once, with its whole source, the first of them before the last `CodeChunk` of a longer text.
+- Each `Declaration` once, with its whole source and without the comment that follows it.
+- The first `DeclarationChecked` of the default code before its last `CodeChunk`.
 
 ## rules
 
-- 21: each test runs the whole example and reads its records, so the View and the pattern inside can change.
+- 21: each test runs the whole example and reads its records, so the View and the reading of the statements inside can change.
 
 ## done criteria
 
-The seven tests pass.
+The nine tests, sixteen cases in all, pass.
 
 ## notes
 
-The third, fourth, sixth and seventh tests are those of the faults that card 235 names.
+The third, fourth, eighth and ninth tests are those of the faults that card 235 names. The fifth has the shapes in which a line at the left margin does not begin a statement, or in which the declaration is not a plain function.
 
 ## self-review checklist
 
