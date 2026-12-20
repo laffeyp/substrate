@@ -8,7 +8,7 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Callable
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 from msgspec import Struct
 
@@ -39,9 +39,18 @@ class ToolOutcome(Struct, frozen=True):
     error: str
 
 
-class _Write(NamedTuple):
-    file: Path
-    path: str
+class _Write:
+    def __init__(self, file: Path, path: str) -> None:
+        self._file = file
+        self._path = path
+
+    @property
+    def file(self) -> Path:
+        return self._file
+
+    @property
+    def path(self) -> str:
+        return self._path
 
 
 class ToolRunner:
