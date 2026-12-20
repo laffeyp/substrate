@@ -10,13 +10,7 @@ from typing import Any, Final, NamedTuple, Protocol
 
 from msgspec import Struct
 
-from substrate_tools.exceptions import ToolCancelled as ToolCancelled
-from substrate_tools.utils import (
-    as_boolean as as_boolean,
-    positive_integer as positive_integer,
-    require_argument as require_argument,
-    resolve_path as resolve_path,
-)
+from substrate.topology.runtime import Runtime
 
 TOOL_NAME_READ_FILE: Final[str] = "read_file"
 TOOL_NAME_READ_IMAGE: Final[str] = "read_image"
@@ -53,15 +47,15 @@ LIBRARY_TOOL_NAMES: Final[frozenset[str]] = frozenset(
 )
 
 
-class _ProgressReporter(Protocol):
+class ProgressReporter(Protocol):
     def __call__(self, chunk: str, *, offset: int, eof: bool) -> None: ...
 
 
 class ToolContext(Struct, frozen=True):
-    runtime: Any
+    runtime: Runtime | None
     record_root: str | None
     call_id: str
-    report_progress: _ProgressReporter
+    report_progress: ProgressReporter
     on_cancel: Callable[[Callable[[], None]], None]
 
 
