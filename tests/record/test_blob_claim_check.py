@@ -4,6 +4,8 @@
 
 from msgspec import Struct
 
+from substrate.record.live import attach
+from substrate.record.projections.provenance import view_at
 from substrate.record.record_reader import read_record, resolve_blob_payload
 from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
@@ -119,9 +121,6 @@ async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
 
 
 async def test_follower_and_view_at_redeem_the_claim_check(tmp_path):
-    from substrate.record.live import attach
-    from substrate.record.projections.provenance import view_at
-
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(topo)
     raw = attach(root).read_new()
