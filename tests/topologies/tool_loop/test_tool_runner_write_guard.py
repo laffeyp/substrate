@@ -9,9 +9,9 @@ from typing import Any
 
 from substrate.topologies.tool_loop.events import ToolResult
 from substrate.topologies.tool_loop.tool_runner import tool_runner
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.suite import file_and_shell_suite
-from substrate.tools.tool import Tool
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
 
 
 def _suite(root: Path) -> dict[str, Tool]:

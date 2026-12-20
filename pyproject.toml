@@ -63,10 +63,18 @@ Repository = "https://github.com/laffeyp/substrate"
 Changelog = "https://github.com/laffeyp/substrate/blob/main/CHANGELOG.md"
 
 [project.scripts]
-substrate = "substrate.cli:main"
+substrate = "substrate_command_line:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/substrate", "examples"]
+packages = [
+  "src/substrate",
+  "src/substrate_assays",
+  "src/substrate_command_line",
+  "src/substrate_language_models",
+  "src/substrate_testing",
+  "src/substrate_tools",
+  "examples",
+]
 
 # The sdist carries the package, the examples, the tests and the project files, nothing else. Without
 # this list hatch packed everything git tracks, process/runs included: 18,336 assay record files,
@@ -74,6 +82,11 @@ packages = ["src/substrate", "examples"]
 [tool.hatch.build.targets.sdist]
 include = [
   "src/substrate",
+  "src/substrate_assays",
+  "src/substrate_command_line",
+  "src/substrate_language_models",
+  "src/substrate_testing",
+  "src/substrate_tools",
   "/examples",
   "tests",
   "README.md",
@@ -164,12 +177,6 @@ max-doc-length = 100
   "INP001", "PLC0415", "N818", "N801", "N802", "N806", "RUF012", "PT011",
   "ANN401", "SLF001", "FBT001",
 ]
-"src/substrate/conformance/**" = ["ANN401"]
-"src/substrate/evaluation/**" = ["ANN401"]
-"src/substrate/installation/**" = ["ANN401"]
-"src/substrate/models/**" = ["ANN401", "SLF001", "FBT001"]
-"src/substrate/testing_support/**" = ["S101", "ANN401", "SLF001"]
-"src/substrate/tools/**" = ["ANN401"]
 "src/substrate/topologies/**" = ["ANN401"]
 "scripts/**" = [
   "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
@@ -183,12 +190,20 @@ max-doc-length = 100
 "research/scripts/**" = ["S108", "S310", "S311"]
 "conftest.py" = ["PLC0415", "ANN401", "SLF001", "FBT001"]
 # httpx is an optional extra; the package must load without it.
-"src/substrate/models/ollama/connection.py" = ["PLC0415"]
+"src/substrate_language_models/ollama/connection.py" = ["PLC0415"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src/substrate", "examples"]
+files = [
+  "src/substrate",
+  "src/substrate_assays",
+  "src/substrate_command_line",
+  "src/substrate_language_models",
+  "src/substrate_testing",
+  "src/substrate_tools",
+  "examples",
+]
 
 # `swebench` is an optional, env-gated dependency: the SWE-bench Adapter (research.swebench.harness)
 # lazy-imports it only on the Architect's box for a real Docker eval run. It ships no type stubs and is
@@ -213,18 +228,24 @@ ignore_missing_imports = true
 # intentionally core after extraction; the typed builder only assembles that core representation.
 # No generic layering redesign is introduced.
 [tool.importlinter]
-root_packages = ["substrate", "examples"]
+root_packages = [
+  "substrate",
+  "substrate_assays",
+  "substrate_command_line",
+  "substrate_language_models",
+  "substrate_testing",
+  "substrate_tools",
+  "examples",
+]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "building blocks: preserve the mapped dependency layers"
 type = "layers"
 layers = [
-  "substrate.cli",
-  "substrate.conformance | substrate.testing_support.assertions",
   "substrate.record.projections | substrate.record.replay",
-  "substrate.producer.embedded | substrate.producer.topology_producer | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.error_to_event | substrate.installation.home | substrate.evaluation.assay_format",
-  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.builder : substrate.topology.definition : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
+  "substrate.producer.embedded | substrate.producer.topology_producer | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.error_to_event",
+  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.at_rest : substrate.topology.builder :substrate.topology.definition : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
   "substrate.exceptions : substrate.encoding : substrate.utils",
 ]
 ignore_imports = []
@@ -262,6 +283,7 @@ source_modules = [
   "substrate.runtime",
   "substrate.termination.policy",
   "substrate.termination.terminator",
+  "substrate.topology.at_rest",
   "substrate.topology.builder",
   "substrate.topology.definition",
   "substrate.topology.run_result",
@@ -281,11 +303,8 @@ forbidden_modules = [
   "substrate.termination.recipes",
   "substrate.view.standard",
   "substrate.producer.error_to_event",
-  "substrate.installation.home",
-  "substrate.evaluation.assay_format",
   "substrate.record.projections",
   "substrate.record.replay",
-  "substrate.conformance",
   "substrate.testing_support",
   "substrate.cli",
   "substrate.models",
@@ -331,43 +350,85 @@ allow_indirect_imports = true
 [[tool.importlinter.contracts]]
 name = "general computation imports no adapters, concrete topologies, examples or research"
 type = "forbidden"
-source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance"]
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate_testing.conformance"]
 forbidden_modules = ["substrate.models", "substrate.tools", "substrate.topologies", "examples", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "production code imports no test support"
 type = "forbidden"
-source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate.installation.home", "substrate.evaluation.assay_format", "substrate.conformance", "substrate.models", "substrate.tools", "substrate.topologies", "substrate.cli"]
-forbidden_modules = ["substrate.testing_support"]
+source_modules = ["substrate.producer", "substrate.event", "substrate.bus", "substrate.view", "substrate.predicate", "substrate.trigger.definition", "substrate.trigger.trigger", "substrate.trigger.firing", "substrate.route", "substrate.trigger.context", "substrate.topology", "substrate.termination", "substrate.runtime", "substrate.record", "substrate.exceptions", "substrate.encoding", "substrate.utils", "substrate.producer.embedded", "substrate.topology.join", "substrate.view.standard", "substrate.producer.error_to_event", "substrate.record.replay", "substrate_assays", "substrate_testing.conformance", "substrate_language_models", "substrate_tools", "substrate.topologies", "substrate_command_line"]
+forbidden_modules = [
+  "substrate.testing_support",
+  "substrate_testing.assertions",
+  "substrate_testing.background_task_start",
+  "substrate_testing.claude_harness_lines",
+  "substrate_testing.claude_token_texts",
+  "substrate_testing.exception_repr_sites",
+  "substrate_testing.harness_stream_replay",
+  "substrate_testing.responders",
+  "substrate_testing.runtime_faults",
+  "substrate_testing.time_budget",
+  "substrate_testing.tool_argument_tables",
+  "substrate_testing.tool_arguments",
+]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "adapters import no product topology, examples or CLI"
 type = "forbidden"
-source_modules = ["substrate.models", "substrate.tools"]
-forbidden_modules = ["substrate.topologies", "examples", "substrate.cli", "research"]
+source_modules = ["substrate_language_models", "substrate_tools"]
+forbidden_modules = ["substrate.topologies", "examples", "substrate_command_line", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "reusable topologies import no examples, research or CLI"
 type = "forbidden"
 source_modules = ["substrate.topologies"]
-forbidden_modules = ["examples", "research", "substrate.cli"]
+forbidden_modules = ["examples", "research", "substrate_command_line"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "public package does not import the examples, private UI or research"
 type = "forbidden"
-source_modules = ["substrate"]
+source_modules = [
+  "substrate",
+  "substrate_assays",
+  "substrate_command_line",
+  "substrate_language_models",
+  "substrate_testing",
+  "substrate_tools",
+]
 forbidden_modules = ["examples", "topologies", "launch", "daemon", "server", "orchestration", "research"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "the packages beside the core stand in layers, and the core imports none of them"
+type = "layers"
+layers = [
+  "examples | substrate_command_line",
+  "substrate_testing",
+  "substrate_tools",
+  "substrate_assays | substrate_language_models",
+  "substrate",
+]
+ignore_imports = [
+  "substrate.evaluation.* -> substrate_assays.*",
+  "substrate.models.** -> substrate_language_models.**",
+  "substrate.__main__ -> substrate_command_line",
+  "substrate.cli.* -> substrate_command_line.*",
+  "substrate.testing_support.* -> substrate_testing.*",
+  "substrate.testing_support.calculator -> substrate_tools.calculator",
+  "substrate.tools.* -> substrate_tools.*",
+  "substrate.topologies.** -> substrate_language_models.**",
+  "substrate.topologies.** -> substrate_tools.*",
+]
 
 [[tool.importlinter.contracts]]
 name = "examples do not import CLI"
 type = "forbidden"
 source_modules = ["examples"]
-forbidden_modules = ["substrate.cli"]
+forbidden_modules = ["substrate_command_line"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

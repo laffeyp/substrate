@@ -28,15 +28,15 @@ import asyncio
 import tempfile
 from pathlib import Path
 
-from substrate.models.ollama.responder import OllamaResponder
+from substrate_language_models.ollama.responder import OllamaResponder
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.runtime.run_result import RunStatus
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
-from substrate.tools.tool import Tool
-from substrate.tools.background_tasks import TaskTable
-from substrate.tools.suite import file_and_shell_suite
+from substrate_tools.tool import Tool
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.suite import file_and_shell_suite
 
 
 def _workspace_suite(root: Path) -> dict[str, Tool]:

@@ -6,7 +6,7 @@ from tests.support.tool_loop import SUITE
 
 
 def test_parse_tool_call_handles_native_toolcalls_and_json_in_content():
-    from substrate.tools.tool_arguments import parse_tool_call
+    from substrate_tools.tool_arguments import parse_tool_call
 
     expected = ("tool", ("write_file", ["/tmp/hi.txt", "hello world"]))
 

@@ -8,7 +8,7 @@ from msgspec import Struct
 from examples.conversation import Conversation, Converged, Outcome, Speaker, Turn
 from examples.prompts import prompt_environment
 from substrate import RegistrationError, RunStatus, assert_replayable, first_divergence
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.model_call_stubs import Remembers
 from tests.support.recorded_events import recorded
 

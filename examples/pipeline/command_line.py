@@ -15,7 +15,7 @@ from examples.command_line import model_flags, run_example
 from examples.prompts import prompt_environment
 from examples.responders import model_responder
 from substrate import TERMINATION_MATCHED, Decision, Initial, read_record
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 from .ci_configuration import FAULTS, ROWS, stand_in_transformer
 from .report import report

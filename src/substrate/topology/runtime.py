@@ -42,7 +42,7 @@ from ..runtime.external_event import ExternalEvent
 from ..termination.terminator import Terminator
 from ..utils import describe_error
 from .run_result import CURRENT_RUNTIME, RunResult
-from .run_start import initial_start, restore_run
+from .run_start import initial_start, prepare_outside_start, restore_run
 
 if TYPE_CHECKING:
     from ..bus.open_bus import Message, OpenBus
@@ -144,10 +144,12 @@ class Runtime:
         live = self._live_run("cancel_producer")
         return live.supervisor.cancel_producer(instance, cause=cause, caller=caller)
 
-    def start_producer(self, initial: Initial[Any]) -> None:
+    def start_producer(self, initial: Initial[Any]) -> str:
         live = self._live_run("start_producer")
         live.topology.refuse_undeclared(initial)
-        live.bus.put(initial_start(live.record, initial))
+        start = prepare_outside_start(live.record, initial)
+        live.bus.put(start)
+        return start.producer.instance
 
     def inject_event(self, event: object) -> None:
         outside = ExternalEvent(event, "inject")

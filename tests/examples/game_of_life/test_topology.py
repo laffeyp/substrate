@@ -9,7 +9,7 @@ import pytest
 from examples.game_of_life import CellNext, GameOfLife, Generation
 from examples.game_of_life.grid import BLINKER, GLIDER
 from substrate import RUN_FINALISED, RunStatus, first_divergence, read_last_envelope
-from substrate.testing_support.time_budget import NO_BUDGET_US
+from substrate_testing.time_budget import NO_BUDGET_US
 from tests.support.recorded_events import recorded
 
 BLINKER_TURNED = (

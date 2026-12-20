@@ -3,7 +3,7 @@
 """Tests that the stand-ins speak when no model is named, and that a named model speaks for both."""
 
 from examples.conversation.responders import speaker_responders
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 _STAND_INS = (DeterministicResponder(seed=0), DeterministicResponder(seed=1))
 

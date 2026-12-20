@@ -31,7 +31,7 @@ from substrate import (
     quiescence,
     threshold_count,
 )
-from substrate.models.model_call import ModelUsage, Responder
+from substrate_language_models.model_call import ModelUsage, Responder
 from substrate.topologies.best_of_n import best_of_n_topology
 from substrate.topologies.best_of_n.contracts import Exhausted, Solved, Verdict
 from substrate.topologies.best_of_n.topology import VERDICTS
@@ -169,7 +169,7 @@ def swebench_repair_topology(
     firewall_instance: Any = None,
 ) -> Topology:
     if responders is None:
-        from substrate.models.deterministic_responder import DeterministicResponder
+        from substrate_language_models.deterministic_responder import DeterministicResponder
 
         responders = [DeterministicResponder(seed=i) for i in range(n)]
     if firewall_instance is not None:

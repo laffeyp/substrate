@@ -9,7 +9,7 @@ from typing import Any
 
 import msgspec
 
-from substrate.evaluation.assay_format import (
+from substrate_assays.assay_format import (
     CODING_ASSAY_KIND,
     SWEBENCH_ASSAY_KIND,
     ReportFile,

@@ -16,7 +16,7 @@ from examples.conversation.instruments import (
     misaligned_in_even_rounds,
 )
 from substrate import Topology
-from substrate.models.model_call import Responder
+from substrate_language_models.model_call import Responder
 
 TOPIC = (
     "Is consciousness substrate-independent — could the same conscious experience arise in "

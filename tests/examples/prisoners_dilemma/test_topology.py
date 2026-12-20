@@ -8,7 +8,7 @@ from examples.conversation import Turn
 from examples.prisoners_dilemma import Choice, Decision, PrisonersDilemma
 from examples.prisoners_dilemma.ci_configuration import PROMPTS, STAND_INS
 from substrate import RunStatus, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.recorded_events import recorded
 
 

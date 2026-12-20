@@ -4,8 +4,8 @@
 
 import asyncio
 
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelUsage, Responder, joined_prompt
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelUsage, Responder, joined_prompt
 
 
 def _has_system_channel(responder: object) -> bool:

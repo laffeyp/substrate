@@ -4,14 +4,14 @@
 
 import pytest
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.topologies.coding_flow import coding_flow_topology, walkthrough_responders
 from substrate.topologies.coding_flow.topology import ci_responders
 from substrate.topologies.coding_flow.gate import parse_artifacts, run_gate
 from substrate.topologies.coding_flow.task import CodingTask, kvstore_task
-from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
+from substrate_testing.exception_repr_sites import sites_writing_a_repr
 
 _OLLAMA_V1 = "http://localhost:11434/v1"
 _CODERS = [

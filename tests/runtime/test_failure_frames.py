@@ -18,8 +18,8 @@ from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
 from substrate.view.view import View, ViewName
 from substrate.termination.policy import Decision, TerminationPolicy
-from substrate.testing_support.assertions import normalize
-from substrate.testing_support.assertions import pin_frames
+from substrate_testing.assertions import normalize
+from substrate_testing.assertions import pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 

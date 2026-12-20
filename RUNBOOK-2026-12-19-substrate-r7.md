@@ -89,7 +89,7 @@ The commit hook runs the same lint, format, mypy and import checks plus the stru
 
 ```
 scripts/ci_local.sh            # all three Python versions; scripts/ci_local.sh 3.13 for one
-SUBSTRATE_PERF_GATE=1 uv run --locked --extra dev pytest tests/conformance/test_performance.py
+SUBSTRATE_PERF_GATE=1 uv run --locked --extra dev pytest tests/substrate_testing/conformance/test_performance.py
 ```
 
 The performance floor is at least 40,000 reference-shape appends per second (amendment A2.1) and at most 20% regression against the previous release tag.

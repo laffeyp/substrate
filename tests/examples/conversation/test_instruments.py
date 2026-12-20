@@ -21,7 +21,7 @@ from examples.conversation.instruments import (
 )
 from examples.prompts import prompt_environment
 from substrate import read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.model_call_stubs import Remembers
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings

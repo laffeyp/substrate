@@ -12,7 +12,7 @@ from msgspec import Struct
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import quiescence
-from substrate.testing_support.assertions import assert_event, assert_no_event
+from substrate_testing.assertions import assert_event, assert_no_event
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.producer import Budget, Cap, Producer
 from substrate.producer.supervisor import (

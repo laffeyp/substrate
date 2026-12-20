@@ -43,8 +43,8 @@ from substrate import (
     completed,
     kind_buffer,
 )
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelRequest, Responder
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelRequest, Responder
 
 
 # 1. The events. Producer event schemas are frozen msgspec Structs. The bus validates every
@@ -161,7 +161,7 @@ topology = review_poll()                                # CI default: Determinis
 live = review_poll(OllamaResponder("llama3.2:1b"))      # a walkthrough: the same declaration, a real model
 ```
 
-`OllamaResponder` is in `substrate.models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `src/substrate/topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. [The walkthroughs](walkthroughs/README.md) run the three reference topologies with a live model.
+`OllamaResponder` is in `substrate_language_models.ollama.responder`. It sets `think=False` plus `num_ctx` plus retry so real local models work. `src/substrate/topologies/code_review/topology.py` is the fuller worked example: per-role reviewers, an adjudicating judge, and cancel-all-others when the quorum fires. [The walkthroughs](walkthroughs/README.md) run the three reference topologies with a live model.
 
 The catalogue's rule of thumb: a Producer is a **model** only where the work is generative or judgement — a reviewer, a writer, a debater. Everything deterministic (a validator, a payoff calculator, a typechecker, a transform) is plain code. Producers are heterogeneous by design. Reaching for a model to do a deterministic job is the wrong tool.
 

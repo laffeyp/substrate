@@ -11,7 +11,7 @@ from jinja2 import Environment
 from msgspec import Struct
 
 from substrate import Ctx, Initial, Predicate, Producer, Topology, Trigger
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 
 
 class SubtaskProposed(Struct, frozen=True):

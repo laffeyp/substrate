@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that the host backend picks only a file the repository holds."""
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from research.swebench.host import _pick_file
 
 

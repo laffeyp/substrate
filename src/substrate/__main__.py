@@ -2,6 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """Runs the `substrate` command, so `python -m substrate` works when the script is not on PATH."""
 
-from substrate.cli import main
+from substrate_command_line import main
 
 main()

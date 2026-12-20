@@ -18,11 +18,11 @@ from research.assay import (
     build_report,
     run_suite,
 )
-from substrate.models.model_call import ModelRequest
+from substrate_language_models.model_call import ModelRequest
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.models.ollama.responder import OllamaResponder
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.ollama.responder import OllamaResponder
+from substrate_language_models.model_call import ModelUsage
 
 pytestmark = pytest.mark.realmodel
 

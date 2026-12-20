@@ -21,11 +21,11 @@ from research.assay import (
     exact_mcnemar_p,
     run_suite,
 )
-from substrate.models.model_call import ModelRequest
+from substrate_language_models.model_call import ModelRequest
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelUsage
 
 
 class _Final(Struct, frozen=True):

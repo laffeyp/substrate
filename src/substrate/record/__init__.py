@@ -6,6 +6,7 @@ from .blobstore import BlobStore
 from .exceptions import (
     FrameTooLargeError,
     RecordIncompleteError,
+    RecordNotAtRestError,
     ReplayError,
     SegmentDamagedError,
     TornFrameError,
@@ -54,6 +55,7 @@ __all__ = [
     "NoFsync",
     "Record",
     "RecordIncompleteError",
+    "RecordNotAtRestError",
     "RecordWriter",
     "ReplayError",
     "ReplayLevel",

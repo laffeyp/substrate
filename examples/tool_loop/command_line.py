@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 from examples.command_line import model_flags, run_example
 from examples.responders import model_responder
-from substrate.tools.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate.topologies.tool_loop.model_step import model_step
 
 from .ci_configuration import TASK, scripted_model

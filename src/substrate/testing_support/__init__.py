@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Holds the test helpers, each a module that is imported by its own name."""
+"""The old path of `substrate_testing`, kept for the modules that still import it."""
 
 __all__ = [
     "assertions",

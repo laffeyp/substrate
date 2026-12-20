@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from substrate import Topology
-from substrate.tools.calculator import CALCULATOR
+from substrate_tools.calculator import CALCULATOR
 from substrate.topologies.tool_loop import tool_loop_topology
 from substrate.topologies.tool_loop.model_step import ModelStep
 

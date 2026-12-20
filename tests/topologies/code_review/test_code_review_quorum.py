@@ -6,10 +6,10 @@ import pytest
 from click.testing import CliRunner
 
 from substrate import RunStatus, assert_replayable, first_divergence
-from substrate.cli import main
-from substrate.cli.utils import EXIT_OK
+from substrate_command_line import main
+from substrate_command_line.utils import EXIT_OK
 from substrate.event.lifecycle import ProducerFailed
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate.topologies.code_review import DEFAULT_ROLES, RECORD, code_review_topology
 from substrate.topologies.code_review.topology import VerdictRendered
 from tests.support.model_call_stubs import Raises

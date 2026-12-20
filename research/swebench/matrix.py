@@ -19,9 +19,9 @@ from research.swebench.solver.firewall import FirewallViolation, firewall_check
 from research.swebench.solver.records import SelectedPatch
 from research.swebench.suite import PreparedPayload, safe_case_id
 from substrate import Initial, Producer, Topology, any_of, quiescence, threshold_count
-from substrate.models.model_call import Responder
-from substrate.models.ollama.responder import OllamaResponder
-from substrate.models.rate_limit import (
+from substrate_language_models.model_call import Responder
+from substrate_language_models.ollama.responder import OllamaResponder
+from substrate_language_models.rate_limit import (
     OllamaQuota,
     ProviderQuota,
     RateLimitedResponder,

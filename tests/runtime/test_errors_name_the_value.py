@@ -17,7 +17,7 @@ from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate.utils import describe_error
 from substrate.record.projections.divergence import error_sentinel
-from substrate.testing_support.exception_repr_sites import sites_writing_a_repr
+from substrate_testing.exception_repr_sites import sites_writing_a_repr
 
 
 class Tick(Struct, frozen=True):

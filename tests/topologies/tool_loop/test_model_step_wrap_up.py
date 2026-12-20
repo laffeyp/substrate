@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.tool_loop.events import FinalAnswer
 from substrate.topologies.tool_loop.model_step import model_step
 

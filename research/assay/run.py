@@ -16,7 +16,7 @@ from msgspec import Struct
 from research.assay.oracle import Oracle, Result
 from research.assay.suite import Arm, Case, Suite
 from substrate import Runtime, read_record
-from substrate.evaluation.assay_format import CellSource, Verdict
+from substrate_assays.assay_format import CellSource, Verdict
 
 
 class UsageTotals(Struct, frozen=True):

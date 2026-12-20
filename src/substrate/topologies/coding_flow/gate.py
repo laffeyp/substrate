@@ -15,7 +15,7 @@ from pathlib import Path
 
 from msgspec import Struct
 
-from substrate.tools.shell_tool import kill_process_group
+from substrate_tools.shell_tool import kill_process_group
 
 _FENCE = re.compile(r"```[A-Za-z0-9_+.-]*[ \t]*\r?\n(?P<body>.*?)\r?\n```", re.DOTALL)
 _PATH = re.compile(r"^\s*(?:#|//|<!--|;|--)?\s*path:\s*(?P<path>[\w./-]+)", re.IGNORECASE)

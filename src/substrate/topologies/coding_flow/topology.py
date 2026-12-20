@@ -12,9 +12,9 @@ from substrate.termination.recipes import any_of, threshold_count
 from substrate.termination.policy import quiescence
 from ...utils import describe_error
 from ...producer.error_to_event import on_failure
-from ...models.deterministic_responder import DeterministicResponder
-from ...models.ollama.responder import OllamaResponder
-from ...models.model_call import Responder, ModelRequest
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.ollama.responder import OllamaResponder
+from substrate_language_models.model_call import Responder, ModelRequest
 from ...topology.topology import Initial, Topology
 
 from ..best_of_n import best_of_n_topology

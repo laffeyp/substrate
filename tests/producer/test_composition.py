@@ -318,7 +318,7 @@ def test_the_declaration_derives_the_wire_map_from_struct_class_keys():
 
 
 async def test_conformance_basic_embedded_manifest_exports_and_crossing(tmp_path):
-    from substrate.conformance.run_checks import BASIC, CountReached
+    from substrate_testing.conformance.run_checks import BASIC, CountReached
 
     emb = Embedded.of(BASIC, (OuterTick,), exports={CountReached: OuterTick})
     outer = Topology(

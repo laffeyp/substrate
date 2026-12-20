@@ -1,11 +1,11 @@
-"""Checks that nothing in src/substrate imports a name containing daemon, pane or substrate-ui.
+"""Checks that nothing in src imports a name containing daemon, pane or substrate-ui.
 
 Usage:
     uv run python scripts/check_package_names.py
 
-It takes no arguments. It reads every .py file tracked under src/substrate as the git index holds
-it, not as the working tree does, prints the file and line of each such import that `BASELINE` does
-not list and each `BASELINE` entry that matches no import, and exits 1 when it prints any.
+It takes no arguments. It reads every .py file tracked under src as the git index holds it, not as
+the working tree does, prints the file and line of each such import that `BASELINE` does not list
+and each `BASELINE` entry that matches no import, and exits 1 when it prints any.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PACKAGE_DIR = "src/substrate"
+PACKAGE_DIR = "src"
 FORBIDDEN_IN_NAME = ("daemon", "pane", "substrate_ui", "substrate-ui")
 BASELINE: frozenset[tuple[str, str]] = frozenset()
 
@@ -84,9 +84,7 @@ def main() -> int:
     for line in failures:
         print(line)
     if failures:
-        print(
-            "  ^^ nothing in src/substrate imports a name containing daemon, pane or substrate-ui."
-        )
+        print("  ^^ nothing in src imports a name containing daemon, pane or substrate-ui.")
     return 1 if failures else 0
 
 

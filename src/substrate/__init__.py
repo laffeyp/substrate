@@ -12,7 +12,6 @@ from .producer.exceptions import (
 from .producer.error_to_event import on_failure
 from .producer.input_producer import input_producer
 from .producer.topology_producer import Export, topology_producer
-from .installation.home import substrate_home
 from .topology.join import Join
 from .bus import Bus
 from .bus.exceptions import ReentrantAppendError
@@ -36,14 +35,14 @@ from .exceptions import (
 from .record.exceptions import (
     FrameTooLargeError,
     RecordIncompleteError,
+    RecordNotAtRestError,
     ReplayError,
     SegmentDamagedError,
     TornFrameError,
     UnsupportedFrameVersion,
     UnsupportedFrameVersionError,
 )
-from .utils import describe_error
-from .runtime.exceptions import RecordNotAtRestError
+from .utils import describe_error, substrate_home
 from .runtime.external_event import ExternalEvent, append_at_rest
 from .event.kinds import (
     LIFECYCLE_KINDS,
@@ -77,6 +76,7 @@ from .producer.producer import Budget, Cap, Producer
 from .route import Route, Slot
 from .bus.phase import RunStatus
 from .termination.policy import Decision, TerminationPolicy, quiescence
+from .topology.at_rest import append_input
 from .topology.builder import TopologyBuilder
 from .topology.run_result import RunResult, current_record_root
 from .topology.runtime import Runtime
@@ -228,6 +228,7 @@ __all__ = [
     "Fragment",
     "describe_error",
     "append_at_rest",
+    "append_input",
     "current_record_root",
     "has_torn_tail",
     "read_first_envelope",

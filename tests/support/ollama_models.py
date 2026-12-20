@@ -7,7 +7,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from substrate.models.ollama.connection import ollama_base_url
+from substrate_language_models.ollama.connection import ollama_base_url
 
 
 def require_models(*models: str) -> None:

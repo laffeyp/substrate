@@ -22,7 +22,7 @@ def _load_events(captured: str) -> list[dict]:
 
 
 def test_empty_patch_emits_call_fired_then_completed(capsys, tmp_path):
-    from substrate.evaluation.assay_format import Verdict
+    from substrate_assays.assay_format import Verdict
     from research.swebench.harness import run_swebench_one
 
     outcome = run_swebench_one(

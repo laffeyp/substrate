@@ -13,7 +13,7 @@ from typing import Any, cast
 
 from research.assay.run import CellOutcome, UsageTotals
 from research.assay.suite import Arm, Case
-from substrate.evaluation.assay_format import (
+from substrate_assays.assay_format import (
     REASON_FIREWALL_VIOLATION,
     REASON_HARNESS_ERROR,
     REASON_RATE_LIMITED,
@@ -29,8 +29,8 @@ from research.swebench.matrix import (
     swebench_repair_arm,
 )
 from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
-from substrate.models.exceptions import ProviderRateLimitedError
-from substrate.models.rate_limit import SemaphorePool
+from substrate_language_models.exceptions import ProviderRateLimitedError
+from substrate_language_models.rate_limit import SemaphorePool
 from research.swebench.solver.firewall import FirewallViolation
 
 _ERROR_UNCLASSIFIED = "unclassified_error"

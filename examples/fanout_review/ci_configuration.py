@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Unpack
 
 from substrate import RunResult
-from substrate.models.deterministic_responder import DeterministicResponder
-from substrate.models.model_call import Responder
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import Responder
 from substrate.topologies.code_review import DEFAULT_ROLES
 from substrate.topology.runtime import RunOptions
 

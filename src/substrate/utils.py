@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 
 
 def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
@@ -18,3 +20,8 @@ def describe_error(exc: BaseException, *, _depth: int = 0) -> str:
 
 def kebab(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower().replace("_", "-")
+
+
+def substrate_home() -> Path:
+    configured = os.environ.get("SUBSTRATE_HOME")
+    return Path(configured) if configured else Path.home() / ".substrate"

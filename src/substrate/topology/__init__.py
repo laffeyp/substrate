@@ -8,8 +8,10 @@ from .join import Join
 from .run_result import RunResult, current_record_root
 from .runtime import RunOptions
 from .topology import Fragment, Initial, Topology
+from .at_rest import append_input
 
 __all__ = [
+    "append_input",
     "Topology",
     "Initial",
     "Join",

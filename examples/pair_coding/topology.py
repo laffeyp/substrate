@@ -21,7 +21,7 @@ from substrate import (
     Trigger,
     kind_buffer,
 )
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 
 _RATIONALE_LENGTH = 120
 

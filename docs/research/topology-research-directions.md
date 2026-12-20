@@ -452,7 +452,7 @@ From a task specification, the model generates a curriculum of examples that wou
 
 Patterns that appear in more than one category and would benefit from a shared substrate primitive.
 
-- **Multi-model access as first-class.** A5, B3, B4, G1–G5 all require calling different model families on the same task. `EnsembleResponder`, in `src/substrate/models/ensemble_responder.py`, is the seed; a first-class multi-model dispatcher would unblock the whole cluster.
+- **Multi-model access as first-class.** A5, B3, B4, G1–G5 all require calling different model families on the same task. `EnsembleResponder`, in `src/substrate_language_models/ensemble_responder.py`, is the seed; a first-class multi-model dispatcher would unblock the whole cluster.
 - **Case-set curation is the work.** A2, A6, A7, C-series, D-series — the topology is often light and the case set is the load-bearing artifact. A `case_bank` type with typed cases, ground-truth fields, and contamination-date metadata would serve every category. A shared library of curated case banks would compound value across studies.
 - **Human-in-the-loop as a primitive.** D2, F1, F2 all need a working pattern for typed halts + resume-on-reply. F1's design is a prerequisite for the others.
 - **Judge reliability as a prerequisite.** A8 gates B4 and any judge-based composition. Building A8 first raises the trust ceiling on every downstream judged topology.

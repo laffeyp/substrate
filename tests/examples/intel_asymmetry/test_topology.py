@@ -8,7 +8,7 @@ from examples.conversation import Turn
 from examples.intel_asymmetry import Assessment, IntelAsymmetry, JointCall
 from examples.intel_asymmetry.ci_configuration import PROMPTS, STAND_INS
 from substrate import first_divergence, read_record
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.recorded_events import recorded
 
 

@@ -45,7 +45,7 @@ uv run substrate conformance --no-perf   # the 17 conformance checks
 `substrate conformance` is the release gate. CI passes `--no-perf` because check 15 (N-PERF-1, the throughput floor) is hardware-sensitive; on shared runners it is an honest SKIP. Verify the floor on controlled hardware:
 
 ```
-SUBSTRATE_PERF_GATE=1 uv run pytest tests/conformance/test_performance.py
+SUBSTRATE_PERF_GATE=1 uv run pytest tests/substrate_testing/conformance/test_performance.py
 ```
 
 or the default `uv run substrate conformance` without `--no-perf`.

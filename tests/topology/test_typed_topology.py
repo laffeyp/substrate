@@ -24,7 +24,7 @@ from substrate.producer.producer import Producer
 from substrate.route import Route, Slot
 from substrate.trigger import Trigger
 from substrate.view.standard import kind_buffer
-from substrate.models.deterministic_responder import DeterministicResponder
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 from tests.support.typed_ensemble import (
     Candidate,

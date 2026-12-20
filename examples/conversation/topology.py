@@ -22,7 +22,7 @@ from substrate import (
     quiescence,
     threshold_count,
 )
-from substrate.models.model_call import ModelRequest, Responder
+from substrate_language_models.model_call import ModelRequest, Responder
 
 from .events import TRANSCRIPT, Converged, Turn
 from .instruments import COMMON_GROUND, REPAIR, CommonGround, Repair

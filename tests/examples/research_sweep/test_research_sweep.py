@@ -8,7 +8,7 @@ import pytest
 from examples.prompts import prompt_environment
 from examples.research_sweep import Document, Finding, Gaps, ResearchSweep, Synthesis
 from substrate import read_record
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from tests.support.echoing_model import Echoes
 from tests.support.model_call_stubs import Raises, Says
 from tests.support.recorded_events import recorded

@@ -73,6 +73,7 @@ src/substrate/
     terminator.py
   topology/
     __init__.py
+    at_rest.py
     builder.py
     definition.py
     join.py
@@ -109,18 +110,12 @@ src/substrate/
     lifecycle_events.py
     run_result.py
   cli/
-    utils.py
-  conformance/
   evaluation/
   installation/
   models/
     exceptions.py
-    command_line/exceptions.py
-    ollama/exceptions.py
   testing_support/
   tools/
-    exceptions.py
-    utils.py
   topologies/
     best_of_n/topology.py
     code_review/topology.py

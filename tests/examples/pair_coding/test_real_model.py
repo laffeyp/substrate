@@ -9,7 +9,7 @@ from examples.pair_coding import CodeChunk, Suggestion
 from examples.pair_coding.command_line import main
 from examples.pair_coding.topology import DriverTurn
 from substrate import read_record
-from substrate.models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from tests.support.ollama_models import require_models
 from tests.support.recorded_events import recorded
 from tests.support.trigger_firings import firings

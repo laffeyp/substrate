@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 from typing import Any
 
-from ...models.model_call import ModelUsage
+from substrate_language_models.model_call import ModelUsage
 from ...predicate.predicate import Predicate
 from ...producer.producer import Producer
 from ...topology.join import Join

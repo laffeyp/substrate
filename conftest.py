@@ -19,8 +19,8 @@ import pytest
 def pytest_configure(config: object) -> None:
     del config
     sys.dont_write_bytecode = True
-    pkg = Path(__file__).parent / "src" / "substrate"
-    for pycache in pkg.rglob("__pycache__"):
+    sources = Path(__file__).parent / "src"
+    for pycache in sources.rglob("__pycache__"):
         shutil.rmtree(pycache, ignore_errors=True)
 
 

@@ -24,7 +24,7 @@ from substrate import (
     completed,
     kind_buffer,
 )
-from substrate.models.model_call import ModelRequest, ModelUsage, Responder
+from substrate_language_models.model_call import ModelRequest, ModelUsage, Responder
 
 
 class Candidate(Struct, frozen=True):

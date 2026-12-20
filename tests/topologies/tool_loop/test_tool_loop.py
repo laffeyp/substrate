@@ -4,8 +4,8 @@
 
 import pytest
 
-from substrate.testing_support.calculator import CALCULATOR
-from substrate.models.model_call import ModelRequest, ModelResponse, ModelUsage
+from substrate_tools.calculator import CALCULATOR
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 from substrate.topologies.tool_loop.model_step import model_step
 from substrate.topologies.tool_loop.topology import tool_loop_topology
 from substrate.record.record_reader import read_record
@@ -237,8 +237,8 @@ async def test_reprompt_CONVERTS_an_answer_attempt_into_a_fix(tmp_path):
 
 
 def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
-    from substrate.tools.file_tools import EditFile
-    from substrate.testing_support.tool_arguments import positional
+    from substrate_tools.file_tools import EditFile
+    from substrate_testing.tool_arguments import positional
 
     def edit(a):
         return SUITE["edit_file"].run(positional(EditFile, a))
@@ -257,8 +257,8 @@ def test_edit_file_replace_all_is_the_explicit_opt_out_for_renames(tmp_path):
 def test_edit_file_stringified_false_does_not_enable_replace_all(tmp_path):
     import pytest as _pytest
 
-    from substrate.tools.file_tools import EditFile
-    from substrate.testing_support.tool_arguments import positional
+    from substrate_tools.file_tools import EditFile
+    from substrate_testing.tool_arguments import positional
 
     def edit(a):
         return SUITE["edit_file"].run(positional(EditFile, a))
@@ -295,7 +295,7 @@ async def test_under_specified_tool_call_is_a_clear_typed_error(tmp_path):
 
 @pytest.mark.timeout(15)
 async def test_non_encodable_tool_output_is_an_observation_not_an_emit_crash(tmp_path):
-    from substrate.tools.tool import Tool
+    from substrate_tools.tool import Tool
 
     suite = dict(CALCULATOR)
     suite["rogue"] = Tool(
