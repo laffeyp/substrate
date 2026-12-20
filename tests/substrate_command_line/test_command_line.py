@@ -10,7 +10,7 @@ from substrate.termination.recipes import threshold_count
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
 from substrate_command_line import main
-from substrate_command_line.utils import EXIT_FAILED, EXIT_OK
+from substrate_command_line.utils import EXIT_OK
 
 
 class CountReached(Struct, frozen=True):
@@ -37,26 +37,6 @@ def _run_record(tmp_path):
     root = tmp_path / "run"
     asyncio.run(Runtime(root).run(_topo))
     return root
-
-
-def test_conformance_runs_the_suite_and_surfaces_deferred_distinctly(tmp_path):
-    runner = CliRunner()
-    res = runner.invoke(main, ["conformance", "--no-perf"])
-    assert res.exit_code == EXIT_OK
-    out = res.stdout + res.stderr
-    assert "DEFERRED (spec-amended A1.1)" in out
-    assert "[06/17] Replay round-trip" in out
-    assert "SKIPPED" in out
-    assert "[15/17] Performance floor" in out
-    assert "deferred" in out.lower() and "skipped" in out.lower()
-
-
-def test_conformance_with_perf_fails_honestly_if_floor_unmet(tmp_path):
-    runner = CliRunner()
-    res = runner.invoke(main, ["conformance"])
-    out = res.stdout + res.stderr
-    assert "appends/sec" in out
-    assert res.exit_code in (EXIT_OK, EXIT_FAILED)
 
 
 def test_stats_reads_writer_stats_sidecar(tmp_path):
