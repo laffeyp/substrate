@@ -328,7 +328,7 @@ Settings the move takes with it:
 ### Content assertions
 
 - `grep -q "export function pickerView" web/window/run_initials/picker_view.ts`
-- `sh -c '! grep -nE "private pickerView|PickerHalf|wsPlaceholder|GUIDANCE_OPTIONS" web/app/App.tsx'`
+- `sh -c '! grep -nE "private pickerView[[:space:]]*[(]|PickerHalf|wsPlaceholder|GUIDANCE_OPTIONS" web/app/App.tsx'`
 
 ### Command exit codes
 
@@ -356,6 +356,8 @@ At the close of the pass: the gates `ws_column_opens_down`, `ws_input_caret`, `l
 ## notes
 
 A live model row is the column's row as it stands: `ModelColumn` already gives it the pointer, the live colours and an unlit ground. The hint of an unarmed pane is the workspace column's whatever line it last had open, as before.
+
+Build correction, 2026-12-20 (E5): the absence assertion matches the removed `pickerView` method, not the preserved `pickerViews` field.
 
 ## self-review checklist
 
