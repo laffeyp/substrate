@@ -98,7 +98,7 @@ The same shell runs the comparison under "Command exit codes".
 export const isSameJson = (one: unknown, other: unknown): boolean =>
   JSON.stringify(one) === JSON.stringify(other);
 
-export const canonicalJson = (value: unknown): string =>
+export const jsonWithSortedKeys = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
     item && typeof item === "object" && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([left], [right]) => (left < right ? -1 : 1)))
@@ -741,7 +741,7 @@ const PARITY = "harness/file_service_parity";
 const FUNCTIONS = [
   {
     home: `${LIBRARY}/json_text`,
-    to: "canonicalJson",
+    to: "jsonWithSortedKeys",
     copies: {
       canonical: [
         "harness/golden_master.ts",
@@ -1050,6 +1050,8 @@ const LAST_BOOT = [
     "attachments_by_reference_live editor_any_size editor_base_colours editor_bytes editor_centre editor_chips editor_dots editor_encodings editor_inspector editor_markdown_links editor_save editor_save_on_send editor_search editor_tree editor_tree_find editor_undo editor_view four_windows_report image_chip_claude message_refused_order narrow_text request_rows sent_message_chips session_hunks transcript_spacing turn_attachments_signals workspace_files_signals",
   ),
 ];
+
+const STAYS = new Map([["harness/shakeout/reveal_keys.ts", "flag"]]);
 
 function stop(message) {
   throw new Error(message);
@@ -1426,8 +1428,9 @@ for (const name of [...sources.keys()].filter((one) => !homes.has(one))) {
       ? statement.declarationList.declarations
       : [statement];
     const value = ts.isFunctionDeclaration(first) ? first : first.initializer;
-    if (others.length === 0 && value?.parameters && left.has(shape(value)))
-      stop(`${name} still holds a copy: ${first.name.getText()}`);
+    if (others.length > 0 || !value?.parameters || !left.has(shape(value))) continue;
+    const word = first.name.getText();
+    if (STAYS.get(name) !== word) stop(`${name} still holds a copy: ${word}`);
   }
 }
 
@@ -1448,7 +1451,7 @@ git diff --name-only -z -- 'harness/*.ts' | xargs -0 npx eslint --prune-suppress
 **6. `WORKING_AGREEMENT.md`**, below the row of `harness/library/editor_reading.ts`, three rows:
 
 ```
-| A value as JSON text: compared with another, written with its keys in order, or sent as a body (`isSameJson`, `canonicalJson`, `bodyText`). Noun: JSON text | `harness/library/json_text.ts` | Owns no state; imports nothing. |
+| A value as JSON text: compared with another, written with its keys in order, or sent as a body (`isSameJson`, `jsonWithSortedKeys`, `bodyText`). Noun: JSON text | `harness/library/json_text.ts` | Owns no state; imports nothing. |
 | The SHA-256 of some bytes or of a file (`digestOf`, `digestOfFile`). Noun: Digest | `harness/library/digests.ts` | Owns no state. |
 | A `worker_threads` port as the end a host's link speaks to (`hostEnd`). Noun: Port (of a host) | `harness/library/host_ports.ts` | Owns no state; takes the type `HostPort` from `src/window_host/host_port.ts`. |
 ```
@@ -1710,7 +1713,8 @@ Because the import is about as long as the function:
 
 Because it differs in what it does:
 
-- `flag` of `reveal_keys.ts`, which reads a yes, a no or nothing, where `num` reads a number;
+- `flag` of `reveal_keys.ts`, which reads a yes, a no or nothing, where `num` reads a number. Only their types tell them apart, and the program compares without types, so `STAYS` names it;
+- `canonicalJson` of `golden_master.ts`, which joins the text by hand for the checksum of a record's frame. The shared function is `jsonWithSortedKeys` beside it;
 - `hostEnd` of `request_deadlines_port_scenes.ts`, which also remembers that it was closed;
 - `until` of `image_chip_claude.ts`, which cuts its text; `menu` of `narrow_text.ts`, which fails in other words; `paneCount` of `menu_commands.ts`, `findOpen` of `escape_order.ts`, `labelInCode` of `editor_markdown_links.ts`, `connectionsTo` of `drawing_thread_free_pool.ts`, `median` of `search_worker_pool.ts`, and `git` of `topologies_live.ts`.
 
