@@ -82,16 +82,29 @@ def test_an_event_line_gives_its_seq_its_kind_its_producer_and_its_fields() -> N
     assert line.split() == ["seq=4", "Note", "producer=write[01J]", "text=tides"]
 
 
-@pytest.mark.parametrize(("lifecycle", "are_shown"), [(False, False), (True, True)])
-async def test_a_followed_run_prints_its_events(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], lifecycle: bool, are_shown: bool
+async def test_a_followed_run_prints_the_events_of_the_application(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    result = await follow_run(_ESSAY.run(tmp_path), tmp_path, lifecycle=lifecycle)
+    result = await follow_run(_ESSAY.run(tmp_path), tmp_path, lifecycle=False)
+
+    (printed,) = capsys.readouterr().err.splitlines()
+    assert result.status is RunStatus.FINALISED
+    assert printed.split()[1] == "Note"
+    assert "text=tides" in printed
+    assert "substrate.RunFinalised" not in printed
+
+
+async def test_a_followed_run_prints_its_lifecycle_when_it_is_asked_to(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = await follow_run(_ESSAY.run(tmp_path), tmp_path, lifecycle=True)
 
     printed = capsys.readouterr().err
+    kinds = [line.split()[1] for line in printed.splitlines()]
     assert result.status is RunStatus.FINALISED
     assert "text=tides" in printed
-    assert ("substrate.RunFinalised" in printed) is are_shown
+    assert "substrate.RunFinalised" in printed
+    assert kinds == [frame["kind"] for frame in read_record(tmp_path)]
 
 
 async def test_a_followed_run_passes_on_its_error(tmp_path: Path) -> None:
