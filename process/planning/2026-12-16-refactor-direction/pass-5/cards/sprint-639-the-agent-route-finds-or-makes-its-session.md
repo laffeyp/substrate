@@ -147,7 +147,7 @@ def _driver_for(exchange: Exchange, query: dict[str, list[str]], model: str) -> 
     return None
 
 
-def _made_session(sessions: Sessions, session_name: str, driver: str, workspace: str) -> str:
+def _make_session(sessions: Sessions, session_name: str, driver: str, workspace: str) -> str:
     session_id = f"s_{uuid.uuid4().hex[:24]}"
     Path(workspace).mkdir(parents=True, exist_ok=True)
     try:
@@ -194,7 +194,7 @@ def agent_turn(exchange: Exchange, query: dict[str, list[str]]) -> None:
         workspace = _new_workspace(exchange, session_name, query.get("workspace", [""])[0])
         if workspace is None:
             return
-        session_id = _made_session(sessions, session_name, driver, workspace)
+        session_id = _make_session(sessions, session_name, driver, workspace)
     task = query.get("task", [_DEFAULT_TASK])[0]
     try:
         updated, record_root = sessions.dispatcher.turn_sync(

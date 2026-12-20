@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `backend/workspace/routes_search.py` each route reads the typed answer it sends, so no value is cast. What a replace was asked to cover is a function that gives its word, and a posted search turns its body into a query in a function of its own.
+In `backend/workspace/routes_search.py` each route reads the typed answer it sends, so no value is cast. What a replace was asked to cover is a function that gives its word, and a posted search turns its body into a query in a function of its own. With its last caller gone, the list `workspace_files` wrote into goes from `listing.py`.
 
 ## prerequisites
 
@@ -52,6 +52,7 @@ In `backend/workspace/routes_search.py` each route reads the typed answer it sen
 ### Files modified
 
 - `backend/workspace/routes_search.py`, whole
+- `backend/workspace/listing.py`, three places
 - `scripts/baselines/names.json`
 
 ### Edits
@@ -74,7 +75,7 @@ from backend.exceptions import BodyTooLargeError
 from backend.exchange import Exchange
 from backend.trace import TRACE
 from backend.workspace.exceptions import SearchQueryError
-from backend.workspace.listing import workspace_files, workspace_find_names
+from backend.workspace.listing import walk_workspace, workspace_find_names
 from backend.workspace.routes_read import session_workspace_root
 from backend.workspace.search import body_buffers, workspace_replace, workspace_search
 
@@ -82,7 +83,7 @@ _POSTED_SEARCH_KEYS = ("q", "regex", "case", "word", "include", "exclude")
 _FLAG_WORDS = {True: "1", False: "0"}
 
 
-def _flag(query: dict[str, list[str]], key: str) -> bool:
+def _is_on(query: dict[str, list[str]], key: str) -> bool:
     return query.get(key, ["0"])[0] == "1"
 
 
@@ -95,13 +96,13 @@ def session_search(
     root = session_workspace_root(exchange, session_id)
     if root is None:
         return
-    regex, word = _flag(query, "regex"), _flag(query, "word")
+    regex, word = _is_on(query, "regex"), _is_on(query, "word")
     try:
         answer = workspace_search(
             root,
             query.get("q", [""])[0],
             regex=regex,
-            case=_flag(query, "case"),
+            case=_is_on(query, "case"),
             word=word,
             include=query.get("include", [""])[0],
             exclude=query.get("exclude", [""])[0],
@@ -149,25 +150,24 @@ def session_files_list(exchange: Exchange, session_id: str) -> None:
     root = session_workspace_root(exchange, session_id)
     if root is None:
         return
-    unreadable: list[str] = []
-    files, truncated = workspace_files(root, unreadable=unreadable)
+    walked = walk_workspace(root)
     TRACE.emit(
         Signal.FILES_LISTED_ALL,
         {
             "session_id": session_id,
-            "files": len(files),
-            "truncated": truncated,
-            "unreadable": len(unreadable),
+            "files": len(walked.files),
+            "truncated": walked.truncated,
+            "unreadable": walked.unreadable,
         },
     )
-    exchange.json({"files": files, "truncated": truncated, "unreadable": len(unreadable)})
+    exchange.json(walked)
 
 
 def session_find_names(exchange: Exchange, session_id: str, query: dict[str, list[str]]) -> None:
     root = session_workspace_root(exchange, session_id)
     if root is None:
         return
-    name, fuzzy = query.get("q", [""])[0], _flag(query, "fuzzy")
+    name, fuzzy = query.get("q", [""])[0], _is_on(query, "fuzzy")
     answer = workspace_find_names(root, name, fuzzy=fuzzy)
     TRACE.emit(
         Signal.FILES_FOUND,
@@ -231,7 +231,68 @@ def session_search_replace(exchange: Exchange, session_id: str) -> None:
     exchange.json(answer)
 ```
 
-2. The baseline:
+2. **`backend/workspace/listing.py`**, as card 627 leaves it. Nothing hands `workspace_files` a list to write into now. Old:
+
+```python
+def _walk(root: Path, include: str, exclude: str) -> _Walk:
+    walk = _Walk(include, exclude)
+    walk.visit(root.resolve(strict=True), "", [])
+    return walk
+
+
+def walk_workspace(root: Path, include: str = "", exclude: str = "") -> WalkedFiles:
+    walk = _walk(root, include, exclude)
+    return WalkedFiles(sorted(walk.files), walk.truncated, len(walk.unreadable))
+
+
+def workspace_files(
+    root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
+) -> tuple[list[str], bool]:
+    walk = _walk(root, include, exclude)
+    if unreadable is not None:
+        unreadable += walk.unreadable
+    return sorted(walk.files), walk.truncated
+```
+
+New:
+
+```python
+def walk_workspace(root: Path, include: str = "", exclude: str = "") -> WalkedFiles:
+    walk = _Walk(include, exclude)
+    walk.visit(root.resolve(strict=True), "", [])
+    return WalkedFiles(sorted(walk.files), walk.truncated, walk.unreadable)
+
+
+def workspace_files(root: Path, include: str = "", exclude: str = "") -> tuple[list[str], bool]:
+    walked = walk_workspace(root, include, exclude)
+    return walked.files, walked.truncated
+```
+
+In `_Walk`, the folders are counted and not listed. Old:
+
+```python
+        self.unreadable: list[str] = []
+```
+
+New:
+
+```python
+        self.unreadable = 0
+```
+
+Old:
+
+```python
+            self.unreadable.append(place)
+```
+
+New:
+
+```python
+            self.unreadable += 1
+```
+
+3. The baseline:
 
 ```
 perl -ni -e 'print unless m{"substrate-ui/backend/workspace/routes_search\.py"}' scripts/baselines/names.json
@@ -246,15 +307,15 @@ perl -ni -e 'print unless m{"substrate-ui/backend/workspace/routes_search\.py"}'
 
 - `uv run --project . ruff check backend/workspace` returns 0
 - `uv run --project . ruff format --check backend/workspace` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 backend/workspace/routes_search.py` returns 0
-- `uv run --project . python ../substrate/scripts/strip_comments.py --check backend/workspace/routes_search.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 backend/workspace/routes_search.py backend/workspace/listing.py` returns 0
+- `uv run --project . python ../substrate/scripts/strip_comments.py --check backend/workspace/routes_search.py backend/workspace/listing.py` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
 - `uv run --project . lint-imports` returns 0
 - `uv run --project . python scripts/check_names.py` returns 0
 - `uv run --project . python scripts/check_complexity.py` returns 0
 - `uv run --project . python scripts/check_dead_code.py` returns 0
 - `uv run --project . python scripts/check_server_refs.py` returns 0
-- `uv run --project . python -m pytest tests/test_file_routes_search.py tests/test_file_routes_listing.py tests/test_file_routes_guards.py tests/test_session_search_434.py tests/test_session_search_435.py tests/test_session_search_436.py tests/test_files_list_441.py tests/test_tree_find_437.py tests/test_handler_dispatch.py tests/orchestration/test_modules_import_alone.py -q -p no:cacheprovider` returns 0
+- `uv run --project . python -m pytest tests/test_file_routes_search.py tests/test_file_routes_listing.py tests/test_file_routes_guards.py tests/test_session_search_434.py tests/test_session_search_435.py tests/test_session_search_436.py tests/test_session_search_442.py tests/test_files_list_441.py tests/test_tree_find_437.py tests/test_write_temp_hidden_467.py tests/test_handler_dispatch.py tests/orchestration/test_modules_import_alone.py -q -p no:cacheprovider` returns 0
 
 ## observation contract
 
@@ -262,7 +323,7 @@ None; the card changes no behavior. `test_file_routes_search.py` pins the five r
 
 ## rules
 
-- 14: guard clauses say the scope, in place of one `if` inside another.
+- 14: guard clauses say the scope, in place of one `if` inside another. `workspace_files` answers and writes into no argument.
 - 16: each answer has its type, and five casts go.
 - 11: a body is turned into a query in one place.
 
@@ -283,4 +344,4 @@ None; the card changes no behavior. `test_file_routes_search.py` pins the five r
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] One file and one concept, with its baseline.
+- [x] Two files and one concept, with the baseline.

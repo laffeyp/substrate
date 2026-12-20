@@ -79,7 +79,6 @@ from msgspec import Struct
 from signals_gen import FileWrittenWritten, Signal
 from substrate import RecordNotAtRestError
 
-from backend.exceptions import BodyTooLargeError
 from backend.exchange import Exchange
 from backend.text_forms import WRITE_CODECS, decode_as, encode_as, written_encoding
 from backend.trace import TRACE
@@ -195,9 +194,6 @@ def session_file_write(exchange: Exchange, session_id: str, query: dict[str, lis
         written = FileWritten(path=path, old_text=old_text, new_text=save.text, view=save.view)
         with _replacing(target, data):
             entry = _append_file_written(exchange.app.sessions, session_id, written)
-    except BodyTooLargeError as exc:
-        exchange.error(413, str(exc))
-        return
     except TornRecordOnResumeError as exc:
         exchange.record_torn(str(exc))
         return
@@ -307,6 +303,8 @@ Both routes answered 503, and `_append_file_written` raised, for an app without 
 `FileWrittenWritten.OFF_RECORD` is the word `off_record`, so the answer's bytes are the same.
 
 The import inside `_append_file_written` goes to the top.
+
+The clause for `BodyTooLargeError` goes. The route reads its body with `capped=False`, and `read_json_body` raises that error only for a capped one, so nothing reached it (rule 11).
 
 ## self-review checklist
 

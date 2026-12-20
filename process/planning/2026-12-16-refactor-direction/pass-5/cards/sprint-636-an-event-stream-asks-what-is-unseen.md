@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `backend/sessions/routes_events.py` the two streams ask small functions which events are unseen, where a client goes on from, and whether a folder is one the app serves. A new test pins what both streams send, frame by frame.
+In `backend/sessions/routes_events.py` the two streams ask small functions for an event's number, whether it ends the run, where a client goes on from, and whether a folder is one the app serves. A new test pins what both streams send, frame by frame.
 
 ## prerequisites
 
@@ -309,7 +309,7 @@ None; the card changes no behavior. The new test reads both streams to their end
 
 ## rules
 
-- 11 and 14: whether a folder is served, where a client goes on from and what is unseen are a function each.
+- 11 and 14: whether a folder is served, where a client goes on from and whether an event ends the run are a function each.
 - 12: `Path.is_relative_to` in place of a loop that catches `ValueError`.
 - 21: the new test reads the streams through the routes.
 
@@ -319,7 +319,7 @@ Both streams are under the limit of 10, and a test holds each of their frames.
 
 ## notes
 
-No test read a record's stream by its folder; three read its refusals. So the new test comes first, on the old code. It makes an app of its own, because a record is served by its folder only from under the state root, and the app of the fixture keeps its sessions elsewhere.
+No test read a record's stream by its folder; `test_server_security_boundary_110.py` reads one of its refusals. So the new test comes first, on the old code. It makes an app of its own, because a record is served by its folder only from under the state root, and the app of the fixture keeps its sessions elsewhere.
 
 The stream of a session answered 503 for an app without sessions. Card 618 makes the sessions with the app, so the branch goes.
 

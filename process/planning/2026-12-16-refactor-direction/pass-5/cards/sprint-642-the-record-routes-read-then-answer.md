@@ -205,8 +205,8 @@ if TYPE_CHECKING:
 _YES_WORDS = ("1", "true", "yes")
 
 
-def _asked(exchange: Exchange, key: str, otherwise: str = "") -> str:
-    return parse_qs(urlparse(exchange.path).query).get(key, [otherwise])[0]
+def _asked(exchange: Exchange, key: str) -> str:
+    return parse_qs(urlparse(exchange.path).query).get(key, [""])[0]
 
 
 def _assay_row(cells: Path) -> dict[str, object]:
@@ -231,8 +231,8 @@ def _assay_report(app: App, name: str) -> dict[str, object] | None:
     if not SAFE_RECORD_NAME.match(name) or not cells.exists() or not report_path(cells).exists():
         return None
     modified = report_path(cells).stat().st_mtime
-    read_at, known = app.assay_cache.get(name, (None, None))
-    if read_at == modified:
+    known_modified, known = app.assay_cache.get(name, (None, None))
+    if known_modified == modified:
         return known
     stored = read_report(cells)
     if stored is None:
@@ -246,9 +246,11 @@ def _assay_report(app: App, name: str) -> dict[str, object] | None:
     return report
 
 
-def _is_removed(app: App, record: Path) -> bool:
-    if not record.stem.startswith(SESSION_PREFIXES) or app.one_shot_runs.is_live(record.stem):
-        return False
+def _may_go(app: App, record: Path) -> bool:
+    return record.stem.startswith(SESSION_PREFIXES) and not app.one_shot_runs.is_live(record.stem)
+
+
+def _remove(record: Path) -> bool:
     try:
         shutil.rmtree(record)
     except OSError:
@@ -258,7 +260,7 @@ def _is_removed(app: App, record: Path) -> bool:
 
 def runs_clear(exchange: Exchange) -> None:
     records = sorted(state_folders.runs_dir().glob("*.record"))
-    removed = sum(_is_removed(exchange.app, record) for record in records)
+    removed = sum(_remove(record) for record in records if _may_go(exchange.app, record))
     exchange.json({"removed": removed, "kept": len(records) - removed})
 
 

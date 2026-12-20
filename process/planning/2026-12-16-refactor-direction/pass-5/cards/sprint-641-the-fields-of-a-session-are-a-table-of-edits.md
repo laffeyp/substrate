@@ -304,7 +304,7 @@ def _text_or_none(field: str, value: object) -> str | None:
     return value or None
 
 
-def _named(field: str, value: object) -> str:
+def _required_text(field: str, value: object) -> str:
     if not isinstance(value, str) or not value:
         raise ValueError(f"{field} must be a non-empty string")
     return value
@@ -325,32 +325,32 @@ class _Change:
         self._session_id = manifest.session_id
         self.manifest = manifest
 
-    def driver(self) -> None:
-        driver = _named("driver", self._body["driver"])
+    def change_driver(self) -> None:
+        driver = _required_text("driver", self._body["driver"])
         self.manifest = self._edits.set_driver(self._session_id, driver)
 
-    def name(self) -> None:
-        name = _named("name", self._body["name"])
+    def change_name(self) -> None:
+        name = _required_text("name", self._body["name"])
         self.manifest = self._catalog.set_name(self._session_id, name)
 
-    def tools(self) -> None:
+    def change_tools(self) -> None:
         tools = self._body["tools"]
         if not isinstance(tools, list) or not all(isinstance(tool, str) and tool for tool in tools):
             raise ValueError("tools must be a list of non-empty strings")
         self.manifest = self._edits.set_tools(self._session_id, tuple(tools) or None)
 
-    def per_turn(self) -> None:
+    def change_per_turn(self) -> None:
         text = _text_or_none("per_turn", self._body["per_turn"]) or ""
         self.manifest = self._edits.set_per_turn(self._session_id, text)
 
-    def bundle(self) -> None:
+    def change_bundle(self) -> None:
         bundle = _text_or_none("bundle", self._body["bundle"])
         try:
             self.manifest = self._edits.set_bundle(self._session_id, bundle)
         except BundleNotFoundError as exc:
             raise ValueError(f"unknown bundle {bundle!r}: {exc}") from exc
 
-    def guidance(self) -> None:
+    def change_guidance(self) -> None:
         asked = self._body["guidance"]
         if not isinstance(asked, str) or not asked:
             raise ValueError(f"guidance must be a level name; got {asked!r}")
@@ -364,13 +364,13 @@ class _Change:
     def _level_of_the_model(self) -> GuidanceLevel:
         return guidance_level(self._probe.model_class(self.manifest.driver))
 
-    def language(self) -> None:
+    def change_language(self) -> None:
         language = self._body["language"]
         if not isinstance(language, bool):
             raise ValueError("language must be a boolean")
         self.manifest = self._edits.set_language(self._session_id, language=language)
 
-    def controls(self) -> None:
+    def change_controls(self) -> None:
         positions = {
             Control.LENGTH: self.manifest.length,
             Control.TONE: self.manifest.tone,
@@ -386,7 +386,7 @@ class _Change:
             handoff=positions[Control.HANDOFF],
         )
 
-    def driver_settings(self) -> None:
+    def change_driver_settings(self) -> None:
         settings = self._body["driver_params"]
         if settings is not None and not isinstance(settings, dict):
             raise ValueError(
@@ -402,15 +402,15 @@ class _Change:
 
 
 _CHANGES: tuple[tuple[tuple[str, ...], Callable[[_Change], None]], ...] = (
-    (("driver",), _Change.driver),
-    (("name",), _Change.name),
-    (("tools",), _Change.tools),
-    (("per_turn",), _Change.per_turn),
-    (("bundle",), _Change.bundle),
-    (("guidance",), _Change.guidance),
-    (("language",), _Change.language),
-    (tuple(Control), _Change.controls),
-    (("driver_params",), _Change.driver_settings),
+    (("driver",), _Change.change_driver),
+    (("name",), _Change.change_name),
+    (("tools",), _Change.change_tools),
+    (("per_turn",), _Change.change_per_turn),
+    (("bundle",), _Change.change_bundle),
+    (("guidance",), _Change.change_guidance),
+    (("language",), _Change.change_language),
+    (tuple(Control), _Change.change_controls),
+    (("driver_params",), _Change.change_driver_settings),
 )
 _CHANGEABLE = frozenset(field for fields, _change in _CHANGES for field in fields)
 _NOT_YET_CHANGEABLE = frozenset({"workspace", "workspace_shape", "seed"})

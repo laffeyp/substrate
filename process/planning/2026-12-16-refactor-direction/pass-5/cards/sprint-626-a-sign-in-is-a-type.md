@@ -53,7 +53,7 @@ pass_kind: architecture
 ### Files modified
 
 - `backend/drivers/login.py`, `backend/drivers/routes.py`, each whole
-- `backend/app_state.py`, two lines and two imports
+- `backend/app_state.py`, two lines and three imports
 - the three tests
 - `scripts/baselines/names.json`, `scripts/complexity_baseline.json`
 - `WORKING_AGREEMENT.md`, two rows
@@ -230,17 +230,17 @@ class SignIn:
 class SignIns:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._running: dict[str, SignIn] = {}
+        self._kept: dict[str, SignIn] = {}
 
     def __iter__(self) -> Iterator[str]:
         with self._lock:
-            return iter(list(self._running))
+            return iter(list(self._kept))
 
     def start(self, cli_name: str) -> str:
         sign_in = SignIn(cli_name)
         sign_in_id = uuid.uuid4().hex
         with self._lock:
-            self._running[sign_in_id] = sign_in
+            self._kept[sign_in_id] = sign_in
         threading.Thread(
             target=self._follow,
             args=(sign_in_id, sign_in),
@@ -251,7 +251,7 @@ class SignIns:
 
     def find(self, cli_name: str, sign_in_id: str) -> SignIn | None:
         with self._lock:
-            sign_in = self._running.get(sign_in_id)
+            sign_in = self._kept.get(sign_in_id)
         return sign_in if sign_in is not None and sign_in.cli_name == cli_name else None
 
     def close(self, sign_in_id: str) -> bool:
@@ -269,7 +269,7 @@ class SignIns:
 
     def _forget(self, sign_in_id: str) -> SignIn | None:
         with self._lock:
-            return self._running.pop(sign_in_id, None)
+            return self._kept.pop(sign_in_id, None)
 ```
 
 2. **`backend/drivers/routes.py`**, the whole file. New:
@@ -591,7 +591,7 @@ Interface: `cli_status`, `cli_pty_start`, `cli_pty_write`, `cli_pty_close`.
 New:
 
 ```
-Interface: `cli_status`; `SignIns` (`start`, `find`, `close`), the sign-ins that run, each by its id, and the one writer of that table; `SignIn` (`cli_name`, `output_after`, `write`, `stop`), which keeps the last 512 KiB its command prints. `App.sign_ins` holds the one instance.
+Interface: `cli_status`; `SignIns` (`start`, `find`, `close`), the sign-ins kept, each by its id, until 60 seconds after its end, and the one writer of that table; `SignIn` (`cli_name`, `output_after`, `write`, `stop`), which keeps the last 512 KiB its command prints. `App.sign_ins` holds the one instance.
 ```
 
 The row of `backend/app_state.py`. Old:
@@ -617,7 +617,7 @@ App retains its sign-ins and its assay cache.
 
 - `uv run --project . ruff check backend/drivers backend/app_state.py tests/test_pty_routes_characterization.py tests/test_daemon_descriptor_bound.py tests/test_server_security_boundary_110.py` returns 0
 - `uv run --project . ruff format --check backend/drivers backend/app_state.py tests/test_pty_routes_characterization.py tests/test_daemon_descriptor_bound.py tests/test_server_security_boundary_110.py` returns 0
-- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 backend/drivers/login.py backend/drivers/routes.py` returns 0
+- `uv run --project . ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,PLW0603,E722,BLE001,S110,B904,SIM115 backend/drivers/login.py backend/drivers/routes.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check backend/drivers/login.py backend/drivers/routes.py` returns 0
 - `uv run --project . mypy server.py backend topologies command_line` returns 0
 - `uv run --project . lint-imports` returns 0

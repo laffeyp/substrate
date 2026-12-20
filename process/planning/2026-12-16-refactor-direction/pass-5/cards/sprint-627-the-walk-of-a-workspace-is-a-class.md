@@ -72,6 +72,8 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
+from msgspec import Struct
+
 from backend.workspace.exceptions import SearchQueryError
 from topologies.session.workspace_access.folder import workspace_target
 
@@ -252,11 +254,27 @@ class _Walk:
             self.files.append(path)
 
 
+class WalkedFiles(Struct, frozen=True):
+    files: list[str]
+    truncated: bool
+    unreadable: int
+
+
+def _walk(root: Path, include: str, exclude: str) -> _Walk:
+    walk = _Walk(include, exclude)
+    walk.visit(root.resolve(strict=True), "", [])
+    return walk
+
+
+def walk_workspace(root: Path, include: str = "", exclude: str = "") -> WalkedFiles:
+    walk = _walk(root, include, exclude)
+    return WalkedFiles(sorted(walk.files), walk.truncated, len(walk.unreadable))
+
+
 def workspace_files(
     root: Path, include: str = "", exclude: str = "", unreadable: list[str] | None = None
 ) -> tuple[list[str], bool]:
-    walk = _Walk(include, exclude)
-    walk.visit(root.resolve(strict=True), "", [])
+    walk = _walk(root, include, exclude)
     if unreadable is not None:
         unreadable += walk.unreadable
     return sorted(walk.files), walk.truncated
@@ -275,15 +293,14 @@ def workspace_find_names(root: Path, query: str, *, fuzzy: bool) -> NamesFound:
     def is_found(path: str) -> bool:
         return wanted.search(path.rsplit("/", 1)[-1].lower()) is not None
 
-    unreadable: list[str] = []
-    paths, truncated = workspace_files(root, unreadable=unreadable)
-    files = [path for path in paths if is_found(path)]
-    folders = {folder for path in paths for folder in folders_above(path)}
+    walked = walk_workspace(root)
+    files = [path for path in walked.files if is_found(path)]
+    folders = {folder for path in walked.files for folder in folders_above(path)}
     return {
         "files": files[:WORKSPACE_FIND_MAX_FILES],
         "folders": sorted(folder for folder in folders if is_found(folder)),
-        "truncated": truncated or len(files) > WORKSPACE_FIND_MAX_FILES,
-        "unreadable": len(unreadable),
+        "truncated": walked.truncated or len(files) > WORKSPACE_FIND_MAX_FILES,
+        "unreadable": walked.unreadable,
     }
 ```
 
@@ -342,7 +359,7 @@ uv run --project . python scripts/check_complexity.py --prune
 New:
 
 ```
-`WORKSPACE_FIND_MAX_FILES`, `workspace_find_names`, `folders_above`,
+`WORKSPACE_FIND_MAX_FILES`, `workspace_find_names`, `folders_above`, `walk_workspace`, which gives `WalkedFiles`,
 ```
 
 ### Content assertions
@@ -389,7 +406,7 @@ None; the card changes no behavior. `test_file_routes_listing.py` and `test_file
 ## rules
 
 - 13: the parts of a glob and what each becomes are a table, read by one pattern.
-- 14: `is_folder` is given by its name. Each method of the walk makes one decision.
+- 14: `is_folder` is given by its name. Each method of the walk makes one decision. `walk_workspace` gives the count of the folders it could not read, where `workspace_files` writes them into a list it is handed. The search takes the new form in 630, the routes in 632, and 632 takes the argument away.
 - 16: an entry, a listing and a find have types. The answers are dicts as before, so their JSON is the same.
 - 12: `folders_above` is the one place a path's folders are listed; card 630 uses it in the search.
 - 19: the error of a glob names the one it came from.

@@ -16,7 +16,7 @@ In `backend/workspace/search.py` the answers of a search and of a replace have t
 ## prerequisites
 
 - 423 (the import of `SearchQueryError`)
-- 627 (`folders_above`)
+- 627 (`folders_above`, `walk_workspace`)
 - 629 (changes `scripts/baselines/names.json`)
 
 ## context_files
@@ -77,7 +77,7 @@ from typing import Any, TypedDict
 from msgspec import Struct
 
 from backend.workspace.exceptions import SearchQueryError
-from backend.workspace.listing import folders_above, workspace_files
+from backend.workspace.listing import folders_above, walk_workspace, workspace_files
 from topologies.session.workspace_access.folder import workspace_target
 
 WORKSPACE_SEARCH_MAX_LINES = 2000
@@ -240,12 +240,11 @@ def workspace_search(
         }
     buffers = buffers or {}
     pattern = search_regex(query, regex=regex, case=case, word=word)
-    unreadable: list[str] = []
-    paths, truncated = workspace_files(root, include, exclude, unreadable)
+    walked = walk_workspace(root, include, exclude)
     base = root.resolve(strict=True)
-    findings = _Findings(truncated=truncated)
+    findings = _Findings(truncated=walked.truncated)
     from_buffers = 0
-    for path in paths:
+    for path in walked.files:
         from_buffers += path in buffers
         shown = _FileText(buffers[path], "") if path in buffers else _read_text(base / path)
         if shown is None:
@@ -254,13 +253,13 @@ def workspace_search(
         if findings.is_full():
             break
     return {
-        "names": _name_matches(paths, pattern),
+        "names": _name_matches(walked.files, pattern),
         "files": findings.files,
         "lines": findings.lines,
         "matches": findings.matches,
         "truncated": findings.truncated,
         "buffers": from_buffers,
-        "unreadable": len(unreadable),
+        "unreadable": walked.unreadable,
     }
 
 

@@ -347,7 +347,7 @@ None; the card changes no behavior. The tests of the file routes read each answe
 
 `WorkspaceEscapeError` is a `ValueError`, and both were answered alike. One clause answers them.
 
-Two faults of the watch are nearer to what happened now. When the workspace went between the look at its folder and the first snapshot, `sent` had no value yet, and the fault that was reported was an `UnboundLocalError`; it is the `FileNotFoundError` itself now. When the socket raised at the question whether the client is there, the watch ended and still does.
+One fault of the watch is nearer to what happened now. When the workspace went between the look at its folder and the first snapshot, `sent` had no value yet, and the fault that was reported was an `UnboundLocalError`; it is the `FileNotFoundError` itself now. When the socket raises at the question whether the client is there, the watch ends, as before.
 
 Card 645 gives the frame of a stream its one writer, in `Exchange`, and takes `_send_frame` out again.
 

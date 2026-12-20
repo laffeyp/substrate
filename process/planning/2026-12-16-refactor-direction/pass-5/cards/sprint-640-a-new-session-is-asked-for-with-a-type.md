@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-In `backend/sessions/routes_open.py` the body of a create is read once into a Struct, one function for each field that can be refused. Making the session, with its driver's settings, is a function that takes the session back when the settings are refused. A new test pins every refusal of the body.
+In `backend/sessions/routes_open.py` the body of a create is read once into a Struct, one function for each field that can be refused. Setting the driver's settings is a function that takes the session back when they are refused. A new test pins every refusal of the body.
 
 ## prerequisites
 
@@ -309,7 +309,7 @@ def _asked_session(body: dict[str, Any], workspace: str, probe: OllamaProbe) -> 
     )
 
 
-def _kept_transcript(session_id: str, continued: dict[str, Any] | None) -> str | None:
+def _keep_transcript(session_id: str, continued: dict[str, Any] | None) -> str | None:
     if continued is None:
         return None
     target = state_folders.sessions_base() / session_id / "continued_session.json"
@@ -318,7 +318,7 @@ def _kept_transcript(session_id: str, continued: dict[str, Any] | None) -> str |
     return str(target)
 
 
-def _check_driver_settings(
+def _set_driver_settings(
     sessions: Sessions, session_id: str, settings: dict[str, Any] | None
 ) -> None:
     if settings is None:
@@ -365,7 +365,7 @@ def session_create(exchange: Exchange) -> None:
     except ValueError as exc:
         exchange.error(400, str(exc))
         return
-    continued_session = _kept_transcript(session_id, asked.continued)
+    continued_session = _keep_transcript(session_id, asked.continued)
     try:
         manifest = sessions.catalog.create(
             session_id=session_id,
@@ -384,7 +384,7 @@ def session_create(exchange: Exchange) -> None:
             continued_session=continued_session,
             make_repository=asked.make_repository,
         )
-        _check_driver_settings(sessions, session_id, asked.driver_settings)
+        _set_driver_settings(sessions, session_id, asked.driver_settings)
     except NameCollisionError as exc:
         taken = {"error": "name already taken", "existing_session_id": exc.existing_session_id}
         exchange.json(taken, 409)

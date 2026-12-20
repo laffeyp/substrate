@@ -323,7 +323,7 @@ None; the card changes no behavior. `test_file_routes_diff.py` pins the answers 
 
 ## rules
 
-- 16: four types in place of `dict[str, object]` and four casts.
+- 16: four types in place of `dict[str, object]` and two casts.
 - 14: the search for repositories gives a list, and writes none that stands outside it.
 - 12: `folders_above` lists a path's folders, and a match's `groups("1")` gives the count git leaves out.
 

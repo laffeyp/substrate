@@ -317,11 +317,21 @@ def session_turn(exchange: Exchange, session_id: str) -> None:
     if not admitted:
         exchange.json(_queue_full(sessions, position), 429)
         return
+    seq_at_start = tail_seq(Path(manifest.record_root))
     try:
-        seq_at_start = tail_seq(Path(manifest.record_root))
-        updated, record_root = sessions.dispatcher.turn_sync(
-            session_id, resume_event_builder=partial(_turn_message, sessions, session_id, asked)
-        )
+        try:
+            updated, record_root = sessions.dispatcher.turn_sync(
+                session_id, resume_event_builder=partial(_turn_message, sessions, session_id, asked)
+            )
+        except (StoppingError, SessionEndedMidTurnError) as refusal:
+            answer_turn_refusal(exchange, refusal)
+            return
+        except TornRecordOnResumeError as exc:
+            exchange.record_torn(str(exc))
+            return
+        except Exception as exc:  # noqa: BLE001 — any other fault of a turn is a 500 that names its type
+            exchange.fault(exc)
+            return
         exchange.json(
             {
                 "seq": seq_at_start,
@@ -330,12 +340,6 @@ def session_turn(exchange: Exchange, session_id: str) -> None:
                 "record": str(record_root),
             }
         )
-    except (StoppingError, SessionEndedMidTurnError) as refusal:
-        answer_turn_refusal(exchange, refusal)
-    except TornRecordOnResumeError as exc:
-        exchange.record_torn(str(exc))
-    except Exception as exc:  # noqa: BLE001 — any other fault of a turn is a 500 that names its type
-        exchange.fault(exc)
     finally:
         sessions.turn_queue.dequeue_turn(session_id)
 
@@ -405,7 +409,7 @@ uv run --project . python scripts/check_complexity.py --prune
 
 - 11 and 14: each field that can be refused has its function, and the route reads a value that is right.
 - 16: a turn asked for is a Struct; two values typed `Any` and two casts go.
-- 9: three imports inside functions stand at the top.
+- 9: two imports inside functions stand at the top.
 - 20: the place in the queue is given back in `finally`.
 
 ## done criteria
@@ -418,7 +422,7 @@ The driver of a session is read from the manifest the route has read already. It
 
 The route answered 503 for an app without sessions. Card 618 makes the sessions with the app, so the branch goes.
 
-Two small things happen inside the `try` that happened beside it: the record's tail is read before the turn, and the answer is written. A fault of the first kept its place in the queue for good; it gives it back now, and is answered with the same 500. A client that hangs up while the answer is written ended in the handler's fault; it ends in the route's.
+The answer is written outside the `except` clauses and before the place in the queue is given back, as today, so one `try` stands in another.
 
 ## self-review checklist
 

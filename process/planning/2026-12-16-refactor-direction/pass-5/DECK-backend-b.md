@@ -57,6 +57,8 @@ Run from the root of substrate-ui at `c8944615`.
 | `login.py`, `routes.py`, `app_state.py` | a sign-in is a dict of seven keys, read and locked in two modules | 626 |
 | `listing.py:45` | a glob is translated by a loop with six branches and its own index | 627 |
 | `listing.py:146` | the walk is a function inside a function that writes three names outside it | 627 |
+| `listing.py:146` | `workspace_files` answers, and also writes the folders it could not read into a list it is handed | 627 adds `walk_workspace`, 630 and 632 call it, 632 takes the argument away |
+| `routes_write.py` | a clause for `BodyTooLargeError`, which a body read without a cap never raises | 633 |
 | `read.py:89–96` | the indexes, their lock and their counter are names of the module | 628 |
 | `git.py`, `search.py`, `read.py`, `listing.py` | answers are `dict[str, object]`, which each reader casts | 627–632 |
 | `search.py:188,199` | a replacement is expanded by one function of eight branches; a match is replaced by a function that writes two names outside it | 630 |
@@ -76,7 +78,7 @@ Run from the root of substrate-ui at `c8944615`.
 | 629 | a-diff-and-a-hunk-have-types | finish | `workspace/git.py` | 602, 627 |
 | 630 | a-search-and-a-replace-have-types | finish | `workspace/search.py` | 423, 627, 629 |
 | 631 | the-read-routes-answer-with-types | finish | `workspace/routes_read.py` | 422, 430, 618, 627–629 |
-| 632 | the-search-routes-answer-with-types | finish | `workspace/routes_search.py` | 422, 423, 430, 627, 630, 631 |
+| 632 | the-search-routes-answer-with-types | finish | `workspace/routes_search.py`; three places of `workspace/listing.py` | 422, 423, 430, 627, 630, 631 |
 | 633 | a-save-is-checked-written-and-answered | finish | `workspace/routes_write.py` | 419, 422, 423, 429, 430, 609, 618, 628, 631 |
 | 634 | the-configuration-is-read-and-then-checked | finish | `sessions/lifecycle.py`, `sessions/language.py` | 415, 419, 426, 616, 618, 633 |
 | 635 | a-known-session-is-asked-for-in-one-place | finish | `sessions/routes_catalog.py`, `sessions/routes_work.py` | 419, 572, 580, 618, 634 |
@@ -91,7 +93,7 @@ Run from the root of substrate-ui at `c8944615`.
 | 644 | the-four-folders-state-their-public-names | finish | four `__init__.py` | 603, 626–643 |
 | 645 | the-frame-of-a-stream-has-one-writer | finish | `exchange.py`, one method; its callers in `drivers/routes.py`, `workspace/routes_read.py` and `sessions/routes_events.py`; a new test | 609, 618, 626, 631, 636, 644 |
 
-Changed by more than one card, in the order of the numbers: `names.json` (626–643); `complexity_baseline.json` (626–628, 633, 636, 638–641); `WORKING_AGREEMENT.md` (626–628, 634, 641, 642, 645); `drivers/routes.py` (626, 645); `routes_read.py` (631, 645); `routes_events.py` (636, 645). `exchange.py` is card 609's, and 645 adds a method to it.
+Changed by more than one card, in the order of the numbers: `names.json` (626–643); `complexity_baseline.json` (626–628, 633, 636, 638–641); `WORKING_AGREEMENT.md` (626–628, 634, 641, 642, 645); `listing.py` (627, 632); `drivers/routes.py` (626, 645); `routes_read.py` (631, 645); `routes_events.py` (636, 645). `exchange.py` is card 609's, and 645 adds a method to it.
 
 A test asserts what it asserted, with these exceptions (C12). `test_daemon_descriptor_bound.py`, `test_server_security_boundary_110.py` and the fixture of `test_pty_routes_characterization.py` read the dict of a sign-in; they ask the `SignIn` (626). `test_file_lines_469.py` read a counter of the module (628). `test_session_patch_fields_parity_162.py` read the text of two lists that are gone; it asks the route for each field (641). `test_observation_tool.py` plants its change in the line as it is written now (638).
 
@@ -100,7 +102,6 @@ A test asserts what it asserted, with these exceptions (C12). `test_daemon_descr
 - **An app without sessions** can no longer be made (618), so its 503, its 404 and its empty lists go from these files.
 - **A drain of a sign-in** ended in silence at any error. It does so at `OSError` and `ValueError`, the two a descriptor can raise, and any other is printed (626).
 - **A watch whose workspace went** between the question and the first look was reported as an `UnboundLocalError`. It is the `FileNotFoundError` itself (631).
-- **A fault in reading the tail of a record before a turn** kept the turn's place in the queue for good. It gives the place back. A client that hangs up while a turn's answer is written ends in the route's fault first (638).
 - **An assay's cells file** is passed over at `OSError` and `ValueError`, which are what reading JSON from a file raises, and not at every exception (642).
 - **The ids of a new session** are minted once and not twice (640).
 - **The function a fault names.** `SERVER_FAULTED.where` is the deepest function of the app a fault passed through. Where a card moves a step of a route into a function, a fault in that step names the new function. The functions that refuse stay, so `API_REFUSED.cause` names the one it names today (all cards).
@@ -130,6 +131,8 @@ A test asserts what it asserted, with these exceptions (C12). `test_daemon_descr
 ## How it was read, and the probes
 
 Read whole with Read: the standard and its template, the runbook, the directions, the plan, the checklist, both forms, `CHUNKS.md`, five decks, the kit's documents, `WORKING_AGREEMENT.md` of substrate-ui, and the modules of the four folders. The modules were read a second time before the cards were written, from the stored output of `cat`. With `cat` alone: the four `__init__.py`, `exchange.py`, `app_state.py`, `text_forms.py`, `waits.py`, `trace.py`, `handler.py`, `server.py`, and most of the tests the cards change or run. K4 asks for Read; `cat` gave the same text, and the form is named here. In part: `test_server_session_interrupt.py` and `test_server_agent_compat.py`, to which a test is added at the end, and `test_observation_tool.py`, at the lines quoted. Of the cards of other writers: whole, 601, 602, 406, 415, 416, 419, 422, 423, 425–430, 445, 450, 462, 501, 503, 563, 570, 572, 575 and 580; in their edits, 447, 566, 568, 569, 603, 604, 609, 610, 611, 617 and 618; by search, 605–608, 612–616.
+
+After the cards were written, the standard, the runbook, the directions, the plan, the checklist, `FORM-substrate-ui.md`, both backend decks and each of the 20 cards were read again whole with Read, and the cards held against the rules and C1 to C13. 626, 627, 629–633, 636 and 638–642 were corrected by hand. The modules of today were not read again for this; their text stood from the second reading.
 
 Probes, in the scratch folder `backend-b/`:
 
