@@ -95,44 +95,18 @@ def _suite_from_meta_swebench(
     cases_sidecar: list[dict[str, Any]],
 ) -> Suite:
     control_arm = str(meta.get("control_arm") or meta.get("arm_name") or "swebench_solver")
-
-    observed_arms: dict[str, str] = {}
-    for row in rows:
-        name = str(row.get("arm", ""))
-        if name and name not in observed_arms:
-            observed_arms[name] = str(row.get("role", "full"))
-    if control_arm not in observed_arms:
-        observed_arms[control_arm] = str(meta.get("role", "full"))
-
-    if cases_sidecar:
-        cases: tuple[Case, ...] = tuple(
-            Case(
-                case_id=str(entry["case_id"]),
-                payload={},
-                ground_truth={"instance_id": str(entry.get("instance_id", entry["case_id"]))},
-            )
-            for entry in cases_sidecar
-        )
-    else:
-        seen: dict[str, None] = {}
-        for row in rows:
-            cid = str(row.get("case_id", ""))
-            if cid and cid not in seen:
-                seen[cid] = None
-        cases = tuple(
-            Case(case_id=cid, payload={}, ground_truth={"instance_id": cid}) for cid in seen
-        )
+    roles = _roles_by_arm(rows)
+    roles.setdefault(control_arm, str(meta.get("role", "full")))
+    cases = _cases_of_sidecar(cases_sidecar) or _cases_of_rows(rows)
     if not cases:
         raise ValueError(
             "cannot reconstruct a SWE-bench Suite: neither .cases.json nor rows carry any case_id"
         )
-
-    arms = tuple(Arm(name=n, role=r, build=_stub_arm_build) for n, r in observed_arms.items())
     return Suite(
         name=str(meta.get("name", "swebench")),
         version=str(meta.get("version", "0.1")),
         cases=cases,
-        arms=arms,
+        arms=tuple(Arm(name, _stub_arm_build, role=role) for name, role in roles.items()),
         oracle=_stub_oracle(),
         control_arm=control_arm,
         primary_metric=str(meta.get("primary_metric", "resolved")),
@@ -145,6 +119,31 @@ def _suite_from_meta_swebench(
         equivalence_margin=float(meta.get("margin", 0.1)),
         pass_k=int(meta.get("pass_k", 1)),
     )
+
+
+def _roles_by_arm(rows: list[dict[str, Any]]) -> dict[str, str]:
+    roles: dict[str, str] = {}
+    for row in rows:
+        name = str(row.get("arm", ""))
+        if name and name not in roles:
+            roles[name] = str(row.get("role", "full"))
+    return roles
+
+
+def _cases_of_sidecar(entries: list[dict[str, Any]]) -> tuple[Case, ...]:
+    return tuple(
+        _reported_case(str(entry["case_id"]), str(entry.get("instance_id", entry["case_id"])))
+        for entry in entries
+    )
+
+
+def _cases_of_rows(rows: list[dict[str, Any]]) -> tuple[Case, ...]:
+    case_ids = dict.fromkeys(case_id for row in rows if (case_id := str(row.get("case_id", ""))))
+    return tuple(_reported_case(case_id, case_id) for case_id in case_ids)
+
+
+def _reported_case(case_id: str, instance_id: str) -> Case:
+    return Case(case_id=case_id, payload={}, ground_truth={"instance_id": instance_id})
 
 
 def suite_from_meta(
