@@ -231,7 +231,7 @@ uv run --locked --extra dev --python 3.12 ruff format tests/substrate_tools test
 
 ### Content assertions
 
-- `sh -c '! grep -rnE "def test_(edit_file|glob_caps|parse_tool_call|run_without|broken)" tests/example_topologies/tool_loop'`
+- `sh -c '! grep -rnE "def test_(edit_file_(replace_all_is_the_explicit_opt_out_for_renames|stringified_false_does_not_enable_replace_all)|glob_caps|parse_tool_call|run_without|broken)" tests/example_topologies/tool_loop'`
 
 ### Command exit codes
 
@@ -255,6 +255,8 @@ None; the tests are the check. Each runs the real tool on real files or a real c
 Every test left in the loop's folder runs the loop, a step of it or its command.
 
 ## notes
+
+E5 correction, 2026-12-20: the first content check matched the retained loop integration `test_edit_file_rejects_ambiguous_match_instead_of_mis_splicing`. The absence check now names only the two edit-file tests moved by this card. The retained integration remains for 182. The corrected check was run on the pre-card tree and failed there, finding the old tests.
 
 Where the old tests are now. The seven messages of `test_parse_tool_call_handles_native_toolcalls_and_json_in_content` are the seven cases of the two new ones. The glob over 250 files is `test_a_glob_over_more_files_than_the_cap_stops_at_the_cap`, which card 084 writes: the cap, and the line that says there are more.
 
