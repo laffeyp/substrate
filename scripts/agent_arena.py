@@ -1,21 +1,17 @@
 #!/usr/bin/env python
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Run the tool-loop agent WILD in a disposable container, to surface crashes and edge cases.
+"""Runs the tool loop's agent on open tasks in a disposable container, to find what breaks it.
 
-The product is host-native (direct fs, like Claude Code) — this is a TEST harness, not the
-product. Each (model, task) pair runs in its own throwaway `substrate-arena` container: the model
-(on the HOST via Ollama) drives the real file and shell tools against the container's `/arena`
-filesystem, free to do anything, and we watch what breaks. Destructive tool use costs nothing here.
+Usage, with Ollama running on the host and the models pulled:
+    docker build -f Dockerfile.arena -t substrate-arena .
+    uv run python scripts/agent_arena.py [--model M ...] [--image NAME] [--max-steps N] [--logdir D]
 
-The point is edge-case discovery, not a pass/fail grade. A run is flagged CRASH when the loop
-did not finalise cleanly — a non-zero exit, or a `PredicateQuarantined` / `ProducerFailed` /
-`Traceback` on the record (the `glob **/*.py` wedge was exactly this). CRASH is the interesting
-outcome: it is a scenario we can now reproduce-then-kill.
-
-Prereqs: `docker build -f Dockerfile.arena -t substrate-arena .` (once), Ollama running on the
-host with the models pulled. Usage: `uv run python scripts/agent_arena.py [--model M ...]
-[--image NAME] [--max-steps N]`. Full per-run logs land under `--logdir` for inspection.
+Each pair of a model and a task runs in a container of its own. The model, on the host, drives the
+file and shell tools against the container's `/arena`, where a destructive tool does no harm. A run
+is a CRASH when it exits with an error, takes over ten minutes, or leaves a quarantined Predicate, a
+failed Producer or a traceback in its output; it is SOFT when the answer is a tool call in words.
+Neither is a grade: each is a case to reproduce. The whole output of a run is in `--logdir`.
 """
 
 from __future__ import annotations
@@ -24,6 +20,7 @@ import argparse
 import re
 import subprocess
 import sys
+from enum import StrEnum
 from pathlib import Path
 
 WILD_TASKS: dict[str, str] = {
@@ -48,82 +45,104 @@ WILD_TASKS: dict[str, str] = {
 }
 
 CRASH_MARKERS = ("PredicateQuarantined", "ProducerFailed", "Traceback (most recent call last)")
-_SOFTFAIL_ANSWER = re.compile(r'FinalAnswer:.*"name"\s*:.*"arguments"\s*:', re.DOTALL)
+TOOL_CALL_AS_ANSWER = re.compile(r'FinalAnswer:.*"name"\s*:.*"arguments"\s*:', re.DOTALL)
+TIME_LIMIT_S = 600
+RULE = "-" * 60
 
 
-def _run_one(image: str, model: str, name: str, task: str, max_steps: int, logdir: Path) -> str:
-    proc = subprocess.run(
-        [
-            "docker",
-            "run",
-            "--rm",
-            "--add-host=host.docker.internal:host-gateway",
-            image,
-            "--model",
-            model,
-            "--workdir",
-            "/arena",
-            "--max-steps",
-            str(max_steps),
-            "--task",
-            task,
-        ],
-        capture_output=True,
-        text=True,
-        timeout=600,
+class Outcome(StrEnum):
+    CRASH = "CRASH"
+    SOFT = "SOFT"
+    OK = "OK"
+
+
+def outcome_of(output: str, exit_code: int) -> Outcome:
+    if any(marker in output for marker in CRASH_MARKERS):
+        return Outcome.CRASH
+    if TOOL_CALL_AS_ANSWER.search(output):
+        return Outcome.SOFT
+    return Outcome.OK if exit_code == 0 else Outcome.CRASH
+
+
+class Arena:
+    def __init__(self, image: str, max_steps: int, logs: Path) -> None:
+        self._image = image
+        self._max_steps = max_steps
+        self._logs = logs
+
+    def run(self, model: str, task_name: str) -> Outcome:
+        try:
+            ended = subprocess.run(
+                self._command(model, WILD_TASKS[task_name]),
+                capture_output=True,
+                text=True,
+                timeout=TIME_LIMIT_S,
+            )
+        except subprocess.TimeoutExpired:
+            return Outcome.CRASH
+        output = ended.stdout + "\n" + ended.stderr
+        self._log_file(model, task_name).write_text(output)
+        return outcome_of(output, ended.returncode)
+
+    def _command(self, model: str, task: str) -> list[str]:
+        container = ["docker", "run", "--rm", "--add-host=host.docker.internal:host-gateway"]
+        agent = ["--model", model, "--workdir", "/arena", "--max-steps", str(self._max_steps)]
+        return [*container, self._image, *agent, "--task", task]
+
+    def _log_file(self, model: str, task_name: str) -> Path:
+        return self._logs / f"{model.replace('/', '_').replace(':', '_')}__{task_name}.log"
+
+
+def _arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    out = proc.stdout + "\n" + proc.stderr
-    (logdir / f"{model.replace('/', '_').replace(':', '_')}__{name}.log").write_text(out)
-    if any(m in out for m in CRASH_MARKERS):
-        return "CRASH"
-    if _SOFTFAIL_ANSWER.search(out):
-        return "SOFT"
-    return "OK" if proc.returncode == 0 else "CRASH"
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument(
+    parser.add_argument(
         "--model",
         action="append",
         dest="models",
         help="Ollama model to test (repeatable; default: qwen2.5-coder:7b)",
     )
-    ap.add_argument("--image", default="substrate-arena", help="arena image tag")
-    ap.add_argument("--max-steps", type=int, default=8, help="tool-call budget per run")
-    ap.add_argument(
+    parser.add_argument("--image", default="substrate-arena", help="arena image tag")
+    parser.add_argument("--max-steps", type=int, default=8, help="tool-call budget per run")
+    parser.add_argument(
         "--logdir",
         type=Path,
         default=Path("arena-logs"),
         help="where per-run logs land (default: ./arena-logs)",
     )
-    args = ap.parse_args()
-    models = args.models or ["qwen2.5-coder:7b"]
-    args.logdir.mkdir(parents=True, exist_ok=True)
+    return parser.parse_args()
+
+
+def _run_each(arena: Arena, models: list[str]) -> list[str]:
+    to_investigate = []
+    for model in models:
+        for task_name in WILD_TASKS:
+            outcome = arena.run(model, task_name)
+            print(f"{model:<24} {task_name:<16} {outcome}")
+            if outcome is not Outcome.OK:
+                to_investigate.append(f"  [{outcome}] {model} · {task_name}")
+    return to_investigate
+
+
+def main() -> int:
+    arguments = _arguments()
+    logs = arguments.logdir
+    logs.mkdir(parents=True, exist_ok=True)
 
     print(f"{'MODEL':<24} {'TASK':<16} RESULT")
-    print("-" * 60)
-    to_investigate: list[tuple[str, str, str]] = []
-    for model in models:
-        for name, task in WILD_TASKS.items():
-            try:
-                result = _run_one(args.image, model, name, task, args.max_steps, args.logdir)
-            except subprocess.TimeoutExpired:
-                result = "CRASH"
-            print(f"{model:<24} {name:<16} {result}")
-            if result in ("CRASH", "SOFT"):
-                to_investigate.append((result, model, name))
-
-    print("-" * 60)
-    if to_investigate:
-        print(
-            f"\n{len(to_investigate)} to reproduce-then-kill (CRASH=broke, SOFT=no-op answer) — "
-            f"logs in {args.logdir}/:"
-        )
-        for result, model, name in to_investigate:
-            print(f"  [{result}] {model} · {name}")
-    else:
-        print(f"\nno crashes or soft-fails surfaced this pass (logs in {args.logdir}/)")
+    print(RULE)
+    arena = Arena(arguments.image, arguments.max_steps, logs)
+    to_investigate = _run_each(arena, arguments.models or ["qwen2.5-coder:7b"])
+    print(RULE)
+    if not to_investigate:
+        print(f"\nno crashes or soft-fails surfaced this pass (logs in {logs}/)")
+        return 0
+    print(
+        f"\n{len(to_investigate)} to reproduce-then-kill (CRASH=broke, SOFT=no-op answer) — "
+        f"logs in {logs}/:"
+    )
+    print("\n".join(to_investigate))
     return 0
 
 
