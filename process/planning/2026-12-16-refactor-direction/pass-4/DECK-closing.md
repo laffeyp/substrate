@@ -193,7 +193,7 @@ The second finds a bare function as a Trigger's `when`, also one that has a name
 
 ### Flags without a test of their own
 
-Eight flags are not in their example's `test_command_line.py`: `--task` of `best_of_n_verified`, `code_synthesis`, `pair_coding`, `recursive_decomposition` and `tool_loop`; `--question` of `ensemble`; `--elite-size` and `--patience` of `code_evolution`. Each goes to the parameter of the class that has its name or its meaning. The gate asks that the example run with its flags, which the assertion of card 322 and card 327 show.
+Six flags are not in their example's `test_command_line.py`: `--task` of `best_of_n_verified`, `code_synthesis`, `pair_coding`, `recursive_decomposition` and `tool_loop`; `--question` of `ensemble`. Each goes to the parameter of the class that has its name or its meaning. The gate asks that the example run with its flags, which the assertion of card 322 and card 327 show.
 
 ## The lines the other decks leave to this group
 
@@ -265,7 +265,7 @@ For pass 5: the three modules, `manifests/`, `templates/`, `tests/examples/fanou
 
 Each in the scratchpad, outside any copy of the tree (K3). Programs read the cards and wrote to none.
 
-- The new files that the cards of the other groups quote, as corrected after the review, were copied into an empty folder, and the texts of this group's cards with them. The library they ran on is today's, `src/substrate/` at `27931d79`. Over them: the two searches for deprecated forms find nothing; the three codes of the pass find nothing; the contract of card 012 without its setting is kept by import-linter, 134 files; the check of names of substrate-ui finds the word `ref` in two modules.
+- The new files that the cards of the other groups quote, as corrected after the review, were copied into an empty folder, and the texts of this group's cards with them. The library they ran on is today's, `src/substrate/` at `27931d79`. Over them: the two searches for deprecated forms find nothing; the three codes of the pass find nothing; the contract of card 012 without its setting is kept by import-linter; the check of names of substrate-ui finds the word `ref` in two modules.
 - The CI configurations of the 18 examples ran and wrote their records. Then `test_committed_records.py` passes, 36 tests; `test_examples_as_commands.py`, 60; and `demo.sh` ends with exit code 0 and three replays verified.
 - The tests of the single examples pass, without the live ones. Five of the eight cases of `test_old_fanout_review_module.py` fail on the module as it stands, and all eight pass on it as card 263 mends it.
 - `tests/test_structure.py` as card 324 leaves it, with the tree of card 323: the 115 checks of `examples/` pass. Its checks of `src/substrate/` were not judged, because the folder held only part of the package.

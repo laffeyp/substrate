@@ -95,7 +95,7 @@ uv run python -m examples.debate --model llama3.2:1b --topic "Cities should ban 
 | `code_synthesis` | code is checked while it is written, in a run inside another run | `--task` |
 | `debate` | two speakers argue the opposite sides of one claim | `--topic`, `--rounds` |
 | `ensemble` | several members answer at once, an adjudicator picks one, and the rest are cancelled | `--question`, `--quorum`, `--linger` |
-| `fanout_review` | one reviewer for each role reads a repository's changes, and a judge decides | `--repository`, `--ref` |
+| `fanout_review` | one reviewer for each role reads a repository's changes, and a judge decides | `--repository`, `--ref`, `--quorum` |
 | `game_of_life` | each cell of a generation is computed by its own Producer | `--pattern`, `--generations` |
 | `intel_asymmetry` | two analysts each hold a private part of the picture and give a call with a confidence | `--rounds` |
 | `k_means` | a round of clustering repeats until no center moves | `--points`, `--clusters`, `--rounds` |

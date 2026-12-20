@@ -72,7 +72,7 @@ for name in ("names", "private_imports"):
     new = json.load(open(path))
     risen |= {file: count for file, count in new.items() if count > old.get(file, 0)}
 assert risen == {
-    "substrate/examples/fanout_review/command_line.py": 1,
+    "substrate/examples/fanout_review/command_line.py": 2,
     "substrate/examples/fanout_review/topology.py": 1,
 }, risen
 END'
@@ -102,7 +102,7 @@ The commit is made in `../substrate-ui`, on its branch `pass4`, with that reposi
 
 Both checks read the Python of substrate beside substrate-ui, and fail on an entry whose file is gone. So from the first removal of a file they hold until this card, substrate-ui's hook refuses a commit; no card of the pass commits there in between.
 
-The two new entries are the word `ref`, git's own name for what a commit is compared with, in `ReviewSubject.ref` and in the parameter of `changed_files`. The old module `fanout_review.py` is in the baseline for the same word, with a count of 4. A probe ran the two checks' functions over the new files the cards quote, and found these two and no private import.
+The two new entries are the word `ref`, git's own name for what a commit is compared with, in `ReviewSubject.ref` and, in `command_line.py`, as the parameter of two functions. The old module `fanout_review.py` is in the baseline for the same word, with a count of 4. A probe ran the two checks' functions over the new files the cards quote, and found these two and no private import.
 
 `names.json` also loses the entry of `tests/runtime/test_runtime_liveness.py`, whose one abbreviation was gone before this pass.
 

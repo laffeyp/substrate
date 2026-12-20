@@ -133,8 +133,8 @@ adjudicator as soon as three answers are in.
 
 - The record opens with `substrate.RunStarted`, which holds the whole topology, and five
   `substrate.TriggerFired` with the key `__initial__`: the five members start.
-- Each member leaves a `substrate.ProducerStarted`, a `Candidate` and a
-  `substrate.ProducerCompleted`.
+- Each member leaves a `substrate.ProducerStarted`, a `ModelUsage`, which names the model that
+  answered, a `Candidate` and a `substrate.ProducerCompleted`.
 - After the third `Candidate` comes the firing of `adjudicate-ready-on-candidate`. Its
   `resolved_input` names the candidates it saw, and no later one. The members that had not answered
   by then are still at work, and their candidates have higher numbers.
@@ -185,6 +185,7 @@ One Producer writes two functions, a few characters at a time, so that each func
 chunks. The first one is announced and checked while the second is still being written: its
 `DeclarationChecked` has a lower number than the last `CodeChunk`.
 
+- One `ModelUsage` comes first and names the model that wrote the code.
 - The `CodeChunk` events hold the text. The last one says that it is the last.
 - `announce-has-new-declarations-on-code-chunk` fires for a chunk that shows a function to be whole:
   the one in which the next function begins, or the last. `Declaration` holds the function's source.
@@ -266,7 +267,7 @@ same way.
 - Every name the page gives is in a record:
 
 ```
-sh -c 'for n in adjudicate-ready-on-candidate transform-may-retry-on-producer-emitted-invalid-event announce-has-new-declarations-on-code-chunk check-on-declaration publish-is-whole-and-valid-on-declaration-checked answer-m4 pause-await-input unknown_kind; do
+sh -c 'for n in ModelUsage adjudicate-ready-on-candidate transform-may-retry-on-producer-emitted-invalid-event announce-has-new-declarations-on-code-chunk check-on-declaration publish-is-whole-and-valid-on-declaration-checked answer-m4 pause-await-input unknown_kind; do
 grep -rqF "\"$n\"" examples/ensemble/records examples/pipeline/records examples/code_synthesis/records || { echo "$n"; exit 1; }; done'
 ```
 
