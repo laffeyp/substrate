@@ -127,6 +127,7 @@ A test asserts what it asserted, with these exceptions (C12). `test_daemon_descr
 
 1. **A sign-in whose program is not installed leaves two descriptors open.** The terminal is opened before the program is started, and nothing closes it when the start fails. It is so today, and 626 does not change it.
 2. **A live stream of a sign-in stops at 512 KiB.** The stream counts by the length of a buffer that stops growing, so output past that is not sent until the command ends. It is so today, and 626 keeps it. A login prints far less.
+3. **A fault in reading the tail of a record, just before a turn, keeps the turn's place in the queue until the server stops.** The read stands between the taking of the place and the `try` that gives it back. It is so today, and 638 keeps it.
 
 ## How it was read, and the probes
 
