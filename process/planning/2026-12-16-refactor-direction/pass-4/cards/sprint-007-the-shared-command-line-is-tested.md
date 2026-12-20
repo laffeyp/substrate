@@ -101,6 +101,17 @@ def test_a_run_without_a_root_gets_a_new_folder_under_runs():
     assert first.root != second.root
 
 
+@pytest.mark.parametrize("root", ["notes.txt", "notes.txt/run"])
+def test_a_root_that_is_or_lies_under_a_file_is_a_usage_error(tmp_path, capsys, root):
+    (tmp_path / "notes.txt").touch()
+
+    with pytest.raises(SystemExit) as refusal:
+        _parsed(run_flags(), "--root", str(tmp_path / root))
+
+    assert refusal.value.code == 2
+    assert f"--root: {tmp_path / 'notes.txt'} is not a folder" in capsys.readouterr().err
+
+
 def test_an_example_that_calls_a_model_takes_the_root_and_the_model():
     given = _parsed(model_flags(), "--root", "here", "--model", "llama3.2:1b")
 
@@ -130,6 +141,18 @@ def test_a_producer_that_fails_is_counted_on_standard_error(tmp_path, capsys):
     assert "1 of 1 Producers failed" in capsys.readouterr().err
 
 
+def test_an_input_that_cannot_be_built_is_named_on_standard_error(tmp_path, capsys):
+    run_example(Memo(2**60).run(tmp_path / "memo"))
+
+    assert "0 of 0 Producers failed, 1 InputBuildFailed\n" in capsys.readouterr().err
+
+
+def test_a_run_without_failures_names_none(tmp_path, capsys):
+    run_example(Memo("tides").run(tmp_path / "memo"))
+
+    assert capsys.readouterr().err.endswith(" s, 0 of 1 Producers failed\n")
+
+
 @pytest.mark.parametrize(
     ("termination", "exit_code"),
     [
@@ -145,7 +168,7 @@ def test_the_exit_code_says_how_the_run_ended(tmp_path, termination, exit_code):
 
 ### Content assertions
 
-- `sh -c 'test "$(grep -c "^def test_" tests/examples/test_command_line.py)" -eq 7'`
+- `sh -c 'test "$(grep -c "^def test_" tests/examples/test_command_line.py)" -eq 10'`
 
 ### Command exit codes
 
@@ -157,12 +180,14 @@ def test_the_exit_code_says_how_the_run_ended(tmp_path, termination, exit_code):
 
 ### Input fixtures
 
-- `Memo`, a Topology of one Producer, with the text "tides", with no text, and with three termination policies.
+- `Memo`, a Topology of one Producer, with the text "tides", with no text, with an integer too large to record, and with three termination policies.
+- A file, given as `--root` and as a folder above it.
 
 ### Expected runtime signals
 
 - `Memo("tides")` finalises; its record's place is the only line of standard output; the exit code is 0.
 - `Memo("")` finalises with one `substrate.ProducerFailed`; standard error says "1 of 1 Producers failed".
+- `Memo(2**60)` starts no Producer and records one `substrate.InputBuildFailed`; standard error ends with "1 InputBuildFailed".
 - Under a policy that never ends the run, the run fails and the exit code is 1.
 - Under a policy that pauses after the first `Note`, the exit code is 2.
 
@@ -173,7 +198,7 @@ def test_the_exit_code_says_how_the_run_ended(tmp_path, termination, exit_code):
 
 ## done criteria
 
-The seven tests, nine cases in all, pass.
+The ten tests, 13 cases in all, pass.
 
 ## notes
 

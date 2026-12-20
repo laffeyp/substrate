@@ -75,7 +75,7 @@ from __future__ import annotations
 import asyncio
 import sys
 import uuid
-from argparse import ArgumentParser
+from argparse import ArgumentParser, ArgumentTypeError
 from collections.abc import Coroutine
 from pathlib import Path
 from typing import Any
@@ -89,7 +89,7 @@ def run_flags() -> ArgumentParser:
     parser = ArgumentParser(add_help=False)
     parser.add_argument(
         "--root",
-        type=Path,
+        type=_record_folder,
         default=Path("runs") / str(uuid.uuid4()),
         help="the folder of the run record; a new one under runs/ if left out",
     )
@@ -112,12 +112,27 @@ def run_example(run: Coroutine[Any, Any, RunResult]) -> int:
     return EXIT_CODES[result.status]
 
 
+def _record_folder(text: str) -> Path:
+    folder = Path(text)
+    for place in (folder, *folder.parents):
+        if place.exists() and not place.is_dir():
+            raise ArgumentTypeError(f"{place} is not a folder")
+    return folder
+
+
 def _outcome(result: RunResult) -> str:
     summary = narration_summary(result.record_root)
-    return (
-        f"{result.status} in {result.elapsed_seconds:.1f} s, "
-        f"{summary.producers_failed} of {summary.producers_started} Producers failed"
-    )
+    other_failures = {
+        "InputBuildFailed": summary.input_build_failures,
+        "PredicateQuarantined": summary.predicate_quarantines,
+        "ProducerEmittedInvalidEvent": summary.invalid_emissions,
+    }
+    told = [
+        f"{result.status} in {result.elapsed_seconds:.1f} s",
+        f"{summary.producers_failed} of {summary.producers_started} Producers failed",
+        *(f"{count} {kind}" for kind, count in other_failures.items() if count),
+    ]
+    return ", ".join(told)
 ```
 
 ### Content assertions
@@ -142,6 +157,7 @@ Card 007 observes the module: what a finalised, a failed and a paused run print 
 - 11: an example knows three functions; where a record goes, how a run ends a process and what is told of it are here.
 - 12: `argparse` and its `parents=`, as the plan says; `narration_summary` counts the Producers; `Topology.run` makes the record.
 - 14: `run_example` names its steps. An example without a model has no flag it would ignore, because `model_flags` is a parser of its own.
+- 16, 19: `--root` is data from outside. The flag checks it where it enters, so a place that cannot be a folder is a usage error, with exit code 2, in every example.
 - 18: the process, the clock of the run and standard output stay in this module; a `topology.py` sees none of them.
 
 ## done criteria
@@ -154,7 +170,9 @@ An example can take the shared flags from one parent parser and run itself into 
 
 The exit codes are those of `substrate run`: 0 finalised, 1 failed, 2 paused. They are written here because an example imports no `substrate.cli`. The folder `runs/<uuid>` is also that command's default.
 
-A run whose model cannot be reached still finalises, with its Producer failed, so the count of failed Producers is told each time.
+A run whose model cannot be reached still finalises, with its Producer failed, so the count of failed Producers is told each time. The other three kinds of failure that `substrate run` counts, `InputBuildFailed`, `PredicateQuarantined` and `ProducerEmittedInvalidEvent`, are named when they occurred. They do not change the exit code, as in `substrate run` without `--strict`.
+
+`_record_folder` looks at the folders above the place too, because a record cannot be made under a file either. argparse also exits with 2 for a usage error, the code of a paused run; the message on standard error tells the two apart.
 
 mypy is given the module by name. Card 012 makes mypy read the folder.
 

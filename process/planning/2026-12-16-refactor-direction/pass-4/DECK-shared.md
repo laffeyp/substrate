@@ -18,7 +18,8 @@ def run_example(run: Coroutine[Any, Any, RunResult]) -> int
 
 - Both parsers are parents: `ArgumentParser(prog="python -m examples.debate", parents=[model_flags()])`. An example that calls a model takes `model_flags()`. One that calls none takes `run_flags()`. No example takes both, because `model_flags()` holds `--root` already.
 - The parsed values are `root: Path`, a new folder `runs/<uuid>` when the flag is left out, and `model: str | None`.
-- `run_example` takes the coroutine of a run: `run_example(Debate(...).run(arguments.root))`. For an example that pauses, it takes a coroutine of the example's own that runs the Topology, resumes it and returns the last `RunResult`. It prints the record's place on standard output, the status and the count of failed Producers on standard error, and returns 0 for finalised, 1 for failed, 2 for paused.
+- `run_example` takes the coroutine of a run: `run_example(Debate(...).run(arguments.root))`. For an example that pauses, it takes a coroutine of the example's own that runs the Topology, resumes it and returns the last `RunResult`. It prints the record's place on standard output, the status and the count of failed Producers on standard error, and returns 0 for finalised, 1 for failed, 2 for paused. `InputBuildFailed`, `PredicateQuarantined` and `ProducerEmittedInvalidEvent` are named on the same line when they occurred; without them the line is `finalised in 0.1 s, 0 of 3 Producers failed`.
+- A `--root` that is a file, or lies under one, is refused by the flag itself, as a usage error with exit code 2. No `main()` checks it.
 
 An example's `command_line.py` holds `def main(argv: Sequence[str] | None = None) -> int`, which returns what `run_example` returns. Its `__main__.py` is the docstring, the two imports and `sys.exit(main())`.
 
@@ -212,6 +213,7 @@ Each writes out `http://localhost:11434/v1`, which `ollama_base_url` gives.
 - `diff_regenerated_records.py` reads the committed form with `git ls-tree` and `git show`, which take a tree's id as well as a revision. So `git write-tree` lets it read what is staged. Card 014 says so in the docstring.
 - The comment over mypy in the hook describes the command it stands on. It goes with that command. Card 013.
 - A run whose model cannot be reached finalises with a failed Producer. `substrate run` warns of it (`cli/run.py:121`); `run_example` tells the count. Card 006.
+- Two faults in card 006, found when the examples without a model were run: a `--root` that is a file ended in a traceback, and an input that could not be built was not told. Both are corrected in cards 006 and 007.
 
 ## Instances and order
 
@@ -320,6 +322,7 @@ Each on files typed for it in the scratchpad, outside any copy of the tree (K3).
 - A Topology of one Producer under a policy that always continues: `RunStatus.FAILED`.
 - ruff's format and lint, the latter under the project's settings, and mypy on `command_line.py`, `prompts.py` and `responders.py`: the new text of cards 006–011, 014 and 015 as typed. The tests in those cards were not run; the build is their test.
 - httpx 0.28.1, for card 016: a refused connection raises `ConnectError`, which, like a timeout, is an `HTTPError`; a reply of `{"data": null}` reads as `None`. ruff's format and lint pass the card's text as typed; its two assertions that run the function were not run.
+- The corrected text of cards 006 and 007 was run in the scratchpad: 13 cases passed, and ruff and mypy pass it.
 - What a run does today with a lone surrogate, as a key and as a value: it ends `failed`, `kernel_error`, in both. Then the text of card 017 with an import hook in the place of `substrate.encoding`: 540 tests passed, the two new cases among them, which fail on today's module. ruff and mypy pass it. Card 018's class answered and kept the request.
 - `scripts/diff_regenerated_records.py` as it stands at `9e291616`: 12 of 12 records match, in 0.6 seconds.
 
