@@ -1,0 +1,6 @@
+Question: {{ question }}
+Candidate answers:
+{% for candidate in candidates %}
+{{ candidate.member }}: {{ candidate.answer }}
+{% endfor %}
+Which member is best? Reply with just the member name.
