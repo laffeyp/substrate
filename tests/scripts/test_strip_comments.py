@@ -94,9 +94,26 @@ def _strip(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
 def test_python_keeps_its_top_its_help_and_its_code(tmp_path: Path) -> None:
     file = tmp_path / "part.py"
     file.write_text(PYTHON)
-    assert _strip(tmp_path, "--check", "part.py").returncode == 1
+
     assert _strip(tmp_path, "part.py").returncode == 0
+
     assert file.read_text() == PYTHON_LEFT
+
+
+def test_a_check_names_the_file_that_holds_a_comment_and_leaves_it(tmp_path: Path) -> None:
+    file = tmp_path / "part.py"
+    file.write_text(PYTHON)
+
+    checked = _strip(tmp_path, "--check", "part.py")
+
+    assert checked.returncode == 1
+    assert checked.stdout == "part.py: holds a comment below the top of the file\n"
+    assert file.read_text() == PYTHON
+
+
+def test_a_check_passes_a_stripped_file(tmp_path: Path) -> None:
+    (tmp_path / "part.py").write_text(PYTHON_LEFT)
+
     assert _strip(tmp_path, "--check", "part.py").returncode == 0
 
 

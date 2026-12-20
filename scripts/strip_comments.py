@@ -22,6 +22,8 @@ import re
 import subprocess
 import sys
 import tokenize
+from collections.abc import Iterator
+from itertools import groupby
 from pathlib import Path
 
 DIRECTIVE = re.compile(r"#(!| *(noqa|type: ?ignore|fmt:|ruff:|mypy:|pyright:|pragma|nosec))")
@@ -32,6 +34,39 @@ LEFT_ALONE = re.compile(
     r"(^|/)(_deprecated|process|docs|runs)/|^(harness|tests)/fixtures/|_gen\.py$|\.gen\.ts$"
 )
 DOCUMENTED = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+class Block:
+    def __init__(self, owner: ast.AST, field: str, statements: list[ast.stmt]) -> None:
+        self._owner = owner
+        self._field = field
+        self._statements = statements
+
+    @property
+    def owner(self) -> ast.AST:
+        return self._owner
+
+    @property
+    def field(self) -> str:
+        return self._field
+
+    @property
+    def statements(self) -> list[ast.stmt]:
+        return self._statements
+
+
+class RemovableText:
+    def __init__(self, node: ast.stmt, *, fills_its_block: bool) -> None:
+        self._node = node
+        self._fills_its_block = fills_its_block
+
+    @property
+    def node(self) -> ast.stmt:
+        return self._node
+
+    @property
+    def fills_its_block(self) -> bool:
+        return self._fills_its_block
 
 
 def is_text(node: ast.stmt) -> bool:
@@ -50,65 +85,74 @@ def is_program_text(owner: ast.AST) -> bool:
     )
 
 
-def removable_texts(tree: ast.Module) -> list[tuple[ast.stmt, bool]]:
+def blocks(tree: ast.Module) -> list[Block]:
+    return [
+        Block(owner, field, statements)
+        for owner in ast.walk(tree)
+        for field in ("body", "orelse", "finalbody")
+        if isinstance(statements := getattr(owner, field, None), list) and statements
+    ]
+
+
+def opens_with_a_kept_text(block: Block) -> bool:
+    return (
+        block.field == "body"
+        and is_text(block.statements[0])
+        and isinstance(block.owner, DOCUMENTED)
+        and (isinstance(block.owner, ast.Module) or is_program_text(block.owner))
+    )
+
+
+def removable_texts(tree: ast.Module) -> list[RemovableText]:
     found = []
-    for owner in ast.walk(tree):
-        for field in ("body", "orelse", "finalbody"):
-            block = getattr(owner, field, None)
-            if not isinstance(block, list):
-                continue
-            kept = [node for node in block if not is_text(node)]
-            for position, node in enumerate(block):
-                documents = position == 0 and field == "body" and isinstance(owner, DOCUMENTED)
-                if not is_text(node) or (
-                    documents and (isinstance(owner, ast.Module) or is_program_text(owner))
-                ):
-                    continue
-                found.append((node, not kept and position == 0))
+    for block in blocks(tree):
+        holds_code = not all(is_text(node) for node in block.statements)
+        first_removable = 1 if opens_with_a_kept_text(block) else 0
+        found += [
+            RemovableText(node, fills_its_block=not holds_code and node is block.statements[0])
+            for node in block.statements[first_removable:]
+            if is_text(node)
+        ]
     return found
 
 
 def meaning(source: str) -> str:
     tree = ast.parse(source)
-    texts = {id(node) for node, _ in removable_texts(tree)}
-    for owner in ast.walk(tree):
-        for field in ("body", "orelse", "finalbody"):
-            block = getattr(owner, field, None)
-            if isinstance(block, list) and block:
-                kept = [node for node in block if id(node) not in texts]
-                setattr(owner, field, kept or [ast.Pass()])
+    texts = {id(text.node) for text in removable_texts(tree)}
+    for block in blocks(tree):
+        kept = [node for node in block.statements if id(node) not in texts]
+        setattr(block.owner, block.field, kept or [ast.Pass()])
     return ast.dump(tree)
 
 
-def top_comment_lines(source: str, tree: ast.Module) -> set[int]:
-    lines = source.split("\n")
+def is_licence(line: str) -> bool:
+    return bool(LICENCE.match(line)) or line.startswith("#!")
+
+
+def comment_runs(lines: list[str], before: int) -> list[list[int]]:
+    numbers = range(1, before)
+    grouped = groupby(numbers, key=lambda number: lines[number - 1].strip().startswith("#"))
+    return [list(run) for are_comments, run in grouped if are_comments]
+
+
+def opens_with_code(tree: ast.Module) -> bool:
+    if not tree.body:
+        return False
+    first = tree.body[0]
+    return not isinstance(first, (ast.Import, ast.ImportFrom)) and not is_text(first)
+
+
+def top_comment_lines(lines: list[str], tree: ast.Module) -> set[int]:
     first = tree.body[0].lineno if tree.body else len(lines) + 1
     kept: set[int] = set()
-    run: list[int] = []
-    for number in range(1, first + 1):
-        line = lines[number - 1].strip() if number <= len(lines) else ""
-        if number < first and line.startswith("#"):
-            run.append(number)
-            continue
-        attached = (
-            number == first
-            and bool(tree.body)
-            and not isinstance(tree.body[0], (ast.Import, ast.ImportFrom))
-            and not is_text(tree.body[0])
-        )
-        licence = all(
-            LICENCE.match(lines[held - 1]) or lines[held - 1].startswith("#!") for held in run
-        )
-        described = any(not LICENCE.match(lines[held - 1]) for held in kept)
-        if run and (licence or not (attached or described)):
+    for run in comment_runs(lines, before=first):
+        licence = [number for number in run if is_licence(lines[number - 1])]
+        is_about_the_code = run[-1] == first - 1 and opens_with_code(tree)
+        is_described = any(not LICENCE.match(lines[number - 1]) for number in kept)
+        if licence == run or not (is_about_the_code or is_described):
             kept.update(run)
-        elif run and 1 in run:
-            kept.update(
-                held
-                for held in run
-                if LICENCE.match(lines[held - 1]) or lines[held - 1].startswith("#!")
-            )
-        run = []
+        elif run[0] == 1:
+            kept.update(licence)
     return kept
 
 
@@ -134,25 +178,33 @@ def note_lines(lines: list[str]) -> set[int]:
     return found
 
 
+def removable_comments(source: str, kept: set[int]) -> Iterator[tokenize.TokenInfo]:
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type != tokenize.COMMENT or token.start[0] in kept:
+            continue
+        if not DIRECTIVE.match(token.string):
+            yield token
+
+
 def strip_python(source: str) -> str:
     tree = ast.parse(source)
     lines = source.split("\n")
-    kept = top_comment_lines(source, tree) | script_metadata_lines(lines) | note_lines(lines)
+    kept = top_comment_lines(lines, tree) | script_metadata_lines(lines) | note_lines(lines)
     gone: set[int] = set()
-    for node, alone in removable_texts(tree):
-        last = node.end_lineno or node.lineno
-        gone.update(range(node.lineno, last + 1))
-        if alone:
+    passed: set[int] = set()
+    for text in removable_texts(tree):
+        node = text.node
+        gone.update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
+        if text.fills_its_block:
             gone.discard(node.lineno)
+            passed.add(node.lineno)
             lines[node.lineno - 1] = lines[node.lineno - 1][: node.col_offset] + "pass"
-    for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        number, column = token.start
-        if token.type != tokenize.COMMENT or number in kept or DIRECTIVE.match(token.string):
-            continue
-        code = token.line[:column].rstrip()
-        if not code.strip():
+    for comment in removable_comments(source, kept):
+        number, column = comment.start
+        code = comment.line[:column].rstrip()
+        if not code:
             gone.add(number)
-        elif number not in gone and not lines[number - 1].strip() == "pass":
+        elif number not in gone | passed:
             lines[number - 1] = code
     stripped = "\n".join(line for number, line in enumerate(lines, 1) if number not in gone)
     if meaning(stripped) != meaning(source):
@@ -177,29 +229,38 @@ def tracked_files() -> list[str]:
     return listed.stdout.splitlines()
 
 
-def main(arguments: list[str]) -> int:
-    checking = arguments[:1] == ["--check"]
-    names = arguments[checking:] or (tracked_files() if checking else [])
-    paths = [
+def chosen_files(names: list[str]) -> list[Path]:
+    readable = SCRIPT_SUFFIXES | {".py"}
+    return [
         Path(name)
         for name in names
-        if not LEFT_ALONE.search(name) and Path(name).suffix in SCRIPT_SUFFIXES | {".py"}
+        if not LEFT_ALONE.search(name) and Path(name).suffix in readable
     ]
-    texts = {path: path.read_text(encoding="utf-8") for path in paths}
-    done = strip_scripts({p: t for p, t in texts.items() if p.suffix in SCRIPT_SUFFIXES})
+
+
+def strip_each(texts: dict[Path, str]) -> dict[Path, str]:
+    done = strip_scripts({p: text for p, text in texts.items() if p.suffix in SCRIPT_SUFFIXES})
     for path, text in texts.items():
         if path.suffix == ".py":
             try:
                 done[path] = strip_python(text)
             except (ValueError, SyntaxError) as error:
                 raise SystemExit(f"{path}: {error}") from error
+    return done
+
+
+def main(arguments: list[str]) -> int:
+    is_checking = arguments[:1] == ["--check"]
+    names = arguments[is_checking:] or (tracked_files() if is_checking else [])
+    texts = {path: path.read_text(encoding="utf-8") for path in chosen_files(names)}
+    done = strip_each(texts)
     changed = [path for path, text in done.items() if text != texts[path]]
     for path in changed:
-        if checking:
+        if is_checking:
             print(f"{path}: holds a comment below the top of the file")
         else:
             path.write_text(done[path], encoding="utf-8")
-    return 1 if checking and changed else 0
+    return 1 if is_checking and changed else 0
 
 
 if __name__ == "__main__":
