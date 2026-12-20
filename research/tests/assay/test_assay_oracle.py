@@ -4,6 +4,7 @@
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
+from example_topologies.tool_loop import ToolLoop, scripted_step
 from research.assay.oracle import (
     EXTERNAL_GRADER,
     LOG_PROJECTION,
@@ -12,7 +13,7 @@ from research.assay.oracle import (
     Result,
 )
 from substrate_assays.assay_format import Verdict
-from tests.support.tool_loop import scripted_loop
+from substrate_tools.calculator import CALCULATOR
 
 
 def _final_answer_text(envelopes):
@@ -21,7 +22,7 @@ def _final_answer_text(envelopes):
 
 
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
-    await Runtime(tmp_path / "run").run(scripted_loop())
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text, metric="exact_match")
 
@@ -34,7 +35,7 @@ async def test_log_projection_oracle_grades_off_the_record(tmp_path):
 
 
 async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
-    await Runtime(tmp_path / "run").run(scripted_loop())
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text)
     assert oracle.grade(record, "20") == oracle.grade(record, "20")
