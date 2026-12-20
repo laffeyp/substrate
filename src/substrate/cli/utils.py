@@ -16,6 +16,7 @@ from typing import Any
 import click
 from rich.console import Console
 
+from substrate.event import Event, ProducerRef
 from substrate.event.kinds import (
     INPUT_BUILD_FAILED,
     PREDICATE_QUARANTINED,
@@ -83,6 +84,21 @@ def _load_attr(spec: str) -> Any:
 FAILURE_KINDS: frozenset[str] = frozenset(
     {PRODUCER_FAILED, INPUT_BUILD_FAILED, PREDICATE_QUARANTINED, PRODUCER_EMITTED_INVALID}
 )
+
+_ELIDED_FIELDS = frozenset({"topology", "schemas", "baseline"})
+
+
+def producer_label(producer: ProducerRef) -> str:
+    return f"{producer.kind}[{producer.instance}]"
+
+
+def format_event_line(event: Event) -> str:
+    fields = [] if event.producer is None else [f"producer={producer_label(event.producer)}"]
+    if isinstance(event.payload, dict):
+        fields.extend(
+            f"{name}={value}" for name, value in event.payload.items() if name not in _ELIDED_FIELDS
+        )
+    return f"seq={event.seq:<5} {event.kind:<34} {'  '.join(fields)}"
 
 
 def _producer_label(ref: dict[str, Any] | None) -> str:
