@@ -21,7 +21,8 @@ class _Done:
     [(1, "[unverified — last run exited non-zero] All done."), (0, "All done.")],
 )
 async def test_a_wrap_up_after_a_failed_command_is_marked(exit_code: int, expected: str) -> None:
-    results = [{"tool": "bash", "ok": True, "output": {"exit": exit_code, "stdout": ""}}]
+    ran = {"call_id": "c3", "tool": "bash", "step": 3, "output": {"exit": exit_code, "stdout": ""}}
+    results = [ran]
     step = model_step(_Done(), {}, "build it")
     (answer,) = [event async for event in step({"step": 4, "results": results, "final": True})]
     assert isinstance(answer, FinalAnswer)

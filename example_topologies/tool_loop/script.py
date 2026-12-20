@@ -5,19 +5,12 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
-from typing import Any
 
-from .events import FinalAnswer, ToolCall
-from .model_step import (
-    ModelStep,
-    answer_text,
-    step_input,
-    stopped_answer,
-    trailing_failures,
-)
+from .events import FinalAnswer, ToolCall, ToolResult
+from .model_step import ModelStep, answer_text, step_input, stopped_answer, trailing_failures
 
 type Call = tuple[str, Sequence[object]]
-type Results = Sequence[Mapping[str, Any]]
+type Results = Sequence[ToolResult]
 type Script = Callable[[int, Results], Call | None]
 
 
@@ -29,22 +22,21 @@ def add_then_multiply(step: int, results: Results) -> Call | None:
     if step == 0:
         return "add", [2, 3]
     if step == 1:
-        return "mul", [results[-1]["output"], 4]
+        return "mul", [results[-1].output, 4]
     return None
 
 
 def scripted_step(script: Script = add_then_multiply) -> ModelStep:
-
-    async def model(given: Mapping[str, Any]) -> AsyncIterator[ToolCall | FinalAnswer]:
-        step, results, is_last = step_input(given)
-        if trailing_failures(results) and not is_last:
-            yield stopped_answer(results, step)
+    async def model(given: Mapping[str, object]) -> AsyncIterator[ToolCall | FinalAnswer]:
+        asked = step_input(given)
+        if trailing_failures(asked.results) and not asked.final:
+            yield stopped_answer(asked.results, asked.step)
             return
-        call = None if is_last else script(step, results)
+        call = None if asked.final else script(asked.step, asked.results)
         if call is None:
-            yield FinalAnswer(text=answer_text(results), steps=step)
+            yield FinalAnswer(text=answer_text(asked.results), steps=asked.step)
             return
         tool, arguments = call
-        yield ToolCall(call_id=f"c{step}", tool=tool, args=list(arguments), step=step)
+        yield ToolCall(call_id=f"c{asked.step}", tool=tool, args=list(arguments), step=asked.step)
 
     return model
