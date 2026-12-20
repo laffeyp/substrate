@@ -92,7 +92,7 @@ from collections.abc import Callable
 from enum import StrEnum
 from itertools import islice
 from pathlib import Path
-from typing import Any
+from typing import Any, SupportsInt
 
 import msgspec
 from msgspec import UNSET, Struct
@@ -157,7 +157,7 @@ class _Request:
         record: str,
         format: str,
         wanted: dict[str, Any],
-        limit: object,
+        limit: str | SupportsInt | None,
         next_seq: int = 0,
         compare_record: object = None,
     ) -> None:
@@ -181,7 +181,7 @@ class _Request:
         return self._wanted
 
     @property
-    def limit(self) -> object:
+    def limit(self) -> str | SupportsInt | None:
         return self._limit
 
     @property
@@ -238,7 +238,7 @@ class _RecordInspector:
             compare_record=arguments.compare_record,
         )
 
-    def _continued(self, continue_from: str, limit: object) -> _Request:
+    def _continued(self, continue_from: str, limit: str | SupportsInt | None) -> _Request:
         cursor = verify_cursor(continue_from, self._hmac_key)
         if cursor is None:
             raise ValueError(f"{TOOL_NAME_INSPECT_RECORD}: invalid cursor")
@@ -499,7 +499,7 @@ No function of the module holds a test on the format.
 
 ## notes
 
-Build correction (E5, 2026-12-20): `_Request` shows its constructor under rule 15 and keeps its fields read-only, with the same defaults. Its callers use no tuple operations. `limit` and `compare_record` remain unvalidated values, typed `object` at the new constructor and properties; the existing readers still interpret them. If the earlier version of this card is already built, apply only this class replacement and remove `NamedTuple` from its typing import, preserve later edits and tests, and run this card's assertions and commands before committing the correction.
+Build correction (E5, 2026-12-20): `_Request` shows its constructor under rule 15 and keeps its fields read-only, with the same defaults. Its callers use no tuple operations. The limit's annotation, including `_continued`'s parameter, matches the existing `positive_integer` signature (`str | SupportsInt | None`); no check or conversion is added at construction. `compare_record` remains an unvalidated `object`, interpreted by its existing reader. If the earlier version of this card is already built, apply only this class replacement, change its typing import from `Any, NamedTuple` to `Any, SupportsInt`, and change `_continued`'s limit annotation as written above. Preserve later edits and tests, and run this card's assertions and commands before committing the correction. The first constructor correction failed mypy because it used `object` for the limit; this correction uses the helper's actual declared interface.
 
 What a model sends in `filter` is kept as it came, and each value is read where it is compared: a range that is no pair is passed over, and a bound may be a number in a string. A type that refused such a value at the door would answer a call differently.
 
