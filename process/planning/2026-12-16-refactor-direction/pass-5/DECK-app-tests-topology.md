@@ -119,12 +119,12 @@ Three private names are replaced by their names in text, which ruff does not rep
 
 ## Cross-package
 
-- **`writer-app-tests-backend`.** 1017 uses `ScriptedReplies` and `held_topology` as card 989 writes them. 1015 adds a test to `tests/command_line/test_bundle_wizard.py` and three files to `tests/backend/`. 1018 closes the line of both writers, and gives a reason to one line of `test_server_session_sse.py`. That writer was told, and has not answered. Cards 986 to 990 were read whole, and the lists of files of 991 to 995: none changes or creates a file that 1011 to 1018 change or create, but for those named here. The cards after 995 were not written yet, so the supervisor compares them with 1015 and 1018.
+- **`writer-app-tests-backend`.** 1017 uses `ScriptedReplies` and `held_topology` as card 989 writes them. 1015 adds a test to `tests/command_line/test_bundle_wizard.py` and three files to `tests/backend/`. 1018 closes the line of both writers, and gives a reason to one line of `test_server_session_sse.py`. Cards 986 to 990 were read whole, and of 991 to 1005 the lists of files, with the deck `DECK-app-tests-backend.md`: no file is created twice, and that deck says its files need none of the five codes 1018 turns on. Cards 998 and 999 add `workspace_access/test_session_worktree.py` and `model_drivers/test_driver_catalog.py` to `t/s`.
 - **`closing`.** The row of `WORKING_AGREEMENT.md` that opens "The tests' session helpers" names the modules of `tests/support/`. Cards 1012 and 1015 add `scripted_ollama.py`, `run_windows.py`, `folder_program.py`, `turn_shapes.py` and `live_tool_session.py`. The structure test meets `test_no_attribution_ships.py` at the top of `tests/`.
 
 ## Not done
 
-Two helpers stand in a file of each writer. The brief gives their home to the other writer, who was asked twice:
+Two helpers stand in a file of each writer. The brief gives their home to the other writer, whose cards 986 to 1005 do not have them and who was asked to write them as 1006:
 
 | Helper | Files |
 | --- | --- |
