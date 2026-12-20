@@ -113,7 +113,6 @@ src/substrate/
   conformance/
   evaluation/
   examples/
-    conversation/instruments/exceptions.py
   installation/
   models/
     exceptions.py
