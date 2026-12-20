@@ -48,6 +48,7 @@ The other 15 are `writer-app-scripts-a`'s.
 | `check_server_refs.py` | a set still named `daemon` | 883 |
 | `check_vocabulary_parity.ts` | a list of the module that one function fills and another reads; three functions over the complexity limit, 24 short names, held in `eslint-suppressions.json` | 884 |
 | `gen_kinds.py` | the object of an enum written out three times, the head of a file four | 885 |
+| `gen_parked_session_record.py` | a bare function as a Trigger's `when`, a deprecated form; `demo_topologies.py` had the other one of the 22 files (865, writer a) | 887 |
 | `gen_signals.py` | each function knows the keys of the vocabulary's dicts | 886 |
 
 ## Cards
@@ -152,12 +153,14 @@ Each card that rewrites a check or a generator runs both forms before its commit
 
 - **`harness`** takes `PLC0415` and `ANN401` out of the line `harness/**` of `ruff.toml`. The frozen files keep their own line for good. A card that needs an entry under `scripts/checks/baselines/entries/` makes the folder, and folds it before the pass closes.
 - **`app-tests-daemon`** and **`app-tests-session`** take the codes from `S110` on out of the line `tests/**`; the later of the two leaves `INP001`, `S101`, `S102`, `S108` and `S310`. The tests of these checks name private things of the modules they test: `cc.run_ruff`, `BASELINE`, `REPOSITORIES`. The cards here keep every such name, so those groups may change both together. `check_code_unchanged.py` has no test. 894 writes the first one of `check_gate_index.py`, in `tests/scripts/`.
-- **`writer-app-scripts-a`** was told by message that 876 folds the entries, that its Python comes before 900, and to send any code a file must keep for a lasting reason. It was first told, wrongly, that `gen_demo_records.py` resumes the demo; a second message took that back. A card 888 for `demo_topologies.py` was written here and withdrawn, because 857 does the same and changes both demo files at once.
+- **`writer-app-scripts-a`** was told by message that 876 folds the entries, that its Python comes before 900, and to send any code a file must keep for a lasting reason. It was first told, wrongly, that `gen_demo_records.py` resumes the demo; a second message took that back. A card 888 for `demo_topologies.py` was written here and withdrawn, because 865 does the same.
 - **`closing`**: the comments of `.pre-commit-config.yaml` and CI still tell of sprints, and `.pre-commit-config.yaml` says why these checks exist. The hook `eslint-directive-reasons` is a `grep` written in that file. By its text it passes when a folder it names is gone, because only what `grep` prints is judged; it is no check of `scripts/checks/`, so no card here changes it. The structure test of substrate-ui is the closing group's, by the supervisor's ruling.
 
 ## To report
 
 Nothing is open. The three points first reported here were answered: a check that finds no file fails (891–895), `check_complexity.py` reads `scripts/` at any depth (892), and the structure test is `closing`'s. No function in the text of cards 854 to 857 is over the limit, so none went back to `writer-app-scripts-a`; 892 is the first run over the files as built.
+
+**The review** found two faults, and both are mended. Card 884 had a line of 105 characters in its opening comment, which ESLint refuses (`reviewer-11.md`, 3). Card 887 wrote a bare function as a Trigger's `when`, which S6 had not searched for; it is a Predicate now (`reviewer-coverage.md`, 5). The parked record does not change for it, because the Trigger has a name of its own.
 
 ## How it was read, and the probes
 
@@ -174,6 +177,7 @@ Probes, in the scratch folder `app-scripts-b/`:
 - The settings of card 900 in a scratch `ruff.toml`, over typed text under seven paths and over `harness/` and `tests/` as they stand: the codes fall as the card says, and both trees pass.
 - A typed topology of two stages with an input Producer: it pauses, resumes through `Topology.resume`, and a refused approval starts nothing.
 - The word each tag and field gives under the old `pascal` and `str.capitalize`: the same for every one.
+- A typed topology whose Trigger asks the same rule as a function and as a Predicate: the records are equal when the Trigger has a name; without one, its id loses the function's name.
 - `Path.glob` on a folder that is not there gives nothing.
 - ruff over a module that is gone warns and exits 0; vulture over a path that is gone exits 1, and over an empty folder 0.
 - A script sent each block of Python in cards 854 to 857 through ruff's `C901` at 10, and changed none: no finding.

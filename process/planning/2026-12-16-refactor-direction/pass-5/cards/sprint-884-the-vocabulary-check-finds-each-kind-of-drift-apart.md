@@ -60,8 +60,8 @@ pass_kind: architecture
  *
  * It reads the window, Electron's processes and the server, and fails when:
  *   - an emit call passes a tag as a string and not as Signal.<TAG>;
- *   - a live tag is emitted nowhere and is not listed in src/renderer/vocabulary/signals/unemitted.json,
- *     or is listed there and emitted;
+ *   - a live tag is emitted nowhere and is not listed in
+ *     src/renderer/vocabulary/signals/unemitted.json, or is listed there and emitted;
  *   - a field has no type the generator reads, or bears a name that evidence rule E1 bans;
  *   - an emitted tag is not declared, or is retired.
  *

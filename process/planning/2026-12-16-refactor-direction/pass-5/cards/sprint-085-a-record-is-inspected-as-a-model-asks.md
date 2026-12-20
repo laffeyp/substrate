@@ -13,13 +13,13 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 072 (the module under test)
+- 072 (the module under test; adds a test to the file)
 
 ## context_files
 
 - `../standards/python-form.md`
 - `../sdd-kit-3/AGENTS.md`
-- `tests/substrate_tools/test_inspect_record.py`
+- `tests/substrate_tools/test_inspect_record.py`, as card 072 leaves it
 - `src/substrate_tools/record_tools.py`, as card 072 leaves it
 - `src/substrate/testing_support/tool_arguments.py`, `run_decoded`
 
@@ -177,6 +177,16 @@ def test_every_page_keeps_the_range_of_times(record: Path) -> None:
     assert [seq for page in _pages(tool, first, limit=4) for seq in _seqs(page)] == [
         envelope["seq"] for envelope in envelopes if low <= float(envelope["t"]) <= high
     ]
+
+
+def test_a_range_of_times_that_holds_nan_leaves_no_event_out(record: Path) -> None:
+    tool = make_inspect_record()
+    nan = float("nan")
+
+    every = _ask(tool, record=str(record), format="events")
+    kept = _ask(tool, record=str(record), format="events", filter={"time_range": [nan, nan]})
+
+    assert kept["events"] == every["events"]
 
 
 def test_a_cursor_alone_goes_on_with_the_same_read(record: Path) -> None:

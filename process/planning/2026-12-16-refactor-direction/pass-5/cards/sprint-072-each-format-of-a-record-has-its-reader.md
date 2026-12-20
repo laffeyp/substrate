@@ -51,10 +51,11 @@ In `src/substrate_tools/record_tools.py` a class, `_RecordInspector`, holds the 
 ### Files modified
 
 - `src/substrate_tools/record_tools.py`
+- `tests/substrate_tools/test_inspect_record.py`
 
 ### Edits
 
-Line numbers are those of the file at `de6c351f`; cards 014 and 061 change only the names of packages.
+Line numbers are those of the files at `de6c351f`; cards 014 and 061 change only the names of packages.
 
 Lines 7–25. Old:
 
@@ -331,8 +332,10 @@ def _is_wanted(envelope: dict[str, Any], wanted: dict[str, Any]) -> bool:
 def _is_within(value: float | None, bounds: object, number: Callable[[str | float], float]) -> bool:
     if not isinstance(bounds, list) or len(bounds) != 2:
         return True
+    if value is None:
+        return False
     low, high = bounds
-    return value is not None and number(low) <= number(value) <= number(high)
+    return not (number(value) < number(low) or number(value) > number(high))
 
 
 def _cursor(request: _Request, *, next_seq: int) -> dict[str, Any]:
@@ -407,6 +410,30 @@ def make_inspect_record(
 
 `InspectRecordArgs`, the rest of the schema, `cap_tokens`, `sign_cursor` and `verify_cursor` stay as they are.
 
+**`tests/substrate_tools/test_inspect_record.py`**, line 282, the last of the file. Old:
+
+```python
+    assert str(none.value) == f"inspect_record: no record at {tmp_path / 'workspace'}"
+```
+
+New:
+
+```python
+    assert str(none.value) == f"inspect_record: no record at {tmp_path / 'workspace'}"
+
+
+def test_a_range_of_times_that_holds_nan_leaves_no_event_out(record: Path) -> None:
+    tool = make_inspect_record()
+    nan = float("nan")
+
+    every = run_decoded(tool, [{"record": str(record), "format": "events"}])
+    kept = run_decoded(
+        tool, [{"record": str(record), "format": "events", "filter": {"time_range": [nan, nan]}}]
+    )
+
+    assert kept["events"] == every["events"]
+```
+
 ### Content assertions
 
 - `sh -c '! grep -nE "_inspect_record_impl|_filter_events|if format_name" src/substrate_tools/record_tools.py'`
@@ -414,9 +441,9 @@ def make_inspect_record(
 
 ### Command exit codes
 
-- `uv run --locked --extra dev --python 3.12 ruff check src/substrate_tools/record_tools.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check src/substrate_tools/record_tools.py tests/substrate_tools/test_inspect_record.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,E722,BLE001,S110,B904 src/substrate_tools/record_tools.py` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate_tools/record_tools.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate_tools/record_tools.py tests/substrate_tools/test_inspect_record.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy src/substrate_tools` returns 0
 - `uv run --locked --extra dev --python 3.12 lint-imports` returns 0
 - `uv run --locked --extra dev --python 3.12 pytest tests/substrate_tools/test_inspect_record.py tests/test_structure.py` returns 0
@@ -440,6 +467,8 @@ No function of the module holds a test on the format.
 
 What a model sends in `filter` is kept as it came, and each value is read where it is compared: a range that is no pair is passed over, and a bound may be a number in a string. A type that refused such a value at the door would answer a call differently.
 
+A model's arguments may hold NaN, which the JSON reader of Python takes. No number is less or greater than NaN, so such a bound leaves no event out, as today. `_is_within` therefore asks whether a value is outside the bounds; a chain of `<=` would answer no for every event. The new test holds this.
+
 The limit is checked for every format, as it was, and read again by the reader of events.
 
 A cursor holds the five values of the filter under the same names, so `_is_wanted` reads it as it reads a filter.
@@ -453,4 +482,4 @@ A record's seqs begin at 0, so "from 0 on" is the whole record, where the old co
 - [x] `Emits` names no tag outside the vocabulary.
 - [x] Every assertion and command is runnable and passes on exit 0.
 - [x] No observation contract is needed.
-- [x] One file, one concept.
+- [x] Two files, one concept.

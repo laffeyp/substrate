@@ -77,7 +77,7 @@ utils.py:13,27,33,37,37     card 062
 | 069 | a-page-says-how-long-it-is | finish | `web_tools.py` | 061 |
 | 070 | the-json-reader-finds-the-call | finish | `tool_arguments.py` | 061 |
 | 071 | a-suites-keys-are-its-tools-names | finish | `suite.py`, `calculator.py` | 061 |
-| 072 | each-format-of-a-record-has-its-reader | finish | `record_tools.py` | 062, 064 |
+| 072 | each-format-of-a-record-has-its-reader | finish | `record_tools.py`, a test in `test_inspect_record.py` | 062, 064 |
 | 073 | a-runner-runs-the-tools-of-one-run | add | `runner.py`, its test; a line of the form's tree | 061, 062, 064, 070 |
 | 074 | the-face-names-the-runner | finish | `substrate_tools/__init__.py` | 073 |
 | 075 | the-codes-are-on-for-the-tools | finish | `pyproject.toml` | 062, 066, 067, 070, 072–074 |
@@ -119,7 +119,7 @@ utils.py:13,27,33,37,37     card 062
 | `test_edit_and_write_arguments.py`, `test_fetch_and_calculator_arguments.py` | 079 |
 | `test_exceptions.py` | no change. It tests the alias, and breaks no code |
 | `test_file_tools.py`, `test_walking_tools_bounded.py` | 084 |
-| `test_inspect_record.py` | 085 |
+| `test_inspect_record.py` | 072, 085 |
 | `test_read_tool_arguments.py` | 063, 078 |
 | `test_tool_schemas.py` | 076 |
 
@@ -203,6 +203,6 @@ For the groups that follow:
 
 Every file of the group was read whole with Read. Read whole with `cat`: the other modules of `topologies/tool_loop/` and its tests, but for `test_model_step_wrap_up.py` and `test_parse_tool_call.py`, which no card changes; `testing_support/` as far as these tests use it; `producer/supervisor.py`, `producer/producer.py`, `topology/run_result.py`; both fixtures of recorded calls. Read in part: `record/read_model.py` and `record/projections/graph.py`, and the files of substrate-ui. Cited at single lines only: `README.md`, `docs/`, `process/WORKING_AGREEMENT.md`.
 
-Probes, each on lines typed by the writer in the scratch folder: the generator of card 073 gives a thousand reports in order in each of thirty runs, and runs every hook on a cancel, on an early close and when the caller is cancelled between two pieces; `sips` scales into a file that does not exist, and gives no size for a missing or an empty one; mypy takes the signatures of cards 062, 065, 070 and 072; the numbers the tests of card 085 expect are those today's code gives for the same record.
+Probes, each on lines typed by the writer in the scratch folder: the generator of card 073 gives a thousand reports in order in each of thirty runs, and runs every hook on a cancel, on an early close and when the caller is cancelled between two pieces; `sips` scales into a file that does not exist, and gives no size for a missing or an empty one; mypy takes the signatures of cards 062, 065, 070 and 072; the numbers the tests of card 085 expect are those today's code gives for the same record; a `time_range` that holds NaN leaves no event out today, and the comparison of card 072 answers as today's does for ordinary, reversed, string and NaN bounds.
 
 One script read the cards' code blocks, checked their format and their whole files with ruff, and looked each old block up in the tree. mypy read the two whole modules of cards 066 and 073 by themselves. All of it wrote to the scratch folder alone and changed no card. No card was applied to any copy of the tree, so no test a card writes has been run.

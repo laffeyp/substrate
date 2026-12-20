@@ -11,7 +11,7 @@ pass_kind: architecture
 
 ## scope
 
-`gen_ci_records.py` and `gen_parked_session_record.py` run their topologies with `Topology.run`, say what each function takes, and tell no history. They write the records they wrote.
+`gen_ci_records.py` and `gen_parked_session_record.py` run their topologies with `Topology.run`, say what each function takes, and tell no history. The rule that starts the parked session's next turn is a Predicate. They write the records they wrote.
 
 ## prerequisites
 
@@ -25,6 +25,7 @@ pass_kind: architecture
 - `tests/orchestration/fixtures/session_ci_topology.py`, as card 446 leaves it
 - `tests/orchestration/session/test_parked_session_resumes.py`
 - `../substrate/src/substrate/topology/topology.py`, `run`
+- `../substrate/docs/api.md`, "`Predicate`"
 
 ## signal contract
 
@@ -125,7 +126,7 @@ import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from substrate import Ctx, Initial, PerEvent, Producer, Topology, Trigger, read_record
+from substrate import Ctx, Initial, PerEvent, Predicate, Producer, Topology, Trigger, read_record
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_testing.calculator import CALCULATOR
 
@@ -157,8 +158,9 @@ async def scripted_message(step: Step) -> AsyncIterator[UserMessage]:
 scripted_message.__qualname__ = "_stepper_factory.<locals>.<lambda>"
 
 
-def has_more_turns(context: Ctx[Returned]) -> bool:
-    return context.event.turn_index + 1 < len(TURNS)
+has_more_turns: Predicate[Ctx[Returned]] = Predicate(
+    lambda context: context.event.turn_index + 1 < len(TURNS)
+)
 
 
 def next_step(context: Ctx[Returned]) -> Step:
@@ -312,7 +314,7 @@ PY
 ## rules
 
 - 8: the descriptions say what each record is for.
-- 12: existing part used: `Topology.run`.
+- 12: existing parts used: `Topology.run`, `Predicate`.
 - 14: the old `_fresh` emptied a folder and gave it back; `write_record` does one job.
 - 16: the input of the driver has a type, and the `hasattr` that allowed for another goes.
 
@@ -323,6 +325,8 @@ The two comparisons pass, and no fixture changes.
 ## notes
 
 The name set on `scripted_message` is in the committed record, and a run says the body's name when it starts. The entry `__qualname__` of the dead-code baseline stays, for that line.
+
+A bare function as a Trigger's `when` is deprecated (`docs/api.md`, "`Predicate`"). The Predicate changes nothing in this record. A rule's name reaches a record only through the id of a Trigger that has no name, and this one has: its id stays `driver-stepper-on-returned`. The third assertion compares the whole records.
 
 A frame whose kind merely contained `SessionEnded` used to be refused too. The session has one such kind, `SessionEnded` itself.
 

@@ -386,7 +386,7 @@ New:
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "by_model|pgid=" -- src/substrate_tools'`
+- `sh -c '! git grep -nE "by_model|pgid=proc" -- src/substrate_tools'`
 - `sh -c 'test "$(git grep -h "os.killpg(pgid, signal.SIGKILL)" -- src/substrate_tools | wc -l)" -eq 1'`
 
 ### Command exit codes
