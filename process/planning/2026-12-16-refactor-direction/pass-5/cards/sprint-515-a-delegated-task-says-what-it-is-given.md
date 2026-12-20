@@ -219,7 +219,7 @@ Neither module breaks one of the codes named.
 
 ## notes
 
-The body of `make_delegate` waits for row 519 of the deck, and its entry in the complexity baseline with it. `ChildOutcome` keeps its annotation until the pass after the sixth.
+The body of `make_delegate` is card 519's, and its entry in the complexity baseline goes there. `ChildOutcome` keeps its annotation until the pass after the sixth.
 
 `turn_replies` reads the events once, so it needs no list.
 

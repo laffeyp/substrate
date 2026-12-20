@@ -150,7 +150,7 @@ Neither module breaks a code of the standard.
 
 ## notes
 
-The bodies wait for row 518 of the deck. `event_lines`, a chain of tests on the kind, stays in the complexity baseline until then.
+The bodies are card 518's. `event_lines`, a chain of tests on the kind, stays in the complexity baseline until then.
 
 ## self-review checklist
 

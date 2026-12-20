@@ -1,10 +1,10 @@
-# Deck: session-prompts-and-drivers, cards 501–516, and three rows left
+# Deck: session-prompts-and-drivers, cards 501–519
 
 The group is the 34 files `CHUNKS.md` lists under "session-prompts-and-drivers", all in substrate-ui, and the readers of the drivers in `daemon/`. The cards are written against substrate-ui `c8944615` and quote each file as cards 381 to 468 leave it.
 
 All cards are committed in substrate-ui. They run after 468, in the order of their numbers, and before 551. The app works after each.
 
-**What is done and what is not.** Cards 501 to 516 bring in the class `Driver` with its readers, the six faces, and docstrings without history for every module of the group that had one. The bodies of four modules are not brought to rules 11 to 21: they are rows 517 to 519 below. The group is not finished until those are written.
+**What the cards hold.** 501 to 516 bring in the class `Driver` with its readers, the six faces, and docstrings without history for every module of the group that had one. 517 to 519 bring the bodies of the last four modules to rules 11 to 21. Every file of the group is written; none has been built.
 
 ## Concerns
 
@@ -35,7 +35,7 @@ Run from the root of substrate-ui at `c8944615`, without `_deprecated/`, `runs/`
 | `mcp_channel.py` | 2 `ANN401`, 1 `FBT001` | 506 |
 | `ollama_probe.py`, `roster.py` | 1 `ANN401`, 2 `PLC0415` | 503 |
 | `responders.py` | 1 `ANN401` | 504 |
-| `response_execution.py` | 1 `ANN401` | row 517 |
+| `response_execution.py` | 1 `ANN401` | 517 |
 | `continued_session.py` | 1 `PLC0415` | 508 |
 | `fragments.py`, `roles.py` | 2 `PLC0415` | 509 |
 | `bundles.py`, `template.py` | 1 `PLC0415`, 1 `ANN401` | 510 |
@@ -47,7 +47,7 @@ Run from the root of substrate-ui at `c8944615`, without `_deprecated/`, `runs/`
 | `run_topology.py` | 1 `FBT001` | `backend`, below |
 | `login.py`, `daemon/drivers/routes.py`, `routes_agent.py`, `routes_turn.py` | 10 | `backend`, below |
 
-**S5. The baselines.** Of the group's modules, `scripts/complexity_baseline.json` holds nine functions. Cards 501, 510, 512 and 513 take six out: `parse_cursor_agent_list_models`, `load_bundle`, `list_bundles`, the two of `session_prompt_producer.py` and `_make_list_records_impl`. Three stay for the rows: `harness_stream` (28), `event_lines` (12) and `make_delegate` (31).
+**S5. The baselines.** Of the group's modules, `scripts/complexity_baseline.json` holds nine functions. Cards 501, 510, 512 and 513 take six out: `parse_cursor_agent_list_models`, `load_bundle`, `list_bundles`, the two of `session_prompt_producer.py` and `_make_list_records_impl`. Cards 517, 518 and 519 take out the last three: `harness_stream` (28), `event_lines` (12) and `make_delegate` (31).
 
 ### Found by reading
 
@@ -60,6 +60,12 @@ Run from the root of substrate-ui at `c8944615`, without `_deprecated/`, `runs/`
 | `bundles.py:68–73` | a name imported in a function and given to itself | 510 |
 | `skills.py:10`, `roles.py:9` | docstrings that place shipped files in folders that have gone | 511, 509 |
 | `session_prompt_producer.py:93–138` | one body for two runs, which asks six times which it is | 512 |
+| `response_execution.py:121–266` | one function of seven jobs, with a chain of tests on the type of an item; two generators fill a dict their caller reads | 517 |
+| `response_execution.py:347` | the answer of a native driver that does not stream has no test | 517 |
+| `model_prompt.py:163–211`, `219–252` | a chain of tests on the kind of an event; the four parts of a prompt's head without names | 518 |
+| `model_prompt.py:193–197`, `history_window.py:40–44` | one expression written twice, the tool of a result | 518 |
+| `history_window.py:91–133` | three jobs, with two functions inside | 518 |
+| `delegate_tool.py:89–379` | 290 lines with six functions inside, a count kept in a dict, and the schema | 519 |
 
 ## Cards
 
@@ -81,36 +87,33 @@ Run from the root of substrate-ui at `c8944615`, without `_deprecated/`, `runs/`
 | 514 | the-prompt-and-its-window-tell-no-history | docstring | `model_prompt.py`, `history_window.py` | 384, 407 |
 | 515 | a-delegated-task-says-what-it-is-given | finish | `child_session.py`, `delegate_tool.py` | 408, 425, 429, 447 |
 | 516 | the-prompts-and-the-drivers-have-faces | finish | six `__init__.py` | 427, 454, 455, 501 |
+| 517 | a-driver-is-heard-item-by-item | finish | `response_execution.py`; one new test | 386, 407, 408, 452, 460, 461, 506, 513 |
+| 518 | each-kind-of-event-has-its-line | finish | `model_prompt.py`, `history_window.py` | 460, 461, 463, 507, 508, 510, 514, 517 |
+| 519 | a-delegation-is-asked-in-one-of-three-ways | finish | `delegate_tool.py`; one new test | 515, 516, 518 |
 
-Changed by more than one card, in the order of the numbers: `ollama_probe.py` (501, 502, 503), `responders.py` (501, 504), `roster.py` (501, 503), `test_roster_reasoning_levels.py` (501, 503), `complexity_baseline.json` (501, 510, 512, 513), `dead_code_baseline.json` (501, 503, 505), `names.json` (501, 503, 504, 507), `WORKING_AGREEMENT.md` (501, 502, 503, 505, 511, 516).
+Changed by more than one card, in the order of the numbers: `ollama_probe.py` (501, 502, 503), `responders.py` (501, 504), `roster.py` (501, 503), `test_roster_reasoning_levels.py` (501, 503), `model_prompt.py` and `history_window.py` (514, 518), `delegate_tool.py` (515, 519), `complexity_baseline.json` (501, 510, 512, 513, 517, 518, 519), `dead_code_baseline.json` (501, 503, 505), `names.json` (501, 503, 504, 507, 518, 519), `WORKING_AGREEMENT.md` (501, 502, 503, 505, 511, 516, 517, 518, 519).
 
-## Rows left to write
+**The branches of 517 and 519.** Each card has a table of the branches it moves and the test that pins each. Seven branches of `response_execution.py` and eight of `delegate_tool.py` had none that the reading found; the two new files pin them, without a live model. Each card runs its new file on the old module first, then changes the module. Two things are not pinned: that a child's hook is registered before its turn begins, which `session_child` does and no card changes; and the `KeyError` of a native stream that ends without its reply, which 517 keeps and which the one native driver cannot cause.
 
-Each stands alone, and the app works with any of them undone. They are numbered from the block, which has room.
-
-| Row | File | What |
-| --- | --- | --- |
-| 517 | `model_drivers/response_execution.py` | 1 finding, the `driver` of `native_stream`; `harness_stream`, complexity 28, is one function of 146 lines with three nested ones and a chain of tests on the kind of an item; three generators fill a dict their caller reads, and `DriverAnswer` is built empty and filled later (rule 15); two tasks are held by hand where `asyncio.TaskGroup` may hold them (rule 20). Cards 460 and 461 use `DriverAnswer`, `DriverCall`, `native_call`, `text_or_harness_call`, `streams_events`, `thinking_frames` and `usage_of` |
-| 518 | `prompt_assembly/model_prompt.py`, `history_window.py` | `event_lines`, complexity 12, a chain of tests on the kind (rule 13); `head_block` and `plan_history` do several jobs; a turn's size and savings go about as tuples (rule 16). Card 463 and `inputs.py` use their names |
-| 519 | `child_session_delegation/delegate_tool.py` | `make_delegate`, complexity 31, one function of 290 lines with six nested ones that change a dict of one number (rules 14 and 15) |
+**The bytes of 518.** The card runs one script on the old code and on the new, over six committed records, the five pinned frame streams and one typed conversation with the kinds of event they lack, and compares the two outputs. Card 519 compares the description and the schema of `delegate` in the same way.
 
 ## Coverage of the 34 files
 
 | Files | Card |
 | --- | --- |
 | the six `__init__.py` | 516 |
-| `child_session.py`, `delegate_tool.py` | 515; the body of the second, row 519 |
+| `child_session.py`, `delegate_tool.py` | 515; the body of the second, 519 |
 | `cli_catalog.py`, `cli_versions.py` | 501 |
 | `context_window.py`, `mcp_channel.py` | 505, 506 |
 | `model_class.py`, `guidance_level.py` | 502 |
 | `ollama_probe.py`, `roster.py`, `responders.py` | 501 and 502 to 504 |
-| `response_execution.py` | row 517 |
+| `response_execution.py` | 517 |
 | `baseline.py`, `interrupt_fragment.py` | 507 |
 | `continued_session.py`, `resource_names.py` | 508 |
 | `fragments.py`, `roles.py` | 509 |
 | `bundles.py`, `template.py` | 510 |
 | `skills.py`, `session_prompt_producer.py` | 511, 512 |
-| `history_window.py`, `model_prompt.py` | 514; their bodies, row 518 |
+| `history_window.py`, `model_prompt.py` | 514; their bodies, 518 |
 | `notices.py`, `assembly.py` | no change: read against rules 8 and 11 to 21 |
 | `listings.py` | 513 |
 | `run_topology.py` | no change here: its one finding is the signature of `OneShotRuns.start` |
@@ -119,8 +122,8 @@ Each stands alone, and the app works with any of them undone. They are numbered 
 
 Files outside the group that a card changes: `daemon/drivers/login.py`, `daemon/drivers/routes.py` and `daemon/sessions/routes_turn.py` (501), `topologies/session/producers/lifecycle.py`, one call (506), fifteen tests, `.importlinter`, the baselines and `WORKING_AGREEMENT.md`.
 
-- **`session-forms`**: card 506 changes `McpChannels.deliver` to `deliver(session_id, call_id, output, *, ok)` and the one call of it. Its writer was told by message. No card of 441 to 468 names `deliver`.
-- **`session-records-and-language`**: cards 551 to 553 quote two rows of `WORKING_AGREEMENT.md` on faces. Card 516 adds a row of its own and leaves those alone. No name its files use changes.
+- **`session-forms`**: card 506 changes `McpChannels.deliver` to `deliver(session_id, call_id, output, *, ok)` and the one call of it. Its writer was told by message. No card of 441 to 468 names `deliver`. Cards 517 and 518 keep every name that 460, 461 and 463 import, with its parameters in their order.
+- **`session-records-and-language`**: cards 551 to 553 quote two rows of `WORKING_AGREEMENT.md` on faces. Card 516 adds a row of its own and leaves those alone. No name its files use changes. Card 576 gives the slice of a record a named tuple; `prefix_context_slice` unpacks it as before, and 519 does not touch that function.
 - **`backend`** has the bodies of `login.py`, `routes.py`, `routes_agent.py` and `routes_turn.py`, with ten findings of S4. `cli_pty_start` keeps a sign-in as a dict of seven keys. It also has `OneShotRuns.start(…, await_completion: bool, …)`, whose signature `ApplicationStarter` in `run_topology.py` repeats; the two and their callers change together. `bundles.py` names the package `launch` in a string.
 - **`app-tests-session`** and **`app-tests-daemon`** have the docstrings of the tests that cards 501 and 506 change in a line or two.
 - **After pass 6**, the annotations of `OllamaAnswer`, `McpCall`, `McpChannel`, `DriverAnswer`, `DriverCall` and `ChildOutcome` come out. No card here writes a new one.
@@ -142,11 +145,15 @@ Files outside the group that a card changes: `daemon/drivers/login.py`, `daemon/
 - `/api/models`, every prompt, every argv and every refusal stay as they are.
 - `mcp_flags` had a `ValueError` for a style it did not know. The type has three styles, so no code can reach it, and it goes.
 - A list command whose driver has no parser is not run. No driver of the catalog has one.
+- When the generator of a program's step is closed while it waits at a `yield`, its two readers are now cancelled before the channel closes, by `aclosing`. Today the inner generator is left to the event loop to close. The order within the step is the same.
+
+Left as they are, because other cards hold them: `DriverAnswer` is built empty and filled as the call ends, since card 460 builds it and its Events are yielded on the way; the turns `plan_history` is given and the savings of a turn stay tuples, since cards 460 and 463 pass and pin them. `asyncio.TaskGroup` is not used in 517: it would wrap the error of a program in an `ExceptionGroup`, and the record would tell another error than today.
 
 ## To report
 
 1. **`list_command` and the sign-in commands are checked to be argv lists in three places, against a type that already says so.** `test_start_refuses_a_cli_it_cannot_spawn` pins the answer 500, and a check may not become looser, so card 501 keeps them.
 2. **A bundle that says nothing of retrieval has `retrieval_kind` `"None"`.** It is so today and nothing reads it. Card 510 keeps it.
+3. **An MCP call can be left without an answer for an hour.** `harness_stream` moves each call from the channel to a queue of its own. If the program's stream ends with a call still in that queue, the step ends, and the channel, as it closes, answers only the calls it still holds. The thread that asked then waits out `_CALL_WAIT_SECONDS`, 3600. It was found by reading and not made to happen; a program would have to end its stream while a call is on its way. Card 517 keeps it, since a refactor changes no behavior.
 
 ## How it was read, and the probes
 
@@ -154,17 +161,29 @@ Read whole with Read: the standard, first, in one Read, and its template; the ru
 
 Read whole with `cat`: cards 384, 386, 388, 405, 407, 408, 415, 419, 425, 427 to 429, 437, 442, 443, 452 to 455, 458, 460, 461, 463 and 062 and 070; the tests of `tests/orchestration/drivers/` but for the two with a live lookup and `test_command_line_context_tokens.py` and `test_ollama_reasoning_request.py`; `test_mcp_channel.py`, `test_defect_closed_loop.py`, `test_guidance_levels.py`, `test_pty_routes_characterization.py`, `test_daemon_descriptor_bound.py`, `test_driver_slash_pass_through_123.py` and `test_server_composition_111.py`, which a card changes; `.importlinter`, the hook's settings, `model_step.py`, `registrations.py`, `inputs.py` and `from_manifest.py`. K4 asks for Read on a file a card changes, and these tests were read whole but with `cat`.
 
-Read in part: card 016, to its line 130 or so; cards 447, 462, 464 to 468 and 551 to 559, in the lists of files they change and the lines a search found; `test_delegate_arguments.py`, `one_shot_runs.py`, `check_dead_code.py` and `check_complexity.py`. `WORKING_AGREEMENT.md` was read in "Comments", "Tone canon", "Build and verification commands" and "Observation contract environment", and in every row above line 500 that names a file of the group.
+For 517 to 519, read whole: with Read, the standard again, the four source modules, `child_session.py`, `mcp_channel.py`, `test_mcp_channel.py`, `test_respond_streaming_frames.py`, `test_harness_calls_recorded.py`, `test_harness_reasoning_frames.py`, `test_native_streaming_frames.py`, and `test_delegate_child_session.py`, `_via_standing_session`, `_reaches_an_ended_or_vanished_session` and `_arguments`; with `cat`, cards 446, 448, 460, 462, 463, 468 and 576, `test_delegate_context_slice.py`, `_schema` and `_to_named_session`, `test_tools_say_what_comes_next.py`, and the tests of the prompts, the window, the thinking and the failed turn that the cards name. No test is changed by the three cards.
 
-Not read: cards 382, 383, 385, 387, 391 to 394, 409 to 414, 441, 444 to 446, 448 to 451, 456, 457 and 459. Cards 446, 448, 462 and 468 are named as prerequisites from the deck of their group or from those lists.
+**Cards 446, 448, 462 and 468 against the cards here.** Nothing had to be mended. 507 rests on 446 and 448, and says of the interrupt and the baseline what they leave. 501 names 448 and 462, and 510 names 448, for the order of `complexity_baseline.json` alone; the entries they take out are others. No card here names 468: it changes `threads.py`, which none of them touches.
+
+Read in part: card 016, to its line 130 or so; cards 447, 464 to 467 and 551 to 559, in the lists of files they change and the lines a search found; `one_shot_runs.py`, `check_dead_code.py` and `check_complexity.py`. `WORKING_AGREEMENT.md` was read in "Comments", "Tone canon", "Build and verification commands" and "Observation contract environment", and in every row above line 500 that names a file of the group.
+
+Not read: cards 382, 383, 385, 387, 391 to 394, 409 to 414, 441, 444, 445, 449 to 451, 456, 457 and 459.
 
 Probes, in the scratch folder `session-prompts/`, each on a few lines typed for it:
 
 - msgspec leaves an unset field out of the JSON, writes `None` as `null`, and gives each Struct its own copy of an empty dict by default.
 - vulture, run over the app's own folders beside a file of field names typed for it, reports `default_pin_id`, `can_disable` once its one reader is gone, and the member `LIVE`; it does not report `label`.
 - A package of two files whose module looks its own package up with `importlib.resources.files` loads through a face that imports that module, on Python 3.14.
+- A generator inside a generator, closed at a `yield`, cancelled in a wait and failing, with `aclosing` and a channel around it: each time the reader ends first and then the channel, and the error comes out as it was raised. mypy accepts the file, `TypeGuard` and `**` of a dict of strings among its lines.
 
-A script read the cards and changed none. It looked up each quoted old block in the committed file and sent each new block through ruff on standard input. The four old blocks it does not find are ones that cards 388, 407, 408 and 501 write, each checked by eye.
+A script read the cards and changed none. It looked up each quoted old block in the committed file and sent each new block through ruff on standard input. The five old blocks it does not find are ones that cards 388, 407, 408, 501 and 514 write, each checked by eye.
+
+**Three texts of the cards were run on the code of today, from the scratch folder, with nothing written in the repository.** They are tests and a comparison, not the changes:
+
+- The new test files of 517 and 519, with the import names of today put back: 17 tests, all pass. So they pin what the old code does.
+- The script of 518, on the archive of `c8944615` and on the working tree, which hold the same code: 9,888 lines each, equal. Of 9,074 plans among them, 6,266 have outputs cleared and 812 drop turns.
+
+The new code of 517, 518 and 519 was not run.
 
 **One check came near the rule against applying a card.** The text of two new files of card 501, `driver.py` and `cli_catalog.py`, was evaluated in memory and the catalog compared with the committed dict: equal, with 20, 8 and 5 pinned models. Nothing was written and no tree was copied.
 
