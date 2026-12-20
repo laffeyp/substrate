@@ -190,8 +190,8 @@ for file in .pre-commit-config.yaml .github/workflows/ci.yml .gitignore knip.jso
 // How electron-builder packs the app for macOS, into dist-electron/ as an app and a disk image.
 //
 // It uploads, publishes and updates nothing. With `mac.notarize` it signs the app, has Apple
-// notarize it, staples the ticket to it and then makes the disk image. The credentials for Apple come from
-// APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER in the environment.
+// notarize it, staples the ticket to it and then makes the disk image. The credentials for
+// Apple come from APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER in the environment.
 
 ```
 
