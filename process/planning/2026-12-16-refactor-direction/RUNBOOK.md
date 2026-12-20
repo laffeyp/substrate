@@ -8,7 +8,7 @@
 
 ## Where it stands
 
-*2026-12-19.*
+*2026-12-20.*
 
 | Pass | What it does | State |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
-| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: the forms are checked; its files and groups are in `pass-5/CHUNKS.md`; the cards are being written (P1, 2026-12-19). The build is not approved (P2)** |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: 629 cards are written and reviewed; the build is approved (P2, 2026-12-20) and follows `pass-5/BUILD-ORDER.md`** |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 

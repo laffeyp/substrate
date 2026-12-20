@@ -17,7 +17,7 @@ A file may open with one description of what it is. There is no other comment in
 - **Primary language(s):** Python 3.12+ (CI matrix 3.12, 3.13, 3.14); asyncio
 - **Primary build commands:** `uv run pytest` (suite) · `uv run substrate conformance` (release gate) · `uv run mypy --strict` (public-API type gate) · `uv run ruff check`
 - **Adopted SDD kit version:** `sdd-kit-3` (read-only canon at `../sdd-kit-3/`; earlier work ran under `sdd-kit-2`; `../sdd-kit-4/` and `../sdd-kit-k2-beta/` are kept for analysis, not in use)
-- **License:** Apache-2.0 (product D-1)
+- **License:** PolyForm Noncommercial 1.0.0 (`LICENSE`)
 
 ---
 
@@ -29,7 +29,7 @@ A file may open with one description of what it is. There is no other comment in
 
 ## Project scope (verbatim from BLACKBOARD ## Decisions)
 
-> Substrate is a concurrent streaming dataflow runtime: an importable Python 3.12+ library plus a `substrate` CLI, Apache-2.0. It runs Producers concurrently, coordinates them through one totally-ordered append-only bus, creates new Producers dynamically when predicates over the log are satisfied, and persists every run as a replayable, diffable, provenance-complete record — the record is the product surface. v1.0 is the full build per product spec DRAFT 7 (all eight primitives, both persistence modes, replay Levels 1–3a, composition, the CLI, the inspection API), gated by the 17 conformance checks with R-1..R-3 as integration proofs. Out of scope for v1.0: a UI in-repo (substrate-ui is the separate companion), distributed execution, Windows persistent bus. Corrections folded from 2026-06-27: ALL models are legitimate arms (no local-vs-cloud cost tier — the only surviving distinction is sample size), and running command-line models/agents as Producers is baseline substrate capability, not a cockpit feature.
+> Substrate is a concurrent streaming dataflow runtime: an importable Python 3.12+ library plus a `substrate` CLI, PolyForm Noncommercial 1.0.0. It runs Producers concurrently, coordinates them through one totally-ordered append-only bus, creates new Producers dynamically when predicates over the log are satisfied, and persists every run as a replayable, diffable, provenance-complete record — the record is the product surface. v1.0 is the full build per product spec DRAFT 7 (all eight primitives, both persistence modes, replay Levels 1–3a, composition, the CLI, the inspection API), gated by the 17 conformance checks with R-1..R-3 as integration proofs. Out of scope for v1.0: a UI in-repo (substrate-ui is the separate companion), distributed execution, Windows persistent bus. Corrections folded from 2026-06-27: ALL models are legitimate arms (no local-vs-cloud cost tier — the only surviving distinction is sample size), and running command-line models/agents as Producers is baseline substrate capability, not a cockpit feature.
 
 *(Ratified into `## Decisions` 2026-07-22, recording the Architect's 2026-06-12 verbal endorsement + 2026-06-27 corrections. The same ruling opened `## Decisions` to any writer recording a made decision.)*
 
