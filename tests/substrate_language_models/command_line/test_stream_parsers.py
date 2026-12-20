@@ -192,6 +192,43 @@ def test_a_streaming_call_that_never_reads_its_prompt_times_out_and_ends_its_wri
     assert time.monotonic() - started < 10
 
 
+_TALKS = """
+import json
+said = {"type": "item.completed", "item": {"type": "agent_message", "text": "more"}}
+while True:
+    print(json.dumps(said))
+"""
+
+
+async def test_a_program_that_writes_faster_than_it_is_read_times_out() -> None:
+    cli = CommandLineResponder(
+        [sys.executable, "-c", _TALKS], name="talker", timeout=0.5, stream_format=CODEX_JSON
+    )
+
+    async with asyncio.timeout(5):
+        with pytest.raises(RuntimeError, match="talker.*timed out after 0.5s"):
+            async for _ in cli.astream("anything"):
+                await asyncio.sleep(0.001)
+
+
+async def test_a_streaming_call_reports_an_unexpected_input_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def fail_drain(pipe: asyncio.StreamWriter) -> None:
+        raise OSError("cannot feed the program")
+
+    monkeypatch.setattr(asyncio.StreamWriter, "drain", fail_drain)
+    cli = CommandLineResponder(
+        [sys.executable, "-c", REPLAY, str(FIXTURES / "codex.jsonl")],
+        name="replay",
+        timeout=5,
+        stream_format=CODEX_JSON,
+    )
+
+    with pytest.raises(OSError, match="cannot feed the program"):
+        await cli.arespond("anything")
+
+
 def test_a_streaming_call_that_finishes_inside_its_timeout_still_replies() -> None:
     cli = CommandLineResponder(
         [sys.executable, "-c", REPLAY, str(FIXTURES / "codex.jsonl")],
