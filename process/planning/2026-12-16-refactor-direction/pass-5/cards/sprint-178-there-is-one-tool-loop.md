@@ -77,7 +77,11 @@ Run from the root of the repository, in this order.
 git mv src/substrate/topologies/tool_loop/events.py example_topologies/tool_loop/events.py
 git mv src/substrate/topologies/tool_loop/model_step.py example_topologies/tool_loop/model_step.py
 git mv tests/topologies/tool_loop/test_*.py tests/example_topologies/tool_loop/
+find tests/topologies -name __pycache__ -prune -exec rm -r {} +
+find tests/topologies -depth -type d -empty -delete
 ```
+
+`git mv` of single files leaves their folder. The last two commands take away the compiled files and then the empty folders, and leave any folder that still holds a file.
 
 2. The imports and the name, in code and in the guides:
 

@@ -117,7 +117,8 @@ New:
 NAME is a topology: `example_topologies.debate` is the one in `example_topologies/debate/`. The
 others are `code_review` and `swebench_repair`. With no NAME all are run. Each run starts from the
 topology's CI configuration, and the new records take the place of those in its `records/` folder.
-The wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is stable.
+The wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is
+stable.
 ```
 
 In the same file. Old:
@@ -430,7 +431,7 @@ git diff HEAD --name-only -z --diff-filter=AMR -- '*.py' | xargs -0 uv run --loc
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "^ *(from|import) examples|\"examples\.|python -m examples\." -- ":(exclude)process" ":(exclude)RUNBOOK-2026-12-19-substrate-r7.md"'`
+- `sh -c '! git grep -nE "^ *(from|import) examples|\"examples\.|python -m examples\." -- ":(exclude)process" ":(exclude)examples" ":(exclude)RUNBOOK-2026-12-19-substrate-r7.md"'` — `examples/prompts.py` holds the old name, which it turns into the new one
 - `sh -c 'test "$(grep -c "examples\.<name>" RUNBOOK-2026-12-19-substrate-r7.md)" -eq 1'` — line 15 tells what pass 4 did, and stays
 - `sh -c 'test ! -e tests/examples && test ! -e examples/debate && test -d example_topologies/debate/records/ci_mode.record'`
 - `grep -q "src/ example_topologies/ scripts/" .githooks/pre-commit`

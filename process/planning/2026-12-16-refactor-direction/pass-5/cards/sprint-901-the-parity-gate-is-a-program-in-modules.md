@@ -1098,10 +1098,21 @@ cmp <(sed -nE 's/^(TIME  .*) \| [0-9]+ ms$/\1/p' "$kept/before") <(sed -nE 's/^(
 sh -c 'cp harness/file_service_parity/answers.ts "$TMPDIR/answers.kept"; perl -0pi -e "s/a\.body\.equals\(b\.body\)/!a.body.equals(b.body)/" harness/file_service_parity/answers.ts; FILE_PARITY_ONLY=reads UV_PYTHON=3.14.4 UV_PROJECT_ENVIRONMENT=/tmp/python314 npx tsx harness/file_service_parity.ts > "$TMPDIR/planted" 2>&1; code=$?; cp "$TMPDIR/answers.kept" harness/file_service_parity/answers.ts; test "$code" -eq 1 && grep -q "check(s) FAILED" "$TMPDIR/planted"'
 ```
 
-- A change in a module selects the gate. The command puts the module back:
+- A change in a module alone selects the gate. Before the commit the entry differs from `HEAD`, and would select the gate by its own path. So the command first writes the files as they stand into a commit that no branch and no stash holds, changes one module, and asks what differs from that commit: the module, and nothing else. It puts the module back:
 
 ```
-sh -c 'cp harness/file_service_parity/answers.ts "$TMPDIR/answers.kept"; printf "export const PROBE = 1;\n" >> harness/file_service_parity/answers.ts; npx tsx scripts/checks/smallest_test_set.ts | grep -qx "  file_service_parity"; code=$?; cp "$TMPDIR/answers.kept" harness/file_service_parity/answers.ts; exit $code'
+bash -c '
+set -eu
+module=harness/file_service_parity/answers.ts
+kept=$(mktemp -d)
+state=$(git stash create); state=${state:-HEAD}
+cp "$module" "$kept/answers.ts"
+trap "cp \"$kept/answers.ts\" \"$module\"" EXIT
+printf "export const PROBE = 1;\n" >> "$module"
+test "$(git diff --name-only "$state")" = "$module"
+npx tsx scripts/checks/smallest_test_set.ts --base "$state" > "$kept/selected"
+test "$(sed "1,/^gates:$/d" "$kept/selected")" = "  file_service_parity"
+'
 ```
 
 ### Command exit codes
@@ -1144,6 +1155,8 @@ If `tsc` or ESLint names an import that is missing or not used, an earlier card 
 `make`, which puts a route and a query into a case, stands five times in the case modules, and `git` runs of the fixtures are as they were: this card moves bodies and joins none.
 
 The module `test_daemon.ts` makes the server's handle when it loads, as the file did.
+
+`git stash create` writes a commit and changes neither the files, the index nor the list of stashes, which the worktrees share.
 
 ## self-review checklist
 

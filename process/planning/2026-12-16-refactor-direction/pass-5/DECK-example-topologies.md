@@ -99,7 +99,7 @@ tests/                          tests/examples/, 14 lines; test_installed_public
 | 179 | a-step-of-the-model-reads-its-results-by-type | finish | `model_step.py`, `script.py` | 070, 178 |
 | 180 | a-step-of-the-model-is-tested-by-what-it-asks | finish | two test files | 076, 179 |
 | 181 | what-a-tool-does-by-itself-is-tested-with-the-tools | move | tests of the tools | 070, 076, 084, 178, 180 |
-| 182 | the-tool-loop-is-tested-in-two-files | fold | the tests of one folder | 180, 181 |
+| 182 | the-tool-loop-is-tested-in-two-files | fold | the tests of one folder; an import and two calls in `research/tests/assay/test_assay_oracle.py` | 013, 180, 181 |
 | 183 | the-tests-read-a-record-as-the-examples-do | remove | `tests/support/recorded_events.py`; an import by command | 165, 169, 170, 173, 175, 180, 182 |
 | 184 | the-shared-helpers-of-the-tests-say-what-they-take | finish | three helpers, and two calls | 014 |
 | 185 | the-guides-say-where-the-topologies-are | docstring | eleven documents | 161, 164, 166, 169, 171–173, 178 |
@@ -179,15 +179,105 @@ Once `app-imports` has moved substrate-ui:
 
 ## Cross-package
 
-Files outside the group that a card changes: `research/` and `scripts/`, by the renames of 162 to 164, 166 and 178, and `scripts/gen_topology_records.py` by hand (161, 171); `tests/test_structure.py` (161); `tests/test_installed_public_examples.py` (161, 171); `tests/test_guides_import.py` (178); `tests/topology/test_typed_topology.py`, two calls (184); `tests/substrate_tools/`, three files (181); the hook, `demo.sh` and the documents (161, 185); `Dockerfile.arena` (178); two baselines of substrate-ui (186).
+Files outside the group that a card changes: `research/` and `scripts/`, by the renames of 162 to 164, 166 and 178, and `scripts/gen_topology_records.py` by hand (161, 171); `research/tests/assay/test_assay_oracle.py` by hand (182); `tests/test_structure.py` (161); `tests/test_installed_public_examples.py` (161, 171); `tests/test_guides_import.py` (178); `tests/topology/test_typed_topology.py`, two calls (184); `tests/substrate_tools/`, three files (181); the hook, `demo.sh` and the documents (161, 185); `Dockerfile.arena` (178); two baselines of substrate-ui (186).
 
 For the groups that follow:
 
 - **`app-imports`** rewrites every path of S3, the two package names given to `prompt_environment`, and these, which name the folder `examples`: `scripts/fetch-python-runtime.sh` 64, 71, 174, 178, 232 and 254; `scripts/install-local-substrate.sh` 86, 87, 166 and 179; `scripts/release.sh` 50; `electron/main/build_commits.ts` 58; `tests/test_runtime_packaging.py` 131 and 153; `tests/test_sync_kernel.py` 93; `launch/README.md`; `WORKING_AGREEMENT.md` 263. The extra of the distribution is still called `examples`.
 - **`app-imports`**: `demo_topologies.py` calls `ToolLoop(model_step=…, tools=…, deterministic=False, max_steps=4)`, and `model_step` comes from `example_topologies.tool_loop.model_step`. Its records gain the Producer of each `ToolProgress` and lose `origin`.
 - **`research-assay`**, **`research-swebench`** find `CodingFlow`, `BestOfN` and `ToolLoop` called in their files. `repair.py` and `assemble.py` still read their inputs from a dict with defaults; `convert(given, Draft)` does it here.
+- **`research-assay`**: 182 removes `tests/support/tool_loop.py` with its `scripted_loop`, so 223 and 237 quote `test_assay_oracle.py` as "The test of the oracles, as card 182 leaves it" gives it, and 237 names no `tests/support/tool_loop.py`.
 - **`substrate-tests-and-scripts`** finds `gen_topology_records.py` with one source by hand, `swebench_repair`, and one import inside a function. `tests/golden/` holds `name_map.json` alone.
 - **`closing`** brings up to date `README.md:134`, line 33 of the runbook, and in `process/WORKING_AGREEMENT.md` rows 81, 83–86, 164–183 and 255. `docs/specs/` names `examples/` and changes in pass 6.
+
+### The test of the oracles, as card 182 leaves it
+
+`research/tests/assay/test_assay_oracle.py`, whole. Cards 013 and 182 are the only ones before 223 that change it.
+
+```python
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Peter Laffey
+"""Tests the log-projection and external-grader oracles and the Result they return."""
+
+from substrate.record.record_reader import read_record
+from substrate.runtime.execution import Runtime
+from example_topologies.tool_loop import ToolLoop, scripted_step
+from research.assay.oracle import (
+    EXTERNAL_GRADER,
+    LOG_PROJECTION,
+    ExternalGraderOracle,
+    LogProjectionOracle,
+    Result,
+)
+from substrate_assays.assay_format import Verdict
+from substrate_tools.calculator import CALCULATOR
+
+
+def _final_answer_text(envelopes):
+    finals = [e for e in envelopes if e["kind"] == "FinalAnswer"]
+    return finals[-1]["payload"]["text"] if finals else None
+
+
+async def test_log_projection_oracle_grades_off_the_record(tmp_path):
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
+    record = list(read_record(tmp_path / "run"))
+    oracle = LogProjectionOracle(extract=_final_answer_text, metric="exact_match")
+
+    good = oracle.grade(record, "20")
+    assert good.passed is True and good.score == 1.0 and good.metric == "exact_match"
+    assert good.oracle_class == LOG_PROJECTION and good.replayable is True
+
+    bad = oracle.grade(record, "21")
+    assert bad.passed is False and bad.score == 0.0 and bad.replayable is True
+
+
+async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
+    record = list(read_record(tmp_path / "run"))
+    oracle = LogProjectionOracle(extract=_final_answer_text)
+    assert oracle.grade(record, "20") == oracle.grade(record, "20")
+
+
+def test_external_grader_oracle_is_labeled_run_and_observe():
+    calls = {"n": 0}
+
+    def grader(envelopes, ground_truth):
+        calls["n"] += 1
+        return (ground_truth == "resolve", "ran the external harness")
+
+    oracle = ExternalGraderOracle(grader=grader, metric="resolved")
+    res = oracle.grade([{"kind": "X", "payload": {}}], "resolve")
+    assert res.passed is True and res.score == 1.0 and res.metric == "resolved"
+    assert res.oracle_class == EXTERNAL_GRADER and res.replayable is False
+    assert res.detail == "ran the external harness"
+    assert calls["n"] == 1
+
+    miss = oracle.grade([{"kind": "X", "payload": {}}], "other")
+    assert miss.passed is False and miss.replayable is False
+
+
+def test_log_projection_oracle_supports_a_custom_compare():
+    oracle = LogProjectionOracle(
+        extract=lambda envs: "the answer is 20",
+        metric="contains",
+        compare=lambda observed, target: target in observed,
+    )
+    assert oracle.grade([], "20").passed is True
+    assert oracle.grade([], "99").passed is False
+
+
+def test_result_is_a_frozen_verdict():
+    r = Result(
+        verdict=Verdict.PASS, score=1.0, metric="m", oracle_class=LOG_PROJECTION, replayable=True
+    )
+    assert r.passed is True
+    try:
+        setattr(r, "verdict", Verdict.FAIL)
+        raised = False
+    except (AttributeError, TypeError):
+        raised = True
+    assert raised
+```
 
 ## Gaps in the plan that were filled
 
@@ -219,5 +309,7 @@ Probes, all in the scratch folder `example-topologies/`. Scripts lifted the card
 - `best_of_n_verified` and the code review, run on the new classes, give their committed records event for event. The tool loop's two differ from theirs in the first event, in `origin`, and in the inputs that held it. The coding flow's new record is the same on two runs.
 - The edits of `pyproject.toml` and of the form were followed from card 006 to 179 on copies of those two files. This showed a contract line that card 166 left without a match and an import in card 176 that the layers contract would refuse; both are mended. Five texts of contracts the script could not follow were checked by reading.
 - Every old block quoted from a file that an earlier command rewrites was looked up in that file as the commands leave it.
+
+After the review, 161, 171, 178, 180 and 182 were corrected by hand. The command of 171 for the tests was run with `perl -pe`, which prints and writes nothing back: the three files format, and ruff finds no unused or missing name. The two `find` commands of 178 were tried on a small repository made for it. The test of the oracles, as 182 leaves it, passes on the final modules of the loop, five tests.
 
 No card was applied to any copy of the tree. The moves, `lint-imports`, the structure test, the wheel, the Docker image and card 186 have not been run.

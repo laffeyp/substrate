@@ -188,7 +188,8 @@ New:
 NAME is a topology: `example_topologies.debate` is the one in `example_topologies/debate/`. The
 others are `code_review` and `swebench_repair`. With no NAME all are run. Each run starts from the
 topology's CI configuration, and the new records take the place of those in its `records/` folder.
-The wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is stable.
+The wall-clock `t`, the run id and the instance ids differ on each run; the event sequence is
+stable.
 ```
 
 New:
@@ -258,8 +259,10 @@ topology = ci_mode_topology()
 8. The four tests, by one command, and one import by hand:
 
 ```
-perl -pi -e 's/\bci_configuration import RECORD, ci_configuration\b/ci_configuration import RECORDS, ci_mode_topology/; s/\bci_configuration import ci_configuration\b/ci_configuration import ci_mode_topology/; s/\bci_configuration\(\)/ci_mode_topology()/g; s/-fresh", ci_configuration\)/-fresh", ci_mode_topology)/; s/(?<![\w.])RECORD(?!\w)/RECORDS \/ "ci_mode.record"/g' tests/example_topologies/code_review/test_code_review_declared.py tests/example_topologies/code_review/test_code_review_golden_master.py tests/example_topologies/code_review/test_code_review_join.py
+perl -pi -e 's/\bci_configuration import RECORD, ci_configuration\b/ci_configuration import RECORDS, ci_mode_topology/; s/\bci_configuration import ci_configuration\b/ci_configuration import ci_mode_topology/; s/\bci_configuration\(\)/ci_mode_topology()/g; s/-fresh", ci_configuration\)/-fresh", ci_mode_topology)/; s/\bRECORD(?=\.exists)/(RECORDS \/ "ci_mode.record")/; s/(?<![\w.])RECORD(?!\w)/RECORDS \/ "ci_mode.record"/g' tests/example_topologies/code_review/test_code_review_declared.py tests/example_topologies/code_review/test_code_review_golden_master.py tests/example_topologies/code_review/test_code_review_join.py
 ```
+
+In `test_code_review_golden_master.py` the path that is asked whether it exists stands in parentheses: `assert (RECORDS / "ci_mode.record").exists()`.
 
 **`test_code_review_quorum.py`**. Old:
 

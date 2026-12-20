@@ -198,18 +198,20 @@ uv run --project . ruff format harness/observation/observe.py
 
 ### Content assertions
 
-- The help, the list and the refusals are as before:
+- The help, the list and the refusals are as before. The old script stands as `observe.py` in a copy of its folder, because argparse indents the usage by the length of the program's name. The command takes the copy away again:
 
 ```
 bash -c '
 set -eu
-old=$(mktemp -d)
-git show HEAD:harness/observation/observe.py > harness/observation/observe_before.py
-trap "rm harness/observation/observe_before.py" EXIT
+said=$(mktemp -d)
+cp -R harness/observation harness/observation_before
+trap "rm -r harness/observation_before" EXIT
+git show HEAD:harness/observation/observe.py > harness/observation_before/observe.py
 for arguments in "--help" "--list" "--scene shared_store" "--scene nothing" "--scene shared_store --scene pair --compare . ."; do
-  (set +e; uv run --project . python harness/observation/observe_before.py $arguments; echo "exit $?") 2>&1 | sed "s/observe_before\.py/observe.py/g" > "$old/before"
-  (set +e; uv run --project . python harness/observation/observe.py $arguments; echo "exit $?") > "$old/after" 2>&1
-  cmp "$old/before" "$old/after"
+  for folder in observation_before observation; do
+    (set +e; uv run --project . python harness/$folder/observe.py $arguments; echo "exit $?") > "$said/$folder" 2>&1
+  done
+  cmp "$said/observation_before" "$said/observation"
 done
 '
 ```

@@ -9,11 +9,12 @@ pass_kind: architecture
 
 ## scope
 
-`tests/example_topologies/tool_loop/test_topology.py` tests the loop with the calculator, and `test_real_tools.py` tests it with the file and shell tools. The five older files become these two, and `tests/support/tool_loop.py` goes.
+`tests/example_topologies/tool_loop/test_topology.py` tests the loop with the calculator, and `test_real_tools.py` tests it with the file and shell tools. The five older files become these two, and `tests/support/tool_loop.py` goes. The test of the oracles in `research/`, which took its loop from there, builds it from `ToolLoop`.
 
 ## prerequisites
 
 - 180, 181 (take the model's step and the tools' own tests out of the older files)
+- 013 (changes an import of `test_assay_oracle.py`)
 
 ## context_files
 
@@ -22,6 +23,7 @@ pass_kind: architecture
 - `example_topologies/tool_loop/`, its modules
 - `tests/example_topologies/tool_loop/test_topology.py`, `test_tool_loop.py`, `test_tool_loop_declared.py`, `test_tool_context.py`, `test_tool_output_caps.py` and `test_tool_progress.py`
 - `tests/support/tool_loop.py`, `tool_argument_suite.py`, `host_tools.py`, `recorded_events.py` and `trigger_firings.py`
+- `research/tests/assay/test_assay_oracle.py`, as card 013 leaves it
 
 ## signal contract
 
@@ -46,6 +48,7 @@ pass_kind: architecture
 ### Files modified
 
 - `tests/example_topologies/tool_loop/test_topology.py`
+- `research/tests/assay/test_assay_oracle.py`, an import and two calls
 - removed: `test_tool_loop_declared.py`, `test_tool_context.py`, `test_tool_output_caps.py` and `test_tool_progress.py` of the same folder, and `tests/support/tool_loop.py`
 
 ### Edits
@@ -394,6 +397,45 @@ async def test_a_tool_is_told_of_its_call_and_its_run(tmp_path):
     assert recorded(tmp_path, ToolProgress) == [ToolProgress("c0", "probe", 0, "half", 0)]
 ```
 
+**`research/tests/assay/test_assay_oracle.py`**. Old:
+
+```python
+from substrate.runtime.execution import Runtime
+from research.assay.oracle import (
+```
+
+New:
+
+```python
+from substrate.runtime.execution import Runtime
+from example_topologies.tool_loop import ToolLoop, scripted_step
+from research.assay.oracle import (
+```
+
+Old:
+
+```python
+from tests.support.tool_loop import scripted_loop
+```
+
+New:
+
+```python
+from substrate_tools.calculator import CALCULATOR
+```
+
+Old, once in `test_log_projection_oracle_grades_off_the_record` and once in `test_log_projection_oracle_is_a_pure_function_of_the_record`:
+
+```python
+    await Runtime(tmp_path / "run").run(scripted_loop())
+```
+
+New, in both:
+
+```python
+    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
+```
+
 The format:
 
 ```
@@ -407,10 +449,10 @@ uv run --locked --extra dev --python 3.12 ruff format tests/example_topologies/t
 
 ### Command exit codes
 
-- `uv run --locked --extra dev --python 3.12 ruff check tests/example_topologies/tool_loop` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check tests/example_topologies/tool_loop research/tests/assay/test_assay_oracle.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff check --isolated --line-length 100 --target-version py312 --select D100,D400,E402,PLC0415,F401,F841,ERA001,FBT001,SLF001,RUF012,ANN401,B006,N801,N802,N806,E722,BLE001,S110,B904,RUF006,PT011 tests/example_topologies/tool_loop` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check tests/example_topologies/tool_loop` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest -m "not realmodel" tests/example_topologies/tool_loop tests/test_structure.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff format --check tests/example_topologies/tool_loop research/tests/assay/test_assay_oracle.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest -m "not realmodel" tests/example_topologies/tool_loop tests/test_structure.py research/tests/assay/test_assay_oracle.py` returns 0
 
 ## observation contract
 
@@ -434,6 +476,8 @@ Where the old tests are now. In `test_topology.py`: the seven it had; `test_tool
 `test_tool_producer_uses_state_for_prev_write` asked whether the Producer has a `state`. What it is for is tested now: one loop is run twice, and the first write of the second run is taken. The hooks a tool leaves are tested in `test_runner.py`, where a cancel runs them. `test_tool_progress_struct_shape` read back the fields of a Struct; each field is in the events the new tests compare.
 
 `tests/example_topologies/tool_loop/test_command_line.py` and `test_real_model.py` were read. Since card 178 they import from the one package, and they need no other change.
+
+`test_assay_oracle.py` is the one file outside the folder that still imports `tests/support/tool_loop.py`. `scripted_loop()` without arguments gave the loop of `scripted_step()` with the calculator and the defaults, which is the loop the test builds now. The rest of the file is for cards 223 and 237; the deck holds its text as this card leaves it.
 
 ## self-review checklist
 

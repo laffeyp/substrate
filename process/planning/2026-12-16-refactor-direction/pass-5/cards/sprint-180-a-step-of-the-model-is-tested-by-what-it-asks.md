@@ -9,7 +9,7 @@ pass_kind: architecture
 
 ## scope
 
-`tests/example_topologies/tool_loop/test_model_step.py` tests every case of `model_step`, on one stand-in that calls tools. The four tests of `test_tool_loop.py` that are about the model's step come into it.
+`tests/example_topologies/tool_loop/test_model_step.py` tests every case of `model_step`, on one stand-in that calls tools. The three tests of `test_tool_loop.py` that are about the model's step come into it.
 
 ## prerequisites
 
@@ -47,7 +47,7 @@ pass_kind: architecture
 
 ### Files modified
 
-- `tests/example_topologies/tool_loop/test_tool_loop.py`, four tests go
+- `tests/example_topologies/tool_loop/test_tool_loop.py`, three tests go
 
 ### Edits
 

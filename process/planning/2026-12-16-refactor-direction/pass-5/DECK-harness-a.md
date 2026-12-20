@@ -81,11 +81,11 @@ No test goes. One is added, in 902.
 
 | Card | Compared |
 | --- | --- |
-| 901 | the whole gate before and after: every `PASS`, `FAIL` and parity row in its order, the cases timed, the last line; then a planted wrong answer, which must exit 1 |
+| 901 | the whole gate before and after: every `PASS`, `FAIL` and parity row in its order, the cases timed, the last line; then a planted wrong answer, which must exit 1; then one module changed against a commit of the files as they stand, which must select the gate |
 | 902 | the index as JSON, byte for byte; the check's count; an entry taken out, which the check must name |
 | 903 | a stream, a page and a list read as an answer; two scenes played |
 | 904 | both modules over one value with each kind of field, and a report of four lines |
-| 905 | the help, the list and three refusals, with their exit codes; two scenes played against the same checkout |
+| 905 | the help, the list and three refusals, with their exit codes, both scripts under the name `observe.py`; two scenes played against the same checkout |
 | 906 | every request and the recording, whole and broken at two steps, with made-up launches |
 | 907 | the test of the launcher, with three made-up installs |
 
@@ -145,5 +145,10 @@ Probes, in the scratch folder `harness-a/`:
 - A script read card 901 and changed nothing: every declaration is moved once, to the module planned, and is exported when another module uses it.
 - The typed comparisons of 903, 904 and 906 ran over today's modules, which stood for both sides: the values they ask for are the ones today's code gives.
 - The refusals of `observe.py` that 905 compares: each exits 2 today.
+
+After the review two assertions were written again, by hand. In 905 the old script ran under a longer name, and argparse indents by it, so the help could not be equal. In 901 the question whether a module selects the gate was asked while the entry had changed too, and passed without the new function. Probes for both, in `harness-a/fix/`:
+
+- Today's `observe.py` in a folder and in a copy of it: the five calls say the same, and one word of the help changed in one of them ends the comparison.
+- A small repository with a typed gate, one module and the rule of selection in its old and new form. Against `HEAD` both forms select the gate; against the commit of `git stash create` only the new one does. The files, the index and the list of stashes stay as they were.
 
 No card was applied to any copy of the tree. The cut of 901, the new index, and the new forms of 903 to 907 have not been run: the build is their first run. The whole parity gate was not run here either, before or after.
