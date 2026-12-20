@@ -17,6 +17,7 @@
 | Pass 1 was reported built when only its first half was carded (2026-12-17) | S0, G0 |
 | A card written in parallel quoted a line another card had already changed (card 211) | S4, E5 |
 | One change repeated over many files was counted as 60 cards, two files each (2026-12-20) | C3, B3 |
+| Five writers went on from a summary of their context and did not read the standard again (2026-12-20) | T1a |
 | Pass 3 was closed on the Python suites; the app's own tests then found two live tools missing, an app that would not start after a crash, and compaction that lost a message (2026-12-19) | G1, G1a |
 
 ## Who does what
@@ -110,6 +111,7 @@ Each card is `pass-N/cards/sprint-NNN-<slug>.md`, from `sdd-kit-3/templates/SPRI
 ## T — Transcript check (supervisor, once per writer)
 
 - [ ] **T1.** In each writer's session transcript: every card file was written with Write or Edit, and no shell or script command wrote to any card file. Search every shell command that names a card file (`sprint-NNN`), from any folder, for `sed -i`, `perl -pi`, `write_text`, `open(…, "w")`, `>` and `tee`; a command run from inside `cards/` names the file without the folder. Any card a script touched is rewritten whole with Write.
+- [ ] **T1a.** If the agent's context was summarized while it worked (`isCompactSummary` in the transcript), its next Reads are the standard and the documents of its brief, in full. If they are not, it reads them, and then reads again every card it wrote after the summary and corrects it by hand.
 - [ ] **T2.** Every file a card changes was read in full (a Read with no line range). Files read with `sed` or `grep` are only files cited for one fact.
 
 ## R — Review (reviewers, split by the supervisor)
@@ -183,7 +185,7 @@ In the call itself: a name that says the group (`writer-<group>`, `reviewer-<sli
 >
 > Rules: checklist K of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`. No source edits, no commits, no BLACKBOARD. Apply no card to any copy of the tree, in the scratch folder either; a small probe you type yourself, to learn how a tool or a part behaves, is allowed and named in the deck (K3). Start no other agent of any kind. No program or script writes, fills or edits any part of a card, not even a typing mistake: every card is written by hand with Write or Edit. Message no writer but `<names, or "none">`. Do not close or start any running Substrate app.
 >
-> Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (K, A, B, C), `FORM-substrate.md`, `FORM-substrate-ui.md`, `pass-<N>/CHUNKS.md`; `<root>/standards/python-form-template.md`; all of `<root>/sdd-kit-3/` except `_prior-2026-10-29/`; `<for the app: in substrate-ui's WORKING_AGREEMENT.md the rules (Comments, Tone canon, Build and verification commands, Observation contract environment) and every row that names a file you change>`; the decks `<by name>`, and in every other deck the lines that name your group; and every earlier card that changes a file you change, which you quote as it leaves it. Then all your files, in full, with Read and no line range.
+> Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (K, A, B, C), `FORM-substrate.md`, `FORM-substrate-ui.md`, `pass-<N>/CHUNKS.md`; `<root>/standards/python-form-template.md`; all of `<root>/sdd-kit-3/` except `_prior-2026-10-29/`; `<for the app: in substrate-ui's WORKING_AGREEMENT.md the rules (Comments, Tone canon, Build and verification commands, Observation contract environment) and every row that names a file you change>`; the decks `<by name>`, and in every other deck the lines that name your group; and every earlier card that changes a file you change, which you quote as it leaves it. Then all your files, in full, with Read and no line range. If your context is summarized while you work, read the standard and these documents again, in full, before you go on, and say in your report at which card it happened.
 >
 > Every function, class and test you write in a card meets rules 11 to 21 and looks like their right examples; name in the card the existing parts it uses (rule 12). The plan and the forms fix every place and name: choose none. Where they do not say, stop on that point and report it. A refactor never removes functionality: `<what this group does today that must stay: its commands, routes, answers, records, defaults, checks>` stays as it is today, whether or not anything calls it; no default changes and no check becomes stricter or looser. A difference you cannot avoid is named in the deck. No test goes but one that names a path the card moves (C12).
 >
@@ -203,7 +205,7 @@ In the call itself: a name that says the group (`writer-<group>`, `reviewer-<sli
 >
 > Rules: you change nothing and write no file. No commits, no BLACKBOARD. Apply no card to any tree. Start no other agent of any kind. Message no other agent. The direction is fixed: no other design, no change of wording that is not a correction of a fact.
 >
-> Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (C, R), `FORM-substrate.md`, `FORM-substrate-ui.md`; `<root>/sdd-kit-3/AGENTS.md` and `<root>/sdd-kit-3/templates/SPRINT_CARD.md`; the decks `<by name>`. Then for each card: the card, every earlier card that changes the same files, and every file it changes, in full.
+> Read in full first: in P, `RUNBOOK.md`, `DIRECTIONS-2026-12-16.md`, `PLAN-2026-12-16-refactor-direction-r4.md` (pass `<N>`), the checklist (C, R), `FORM-substrate.md`, `FORM-substrate-ui.md`; `<root>/sdd-kit-3/AGENTS.md` and `<root>/sdd-kit-3/templates/SPRINT_CARD.md`; the decks `<by name>`. Then for each card: the card, every earlier card that changes the same files, and every file it changes, in full. If your context is summarized while you work, read the standard and these documents again, in full, before you go on, and say in your report at which card it happened.
 >
 > A refactor never removes functionality. A card that drops what a person or a program can do today, changes a default, a result or an output, or makes a check stricter or looser, is a finding, unless the plan or the form names the change.
 >
@@ -225,7 +227,7 @@ In the call itself: a name that says the group (`writer-<group>`, `reviewer-<sli
 >
 > Rules: checklist E3 and E4 of `P/PROCESS-2026-12-16-pass-to-sprint-cards-r5.md`. Type each card's text exactly; where a card leaves wording or code to you, it meets the standard. If a card's own new code breaks a rule, stop at that card and report it (E4). No BLACKBOARD. No push and no merge. Never skip the commit hook. Start no other agent of any kind. Do not close or start any running Substrate app.
 >
-> Read in full first: `<root>/sdd-kit-3/AGENTS.md`, once. Then for each card: the card and its context files.
+> Read in full first: `<root>/sdd-kit-3/AGENTS.md`, once. Then for each card: the card and its context files. If your context is summarized while you work, read the standard and these documents again, in full, before you go on, and say in your report at which card it happened.
 >
 > Your work: carry out each card exactly as written, run every assertion and command it names, and commit it by itself as "pass `<N>`, card NNN: `<scope line>`", with no attribution. Then the next card.
 >
