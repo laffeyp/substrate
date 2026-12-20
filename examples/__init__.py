@@ -2,4 +2,4 @@
 # Copyright (C) 2026 Peter Laffey
 """Example topologies and the modules they share, each imported by its own name."""
 
-__all__ = ["command_line"]
+__all__ = ["command_line", "prompts"]
