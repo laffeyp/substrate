@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import errno
 import json
+import os
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -18,7 +20,6 @@ from substrate.event.kinds import (
     RUN_STARTED,
     TERMINATION_MATCHED,
 )
-from substrate.record.exceptions import FrameTooLargeError
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import Decision
@@ -44,9 +45,8 @@ class Ask(Struct, frozen=True):
     text: str
 
 
-async def _note(inp: object) -> AsyncIterator[Note]:
-    text = inp.get("text", "x") if hasattr(inp, "get") else "x"  # type: ignore[union-attr]
-    yield Note(text=text)
+async def _note(given: dict[str, str]) -> AsyncIterator[Note]:
+    yield Note(text=given["text"])
 
 
 _note_producer = Producer(_note, (Note,), deterministic=True)
@@ -85,21 +85,22 @@ async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_p
 async def test_a_failed_append_consumes_no_seq(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from substrate.record.record_writer import RecordWriter
+    write = os.write
+    refused: list[bytes] = []
 
-    real_append = RecordWriter.append
-    state = {"failed": False}
+    def refuse_the_first_note(fd: int, data: bytes) -> int:
+        if b'"kind":"Note"' in data and not refused:
+            refused.append(data)
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        return write(fd, data)
 
-    def append_once_fails(self: RecordWriter, event: Event) -> None:
-        if event.kind == "Note" and not state["failed"]:
-            state["failed"] = True
-            raise FrameTooLargeError("planted")
-        real_append(self, event)
-
-    monkeypatch.setattr(RecordWriter, "append", append_once_fails)
+    monkeypatch.setattr(os, "write", refuse_the_first_note)
     root = tmp_path / "run"
+
     await Runtime(root, persistent=True).run(_paused_topology)
+
     seqs = [int(e["seq"]) for e in read_record(root)]
+    assert len(refused) == 1
     assert seqs == list(range(len(seqs))), f"a gap in {seqs}"
 
 
