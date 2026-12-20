@@ -167,7 +167,6 @@ max-doc-length = 100
   "ANN401", "SLF001", "FBT001",
 ]
 "src/substrate/conformance/**" = ["ANN401"]
-"src/substrate_language_models/**" = ["ANN401", "FBT001"]
 "src/substrate/testing_support/**" = ["S101", "ANN401", "SLF001"]
 "src/substrate/tools/**" = ["ANN401"]
 "src/substrate/topologies/**" = ["ANN401"]
