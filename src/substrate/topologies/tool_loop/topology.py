@@ -15,17 +15,21 @@ the run ends on a `FinalAnswer`, never a silent quiescence stop.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing
 from enum import StrEnum
 from typing import Any
+
+from msgspec import convert
 
 from substrate.predicate.predicate import Predicate
 from substrate.producer.producer import Producer
 from substrate.termination.policy import quiescence
 from substrate.termination.recipes import any_of, threshold_count
+from substrate_tools.runner import ToolOutcome, ToolOutput, ToolRunner
 from substrate_tools.tool import Tool
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolProgress, ToolResult
 from substrate.topologies.tool_loop.model_step import ModelStep
-from substrate.topologies.tool_loop.tool_runner import tool_runner
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Ctx, PerEvent, Trigger
 from substrate.view.standard import kind_buffer
@@ -54,17 +58,13 @@ def tool_loop_topology(
         deterministic=det,
     )
 
-    run_tools = tool_runner(tools)
-
-    def tool_state() -> Any:
-        return run_tools()
-
+    body_of_a_run = _tool_body_for_each_run(tools)
     tool_producer: Producer[Any, Any] = Producer(
-        tool_state(),
-        (ToolResult,),
+        body_of_a_run(),
+        (ToolProgress, ToolResult),
         name=_Vocab.TOOL,
         deterministic=det,
-        state=tool_state,
+        state=body_of_a_run,
     )
 
     results_view = kind_buffer(ToolResult, _Vocab.RESULTS)
@@ -116,4 +116,41 @@ def tool_loop_topology(
             threshold_count("FinalAnswer", 1),
             quiescence(),
         ),
+    )
+
+
+def _tool_body_for_each_run(
+    tools: dict[str, Tool],
+) -> Callable[[], Callable[[Any], AsyncIterator[ToolProgress | ToolResult]]]:
+    def body_of_a_run() -> Callable[[Any], AsyncIterator[ToolProgress | ToolResult]]:
+        runner = ToolRunner(tools)
+
+        async def run_tool(given: dict[str, object]) -> AsyncIterator[ToolProgress | ToolResult]:
+            call = convert(given, ToolCall)
+            async with aclosing(runner.run(call.tool, call.args, call.call_id)) as pieces:
+                async for piece in pieces:
+                    yield _event_of(call, piece)
+
+        return run_tool
+
+    return body_of_a_run
+
+
+def _event_of(call: ToolCall, piece: ToolOutput | ToolOutcome) -> ToolProgress | ToolResult:
+    if isinstance(piece, ToolOutput):
+        return ToolProgress(
+            call_id=call.call_id,
+            tool=call.tool,
+            step=call.step,
+            chunk=piece.chunk,
+            offset=piece.offset,
+            eof=piece.eof,
+        )
+    return ToolResult(
+        call_id=call.call_id,
+        tool=call.tool,
+        output=piece.output,
+        step=call.step,
+        ok=piece.ok,
+        error=piece.error,
     )

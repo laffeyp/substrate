@@ -41,8 +41,7 @@ async def test_bash_streams_tool_progress_per_line(tmp_path: Path) -> None:
     envs = list(read_record(root))
     progress = [e for e in envs if e.get("kind") == "ToolProgress"]
 
-    for e in progress:
-        assert e.get("producer") is None
+    assert {e["producer"]["kind"] for e in progress} == {"tool"}
 
     chunks = [e for e in progress if not e["payload"]["eof"]]
     eofs = [e for e in progress if e["payload"]["eof"]]

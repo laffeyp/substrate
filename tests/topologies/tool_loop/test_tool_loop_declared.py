@@ -9,9 +9,8 @@ from pathlib import Path
 from substrate.runtime.execution import Runtime
 from substrate.record.projections.divergence import all_divergences
 from substrate.topology.definition import Topology
-from substrate.topologies.tool_loop.tool_runner import tool_runner
 from tests.support.tool_loop import scripted_loop
-from substrate.topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
+from substrate.topologies.tool_loop.events import ToolProgress, ToolResult
 
 
 def test_tool_loop_is_a_topology_built_from_typed_parts() -> None:
@@ -29,15 +28,10 @@ def test_tool_producer_uses_state_for_prev_write() -> None:
     assert producers["model"].state is None
 
 
-def test_session_imports_still_resolve() -> None:
-    assert callable(tool_runner)
-    inner = tool_runner({})
-    assert callable(inner)
-    assert (ToolCall.__name__, ToolResult.__name__, FinalAnswer.__name__) == (
-        "ToolCall",
-        "ToolResult",
-        "FinalAnswer",
-    )
+def test_the_tool_producer_declares_what_a_running_tool_reports() -> None:
+    producers = {p.kind: p for p in scripted_loop().producers}
+
+    assert producers["tool"].emits == (ToolProgress, ToolResult)
 
 
 async def test_run_is_reproducible(tmp_path: Path) -> None:
