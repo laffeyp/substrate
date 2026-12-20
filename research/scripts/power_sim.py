@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from research.assay.statistics import EQUIVALENT, bootstrap_delta_pass_k  # noqa: E402
+from research.assay.statistics import Equivalence, bootstrap_delta_pass_k  # noqa: E402
 
 N_SIM = 150
 N_BOOT = 300
@@ -62,7 +62,7 @@ def main() -> None:
             print("   n  | " + "  ".join(f"trials={t:<2d}" for t in trials_grid))
             for n in ns:
                 cells = [
-                    _rate(scenario, n, t, margin, EQUIVALENT, seed=1000 + n + t)
+                    _rate(scenario, n, t, margin, Equivalence.EQUIVALENT, seed=1000 + n + t)
                     for t in trials_grid
                 ]
                 print(f"  {n:3d} | " + "  ".join(f"   {c:4.2f}  " for c in cells))
