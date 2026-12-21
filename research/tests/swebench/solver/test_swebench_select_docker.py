@@ -55,7 +55,7 @@ def test_path_to_module_label_conversions():
     assert path_to_module_label("setup.cfg") == "setup.cfg"
 
 
-def test_build_regression_command_django_uses_module_labels_post_F5():
+def test_build_regression_command_django_uses_module_labels():
     django_spec = {
         "install": "python -m pip install -e .",
         "test_cmd": "./tests/runtests.py --settings=test_sqlite",
