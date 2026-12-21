@@ -9,19 +9,30 @@ It takes no arguments, calls no model, and needs the `swebench` extra, git and D
 when the fix does not survive the applier and 3 when the pipeline selects no patch.
 """
 
+from __future__ import annotations
+
+import asyncio
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.swebench.solver.applier import apply_candidate  # noqa: E402
+from research.scripts.utils import LITE, Instance, find_instance
+from research.swebench.harness import run_swebench
+from research.swebench.predictions import make_prediction, read_resolved
+from research.swebench.solver.applier import apply_candidate
+from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.workspace import host_clone
+from substrate import read_record
+from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
 
 IID = "pallets__flask-4045"
 REPO_URL = "https://github.com/pallets/flask"
+MODEL_NAME = "substrate-solver"
+RUN_ID = "flasksolve"
 
 
 def diff_to_search_replace(diff: str) -> str:
@@ -62,114 +73,108 @@ def diff_to_search_replace(diff: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def _checkout(base_commit: str) -> str:
-    d = tempfile.mkdtemp(prefix="flask-base-")
-    print(f"cloning {REPO_URL} @ {base_commit[:10]} ...", flush=True)
-    subprocess.run(["git", "clone", "--quiet", REPO_URL, d], check=True)
-    subprocess.run(["git", "-C", d, "checkout", "--quiet", base_commit], check=True)
-    return d
+class GoldResponder:
+    def __init__(self, files: list[str], edits: str) -> None:
+        self._files = files
+        self._edits = edits
+
+    async def respond(self, request: ModelRequest) -> ModelResponse:
+        is_asked_for_files = "suspect file" in request.prompt
+        text = "\n".join(self._files) + "\n" if is_asked_for_files else self._edits
+        usage = ModelUsage(
+            model="gold",
+            prompt_tokens=len(request.prompt.split()),
+            completion_tokens=len(text.split()),
+            wall_ms=0,
+            estimated=True,
+        )
+        return ModelResponse(text=text, usage=usage)
 
 
 def main() -> None:
-    inst = next(
-        x
-        for x in load_dataset("princeton-nlp/SWE-bench_Lite", split="test")
-        if x["instance_id"] == IID
-    )
-    sr = diff_to_search_replace(inst["patch"])
-    print(
-        f"known fix touches files: {[ln[8:] for ln in inst['patch'].splitlines() if ln.startswith('+++ b/')]}"
-    )
-    print(f"converted to {sr.count('<<<<<<< SEARCH')} SEARCH/REPLACE block(s)", flush=True)
+    instance = find_instance(load_dataset(LITE, split="test"), IID)
+    gold = instance["patch"]
+    edits = diff_to_search_replace(gold)
+    touched = [line[8:] for line in gold.splitlines() if line.startswith("+++ b/")]
+    print(f"known fix touches files: {touched}")
+    print(f"converted to {edits.count('<<<<<<< SEARCH')} SEARCH/REPLACE block(s)", flush=True)
 
-    base = _checkout(inst["base_commit"])
-    result = apply_candidate(sr, base)
+    print(f"cloning {REPO_URL} @ {instance['base_commit'][:10]} ...", flush=True)
+    base = host_clone(REPO_URL, instance["base_commit"])
+    _refuse_a_mangled_fix(edits, base, gold)
+    selected = _solve(instance, base, edits)
+    if selected is None:
+        print("ERROR: no SelectedPatch")
+        sys.exit(3)
+    _grade(selected["model_patch"])
+
+
+def _refuse_a_mangled_fix(edits: str, base: str, gold: str) -> None:
+    result = apply_candidate(edits, base)
     print(f"\napplied: {result.applied}")
     if not result.applied:
         print(f"ERROR: {result.error}")
         sys.exit(2)
-    gold_files = {ln[6:] for ln in inst["patch"].splitlines() if ln.startswith("+++ b/")}
-
-    def _changes(d: str) -> list[str]:
-        return sorted(
-            ln.rstrip()
-            for ln in d.splitlines()
-            if (ln.startswith("+") or ln.startswith("-")) and not ln.startswith(("+++", "---"))
-        )
-
-    if _changes(result.model_patch) != _changes(inst["patch"]):
+    produced, expected = _changes(result.model_patch), _changes(gold)
+    if produced != expected:
         print("ERROR: produced patch is NOT content-equivalent to the gold fix (converter mangle)")
-        print("  produced:", _changes(result.model_patch)[:6])
-        print("  gold:    ", _changes(inst["patch"])[:6])
+        print("  produced:", produced[:6])
+        print("  gold:    ", expected[:6])
         sys.exit(2)
     print("produced patch is content-equivalent to the gold fix (self-verified)")
 
-    import asyncio
 
-    from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
-    from substrate import Runtime, read_record
-    from research.swebench.harness import run_swebench
-    from research.swebench.predictions import make_prediction, read_resolved
-    from research.swebench.solver.assemble import swebench_repair_topology
-
-    files = (
-        subprocess.run(["git", "-C", base, "ls-files"], capture_output=True, text=True)
-        .stdout.strip()
-        .split("\n")
+def _changes(diff: str) -> list[str]:
+    return sorted(
+        line.rstrip()
+        for line in diff.splitlines()
+        if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
     )
-    skeleton = "\n".join(files)
-    known = set(files)
-    gold_list = sorted(gold_files)
 
-    class _GoldResponder:
-        async def respond(self, request: ModelRequest) -> ModelResponse:
-            text = ("\n".join(gold_list) + "\n") if "suspect file" in request.prompt else sr
-            usage = ModelUsage(
-                model="gold",
-                prompt_tokens=len(request.prompt.split()),
-                completion_tokens=len(text.split()),
-                wall_ms=0,
-                estimated=True,
-            )
-            return ModelResponse(text=text, usage=usage)
 
-    topo = swebench_repair_topology(
-        responders=[_GoldResponder()],
+def _solve(instance: Instance, base: str, edits: str) -> dict[str, Any] | None:
+    listing = subprocess.run(["git", "-C", base, "ls-files"], capture_output=True, text=True)
+    files = listing.stdout.strip().split("\n")
+    gold = instance["patch"]
+    gold_files = sorted({line[6:] for line in gold.splitlines() if line.startswith("+++ b/")})
+    topology = swebench_repair_topology(
+        responders=[GoldResponder(gold_files, edits)],
         base_checkout=base,
-        issue=inst["problem_statement"][:4000],
-        repo_skeleton=skeleton,
-        known_files=known,
+        issue=instance["problem_statement"][:4000],
+        repo_skeleton="\n".join(files),
+        known_files=set(files),
         n=1,
         max_rounds=1,
     )
-    rundir = Path(tempfile.mkdtemp(prefix="solve-")) / "run"
+    record = Path(tempfile.mkdtemp(prefix="solve-")) / "run"
     print("\nrunning the full solver pipeline...", flush=True)
-    asyncio.run(Runtime(rundir).run(topo))
-    events = list(read_record(rundir))
-    selected = [e["payload"] for e in events if e["kind"] == "SelectedPatch"]
+    asyncio.run(topology.run(record))
+    events = list(read_record(record))
+    kinds = [event["kind"] for event in events]
     print(
-        f"pipeline emitted: SuspectFiles={sum(1 for e in events if e['kind'] == 'SuspectFiles')}, "
-        f"AppliedPatch={sum(1 for e in events if e['kind'] == 'AppliedPatch')}, "
-        f"SelectedPatch={len(selected)}",
+        f"pipeline emitted: SuspectFiles={kinds.count('SuspectFiles')}, "
+        f"AppliedPatch={kinds.count('AppliedPatch')}, "
+        f"SelectedPatch={kinds.count('SelectedPatch')}",
         flush=True,
     )
-    if not selected:
-        print("ERROR: no SelectedPatch")
-        sys.exit(3)
+    return next((e["payload"] for e in events if e["kind"] == "SelectedPatch"), None)
 
+
+def _grade(model_patch: str) -> None:
     print("grading the SelectedPatch with the swebench oracle (Docker)...", flush=True)
-    pred = make_prediction(IID, selected[0]["model_patch"], model_name="substrate-solver")
-    rdir = Path("process/runs/smokes/flask")
+    reports = Path("process/runs/smokes/flask")
     run_swebench(
-        [pred],
-        dataset_name="princeton-nlp/SWE-bench_Lite",
-        run_id="flasksolve",
+        [make_prediction(IID, model_patch, model_name=MODEL_NAME)],
+        dataset_name=LITE,
+        run_id=RUN_ID,
         instance_ids=[IID],
-        report_dir=rdir,
+        report_dir=reports,
         max_workers=1,
     )
-    resolved = read_resolved(rdir, "flasksolve", "substrate-solver", IID)
-    print(f"\n=== RESOLVED: {resolved} ===  (the full solver produced a patch the oracle accepts)")
+    is_resolved = read_resolved(reports, RUN_ID, MODEL_NAME, IID)
+    print(
+        f"\n=== RESOLVED: {is_resolved} ===  (the full solver produced a patch the oracle accepts)"
+    )
 
 
 if __name__ == "__main__":
