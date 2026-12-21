@@ -56,7 +56,9 @@ for name in ("best_of_n_verified", "fanout_review", "research_sweep"):
     assert Path(module.__file__).resolve().is_relative_to(site_packages), module.__file__
 for name in ("best_of_n_verified", "research_sweep"):
     assert prompt_environment(f"example_topologies.{name}").list_templates(), name
-assert importlib.util.find_spec("substrate.examples") is None
+assert importlib.util.find_spec("examples") is None
+for name in ("cli", "evaluation", "examples", "installation", "models", "testing_support", "tools", "topologies"):
+    assert importlib.util.find_spec(f"substrate.{name}") is None, name
 assert count_tokens("A packaged tokenizer.") > 0
 
 assert RECORD.resolve().is_relative_to(site_packages), RECORD

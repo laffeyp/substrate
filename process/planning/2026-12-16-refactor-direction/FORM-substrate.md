@@ -9,11 +9,11 @@
 - `runtime/` holds only deprecated forms and old paths. Pass 6 removes it.
 - Three modules the whole library shares, at the top: `exceptions.py`, `encoding.py`, `utils.py`.
 - A part's central module is named for what it holds: `bus/bus.py`, `view/view.py`. The `definition.py` beside it, where there is one, is the old path, and goes in pass 6.
-- Not the library, and leaving in pass 5: `cli/`, `conformance/`, `evaluation/`, `installation/`, `models/`, `testing_support/`, `tools/` and `topologies/`. Where each goes is under "What pass 5 changes".
+- Not the library: the five packages beside it in `src/`, whose trees are under "The packages that leave", and `example_topologies/` at the root of the repository.
 
 ## The target tree
 
-Every folder and module of the library, by name. The structure test reads this block. The packages that leave in pass 5 are listed as folders, with only the modules the structure test asks for.
+Every folder and module of the library, by name. The structure test reads this block.
 
 ```
 src/substrate/
@@ -109,14 +109,6 @@ src/substrate/
     external_event.py
     lifecycle_events.py
     run_result.py
-  cli/
-  evaluation/
-  installation/
-  models/
-    exceptions.py
-  testing_support/
-  tools/
-  topologies/
 ```
 
 The tree above changes only in the commit that changes the code.
@@ -577,6 +569,6 @@ git grep -hoP '^\s*(from|import) \Ksubstrate\b[\w.]*' -- '*.py' ':(exclude)_depr
 ## Tooling, as installed
 
 - The codes of the standard are in `pyproject.toml` and run in the commit hook and CI. `[tool.ruff.lint.per-file-ignores]` names each folder where a code is still off. The pass that mends a folder takes its ignore out: `cli/` in pass 4, every other in pass 5.
-- `tests/test_structure.py` runs in the commit hook. Until pass 5 it does not ask the packages that leave for an error base, nor for a top level that holds only the library.
+- `tests/test_structure.py` runs in the commit hook.
 - `py.typed` is empty by PEP 561, in each import package the distribution installs, and is the one file allowed to be.
 - `PLC0415` has one lasting ignore, `models/ollama/connection.py`: `httpx` is an optional extra.

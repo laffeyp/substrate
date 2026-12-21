@@ -16,17 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "substrate"
 FORM_FILE = ROOT / "process/planning/2026-12-16-refactor-direction/FORM-substrate.md"
 ERROR_BASE = "SubstrateError"
-OUTSIDE_LIBRARY: frozenset[str] = frozenset(
-    {
-        "cli",
-        "evaluation",
-        "installation",
-        "models",
-        "testing_support",
-        "tools",
-        "topologies",
-    }
-)
 
 PACKAGE_DIR = ROOT / "src" / PACKAGE
 EXAMPLES_DIR = ROOT / "example_topologies"
@@ -75,10 +64,6 @@ FACES = [module for module in MODULES if module.name == "__init__.py"]
 def _files_but_data(package: Path) -> set[str]:
     files = (Path(_relative(path)) for path in _files(package))
     return {file.as_posix() for file in files if DATA_FOLDERS.isdisjoint(file.parts)}
-
-
-def _area(relative: str) -> str:
-    return relative.split("/", 1)[0]
 
 
 def _target_tree(heading: str) -> set[str]:
@@ -139,13 +124,7 @@ BUILTIN_ERRORS = {
 
 
 def test_library_tree_is_the_target_tree() -> None:
-    target = _target_tree("## The target tree")
-    actual = {_relative(path) for path in _files(PACKAGE_DIR)}
-    expected = {f for f in target if _area(f) not in OUTSIDE_LIBRARY}
-    library = {f for f in actual if _area(f) not in OUTSIDE_LIBRARY}
-    missing = sorted((expected - library) | (target - expected - actual))
-    assert not missing, f"missing: {missing}"
-    assert not library - expected, f"not in the form: {sorted(library - expected)}"
+    assert {_relative(path) for path in _files(PACKAGE_DIR)} == _target_tree("## The target tree")
 
 
 def test_examples_tree_is_the_target_tree() -> None:
@@ -192,11 +171,7 @@ def test_library_errors_share_the_base_class() -> None:
     classes = _classes(PACKAGE_DIR)
     errors = _descendants(classes, BUILTIN_ERRORS)
     based = _descendants(classes, {ERROR_BASE})
-    unbased = [
-        f"{where}: {node.name}"
-        for where, node in classes
-        if _area(where) not in OUTSIDE_LIBRARY and node.name in errors - based
-    ]
+    unbased = [f"{where}: {node.name}" for where, node in classes if node.name in errors - based]
     assert unbased == []
 
 
