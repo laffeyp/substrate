@@ -4,7 +4,13 @@
 
 from __future__ import annotations
 
-from research.swebench.solver.firewall import firewall_check
+import pytest
+
+from research.swebench.solver.firewall import (
+    FirewallViolationError,
+    firewall_check,
+    refuse_unscreened,
+)
 
 
 def _instance(*, patch: str = "", test_patch: str = "", fail_to_pass: list[str]) -> dict:
@@ -57,7 +63,7 @@ def test_parseable_unittest_id_added_by_test_patch_passes() -> None:
     assert ok is True, reason
 
 
-def test_real_django_shape_passes_post_F7_round_2() -> None:
+def test_real_django_shape_passes() -> None:
     ok, reason = firewall_check(
         _instance(
             test_patch=_test_patch_adding("tests/auth_tests/test_forms.py"),
@@ -83,7 +89,7 @@ def test_real_django_shape_deep_module_passes() -> None:
     assert ok is True, reason
 
 
-def test_unittest_id_substring_leak_fails_closed_post_F7_round_2() -> None:
+def test_unittest_id_substring_leak_fails_closed() -> None:
     ok, reason = firewall_check(
         _instance(
             test_patch=_test_patch_adding("myapp/other/test_foo.py"),
@@ -163,3 +169,22 @@ def test_one_segment_parenthesised_group_resolves_to_a_module_file() -> None:
         )
     )
     assert ok_miss is False
+
+
+def test_a_leaking_instance_is_refused_by_name() -> None:
+    leaking = _instance(fail_to_pass=["tests/test_x.py::test_y"])
+
+    with pytest.raises(FirewallViolationError, match="test__sprint-142") as refused:
+        refuse_unscreened(leaking)
+
+    assert refused.value.instance_id == "test__sprint-142"
+    assert refused.value.reason == firewall_check(leaking)[1]
+
+
+def test_a_screened_instance_is_not_refused() -> None:
+    refuse_unscreened(
+        _instance(
+            test_patch=_test_patch_adding("tests/test_x.py"),
+            fail_to_pass=["tests/test_x.py::test_y"],
+        )
+    )
