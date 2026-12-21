@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 from typing import Any
 
+import pytest
 from msgspec import Struct
 
 from substrate.view.standard import kind_buffer
@@ -17,8 +20,6 @@ from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 
-SEEN: dict[str, list[Any]] = {}
-
 
 class Ok(Struct, frozen=True):
     n: int
@@ -29,39 +30,47 @@ class Order(Struct, frozen=True):
     qty: int
 
 
-def _recorder(name: str) -> Any:
-    async def body(inp: Any) -> Any:
-        SEEN.setdefault(name, []).append(inp)
-        if isinstance(inp, dict):
-            inp["mutated_by"] = name
-            if isinstance(inp.get("items"), list):
-                inp["items"].append("added")
+def _keeper(received: list[object]) -> Callable[[object], AsyncIterator[Ok]]:
+    async def keep(given: object) -> AsyncIterator[Ok]:
+        received.append(given)
         yield Ok(n=1)
 
-    return body
+    return keep
 
 
-_first = Producer(_recorder("first"), (Ok,), key="first")
-_second = Producer(_recorder("second"), (Ok,), key="second")
-_shared = {"items": ["a", "b"], "nested": {"k": [1, 2.5]}}
-_two_producers_one_input = Topology(
-    producers=(_first, _second),
-    initial=(Initial(_first, _shared), Initial(_second, _shared)),
-    termination=quiescence(),
-)
+def _changer(
+    name: str, received: list[dict[str, Any]]
+) -> Callable[[dict[str, Any]], AsyncIterator[Ok]]:
+    async def change(given: dict[str, Any]) -> AsyncIterator[Ok]:
+        received.append(given)
+        given["mutated_by"] = name
+        given["items"].append("added")
+        yield Ok(n=1)
+
+    return change
 
 
-async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_path: Any) -> None:
-    SEEN.clear()
-    await Runtime(tmp_path / "run").run(_two_producers_one_input)
-    first, second = SEEN["first"][0], SEEN["second"][0]
-    assert (
-        type(first) is dict and type(first["nested"]) is dict and type(first["nested"]["k"]) is list
+async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_path: Path) -> None:
+    received: list[dict[str, Any]] = []
+    first_producer = Producer(_changer("first", received), (Ok,), key="first")
+    second_producer = Producer(_changer("second", received), (Ok,), key="second")
+    shared = {"items": ["a", "b"], "nested": {"k": [1, 2.5]}}
+    topology = Topology(
+        producers=(first_producer, second_producer),
+        initial=(Initial(first_producer, shared), Initial(second_producer, shared)),
+        termination=quiescence(),
     )
+
+    await Runtime(tmp_path / "run").run(topology)
+
+    first, second = sorted(received, key=lambda given: given["mutated_by"])
+    assert type(first) is dict
+    assert type(first["nested"]) is dict
+    assert type(first["nested"]["k"]) is list
     assert first is not second
-    assert second.get("mutated_by") == "second"
+    assert first["mutated_by"] == "first" and second["mutated_by"] == "second"
+    assert first["items"] == ["a", "b", "added"]
     assert second["items"] == ["a", "b", "added"]
-    assert first["items"] == ["a", "b", "added"] and first["mutated_by"] == "first"
     recorded = [
         e["payload"]["resolved_input"]
         for e in read_record(tmp_path / "run")
@@ -70,74 +79,72 @@ async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_p
     assert recorded == [{"items": ["a", "b"], "nested": {"k": [1, 2.5]}}] * 2
 
 
-async def _emit_two(_inp: Any) -> Any:
+async def _emit_two(_input: object) -> AsyncIterator[Ok]:
     yield Ok(n=1)
     yield Ok(n=2)
 
 
-async def _view_reader(inp: Any) -> Any:
-    SEEN.setdefault("reader", []).append([dict(o) for o in inp["oks"]])
-    inp["oks"].clear()
-    return
-    yield
+async def test_a_producer_changing_its_input_cannot_change_a_view(tmp_path: Path) -> None:
+    sizes: list[int] = []
 
+    async def count_and_clear(given: dict[str, list[object]]) -> AsyncIterator[Ok]:
+        sizes.append(len(given["oks"]))
+        given["oks"].clear()
+        return
+        yield
 
-_seed = Producer(_emit_two, (Ok,))
-_reader = Producer(_view_reader, ())
-_oks = kind_buffer(Ok)
-_view_feeds_input = Topology(
-    producers=(_seed, _reader),
-    views=(_oks,),
-    initial=(Initial(_seed, None),),
-    triggers=(
-        Trigger(
-            on=Ok,
-            start=_reader,
-            input=lambda c: {"oks": c[_oks]},
-            policy=PerEvent(),
+    seed = Producer(_emit_two, (Ok,))
+    reader = Producer(count_and_clear, ())
+    oks = kind_buffer(Ok)
+    topology = Topology(
+        producers=(seed, reader),
+        views=(oks,),
+        initial=(Initial(seed, None),),
+        triggers=(
+            Trigger(on=Ok, start=reader, input=lambda c: {"oks": c[oks]}, policy=PerEvent()),
         ),
-    ),
-    termination=quiescence(),
-)
-
-
-async def test_a_producer_changing_its_input_cannot_change_a_view(tmp_path: Any) -> None:
-    SEEN.clear()
-    await Runtime(tmp_path / "run").run(_view_feeds_input)
-    sizes = sorted(len(seen) for seen in SEEN["reader"])
-    assert sizes == [1, 2], SEEN["reader"]
-
-
-_struct_producer = Producer(_recorder("struct"), (Ok,))
-_struct_input = Topology(
-    producers=(_struct_producer,),
-    initial=(Initial(_struct_producer, Order(item="tea", qty=2)),),
-    termination=quiescence(),
-)
-
-
-async def test_a_frozen_struct_input_arrives_as_a_fresh_struct_of_its_type(tmp_path: Any) -> None:
-    SEEN.clear()
-    await Runtime(tmp_path / "run").run(_struct_input)
-    got = SEEN["struct"][0]
-    assert isinstance(got, Order) and got == Order(item="tea", qty=2)
-
-
-def _bad(value: Any) -> Topology:
-    p = Producer(_recorder("bad"), (Ok,))
-    return Topology(
-        producers=(p,),
-        initial=(Initial(p, {"v": value}),),
         termination=quiescence(),
     )
 
+    await Runtime(tmp_path / "run").run(topology)
 
-async def test_values_with_no_canonical_form_never_start_a_producer(tmp_path: Any) -> None:
-    for i, value in enumerate([b"raw", object(), 2**53 + 1, {1: "a"}]):
-        root = tmp_path / f"run{i}"
-        SEEN.clear()
-        await Runtime(root).run(_bad(value))
-        kinds = [e["kind"] for e in read_record(root)]
-        assert "substrate.InputBuildFailed" in kinds, (value, kinds)
-        assert "substrate.ProducerStarted" not in kinds, (value, kinds)
-        assert "bad" not in SEEN
+    assert sorted(sizes) == [1, 2]
+
+
+async def test_a_frozen_struct_input_arrives_as_a_fresh_struct_of_its_type(tmp_path: Path) -> None:
+    received: list[object] = []
+    producer = Producer(_keeper(received), (Ok,))
+    topology = Topology(
+        producers=(producer,),
+        initial=(Initial(producer, Order(item="tea", qty=2)),),
+        termination=quiescence(),
+    )
+
+    await Runtime(tmp_path / "run").run(topology)
+
+    (got,) = received
+    assert isinstance(got, Order) and got == Order(item="tea", qty=2)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [b"raw", object(), 2**53 + 1, {1: "a"}],
+    ids=["bytes", "an object", "an integer out of range", "a key that is no string"],
+)
+async def test_values_with_no_canonical_form_never_start_a_producer(
+    tmp_path: Path, value: object
+) -> None:
+    received: list[object] = []
+    producer = Producer(_keeper(received), (Ok,))
+    topology = Topology(
+        producers=(producer,),
+        initial=(Initial(producer, {"v": value}),),
+        termination=quiescence(),
+    )
+
+    await Runtime(tmp_path / "run").run(topology)
+
+    kinds = [e["kind"] for e in read_record(tmp_path / "run")]
+    assert "substrate.InputBuildFailed" in kinds
+    assert "substrate.ProducerStarted" not in kinds
+    assert received == []
