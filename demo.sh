@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-# A walk through what Substrate does, over the committed records of three examples.
+# A walk through what Substrate does, over the committed records of three example topologies.
 # It calls no model and needs no network, only the dev install:
 #
 #   uv run bash demo.sh        (or: source .venv/bin/activate && bash demo.sh)
 #
-# Each record is what one run of an example left. The Producers were deterministic stand-ins, so
+# Each record is what one of their runs left. The Producers were deterministic stand-ins, so
 # `python -m example_topologies.ensemble` writes the same events again. docs/demo.md says what to look for.
 
 set -euo pipefail
