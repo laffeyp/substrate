@@ -115,34 +115,42 @@ def test_coding_suite_control_is_the_strong_model_and_arms_ablate():
     suite = coding_suite(
         [_PROBLEM], strong_model="strong", weak_models=["w1", "w2"], equivalence_margin=0.15
     )
+
     assert suite.control_arm == "strong_ref"
-    assert {a.name for a in suite.arms} == {
+    assert {arm.name for arm in suite.arms} == {
         "strong_ref",
         "weak_single",
         "ensemble_no_correction",
         "full",
     }
     assert suite.equivalence_margin == 0.15
+    assert suite.cases[0].ground_truth == _PROBLEM
     assert suite.cases[0].ground_truth.problem_id == "increment"
     assert "test_grade.py" in suite.cases[0].ground_truth.grading_tests
 
 
 def test_sanitize_drops_config_and_test_files():
-    arts = {
-        "rle.py": "x",
-        "sub/mod.py": "y",
-        "conftest.py": "x",
-        "pytest.ini": "x",
-        "pyproject.toml": "x",
-        "tox.ini": "x",
-        "test_evil.py": "x",
-        "foo_test.py": "x",
+    kept = {"rle.py", "sub/mod.py"}
+    dropped = {
+        "conftest.py",
+        "pytest.ini",
+        "pyproject.toml",
+        "tox.ini",
+        "test_evil.py",
+        "foo_test.py",
     }
-    assert set(sanitize_candidate_artifacts(arts)) == {"rle.py", "sub/mod.py"}
+
+    assert set(sanitize_candidate_artifacts(dict.fromkeys(kept | dropped, "x"))) == kept
 
 
 def test_rotate_left_held_out_has_teeth():
-    p = next(x for x in coding_problem_bank() if x.problem_id == "rotate_left")
-    overfit = "# path: rl.py\n```python\ndef rotate_left(xs: list[int], k: int) -> list[int]:\n    return xs\n```\n"
-    arts = {**parse_artifacts(overfit), **p.grading_tests}
-    assert run_gate(arts, p.grading_command).passed is False
+    problem = next(p for p in coding_problem_bank() if p.problem_id == "rotate_left")
+    overfit = _file(
+        "rl.py", "def rotate_left(xs: list[int], k: int) -> list[int]:\n    return xs\n"
+    )
+
+    result = run_gate(
+        {**parse_artifacts(overfit), **problem.grading_tests}, problem.grading_command
+    )
+
+    assert result.passed is False
