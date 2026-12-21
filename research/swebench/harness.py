@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -24,6 +25,7 @@ from research.swebench.predictions import (
     verify_constants,
     write_predictions,
 )
+from research.swebench.utils import BoundaryEvents
 from substrate_assays.assay_format import (
     REASON_CONTAINER_CRASHED,
     REASON_DOCKER_ERROR,
@@ -35,7 +37,7 @@ from substrate_assays.assay_format import (
     Verdict,
 )
 
-_HARNESS_REASONS: frozenset[str] = frozenset(
+HARNESS_REASONS: frozenset[str] = frozenset(
     {
         REASON_TIMED_OUT,
         REASON_CONTAINER_CRASHED,
@@ -47,34 +49,66 @@ _HARNESS_REASONS: frozenset[str] = frozenset(
     }
 )
 
-
 _DEFAULT_TIMEOUT_SECONDS = 60 * 60
 _SWEBENCH_TIMEOUTS_PATH = Path(__file__).parent / "swebench_timeouts.json"
-
-
-def read_swebench_timeouts(path: Path | None = None) -> dict[str, int]:
-    p = path or _SWEBENCH_TIMEOUTS_PATH
-    if not p.exists():
-        return {}
-    return {str(k): int(v) for k, v in json.loads(p.read_text()).items()}
-
-
-def timeout_for_instance(instance_id: str, table: Mapping[str, int] | None = None) -> int:
-    if table is None:
-        table = read_swebench_timeouts()
-    if "__" in instance_id:
-        owner, _, rest = instance_id.partition("__")
-        repo = rest.split("-")[0] if "-" in rest else rest
-        key = f"{owner}/{repo}"
-        if key in table:
-            return table[key]
-    return _DEFAULT_TIMEOUT_SECONDS
+_SECONDS_TO_REPORT = 60
+_STDERR_TAIL = 400
 
 
 class HarnessOutcome(Struct, frozen=True):
     verdict: Verdict
     reason: str = ""
     detail: str = ""
+
+
+def read_swebench_timeouts(path: Path | None = None) -> dict[str, int]:
+    table = path or _SWEBENCH_TIMEOUTS_PATH
+    if not table.exists():
+        return {}
+    return {str(repo): int(seconds) for repo, seconds in json.loads(table.read_text()).items()}
+
+
+def timeout_for_instance(instance_id: str, table: Mapping[str, int] | None = None) -> int:
+    timeouts = read_swebench_timeouts() if table is None else table
+    owner, _, numbered_name = instance_id.partition("__")
+    return timeouts.get(f"{owner}/{numbered_name.split('-')[0]}", _DEFAULT_TIMEOUT_SECONDS)
+
+
+def evaluate_predictions(
+    predictions: Sequence[Mapping[str, str]],
+    *,
+    dataset_name: str,
+    run_id: str,
+    instance_ids: Sequence[str],
+    report_dir: Path,
+    split: str = "test",
+    max_workers: int = 4,
+    timeout: int = 1800,
+    namespace: str = "swebench",
+) -> None:
+    from swebench.harness import run_evaluation
+
+    verify_constants()
+    report_dir.mkdir(parents=True, exist_ok=True)
+    predictions_path = write_predictions(predictions, report_dir / f"preds_{run_id}.jsonl")
+    with contextlib.chdir(report_dir):
+        run_evaluation.main(
+            dataset_name=dataset_name,
+            split=split,
+            instance_ids=list(instance_ids),
+            predictions_path=str(predictions_path),
+            max_workers=max_workers,
+            force_rebuild=False,
+            cache_level="env",
+            clean=False,
+            open_file_limit=4096,
+            run_id=run_id,
+            timeout=timeout,
+            namespace=namespace,
+            rewrite_reports=False,
+            modal=False,
+            report_dir=str(report_dir),
+        )
 
 
 def run_swebench(
@@ -89,67 +123,24 @@ def run_swebench(
     timeout: int = 1800,
     namespace: str = "swebench",
 ) -> dict[str, Any]:
-    import contextlib
-
-    from swebench.harness import run_evaluation
-
-    verify_constants()
-    rdir = Path(report_dir)
-    rdir.mkdir(parents=True, exist_ok=True)
-    preds_path = write_predictions(predictions, rdir / f"preds_{run_id}.jsonl")
-    with contextlib.chdir(rdir):
-        run_evaluation.main(
-            dataset_name=dataset_name,
-            split=split,
-            instance_ids=list(instance_ids),
-            predictions_path=str(preds_path),
-            max_workers=max_workers,
-            force_rebuild=False,
-            cache_level="env",
-            clean=False,
-            open_file_limit=4096,
-            run_id=run_id,
-            timeout=timeout,
-            namespace=namespace,
-            rewrite_reports=False,
-            modal=False,
-            report_dir=str(rdir),
-        )
+    folder = Path(report_dir)
+    evaluate_predictions(
+        predictions,
+        dataset_name=dataset_name,
+        run_id=run_id,
+        instance_ids=instance_ids,
+        report_dir=folder,
+        split=split,
+        max_workers=max_workers,
+        timeout=timeout,
+        namespace=namespace,
+    )
     model_name = predictions[0][KEY_MODEL] if predictions else DEFAULT_MODEL_NAME
     report_name = f"{model_name.replace('/', '__')}.{run_id}.json"
-    for cand in (rdir / report_name, Path.cwd() / report_name):
-        if cand.exists():
-            return read_run_report(cand)
-    raise FileNotFoundError(f"no swebench run report {report_name} in {rdir} or {Path.cwd()}")
-
-
-def _container_name(instance_id: str, run_id: str) -> str:
-    return f"sweb.eval.{instance_id.lower()}.{run_id}"
-
-
-def _docker_kill(container_name: str) -> None:
-    try:
-        subprocess.run(
-            ["docker", "kill", container_name],
-            timeout=30,
-            capture_output=True,
-            check=False,
-        )
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        pass
-
-
-def _emit_harness_event(kind: str, payload: dict[str, Any]) -> None:
-    import json as _json
-    import sys as _sys
-    import time as _time
-
-    line = _json.dumps(
-        {"t": _time.time(), "kind": kind, "boundary": "harness", "payload": payload},
-        sort_keys=True,
-        separators=(",", ":"),
-    )
-    print(line, file=_sys.stderr, flush=True)
+    for report in (folder / report_name, Path.cwd() / report_name):
+        if report.exists():
+            return read_run_report(report)
+    raise FileNotFoundError(f"no swebench run report {report_name} in {folder} or {Path.cwd()}")
 
 
 def run_swebench_one(
@@ -165,154 +156,106 @@ def run_swebench_one(
     namespace: str = "swebench",
     environment: Mapping[str, str] = os.environ,
 ) -> HarnessOutcome:
-    import time as _time
-
-    _started_at = _time.monotonic()
-    _emit_harness_event(
+    events = BoundaryEvents("harness", instance_id=instance_id)
+    events.write(
         "HarnessCallFired",
-        {
-            "instance_id": instance_id,
-            "run_id": run_id,
-            "timeout_seconds": timeout_seconds,
-            "patch_bytes": len(model_patch),
-        },
+        run_id=run_id,
+        timeout_seconds=timeout_seconds,
+        patch_bytes=len(model_patch),
     )
     verify_constants()
-    report_dir = Path(report_dir)
-    report_dir.mkdir(parents=True, exist_ok=True)
-
+    folder = Path(report_dir)
+    folder.mkdir(parents=True, exist_ok=True)
     if not model_patch.strip():
-        _emit_harness_event(
-            "HarnessCompleted",
-            {
-                "instance_id": instance_id,
-                "verdict": "fail",
-                "reason": "",
-                "wall_ms": int((_time.monotonic() - _started_at) * 1000),
-                "detail": "empty patch",
-            },
-        )
-        return HarnessOutcome(verdict=Verdict.FAIL, reason="", detail="empty patch")
+        events.write_timed("HarnessCompleted", verdict="fail", reason="", detail="empty patch")
+        return HarnessOutcome(verdict=Verdict.FAIL, detail="empty patch")
 
-    pred = make_prediction(instance_id, model_patch, model_name=model_name)
-    preds_path = write_predictions([pred], report_dir / f"preds_{run_id}.jsonl")
-    container = _container_name(instance_id, run_id)
-
-    cmd = [
-        sys.executable,
-        "-m",
-        "swebench.harness.run_evaluation",
-        "--dataset_name",
-        dataset_name,
-        "--split",
-        split,
-        "--instance_ids",
-        instance_id,
-        "--predictions_path",
-        str(preds_path),
-        "--max_workers",
-        "1",
-        "--run_id",
-        run_id,
-        "--timeout",
-        str(timeout_seconds),
-        "--namespace",
-        namespace,
-        "--report_dir",
-        str(report_dir),
-        "--cache_level",
-        "env",
-    ]
+    prediction = make_prediction(instance_id, model_patch, model_name=model_name)
+    command = _harness_command(
+        dataset_name=dataset_name,
+        split=split,
+        instance_ids=instance_id,
+        predictions_path=write_predictions([prediction], folder / f"preds_{run_id}.jsonl"),
+        max_workers=1,
+        run_id=run_id,
+        timeout=timeout_seconds,
+        namespace=namespace,
+        report_dir=folder,
+        cache_level="env",
+    )
     try:
-        proc = subprocess.run(
-            cmd,
-            timeout=timeout_seconds + 60,
+        finished = subprocess.run(
+            command,
+            timeout=timeout_seconds + _SECONDS_TO_REPORT,
             capture_output=True,
             text=True,
             check=False,
             env=dict(environment),
         )
     except subprocess.TimeoutExpired:
-        _docker_kill(container)
-        _emit_harness_event(
-            "HarnessTimeout",
-            {
-                "instance_id": instance_id,
-                "wall_ms": int((_time.monotonic() - _started_at) * 1000),
-                "deadline_s": timeout_seconds,
-            },
-        )
+        _kill_container(f"sweb.eval.{instance_id.lower()}.{run_id}")
+        events.write_timed("HarnessTimeout", deadline_s=timeout_seconds)
         return HarnessOutcome(
             verdict=Verdict.NO_VERDICT,
             reason=REASON_TIMED_OUT,
             detail=f"wall-clock exceeded {timeout_seconds}s for {instance_id}",
         )
-    except FileNotFoundError as e:
-        _emit_harness_event(
-            "HarnessError",
-            {
-                "instance_id": instance_id,
-                "wall_ms": int((_time.monotonic() - _started_at) * 1000),
-                "error_class": type(e).__name__,
-            },
-        )
+    except FileNotFoundError as error:
+        events.write_timed("HarnessError", error_class=type(error).__name__)
         return HarnessOutcome(
             verdict=Verdict.NO_VERDICT,
             reason=REASON_HARNESS_ERROR,
-            detail=f"{type(e).__name__}: {e}",
+            detail=f"{type(error).__name__}: {error}",
         )
-
     try:
-        resolved = read_resolved(report_dir, run_id, model_name, instance_id)
+        resolved = read_resolved(folder, run_id, model_name, instance_id)
     except FileNotFoundError:
-        if proc.returncode != 0:
-            tail = (proc.stderr or "")[-400:]
-            _emit_harness_event(
-                "HarnessError",
-                {
-                    "instance_id": instance_id,
-                    "wall_ms": int((_time.monotonic() - _started_at) * 1000),
-                    "error_class": "ContainerCrashed",
-                    "returncode": proc.returncode,
-                    "stderr_tail": tail,
-                },
-            )
-            return HarnessOutcome(
-                verdict=Verdict.NO_VERDICT,
-                reason=REASON_CONTAINER_CRASHED,
-                detail=f"exit={proc.returncode} stderr_tail={tail!r}",
-            )
-        _emit_harness_event(
-            "HarnessError",
-            {
-                "instance_id": instance_id,
-                "wall_ms": int((_time.monotonic() - _started_at) * 1000),
-                "error_class": "MissingReport",
-            },
-        )
+        return _outcome_without_report(finished, instance_id, events)
+    verdict = Verdict.PASS if resolved else Verdict.FAIL
+    events.write("HarnessReportRead", resolved=resolved)
+    events.write_timed("HarnessCompleted", verdict=verdict.value, reason="")
+    return HarnessOutcome(verdict=verdict, detail=f"resolved={resolved} for {instance_id}")
+
+
+def _harness_command(**options: object) -> list[str]:
+    command = [sys.executable, "-m", "swebench.harness.run_evaluation"]
+    for name, value in options.items():
+        command += [f"--{name}", str(value)]
+    return command
+
+
+def _kill_container(name: str) -> None:
+    with contextlib.suppress(subprocess.TimeoutExpired, OSError):
+        subprocess.run(["docker", "kill", name], timeout=30, capture_output=True, check=False)
+
+
+def _outcome_without_report(
+    finished: subprocess.CompletedProcess[str], instance_id: str, events: BoundaryEvents
+) -> HarnessOutcome:
+    if finished.returncode == 0:
+        events.write_timed("HarnessError", error_class="MissingReport")
         return HarnessOutcome(
             verdict=Verdict.NO_VERDICT,
             reason=REASON_HARNESS_ERROR,
             detail=f"exit=0 but no report.json for {instance_id}",
         )
-    _emit_harness_event(
-        "HarnessReportRead",
-        {"instance_id": instance_id, "resolved": resolved},
-    )
-    _emit_harness_event(
-        "HarnessCompleted",
-        {
-            "instance_id": instance_id,
-            "verdict": "pass" if resolved else "fail",
-            "reason": "",
-            "wall_ms": int((_time.monotonic() - _started_at) * 1000),
-        },
+    tail = (finished.stderr or "")[-_STDERR_TAIL:]
+    events.write_timed(
+        "HarnessError",
+        error_class="ContainerCrashed",
+        returncode=finished.returncode,
+        stderr_tail=tail,
     )
     return HarnessOutcome(
-        verdict=Verdict.PASS if resolved else Verdict.FAIL,
-        reason="",
-        detail=f"resolved={resolved} for {instance_id}",
+        verdict=Verdict.NO_VERDICT,
+        reason=REASON_CONTAINER_CRASHED,
+        detail=f"exit={finished.returncode} stderr_tail={tail!r}",
     )
+
+
+def assay_run_id(instance_id: str, model_patch: str, *, model_name: str) -> str:
+    digest = hashlib.sha1(f"{model_name}:{model_patch}".encode(), usedforsecurity=False)
+    return f"assay-{instance_id}-{digest.hexdigest()[:10]}"
 
 
 def grade_patch(
@@ -326,24 +269,25 @@ def grade_patch(
 ) -> bool:
     if not model_patch.strip():
         return False
-    h = hashlib.sha1(f"{model_name}:{model_patch}".encode(), usedforsecurity=False).hexdigest()[:10]
-    run_id = f"assay-{instance_id}-{h}"
-    rdir = Path(report_root) / instance_id
-    pred = make_prediction(instance_id, model_patch, model_name=model_name)
+    run_id = assay_run_id(instance_id, model_patch, model_name=model_name)
+    report_dir = Path(report_root) / instance_id
     run_swebench(
-        [pred],
+        [make_prediction(instance_id, model_patch, model_name=model_name)],
         dataset_name=dataset_name,
         run_id=run_id,
         instance_ids=[instance_id],
-        report_dir=rdir,
+        report_dir=report_dir,
         max_workers=1,
         namespace=namespace,
     )
-    return read_resolved(rdir, run_id, model_name, instance_id)
+    return read_resolved(report_dir, run_id, model_name, instance_id)
 
 
 __all__ = [
+    "HARNESS_REASONS",
     "HarnessOutcome",
+    "assay_run_id",
+    "evaluate_predictions",
     "read_swebench_timeouts",
     "timeout_for_instance",
     "run_swebench",

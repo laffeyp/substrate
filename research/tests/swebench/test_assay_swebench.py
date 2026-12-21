@@ -18,7 +18,7 @@ from substrate_assays.assay_format import (
     Verdict,
 )
 from research.swebench.harness import (
-    _HARNESS_REASONS,
+    HARNESS_REASONS,
     HarnessOutcome,
     read_swebench_timeouts,
     run_swebench_one,
@@ -273,7 +273,7 @@ def test_swebench_record_oracle_stamps_recall_even_when_patch_empty():
 
 
 def test_harness_reasons_closed_set_names_every_documented_state():
-    assert _HARNESS_REASONS == frozenset(
+    assert HARNESS_REASONS == frozenset(
         {
             REASON_TIMED_OUT,
             REASON_CONTAINER_CRASHED,
