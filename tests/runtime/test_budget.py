@@ -4,10 +4,14 @@
 
 from __future__ import annotations
 
+import warnings
+from collections.abc import AsyncIterator
 from typing import Any
 
+import pytest
 from msgspec import Struct
 
+import substrate.topology
 from substrate.producer.producer import Budget, Cap, Producer
 from substrate.topology.topology import Initial, Topology
 
@@ -16,9 +20,9 @@ class _Note(Struct, frozen=True):
     text: str
 
 
-async def _noop_producer(_inp):  # type: ignore[no-untyped-def]
-    if False:
-        yield
+async def _noop_producer(_input: object) -> AsyncIterator[_Note]:
+    return
+    yield
 
 
 def _validated_producer(budget: Budget | None = None) -> Producer[Any, Any]:
@@ -84,22 +88,16 @@ def test_empty_budget_is_legal() -> None:
 
 def test_budget_frozen() -> None:
     b = Budget(wall_seconds=Cap(limit=10.0, reason="test"))
-    try:
+
+    with pytest.raises(AttributeError, match="immutable type: 'Budget'"):
         b.wall_seconds = Cap(limit=20.0, reason="mutated")  # type: ignore[misc]
-    except AttributeError as exc:
-        assert "immutable type: 'Budget'" in str(exc)
-    else:
-        raise AssertionError("Budget should be frozen; mutation should raise AttributeError")
 
 
 def test_cap_frozen() -> None:
     c = Cap(limit=10.0, reason="original")
-    try:
+
+    with pytest.raises(AttributeError, match="immutable type: 'Cap'"):
         c.reason = "mutated"  # type: ignore[misc]
-    except AttributeError as exc:
-        assert "immutable type: 'Cap'" in str(exc)
-    else:
-        raise AssertionError("Cap should be frozen; mutation should raise AttributeError")
 
 
 def test_cap_accepts_int_or_float_limit() -> None:
@@ -109,50 +107,21 @@ def test_cap_accepts_int_or_float_limit() -> None:
     assert isinstance(count.limit, int)
 
 
-def test_budget_and_cap_importable_from_kernel_topology() -> None:
-    from substrate.topology import Budget, Cap
-
-    assert isinstance(Budget, type)
-    assert isinstance(Cap, type)
+def test_the_topology_package_gives_the_budget_and_the_cap_of_the_producer() -> None:
+    assert substrate.topology.Budget is Budget
+    assert substrate.topology.Cap is Cap
 
 
-def test_wall_seconds_budget_no_longer_warns_after_sprint_199() -> None:
-    import warnings
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _validated_producer(Budget(wall_seconds=Cap(limit=1.0, reason="test")))
-    budget_warnings = [
-        w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
-    ]
-    assert not budget_warnings, (
-        f"wall_seconds-only Budget must not warn after Sprint 199; got {budget_warnings}"
-    )
-
-
-def test_event_counts_budget_registers_without_a_warning() -> None:
-    import warnings
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _validated_producer(Budget(event_counts={"_Note": Cap(limit=6, reason="test")}))
-    matching = [
-        w
-        for w in caught
-        if "event_counts" in str(w.message) and issubclass(w.category, UserWarning)
-    ]
-    assert not matching, [str(w.message) for w in matching]
-
-
-def test_no_warning_when_no_budget_declared() -> None:
-    import warnings
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        _validated_producer()
-    budget_warnings = [
-        w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
-    ]
-    assert not budget_warnings, (
-        f"expected no budget-related warning for a plain producer_kind; got {budget_warnings}"
-    )
+@pytest.mark.parametrize(
+    "budget",
+    [
+        None,
+        Budget(wall_seconds=Cap(limit=30.0, reason="test")),
+        Budget(event_counts={"_Note": Cap(limit=6, reason="test")}),
+    ],
+    ids=["no budget", "wall_seconds", "event_counts"],
+)
+def test_declaring_a_budget_gives_no_warning(budget: Budget | None) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        _validated_producer(budget)
