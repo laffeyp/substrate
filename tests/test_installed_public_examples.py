@@ -69,14 +69,7 @@ assert first and first["kind"] == RUN_STARTED, RECORD
 assert last and last["kind"] == RUN_FINALISED, RECORD
 
 assert importlib.util.find_spec("substrate.language") is None
-for name in (
-    "daemon",
-    "launch",
-    "orchestration",
-    "server",
-    "substrate_ui",
-    "topologies",
-):
+for name in ("backend", "command_line", "server", "substrate_ui", "topologies"):
     assert importlib.util.find_spec(name) is None, name
 assert "substrate-ui" not in {
     dist.metadata["Name"].lower().replace("_", "-") for dist in importlib.metadata.distributions()

@@ -13,7 +13,7 @@ requires-python = ">=3.12"          # D-6: 3.12+ only (msgspec C ext, per-task e
 license = "PolyForm-Noncommercial-1.0.0"  # D-1: relicensed 2026-09-01 per publish-bundle-2026-08-31/README.md
 readme = "README.md"
 authors = [{ name = "Green Rose Systems" }]
-keywords = ["dataflow", "runtime", "event-sourcing", "llm", "orchestration", "replay", "append-only-log"]
+keywords = ["dataflow", "runtime", "event-sourcing", "llm", "replay", "append-only-log"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -45,7 +45,7 @@ dev = [
   # CI format gate across releases (it stranded the repo red before 2026-07-02). Bump deliberately +
   # reformat in one commit. mypy/pytest are behaviour-stable enough to float.
   "mypy", "ruff==0.15.17", "hypothesis", "coverage",
-  "import-linter",                  # enforces the F-API-6 cli-imports-only-api contract (below)
+  "import-linter",                  # checks the import contracts below
   "httpx",                          # so dev + CI type-check/test the [openai-compat] reference adapter
   "jinja2>=3.1",
 ]
@@ -76,9 +76,10 @@ packages = [
   "example_topologies",
 ]
 
-# The sdist carries the package, the examples, the tests and the project files, nothing else. Without
-# this list hatch packed everything git tracks, process/runs included: 18,336 assay record files,
-# 95 MB compressed, since 1.0.1 (1.0.0's sdist was 1.3 MB; PyPI's default limit is 100 MB).
+# The source distribution holds the import packages, the example topologies, the tests and the
+# project's files. A pattern without a slash matches in every folder, so research/tests/ is in it
+# too, and each README.md. Without this list hatch packs everything git tracks, the records of
+# process/runs among them: 95 MB compressed, where PyPI's default limit is 100 MB.
 [tool.hatch.build.targets.sdist]
 include = [
   "src/substrate",
@@ -121,18 +122,8 @@ markers = [
   # end-to-end check that pins research.swebench.harness's binding to the harness on-disk contract.
   # Skips when swebench isn't importable OR Docker isn't running OR the eval image isn't pullable.
   # Long: an emulated x86 image pull + evaluation on arm64 can take 10+ min. Deselect with
-  # `-m "not swebench_harness"`. Restored from the deleted swebench_smoke.py + assay_swebench_smoke.py
-  # after Sprint 146 removed them without pytest coverage equivalents (sprint 146a).
+  # `-m "not swebench_harness"`.
   "swebench_harness: pins the swebench 4.x harness binding via a live Docker gold-differential run",
-]
-# Sprint 173 (F9): elevate the retired heavy topology's DeprecationWarning so any new
-# consumer trips CI red. Filter matches by message substring so callers of
-# `swebench_solver_topology_with_test_selection` (from anywhere in the tree) escalate to
-# error unless the caller opts in with `pytest.warns(DeprecationWarning)` around the site.
-# The nine legitimate tests in test_swebench_solver.py + two in test_assay_swebench_suite.py
-# were updated to opt-in per site. Every other DeprecationWarning stays a warning.
-filterwarnings = [
-  "error:swebench_solver_topology_with_test_selection is deprecated:DeprecationWarning",
 ]
 # Hard safety net: any test (e.g. a never-quiescent writer or a self-feeding Trigger
 # loop) FAILS FAST instead of wedging the machine. Each test finishes well under a second (this timeout is PER-TEST, not whole-suite); 30s is
@@ -214,15 +205,9 @@ ignore_missing_imports = true
 module = "datasets"
 ignore_missing_imports = true
 
-# Exact replacement for Substrate's existing import-linter section.
-# Primitive implementations are concrete leaves because producer/view/topology/termination
-# now also contain public facades and higher-level helpers. Root/public facades remain
-# outside the layer groups, as substrate.__init__ did before. Import chains THROUGH a facade
-# still count: core implementations cannot use it to reach a forbidden helper or CLI.
-# Runtime contains only core modules and is protected as a complete package.
-# Predicate.predicate (Predicate plus the existing completed recipe) and Context are
-# intentionally core after extraction; the typed builder only assembles that core representation.
-# No generic layering redesign is introduced.
+# The modules of a part are named one by one, because producer/, view/, topology/ and termination/
+# also hold their faces and the helpers built on the parts. A face stands in no layer, but an import
+# chain through one still counts, so a part cannot use it to reach a helper or the command line.
 [tool.importlinter]
 root_packages = [
   "substrate",
@@ -387,7 +372,7 @@ source_modules = [
   "substrate_testing",
   "substrate_tools",
 ]
-forbidden_modules = ["example_topologies", "topologies", "launch", "daemon", "server", "orchestration", "research"]
+forbidden_modules = ["example_topologies", "topologies", "backend", "command_line", "server", "research"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
