@@ -183,12 +183,14 @@ max-doc-length = 100
   "S101", "S108", "S310", "S311", "INP001", "PLC0415", "N818", "ASYNC230",
   "ANN401", "SLF001", "FBT001",
 ]
-"research/**" = [
-  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"research/tests/**" = ["S108"]
-"research/scripts/**" = ["S108", "S310", "S311"]
+"research/**" = ["INP001"]
+"research/tests/**" = ["S101", "S108"]
+"research/swebench/**" = ["S101", "PLC0415", "N818", "N806", "ANN401", "FBT001"]
+"research/tests/swebench/**" = ["PLC0415", "N802", "PT011", "SLF001"]
+# BENCH_SCRATCH is /tmp unless the environment says otherwise, as the script's usage tells.
+"research/scripts/bench_coding.py" = ["S108"]
+# A simulation is seeded so that it can be repeated; it keeps no secret.
+"research/scripts/power_sim.py" = ["S311"]
 "conftest.py" = ["PLC0415", "ANN401", "SLF001", "FBT001"]
 # httpx is an optional extra; the package must load without it.
 "src/substrate_language_models/ollama/connection.py" = ["PLC0415"]
