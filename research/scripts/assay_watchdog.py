@@ -19,13 +19,15 @@ It reads no environment variable.
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
 import time
 from collections import Counter
 from pathlib import Path
-from typing import Any
+
+from msgspec import Struct
+
+from substrate_assays.assay_format import read_rows
 
 NO_PATCH_HALT_THRESHOLD = 0.85
 MIN_CELLS_FOR_HALT = 40
@@ -33,96 +35,107 @@ MIN_REPOS_FOR_HALT = 3
 STALL_SECONDS = 1800
 
 
-def _cells(path: Path) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+class SweepHealth(Struct, frozen=True):
+    n_cells: int
+    n_passed: int
+    n_without_patch: int
+    sources: dict[str, int]
+    repos: dict[str, int]
+    last_write_age_s: int
+    n_docker: int
+    n_git: int
+    is_runner_alive: bool
 
-
-def _proc_count(pattern: str) -> int:
-    p = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True)
-    return len([ln for ln in p.stdout.splitlines() if ln.strip()])
-
-
-def _runner_alive() -> bool:
-    return _proc_count("python research/scripts/assay_swebench_confirmatory") > 0
-
-
-def _report(path: Path) -> dict[str, Any]:
-    rows = _cells(path)
-    n = len(rows)
-    if n == 0:
-        return {"n": 0}
-    sources = Counter(r["source"] for r in rows)
-    no_patch = sum(1 for r in rows if "no model_patch on the record" in (r.get("detail") or ""))
-    passed = sum(1 for r in rows if r["passed"])
-    repos = Counter(r["case_id"].split("_1776_")[0] for r in rows)
-    mtime = path.stat().st_mtime
-    return {
-        "n": n,
-        "passed": passed,
-        "resolve_rate": passed / n,
-        "sources": dict(sources),
-        "no_patch": no_patch,
-        "no_patch_rate": no_patch / n,
-        "repos": dict(repos.most_common(5)),
-        "last_write_age_s": int(time.time() - mtime),
-        "docker_procs": _proc_count("docker (run|pull)"),
-        "git_procs": _proc_count("git clone"),
-        "runner_alive": _runner_alive(),
-    }
-
-
-def _emit(path: Path, r: dict[str, Any], prefix: str = "") -> None:
-    if r.get("n", 0) == 0:
-        print(f"{prefix}no cells yet; runner_alive={_runner_alive()}", flush=True)
-        return
-    print(
-        f"{prefix}n={r['n']} passed={r['passed']} resolve={r['resolve_rate']:.2%} "
-        f"no_patch={r['no_patch']}({r['no_patch_rate']:.0%}) "
-        f"sources={r['sources']} repos={r['repos']} "
-        f"last_write_age={r['last_write_age_s']}s "
-        f"docker={r['docker_procs']} git={r['git_procs']} "
-        f"alive={r['runner_alive']}",
-        flush=True,
-    )
-
-
-def _halt_reason(r: dict[str, Any]) -> str | None:
-    if not r.get("runner_alive", True):
-        return "runner_dead"
-    if (
-        r.get("n", 0) >= MIN_CELLS_FOR_HALT
-        and r.get("no_patch_rate", 0) > NO_PATCH_HALT_THRESHOLD
-        and len(r.get("repos", {})) >= MIN_REPOS_FOR_HALT
-    ):
-        return f"no_patch_rate={r['no_patch_rate']:.0%}>threshold across {len(r['repos'])} repos"
-    if r.get("last_write_age_s", 0) > STALL_SECONDS:
-        return f"stalled_{r['last_write_age_s']}s"
-    return None
+    @property
+    def no_patch_rate(self) -> float:
+        return self.n_without_patch / self.n_cells
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("cells", type=Path)
-    p.add_argument("--interval", type=int, default=300, help="poll interval seconds (default 300)")
-    p.add_argument("--tail", action="store_true", help="loop forever until Ctrl-C")
-    args = p.parse_args()
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("cells", type=Path)
+    parser.add_argument(
+        "--interval", type=int, default=300, help="poll interval seconds (default 300)"
+    )
+    parser.add_argument("--tail", action="store_true", help="loop forever until Ctrl-C")
+    arguments = parser.parse_args()
 
-    if not args.tail:
-        r = _report(args.cells)
-        _emit(args.cells, r)
-        return 1 if _halt_reason(r) else 0
+    if arguments.tail:
+        return _watch(arguments.cells, arguments.interval)
+    health = _health(arguments.cells)
+    print(_line(health), flush=True)
+    return 1 if _halt_reason(health) else 0
 
+
+def _watch(cells: Path, interval: int) -> int:
     while True:
-        r = _report(args.cells)
-        ts = time.strftime("%H:%M:%S")
-        _emit(args.cells, r, prefix=f"[{ts}] ")
-        halt = _halt_reason(r)
-        if halt:
-            print(f"[{ts}] WATCHDOG HALT: {halt}", flush=True)
+        health = _health(cells)
+        clock = time.strftime("%H:%M:%S")
+        print(f"[{clock}] {_line(health)}", flush=True)
+        reason = _halt_reason(health)
+        if reason:
+            print(f"[{clock}] WATCHDOG HALT: {reason}", flush=True)
             return 2
-        time.sleep(args.interval)
+        time.sleep(interval)
+
+
+def _health(cells: Path) -> SweepHealth | None:
+    rows = read_rows(cells) if cells.exists() else []
+    if not rows:
+        return None
+    details = [row.get("detail") or "" for row in rows]
+    repos = Counter(row["case_id"].split("_1776_")[0] for row in rows)
+    return SweepHealth(
+        n_cells=len(rows),
+        n_passed=sum(1 for row in rows if row["passed"]),
+        n_without_patch=sum("no model_patch on the record" in detail for detail in details),
+        sources=dict(Counter(row["source"] for row in rows)),
+        repos=dict(repos.most_common(5)),
+        last_write_age_s=int(time.time() - cells.stat().st_mtime),
+        n_docker=_process_count("docker (run|pull)"),
+        n_git=_process_count("git clone"),
+        is_runner_alive=_is_runner_alive(),
+    )
+
+
+def _is_runner_alive() -> bool:
+    return _process_count("python research/scripts/assay_swebench_confirmatory") > 0
+
+
+def _process_count(pattern: str) -> int:
+    found = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True)
+    return len(found.stdout.split())
+
+
+def _line(health: SweepHealth | None) -> str:
+    if health is None:
+        return f"no cells yet; runner_alive={_is_runner_alive()}"
+    return (
+        f"n={health.n_cells} passed={health.n_passed} "
+        f"resolve={health.n_passed / health.n_cells:.2%} "
+        f"no_patch={health.n_without_patch}({health.no_patch_rate:.0%}) "
+        f"sources={health.sources} repos={health.repos} "
+        f"last_write_age={health.last_write_age_s}s "
+        f"docker={health.n_docker} git={health.n_git} alive={health.is_runner_alive}"
+    )
+
+
+def _halt_reason(health: SweepHealth | None) -> str | None:
+    if health is None:
+        return None
+    if not health.is_runner_alive:
+        return "runner_dead"
+    if (
+        health.n_cells >= MIN_CELLS_FOR_HALT
+        and health.no_patch_rate > NO_PATCH_HALT_THRESHOLD
+        and len(health.repos) >= MIN_REPOS_FOR_HALT
+    ):
+        return (
+            f"no_patch_rate={health.no_patch_rate:.0%}>threshold across {len(health.repos)} repos"
+        )
+    if health.last_write_age_s > STALL_SECONDS:
+        return f"stalled_{health.last_write_age_s}s"
+    return None
 
 
 if __name__ == "__main__":
