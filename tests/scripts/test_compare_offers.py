@@ -3,10 +3,14 @@
 """Tests that what one commit offered and another lost or changed is told, and named or refused."""
 
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
-from scripts.compare_offers import main
+sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
+
+from compare_offers import main  # noqa: E402
 
 FACE = "src/substrate/__init__.py"
 COMMANDS = "src/substrate/cli/run.py"
