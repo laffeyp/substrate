@@ -173,11 +173,11 @@ def swebench_repair_topology(
 
         responders = [DeterministicResponder(seed=i) for i in range(n)]
     if firewall_instance is not None:
-        from research.swebench.solver.firewall import FirewallViolation, firewall_check
+        from research.swebench.solver.firewall import FirewallViolationError, firewall_check
 
         ok, reason = firewall_check(firewall_instance)
         if not ok:
-            raise FirewallViolation(str(firewall_instance.get("instance_id", "?")), reason)
+            raise FirewallViolationError(str(firewall_instance.get("instance_id", "?")), reason)
 
     localizer: Producer[Any, Any] = Producer(
         localizer_factory(responders[0], issue, repo_skeleton, known_files, top_k=top_k)(),

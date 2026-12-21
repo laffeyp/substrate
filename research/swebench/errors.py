@@ -25,15 +25,15 @@ class DockerDaemonError(SwebenchRunnerError):
     reason = REASON_DOCKER_ERROR
 
 
-class ContainerCrashed(SwebenchRunnerError):
+class ContainerCrashedError(SwebenchRunnerError):
     reason = REASON_CONTAINER_CRASHED
 
 
-class GitOperationFailed(SwebenchRunnerError):
+class GitOperationFailedError(SwebenchRunnerError):
     reason = REASON_GIT_ERROR
 
 
-class HarnessTimeout(SwebenchRunnerError):
+class HarnessTimeoutError(SwebenchRunnerError):
     reason = REASON_TIMED_OUT
 
 
@@ -42,10 +42,10 @@ class HarnessError(SwebenchRunnerError):
 
 
 __all__ = [
-    "ContainerCrashed",
+    "ContainerCrashedError",
     "DockerDaemonError",
-    "GitOperationFailed",
+    "GitOperationFailedError",
     "HarnessError",
-    "HarnessTimeout",
+    "HarnessTimeoutError",
     "SwebenchRunnerError",
 ]

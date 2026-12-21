@@ -31,7 +31,7 @@ from research.swebench.matrix import (
 from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
 from substrate_language_models.exceptions import ProviderRateLimitedError
 from substrate_language_models.rate_limit import SemaphorePool
-from research.swebench.solver.firewall import FirewallViolation
+from research.swebench.solver.firewall import FirewallViolationError
 
 _ERROR_UNCLASSIFIED = "unclassified_error"
 
@@ -48,7 +48,7 @@ def classify_cell_error(exc: BaseException) -> tuple[str, bool]:
         return (exc.reason, False)
     if isinstance(exc, ProviderRateLimitedError):
         return (REASON_RATE_LIMITED, False)
-    if isinstance(exc, FirewallViolation):
+    if isinstance(exc, FirewallViolationError):
         return (f"{REASON_FIREWALL_VIOLATION}:{exc.reason}", False)
     if isinstance(exc, TimeoutError | asyncio.TimeoutError):
         return (REASON_TIMED_OUT, False)

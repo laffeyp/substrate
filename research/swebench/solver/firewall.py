@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 
-class FirewallViolation(ValueError):
+class FirewallViolationError(ValueError):
     def __init__(self, instance_id: str, reason: str) -> None:
         super().__init__(f"instance {instance_id} fails the firewall: {reason}")
         self.instance_id = instance_id
@@ -68,4 +68,4 @@ def firewall_check(instance: Mapping[str, Any]) -> tuple[bool, str]:
     return (True, "firewall ok")
 
 
-__all__ = ["FirewallViolation", "firewall_check"]
+__all__ = ["FirewallViolationError", "firewall_check"]

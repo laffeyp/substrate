@@ -15,7 +15,7 @@ from research.swebench.container_agent import solve_in_container
 from research.swebench.oracles import swebench_record_oracle
 from research.swebench.host import solve_on_host
 from research.swebench.solver.assemble import swebench_repair_topology
-from research.swebench.solver.firewall import FirewallViolation, firewall_check
+from research.swebench.solver.firewall import FirewallViolationError, firewall_check
 from research.swebench.solver.records import SelectedPatch
 from research.swebench.suite import PreparedPayload, safe_case_id
 from substrate import Initial, Producer, Topology, any_of, quiescence, threshold_count
@@ -179,7 +179,7 @@ def _build_solver_arm_from_payload(
     inst = case.ground_truth
     ok, reason = firewall_check(inst)
     if not ok:
-        raise FirewallViolation(str(inst.get("instance_id", "?")), reason)
+        raise FirewallViolationError(str(inst.get("instance_id", "?")), reason)
     payload = cast(PreparedPayload, case.payload)
     if "base_checkout" not in payload:
         raise ValueError(
