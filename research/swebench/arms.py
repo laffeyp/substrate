@@ -98,9 +98,9 @@ def swebench_solve_and_grade_arm(
             else str(case.ground_truth)
         )
         run_id = f"{name}-{safe_case_id(instance_id)}"
-        from research.swebench.solve_and_grade import swebench_solve_and_grade_topology
+        from research.swebench.solve_and_grade import SwebenchSolveAndGrade
 
-        return swebench_solve_and_grade_topology(
+        return SwebenchSolveAndGrade(
             responders=responders,
             base_checkout=str(payload["base_checkout"]),
             issue=str(payload["issue"]),
