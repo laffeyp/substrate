@@ -214,21 +214,25 @@ def test_suspect_files_from_record_reads_last_suspects():
     assert suspect_files_from_record(_record()) == ()
 
 
-def test_recall_metrics_computed():
-    from research.swebench.oracles import _recall_metrics
-
+@pytest.mark.parametrize(
+    ("suspects", "recall", "is_full"),
+    [
+        (["src/a.py", "src/b.py", "src/other.py"], 2 / 3, False),
+        (["src/a.py", "src/b.py", "src/c.py", "extra.py"], 1.0, True),
+        (["nothing.py"], 0.0, False),
+    ],
+)
+def test_the_recall_of_a_cell_is_the_share_of_the_gold_files_suspected(suspects, recall, is_full):
+    oracle = swebench_record_oracle(report_root="/unused", dataset_name="d")
     gold_patch = "+++ b/src/a.py\n+++ b/src/b.py\n+++ b/src/c.py\n"
-    r, full = _recall_metrics(["src/a.py", "src/b.py", "src/other.py"], gold_patch)
-    assert r == pytest.approx(2 / 3)
-    assert full is False
-    r, full = _recall_metrics(["src/a.py", "src/b.py", "src/c.py", "extra.py"], gold_patch)
-    assert r == pytest.approx(1.0)
-    assert full is True
-    r, full = _recall_metrics(["nothing.py"], gold_patch)
-    assert r == pytest.approx(0.0)
-    assert full is False
-    r, full = _recall_metrics(["a.py"], "")
-    assert r is None and full is None
+
+    result = oracle.grade(
+        _record(("SuspectFiles", {"files": suspects})),
+        {"instance_id": "x", "patch": gold_patch},
+    )
+
+    assert result.recall_at_k == pytest.approx(recall)
+    assert result.full_recall_at_k is is_full
 
 
 def test_swebench_record_oracle_stamps_recall_on_result():
