@@ -12,105 +12,113 @@ Environment:
     OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
+from __future__ import annotations
+
+import argparse
 import asyncio
-import sys
 import tempfile
-from collections import defaultdict
 from pathlib import Path
+from typing import NamedTuple, cast
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from research.assay.oracle import Oracle
+from research.assay.run import run_arm_on_case
+from research.assay.suite import FULL, Arm, Case, Topology
+from research.scripts.utils import LITE, Instance, across_repos
+from research.swebench.arms import solver_topology_from_payload
+from research.swebench.oracles import swebench_record_oracle
+from research.swebench.suite import PreparedPayload, prepare_swebench_case
+from substrate_language_models.ollama.responder import OllamaResponder
 
-from research.assay.run import run_arm_on_case  # noqa: E402
-from research.assay.suite import FULL, Arm  # noqa: E402
-from research.swebench.oracles import swebench_record_oracle  # noqa: E402
-from research.swebench.arms import solver_topology_from_payload  # noqa: E402
-from research.swebench.suite import prepare_swebench_case  # noqa: E402
-from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
-from research.swebench.solver.firewall import firewall_check  # noqa: E402
-
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 8
-MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen3-coder:480b-cloud"
 N_DRAFTS = 2
 
 
-def _pick_spanning_repos(dataset, n):
-    by_repo = defaultdict(list)
-    for inst in dataset:
-        ok, _ = firewall_check(inst)
-        if ok:
-            by_repo[inst["repo"]].append(inst)
-    picked, repos = [], sorted(by_repo)
-    i = 0
-    while len(picked) < n and any(by_repo[r] for r in repos):
-        r = repos[i % len(repos)]
-        if by_repo[r]:
-            picked.append(by_repo[r].pop(0))
-        i += 1
-    return picked
+class Attempts(NamedTuple):
+    attempted: list[str]
+    resolved: list[str]
+    skipped: list[tuple[str, str]]
 
 
 def main() -> None:
-    ds = list(load_dataset("princeton-nlp/SWE-bench_Lite", split="test"))
-    chosen = _pick_spanning_repos(ds, N)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("n_instances", nargs="?", type=int, default=8)
+    parser.add_argument("model", nargs="?", default="qwen3-coder:480b-cloud")
+    arguments = parser.parse_args()
+
+    chosen = across_repos(load_dataset(LITE, split="test"), arguments.n_instances)
     print(
-        f"chosen {len(chosen)} instances across repos: {sorted({c['repo'] for c in chosen})}",
+        f"chosen {len(chosen)} instances across repos: "
+        f"{sorted({instance['repo'] for instance in chosen})}",
+        flush=True,
+    )
+    arm = _solver_arm(arguments.model)
+    oracle = swebench_record_oracle(report_root=Path("process/runs/assays/run"), dataset_name=LITE)
+    records = Path(tempfile.mkdtemp(prefix="assay-run-"))
+    attempts = Attempts(attempted=[], resolved=[], skipped=[])
+    for instance in chosen:
+        _attempt(instance, arm, oracle, records, attempts)
+    _print_attempts(arguments.model, len(chosen), attempts)
+
+
+def _solver_arm(model: str) -> Arm:
+    def build(case: Case) -> Topology:
+        responders = [OllamaResponder(model, max_tokens=2048) for _ in range(N_DRAFTS)]
+        payload = cast(PreparedPayload, case.payload)
+        return solver_topology_from_payload(payload, responders, n=N_DRAFTS, max_rounds=2)
+
+    return Arm(name="solver", role=FULL, build=build)
+
+
+def _attempt(
+    instance: Instance, arm: Arm, oracle: Oracle, records: Path, attempts: Attempts
+) -> None:
+    instance_id = instance["instance_id"]
+    print(f"\n--- {instance_id} ({instance['repo']}) ---", flush=True)
+    try:
+        case = prepare_swebench_case(instance)
+    except Exception as error:  # noqa: BLE001 — one instance's boundary: a repository that cannot be set up is data
+        name, message = type(error).__name__, str(error)
+        print(f"  SKIPPED (setup failed): {name}: {message[:160]}", flush=True)
+        attempts.skipped.append((instance_id, f"{name}: {message[:120]}"))
+        return
+    try:
+        run = asyncio.run(run_arm_on_case(arm, case, oracle, records / case.case_id))
+    except Exception as error:  # noqa: BLE001 — one instance's boundary: a run that fails is data
+        name, message = type(error).__name__, str(error)
+        print(f"  RUN FAILED: {name}: {message[:160]}", flush=True)
+        attempts.skipped.append((instance_id, f"run: {name}: {message[:110]}"))
+        return
+    attempts.attempted.append(instance_id)
+    if run.result.passed:
+        attempts.resolved.append(instance_id)
+    print(
+        f"  resolved={run.result.passed} | {run.result.detail} | "
+        f"calls={run.usage.model_calls} elapsed_ms={run.elapsed_ms}",
         flush=True,
     )
 
-    oracle = swebench_record_oracle(
-        report_root=Path("process/runs/assays/run"), dataset_name="princeton-nlp/SWE-bench_Lite"
-    )
-    base_root = Path(tempfile.mkdtemp(prefix="assay-run-"))
 
-    attempted, resolved, skipped = [], [], []
-    for inst in chosen:
-        iid = inst["instance_id"]
-        print(f"\n--- {iid} ({inst['repo']}) ---", flush=True)
-        try:
-            case = prepare_swebench_case(inst)
-        except Exception as exc:  # noqa: BLE001 — a repo we can't set up yet is DATA, report it
-            print(f"  SKIPPED (setup failed): {type(exc).__name__}: {str(exc)[:160]}", flush=True)
-            skipped.append((iid, f"{type(exc).__name__}: {str(exc)[:120]}"))
-            continue
-
-        def build(c):  # type: ignore[no-untyped-def]
-            responders = [OllamaResponder(MODEL, max_tokens=2048) for _ in range(N_DRAFTS)]
-            return solver_topology_from_payload(c.payload, responders, n=N_DRAFTS, max_rounds=2)
-
-        arm = Arm(name="solver", role=FULL, build=build)
-        root = base_root / case.case_id
-        try:
-            res = asyncio.run(run_arm_on_case(arm, case, oracle, root))
-        except Exception as exc:  # noqa: BLE001 — a run that blows up is also data
-            print(f"  RUN FAILED: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
-            skipped.append((iid, f"run: {type(exc).__name__}: {str(exc)[:110]}"))
-            continue
-        attempted.append(iid)
-        if res.result.passed:
-            resolved.append(iid)
-        print(
-            f"  resolved={res.result.passed} | {res.result.detail} | "
-            f"calls={res.usage.model_calls} elapsed_ms={res.elapsed_ms}",
-            flush=True,
-        )
-
+def _print_attempts(model: str, n_chosen: int, attempts: Attempts) -> None:
+    n_attempted, n_resolved = len(attempts.attempted), len(attempts.resolved)
     print("\n==================== REAL RUN RESULT ====================", flush=True)
-    print(f"model: {MODEL}  (n_drafts={N_DRAFTS})", flush=True)
+    print(f"model: {model}  (n_drafts={N_DRAFTS})", flush=True)
     print(
-        f"chosen: {len(chosen)} | attempted: {len(attempted)} | could-not-attempt: {len(skipped)}",
+        f"chosen: {n_chosen} | attempted: {n_attempted} | "
+        f"could-not-attempt: {len(attempts.skipped)}",
         flush=True,
     )
     print(
-        f"RESOLVED: {len(resolved)}/{len(attempted)} attempted "
-        f"({len(resolved)}/{len(chosen)} of chosen) -> {resolved}",
+        f"RESOLVED: {n_resolved}/{n_attempted} attempted "
+        f"({n_resolved}/{n_chosen} of chosen) -> {attempts.resolved}",
         flush=True,
     )
-    if skipped:
+    if attempts.skipped:
         print("\ncould-not-attempt (the multi-repo work that's NOT done):", flush=True)
-        for iid, why in skipped:
-            print(f"  {iid}: {why}", flush=True)
+        for instance_id, reason in attempts.skipped:
+            print(f"  {instance_id}: {reason}", flush=True)
 
 
 if __name__ == "__main__":
