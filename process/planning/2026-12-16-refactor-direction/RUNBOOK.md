@@ -8,7 +8,7 @@
 
 ## Where it stands
 
-*2026-12-20.*
+*2026-12-21.*
 
 | Pass | What it does | State |
 | --- | --- | --- |
@@ -16,23 +16,17 @@
 | 2 | one representation of each thing (substrate) | closed, `pass-2/CLOSE.md` |
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
-| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | **under way: 639 active cards are written and reviewed; the build is approved (P2, 2026-12-20) and follows `pass-5/BUILD-ORDER.md`** |
+| 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | closed, `pass-5/CLOSE.md` |
 | 6 | the old forms go; the specs are amended | not started |
 | after 6 | the annotations come out of both repositories | not started |
 
-New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. A session still in the old form is work that pass 5 has yet to do.
+New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. Pass 5 moved the callers. The old forms remain until pass 6.
 
-Pass 5 began with 629 cards. Under E5, cards 116, 134, 180, 227, 238 and 401 stopped twice and were recut into one-file stages with independent review: 1124–1125 replace 116, 1126–1127 replace 134, 1141–1142 replace 180, 1143–1145 replace 401, 1146–1148 replace 227, and 1152–1154 replace 238. Those six original cards are superseded and are not built. Each record is in `pass-5/DECK-recut-NNN.md`, named for the original card. Additive repair 1151 fixes a test-worker leak discovered during 339; its review is in `pass-5/DECK-record-follower.md`. The active count is 639.
+Pass 5 began with 629 cards. Under E5, cards 116, 134, 180, 227, 238 and 401 were recut into one-file stages: 1124–1125 replace 116, 1126–1127 replace 134, 1141–1142 replace 180, 1143–1145 replace 401, 1146–1148 replace 227, and 1152–1154 replace 238. Those six originals were not built. Each record is in `pass-5/DECK-recut-NNN.md`. Additive 1151 owns the record follower found during 339; its review is in `pass-5/DECK-record-follower.md`. The active count was 639. Lines A–S of `pass-5/BUILD-ORDER.md` are built.
 
-Latest integration, 2026-12-20: **207 of 639 active cards are merged into `pass5`, covering lines A–F of `pass-5/BUILD-ORDER.md`**: the substrate merge is `c20af353`, and the substrate-ui merge is `acc90ce1`. The example-topology integration passed 1,395 tests (21 deselected); the app's affected integration passed 62. Lint, format, types, 10 substrate and 44 app import contracts, structure and the app baseline gates passed. The installed library's content digest is `4224afbed7d30979a8d0833dab86599483b3f4d17a305b8dbd46a1f4231d8c1d`. Card 170's missing-model skip was resolved by installing `qwen2.5-coder:7b`; its live test passed. The full pass-close checks (G1) remain for the end of the pass.
+G1 ran on substrate `86d787ef` and substrate-ui `f188eacc`. `pass-5/CLOSE.md` holds every command, its exit, the plan's gate and the extra searches. The named machine failures are cursor-agent not logged in, Claude's weekly limit (resets 2026-12-23 11:00 America/Los_Angeles), and Codex out of workspace credits. Conformance 06 A1.1 stays deferred.
 
-Lines G, H and J are in `/private/tmp/claude-501/s/501545528651/scratchpad/build/p5/`. G is `g/substrate` on `pass5-g` at `9d18692b` (card 237); remaining G is 1152–1154, 239–250, 261–290. H is `h/substrate` on `pass5-h` at `e993ec00` (card 349, line complete). J is `j/substrate-ui` on `pass5-j` at `2261a198` (card 420, line complete). G and H start from `c20af353`; J starts from `acc90ce1`, with an immutable detached `j/substrate` at `c20af353` beside it. Its development tools are installed with `uv sync --locked --extra dev --python 3.12`, required by the app's hook even though this sibling's tracked code stays fixed. G and H's sibling UI links are read-only. Cards 350 and 325 wait for line I. The completed F worktrees and branches are removed. Read current logs and status before resuming; the count above is the last integration, not the in-flight build count.
-
-On GitHub each pass is the branch `refactor/pass-N` of both repositories: passes 1 to 4 as they closed, and pass 5 as far as it stands (`git push origin pass5:refactor/pass-5`). The Architect approved this on 2026-12-20. Nothing is merged to `main`.
-
-G's replacement chain 1146–1148 has passed independent review and runs after 226, before 228. The reserved 1149–1150 are unused. Builders execute every numbered action, fenced command and inline assertion in written order; extracting only one form of command is not execution of the card.
-
-H ran reviewed repair 1151 after 338 and before 339. A controlled probe showed the old test's follower thread opening its record during the next test. The repair preserves public `follow`, owns its subprocess through cancellation and retains the reader's one-open assertion. G's replacement chain 1152–1154 has passed independent review (`scratchpad/review/pass-5/recut-238.md`, 0 findings) and runs after 237, before 239. The first stop on 238 was missing assertions; the second was Markdown-fence extraction truncating `_file` at an inner triple backtick. Cards 1152–1154 forbid that extraction and use four-backtick fences for source that contains triple backticks.
+On GitHub each pass is the branch `refactor/pass-N` of both repositories. Nothing is merged to `main`. A push needs the Architect's word.
 
 ## What to read, in order, each in full
 
@@ -85,7 +79,7 @@ A named class that holds its parts. Its `__init__` takes the topology's own para
 | `<root>/worktrees/pass1`, `pass2`, `pass2-readers` | `pass1-run2`, `pass2`, `pass2-readers` | closed passes |
 | `<root>/worktrees/pass3/substrate`, `.../substrate-ui` | `pass3-run2` in both | closed pass |
 | `<root>/worktrees/pass4/substrate`, `.../substrate-ui` | `pass4` in both | closed pass |
-| `<root>/worktrees/pass5/substrate`, `.../substrate-ui` | `pass5` in both | **the pass under way, cut from the end of pass 4** |
+| `<root>/worktrees/pass5/substrate`, `.../substrate-ui` | `pass5` in both | closed pass, cut from the end of pass 4 |
 
 Each pass works in its own folder beside these:
 
