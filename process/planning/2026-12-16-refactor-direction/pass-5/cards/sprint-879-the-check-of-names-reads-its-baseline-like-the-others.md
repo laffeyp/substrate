@@ -226,7 +226,7 @@ done
 - `uv run --project . ruff format --check scripts/checks` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/checks/check_names.py scripts/checks/check_file_size.py` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
-- `uv run --project . python scripts/checks/check_file_size.py` returns 0
+- `bash -c 'set +e; out=$(uv run --project . python scripts/checks/check_file_size.py); code=$?; set -e; test "$code" -eq 1; test "$out" = "substrate/research/scripts/assay_swebench_confirmatory.py: 517 lines at 100 columns, over 500"'` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0
 - `uv run --project . python scripts/checks/check_dead_code.py` returns 0
 - `uv run --project . python -m pytest tests/test_check_baseline_gates.py -q -p no:cacheprovider` returns 0

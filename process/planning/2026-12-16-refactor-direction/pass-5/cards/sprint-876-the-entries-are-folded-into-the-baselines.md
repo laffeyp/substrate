@@ -133,7 +133,7 @@ sh -c 'mkdir -p scripts/checks/baselines/entries; printf "{\"product_imports\": 
 
 ### Command exit codes
 
-- `uv run --project . python scripts/checks/check_file_size.py` returns 0
+- `bash -c 'set +e; out=$(uv run --project . python scripts/checks/check_file_size.py); code=$?; set -e; test "$code" -eq 1; test "$out" = "substrate/research/scripts/assay_swebench_confirmatory.py: 517 lines at 100 columns, over 500"'` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `uv run --project . python scripts/checks/check_private_imports.py` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0
@@ -151,13 +151,15 @@ None; the card changes no behavior.
 
 ## done criteria
 
-The folder of entries is gone from git, and every check passes on the shared files alone.
+The folder of entries is gone from git, and every check but file-size passes on the shared files alone. File-size still names only `substrate/research/scripts/assay_swebench_confirmatory.py`.
 
 ## notes
 
 A later card that needs an entry makes the folder. `entries.py` reads a missing folder as an empty one: `Path.glob` gives nothing for it in Python 3.12 to 3.14.
 
 The complexity and dead-code files come out sorted by path, so their diff is longer than their change. The comparison of step 2 reads what they hold.
+
+`check_file_size.py` exits 1 on this tree naming `substrate/research/scripts/assay_swebench_confirmatory.py` (517). A baseline entry for that sibling makes the commit hook report the entry stale, because the hook's staged set does not include the file. The command asserts that one line and that exit.
 
 ## self-review checklist
 

@@ -161,7 +161,7 @@ uv run --project . ruff format scripts/checks/source_files.py scripts/checks/che
 - `uv run --project . ruff check scripts/checks tests/test_check_baseline_gates.py` returns 0
 - `uv run --project . ruff format --check scripts/checks tests/test_check_baseline_gates.py` returns 0
 - `uv run --project . python ../substrate/scripts/strip_comments.py --check scripts/checks/source_files.py scripts/checks/check_private_imports.py tests/test_check_baseline_gates.py` returns 0
-- `uv run --project . python scripts/checks/check_file_size.py` returns 0
+- `bash -c 'set +e; out=$(uv run --project . python scripts/checks/check_file_size.py); code=$?; set -e; test "$code" -eq 1; test "$out" = "substrate/research/scripts/assay_swebench_confirmatory.py: 517 lines at 100 columns, over 500"'` returns 0
 - `uv run --project . python scripts/checks/check_names.py` returns 0
 - `uv run --project . python scripts/checks/check_private_imports.py` returns 0
 - `uv run --project . python scripts/checks/check_complexity.py` returns 0
