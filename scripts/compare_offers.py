@@ -3,13 +3,19 @@
 """Lists what a repository offered at one commit and does not offer, or offers changed, at another.
 
 Usage:
-    uv run python scripts/compare_offers.py BEFORE AFTER CHANGES [--repository FOLDER]
+    uv run python scripts/compare_offers.py BEFORE AFTER CHANGES
+        [--repository FOLDER] [--tool-events FOLDER COMMIT]
 
 BEFORE and AFTER are commits of the repository in FOLDER, which is the current one if left out. An
-offer is a public name of `substrate`, a command or one of its options, an example topology or one
-of its parameters, and a Struct of an example topology, such as an event, or one of its fields. They
-are read from the source text, so nothing of either commit is run. An option and a parameter have a
-default, which is compared as it is written.
+offer of either repository is a command or one of its options, a tool of a session, and a Struct of
+a tool's arguments or one of its fields. Those of substrate are also a public name, an example
+topology or one of its parameters, and the Structs of an example. Those of substrate-ui are also a
+route of its server, an application or one of its inputs, and the events of the session with their
+fields and values. They are read from the text of the files, so nothing of either commit is run. An
+option, a parameter, an input and a field have a default, which is compared as it is written.
+
+The session of substrate-ui took the events of its tools from substrate before they were its own.
+With `--tool-events` they are read from a COMMIT of substrate in FOLDER, beside what BEFORE offered.
 
 CHANGES is a TOML file of rulings. Each has a `line`, the words that name the change; a table
 `moved` from an old dotted name to the new one, which holds for every name under it; a table `now`
@@ -34,7 +40,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-from offers import Declaration, Offer, offers_of, sources_at
+from offers import NO_DEFAULT, Declaration, Kind, Offer, offers_of, sources_at, tool_loop_events
 
 
 class Change(NamedTuple):
@@ -129,6 +135,8 @@ class Comparison:
     def _compare_default(self, old: Declaration, new: Declaration) -> None:
         if old.default == new.default:
             return
+        if old.default == NO_DEFAULT and old.offer.kind is Kind.FIELD:
+            return
         places = f"{old.default} at {old.place}, {new.default} at {new.place}"
         told = f"{new.offer.to_text()}: {places}"
         line = self._changes.line_of_default(new)
@@ -168,9 +176,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("after", metavar="AFTER")
     parser.add_argument("changes", metavar="CHANGES", type=Path)
     parser.add_argument("--repository", type=Path, default=Path(), metavar="FOLDER")
+    parser.add_argument("--tool-events", nargs=2, default=(), metavar=("FOLDER", "COMMIT"))
     given = parser.parse_args(argv)
+    before = offers_of(sources_at(given.repository, given.before))
+    if given.tool_events:
+        folder, commit = given.tool_events
+        borrowed = {one.offer: one for one in tool_loop_events(sources_at(Path(folder), commit))}
+        if not borrowed:
+            parser.error(f"{commit} of {folder} holds no events of the tool loop")
+        before |= borrowed
     comparison = Comparison(
-        offers_of(sources_at(given.repository, given.before)),
+        before,
         offers_of(sources_at(given.repository, given.after)),
         Changes.from_toml(given.changes.read_text(encoding="utf-8")),
     )

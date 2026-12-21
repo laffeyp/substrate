@@ -6,16 +6,36 @@ from __future__ import annotations
 
 import ast
 import io
+import re
 import subprocess
 import tarfile
+import tomllib
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
-CLICK_PACKAGES = ("src/substrate/cli/", "src/substrate_command_line/")
-SCRIPT_FOLDERS = ("scripts/", "research/scripts/")
+CLICK_PACKAGES = ("src/substrate/cli/", "src/substrate_command_line/", "command_line/")
+SCRIPT_PLACES = ("scripts/", "research/scripts/", "server.py")
 EXAMPLE_FOLDERS = ("src/substrate/examples/", "src/substrate/topologies/", "example_topologies/")
+TOOL_FOLDERS = ("src/substrate/tools/", "src/substrate_tools/", "topologies/session/")
+SESSION_EVENTS = "topologies/session/events.py"
+TOOL_LOOP_EVENTS = "src/substrate/topologies/tool_loop/events.py"
+MANIFEST_FOLDERS = ("launch/manifests/", "backend/applications/manifests/")
+MANIFEST_SUFFIX = ".manifest.toml"
+HANDLERS = ("daemon/handler.py", "backend/handler.py")
+ROUTE_FORMS = {
+    "_exact": "{0}",
+    "_regex": "{0}",
+    "_between": "{0}*{1}",
+    "_after": "{0}*",
+    "_flat_after": "{0}*",
+    "_cli_pty": "/api/cli/*/pty/{0}/*",
+    "fullmatch": "{0}",
+    "startswith": "{0}*",
+}
+TOOL_NAME = re.compile(r"TOOL_NAME_\w+(?:: [^=]+)? = '(\w+)'$")
+METHOD = re.compile(r"_([A-Z]+)_ROUTES|do_([A-Z]+)")
 NO_DEFAULT = "no default"
 
 
@@ -27,9 +47,14 @@ class Kind(StrEnum):
     PARAMETER = "parameter"
     STRUCT = "struct"
     FIELD = "field"
+    VALUE = "value"
+    TOOL = "tool"
+    ROUTE = "route"
+    APPLICATION = "application"
+    INPUT = "input"
 
 
-WITH_DEFAULT = frozenset({Kind.OPTION, Kind.PARAMETER})
+WITH_DEFAULT = frozenset({Kind.OPTION, Kind.PARAMETER, Kind.INPUT})
 
 
 class Offer(NamedTuple):
@@ -73,13 +98,20 @@ class Sources:
         return {
             path: ast.parse(text, path)
             for path, text in self._texts.items()
-            if path.startswith(places)
+            if path.startswith(places) and path.endswith(".py")
+        }
+
+    def manifests(self, *places: str) -> dict[str, dict[str, Any]]:
+        return {
+            path: tomllib.loads(text)
+            for path, text in self._texts.items()
+            if path.startswith(places) and path.endswith(MANIFEST_SUFFIX)
         }
 
 
 def sources_at(repository: Path, commit: str) -> Sources:
     listing = _git_output(repository, "ls-tree", "-r", "--name-only", "-z", commit).decode()
-    paths = [path for path in listing.split("\0") if path.endswith(".py")]
+    paths = [path for path in listing.split("\0") if path.endswith((".py", MANIFEST_SUFFIX))]
     if not paths:
         return Sources({})
     archive = _git_output(repository, "archive", "--format=tar", commit, "--", *paths)
@@ -103,6 +135,7 @@ def public_names(sources: Sources) -> Iterator[Declaration]:
 
 def click_commands(sources: Sources) -> Iterator[Declaration]:
     modules = sources.modules(*CLICK_PACKAGES)
+    groups = _group_names(modules)
     shared = {
         _assigned_name(statement): Located(path, statement.value)
         for path, module in modules.items()
@@ -116,15 +149,28 @@ def click_commands(sources: Sources) -> Iterator[Declaration]:
                     shared.get(ast.unparse(decorator), Located(path, decorator))
                     for decorator in function.decorator_list
                 ]
-                yield from _command_declarations(function.name, decorators)
+                yield from _command_declarations(function.name, decorators, groups)
+
+
+def _group_names(modules: Mapping[str, ast.Module]) -> dict[str, str]:
+    return {
+        function.name: given[0]
+        for path, module in modules.items()
+        for function in ast.walk(module)
+        if isinstance(function, ast.FunctionDef)
+        for group, _ in _calls_of("group", (Located(path, one) for one in function.decorator_list))
+        if (given := _strings_given(group))
+    }
 
 
 def _command_declarations(
-    function_name: str, decorators: Sequence[Located]
+    function_name: str, decorators: Sequence[Located], groups: Mapping[str, str]
 ) -> Iterator[Declaration]:
     for command, place in _calls_of("command", decorators):
         given = _strings_given(command)
-        name = given[0] if given else function_name.replace("_", "-")
+        own_name = given[0] if given else function_name.replace("_", "-")
+        group = groups.get(ast.unparse(command.func).removesuffix(".command"), "")
+        name = f"{group} {own_name}".lstrip()
         yield Declaration(Offer(Kind.COMMAND, name), place)
         for argument, argument_place in _calls_of("argument", decorators):
             offer = Offer(Kind.OPTION, f"{name} {_strings_given(argument)[0]}")
@@ -137,10 +183,8 @@ def _command_declarations(
 
 
 def script_options(sources: Sources) -> Iterator[Declaration]:
-    for path, module in sources.modules(*SCRIPT_FOLDERS).items():
-        expressions = (node for node in ast.walk(module) if isinstance(node, ast.expr))
-        located = (Located(path, expression) for expression in expressions)
-        for call, place in _calls_of("add_argument", located):
+    for path, module in sources.modules(*SCRIPT_PLACES).items():
+        for call, place in _calls_of("add_argument", _expressions(path, module)):
             for spelling in _strings_given(call):
                 offer = Offer(Kind.OPTION, f"{path} {spelling}")
                 yield Declaration(offer, place, _default_given(call))
@@ -201,7 +245,81 @@ def _class_declarations(
         for member in declared.body:
             if isinstance(member, ast.AnnAssign):
                 field = Offer(Kind.FIELD, f"{name}.{ast.unparse(member.target)}")
-                yield Declaration(field, f"{path}:{member.lineno}")
+                written = NO_DEFAULT if member.value is None else ast.unparse(member.value)
+                yield Declaration(field, f"{path}:{member.lineno}", written)
+
+
+def session_tools(sources: Sources) -> Iterator[Declaration]:
+    for path, module in sources.modules(*TOOL_FOLDERS).items():
+        for statement in module.body:
+            if named := TOOL_NAME.match(ast.unparse(statement)):
+                yield Declaration(Offer(Kind.TOOL, named[1]), f"{path}:{statement.lineno}")
+
+
+def tool_arguments(sources: Sources) -> Iterator[Declaration]:
+    for path, module in sources.modules(*TOOL_FOLDERS).items():
+        if any(_calls_of("Tool", _expressions(path, module))):
+            yield from _session_classes(path, module)
+
+
+def session_events(sources: Sources) -> Iterator[Declaration]:
+    for path, module in sources.modules(SESSION_EVENTS).items():
+        yield from _session_classes(path, module)
+
+
+def tool_loop_events(library: Sources) -> Iterator[Declaration]:
+    for path, module in library.modules(TOOL_LOOP_EVENTS).items():
+        yield from _session_classes(path, module)
+
+
+def _session_classes(path: str, module: ast.Module) -> Iterator[Declaration]:
+    for statement in module.body:
+        if isinstance(statement, ast.ClassDef):
+            name = f"session.{statement.name}"
+            yield from _class_declarations(path, name, statement, set())
+            if "StrEnum" in _base_names(statement):
+                yield from _members(path, name, statement)
+
+
+def _members(path: str, name: str, declared: ast.ClassDef) -> Iterator[Declaration]:
+    for member in declared.body:
+        if isinstance(member, ast.Assign):
+            offer = Offer(Kind.VALUE, f"{name}.{_assigned_name(member)}")
+            yield Declaration(offer, f"{path}:{member.lineno}", ast.unparse(member.value))
+
+
+def applications(sources: Sources) -> Iterator[Declaration]:
+    for path, manifest in sources.manifests(*MANIFEST_FOLDERS).items():
+        yield Declaration(Offer(Kind.APPLICATION, manifest["name"]), path)
+        for name, given in manifest["inputs"].items():
+            written = repr(given["default"]) if "default" in given else NO_DEFAULT
+            yield Declaration(Offer(Kind.INPUT, f"{manifest['name']}.{name}"), path, written)
+
+
+def server_routes(sources: Sources) -> Iterator[Declaration]:
+    for path, module in sources.modules(*HANDLERS).items():
+        for statement in ast.walk(module):
+            if method := _method_answered(statement):
+                yield from _routes_in(path, method, statement)
+
+
+def _method_answered(statement: ast.AST) -> str | None:
+    match statement:
+        case ast.AnnAssign(target=ast.Name(id=name)) | ast.FunctionDef(name=name):
+            named = METHOD.fullmatch(name)
+            return named and (named[1] or named[2])
+    return None
+
+
+def _routes_in(path: str, method: str, statement: ast.AST) -> Iterator[Declaration]:
+    for form, route in ROUTE_FORMS.items():
+        for call, place in _calls_of(form, _expressions(path, statement)):
+            given = (text.replace("([^/]+)", "*") for text in _strings_given(call))
+            yield Declaration(Offer(Kind.ROUTE, f"{method} {route.format(*given)}"), place)
+
+
+def _expressions(path: str, node: ast.AST) -> Iterator[Located]:
+    return (Located(path, one) for one in ast.walk(node) if isinstance(one, ast.expr))
 
 
 def _parameters(path: str, owner: str, function: ast.FunctionDef) -> Iterator[Declaration]:
@@ -246,6 +364,11 @@ READERS: tuple[Callable[[Sources], Iterator[Declaration]], ...] = (
     click_commands,
     script_options,
     example_topologies,
+    session_tools,
+    tool_arguments,
+    session_events,
+    applications,
+    server_routes,
 )
 
 

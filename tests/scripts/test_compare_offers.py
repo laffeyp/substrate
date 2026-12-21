@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
 
 from compare_offers import main  # noqa: E402
+from offers import TOOL_LOOP_EVENTS  # noqa: E402
 
 FACE = "src/substrate/__init__.py"
 COMMANDS = "src/substrate/cli/run.py"
@@ -31,6 +32,40 @@ BEFORE = {
         "def debate_topology(*, max_rounds=3, topic='tides') -> Topology: ...\n"
     ),
 }
+APP = {
+    "command_line/session.py": (
+        '@click.group("session")\ndef session_group(): ...\n\n\n'
+        '@session_group.command("ls")\n@click.option("--all", is_flag=True)\ndef listed(): ...\n'
+    ),
+    "daemon/handler.py": (
+        '_GET_ROUTES: tuple[Route, ...] = ((_between("/api/session/", "/runs"), runs),)\n\n\n'
+        "class Handler:\n    def do_DELETE(self):\n"
+        '        if self.path.startswith("/api/session/"):\n            delete(self)\n'
+    ),
+    "launch/manifests/daily.manifest.toml": (
+        'name = "daily"\n\n[inputs]\ndriver_model = {type = "string", default = "claude"}\n'
+    ),
+    "server.py": 'parser.add_argument("--port", type=int, default=8765)\n',
+    "topologies/session/events.py": "class Park(Struct, frozen=True):\n    reason: str\n",
+    "topologies/session/session_tools/listings.py": (
+        'TOOL_NAME_LIST: Final[str] = "list_records"\n\n\n'
+        "class ListArgs(Struct, frozen=True):\n    limit: int\n\n\n"
+        "def listing():\n    return Tool(TOOL_NAME_LIST, args_type=ListArgs)\n"
+    ),
+}
+TOOL_EVENTS = (
+    'class Origin(StrEnum):\n    REPLY = "reply"\n    MCP = "mcp"\n\n\n'
+    "class ToolCall(Struct, frozen=True):\n    call_id: str\n    origin: str = Origin.REPLY\n"
+)
+MOVED_APP = {
+    "backend/handler.py": (
+        '_GET_ROUTES: tuple[Route, ...] = ((_between("/api/session/", "/runs"), runs),)\n'
+        '_DELETE_ROUTES: tuple[Route, ...] = ((_regex(r"/api/session/([^/]+)"), delete),)\n'
+    ),
+    "backend/applications/manifests/daily.manifest.toml": APP[
+        "launch/manifests/daily.manifest.toml"
+    ],
+} | {path: text for path, text in APP.items() if not path.startswith(("daemon/", "launch/"))}
 DEBATE_CLASS = (
     "class Turn(Struct, frozen=True):\n    speaker: int\n    text: str\n\n\n"
     "class Conversation(Topology): ...\n\n\n"
@@ -73,14 +108,26 @@ def compare(tmp_path, capsys):
     folder.mkdir()
     repository = Repository(folder)
 
-    def run(before, after, changes="ruling = []\n"):
+    def run(before, after, changes="ruling = []\n", options=()):
         rulings = tmp_path / "changes.toml"
         rulings.write_text(changes)
         commits = [repository.commit(before), repository.commit(after)]
-        code = main([*commits, str(rulings), "--repository", str(folder)])
+        code = main([*commits, str(rulings), "--repository", str(folder), *options])
         return code, capsys.readouterr().out.splitlines()
 
     return run
+
+
+@pytest.fixture
+def library(tmp_path):
+    folder = tmp_path / "library"
+    folder.mkdir()
+    repository = Repository(folder)
+
+    def options(files):
+        return ("--tool-events", str(folder), repository.commit(files))
+
+    return options
 
 
 def _moved_to(text):
@@ -266,3 +313,74 @@ def test_a_commit_that_offers_nothing_is_refused(compare):
     code, lines = compare({"notes.txt": "no Python here\n"}, BEFORE)
 
     assert (code, lines) == (1, ["0 offers before, 0 changes named by a line above"])
+
+
+def test_the_app_is_compared_across_the_move_of_its_folders(compare):
+    told = ["12 offers before, 0 changes named by a line above"]
+
+    assert compare(APP, MOVED_APP) == (0, told)
+
+
+@pytest.mark.parametrize(
+    ("path", "lost"),
+    [
+        ("command_line/session.py", ["command session ls", "option session ls --all"]),
+        (
+            "backend/handler.py",
+            ["route DELETE /api/session/*", "route GET /api/session/*/runs"],
+        ),
+        (
+            "backend/applications/manifests/daily.manifest.toml",
+            ["application daily", "input daily.driver_model"],
+        ),
+        ("server.py", ["option server.py --port"]),
+        ("topologies/session/events.py", ["field session.Park.reason", "struct session.Park"]),
+        (
+            "topologies/session/session_tools/listings.py",
+            ["field session.ListArgs.limit", "struct session.ListArgs", "tool list_records"],
+        ),
+    ],
+)
+def test_each_kind_of_offer_of_the_app_that_is_gone_is_a_loss(compare, path, lost):
+    code, lines = compare(APP, {kept: text for kept, text in MOVED_APP.items() if kept != path})
+
+    assert code == 1
+    assert sorted(_refused(lines)) == [f"LOST {offer}: no line names it" for offer in lost]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "told"),
+    [
+        ("    origin: str = Origin.REPLY\n", "", "LOST field session.ToolCall.origin"),
+        ('    MCP = "mcp"\n', "", "LOST value session.Origin.MCP"),
+        ('"mcp"', '"channel"', "CHANGED value session.Origin.MCP: 'mcp'"),
+        ("Origin.REPLY", "Origin.MCP", "CHANGED field session.ToolCall.origin: Origin.REPLY"),
+    ],
+)
+def test_a_tool_event_the_app_took_from_the_library_is_compared(compare, library, old, new, told):
+    options = library({TOOL_LOOP_EVENTS: TOOL_EVENTS})
+    path = "topologies/session/events.py"
+    kept = MOVED_APP | {path: MOVED_APP[path] + TOOL_EVENTS}
+    lossy = MOVED_APP | {path: MOVED_APP[path] + TOOL_EVENTS.replace(old, new)}
+
+    code, lines = compare(APP, kept, options=options)
+    changed_code, changed_lines = compare(APP, lossy, options=options)
+
+    assert (code, _refused(lines)) == (0, [])
+    assert changed_code == 1
+    assert [line for line in _refused(changed_lines) if line.startswith(told)]
+
+
+def test_a_library_without_tool_events_is_refused(compare, library):
+    with pytest.raises(SystemExit):
+        compare(APP, MOVED_APP, options=library({"notes.txt": "no events here\n"}))
+
+
+def test_an_input_with_another_default_is_told(compare):
+    path = "backend/applications/manifests/daily.manifest.toml"
+
+    code, lines = compare(APP, MOVED_APP | {path: MOVED_APP[path].replace("claude", "codex")})
+
+    (changed,) = _refused(lines)
+    assert code == 1
+    assert changed.startswith("CHANGED input daily.driver_model: 'claude' at ")
