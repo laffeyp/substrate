@@ -53,6 +53,32 @@ def test_parseable_pytest_id_missing_from_test_patch_fails() -> None:
     assert "tests/test_x.py::test_y" in reason
 
 
+def test_a_fix_that_changes_a_file_of_the_tests_fails() -> None:
+    ok, reason = firewall_check(
+        _instance(
+            patch="+++ b/tests/test_m.py\n",
+            test_patch="+++ b/tests/test_m.py\n",
+            fail_to_pass=["tests/test_m.py::test_new"],
+        )
+    )
+    assert ok is False
+    assert reason == "patch and test_patch share files (grade leak): ['tests/test_m.py']"
+
+
+def test_real_django_shape_in_another_file_fails() -> None:
+    ok, _reason = firewall_check(
+        _instance(
+            patch="+++ b/django/contrib/auth/forms.py\n",
+            test_patch="+++ b/tests/auth_tests/other_file.py\n",
+            fail_to_pass=[
+                "test_link_to_password_reset_in_helptext_via_to_field "
+                "(auth_tests.test_forms.UserChangeFormTest)"
+            ],
+        )
+    )
+    assert ok is False
+
+
 def test_parseable_unittest_id_added_by_test_patch_passes() -> None:
     ok, reason = firewall_check(
         _instance(

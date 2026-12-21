@@ -26,6 +26,7 @@ from research.swebench.harness import (
 )
 from research.swebench.oracles import (
     model_patch_from_record,
+    suspect_files_from_record,
     swebench_oracle,
     swebench_record_oracle,
 )
@@ -141,7 +142,7 @@ def test_read_run_report_asserts_schema_version(tmp_path):
     assert read_run_report(good)["resolved_ids"] == ["a"]
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps({"schema_version": 1}))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="schema_version 2 expected; got 1"):
         read_run_report(bad)
 
 
@@ -158,54 +159,7 @@ def test_swebench_oracle_grades_from_a_prerun_report(tmp_path):
     assert miss.passed is False and "no swebench report" in miss.detail
 
 
-def test_firewall_check_both_test_id_formats() -> None:
-    from research.swebench.solver.firewall import firewall_check
-
-    clean = {
-        "patch": "+++ b/src/m.py\n",
-        "test_patch": "+++ b/tests/test_m.py\n",
-        "FAIL_TO_PASS": ["tests/test_m.py::test_new"],
-    }
-    assert firewall_check(clean)[0] is True
-
-    shared = {
-        "patch": "+++ b/tests/test_m.py\n",
-        "test_patch": "+++ b/tests/test_m.py\n",
-        "FAIL_TO_PASS": ["tests/test_m.py::test_new"],
-    }
-    assert firewall_check(shared)[0] is False
-
-    preexisting = {
-        "patch": "+++ b/src/m.py\n",
-        "test_patch": "+++ b/tests/test_other.py\n",
-        "FAIL_TO_PASS": ["tests/test_m.py::test_x"],
-    }
-    assert firewall_check(preexisting)[0] is False
-
-    django_clean = {
-        "patch": "+++ b/django/contrib/auth/forms.py\n",
-        "test_patch": "+++ b/tests/auth_tests/test_forms.py\n",
-        "FAIL_TO_PASS": [
-            "test_link_to_password_reset_in_helptext_via_to_field "
-            "(auth_tests.test_forms.UserChangeFormTest)"
-        ],
-    }
-    assert firewall_check(django_clean)[0] is True
-
-    django_leak = {
-        "patch": "+++ b/django/contrib/auth/forms.py\n",
-        "test_patch": "+++ b/tests/auth_tests/other_file.py\n",
-        "FAIL_TO_PASS": [
-            "test_link_to_password_reset_in_helptext_via_to_field "
-            "(auth_tests.test_forms.UserChangeFormTest)"
-        ],
-    }
-    assert firewall_check(django_leak)[0] is False
-
-
 def test_suspect_files_from_record_reads_last_suspects():
-    from research.swebench.oracles import suspect_files_from_record
-
     rec = _record(
         ("SuspectFiles", {"files": ["a.py", "b.py"]}),
         ("SuspectFiles", {"files": ["c.py", "d.py"]}),
