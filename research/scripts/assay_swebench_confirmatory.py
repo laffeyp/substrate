@@ -56,39 +56,33 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import msgspec
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.assay.cells import write_report_file  # noqa: E402
-from substrate_assays.assay_format import Verdict  # noqa: E402
-from research.assay.preregistration import (  # noqa: E402
-    fingerprint as _fingerprint_shared,
-)
-from research.assay.preregistration import (  # noqa: E402
-    guard as preregistration_guard,
-)
-from research.assay.run import (  # noqa: E402
+from research.assay.cells import write_report_file
+from research.assay.preregistration import fingerprint, guard
+from research.assay.run import (
     CellOutcome,
     PerCellBudget,
+    cell_name,
+    first_failure,
     run_suite_with_salvage,
 )
-from research.assay.suite import Arm, Case, Suite  # noqa: E402
-from research.swebench.batch_grade import batch_grade_from_records  # noqa: E402
-from research.swebench.harness import timeout_for_instance  # noqa: E402
-from research.swebench.oracles import SwebenchExtractOnlyOracle  # noqa: E402
-from research.swebench.predictions import DEFAULT_MODEL_NAME  # noqa: E402
-from research.swebench.suite import (  # noqa: E402
-    prepare_swebench_case,
-    swebench_solve_and_grade_suite,
-    swebench_suite,
+from research.assay.suite import Arm, Case, Suite
+from research.scripts.utils import (
+    Instance,
+    append_row,
+    foreign_fingerprints,
+    pace,
+    rows_by_cell,
 )
-
-from research.swebench.confirmatory import (  # noqa: E402
+from research.swebench.batch_grade import batch_grade_from_records
+from research.swebench.confirmatory import (
     build_arms_for_mode,
     classify_cell_error,
     interleave_by_repo,
@@ -96,355 +90,130 @@ from research.swebench.confirmatory import (  # noqa: E402
     shape_row,
     write_cases_sidecar,
 )
-
-MODELS = os.environ.get("SWEBENCH_MODELS", "llama3.2:1b").split(",")
-N = int(os.environ.get("SWEBENCH_N", "3"))
-LIMIT = int(os.environ.get("SWEBENCH_LIMIT", "3"))
-TRIALS = int(os.environ.get("SWEBENCH_TRIALS", "1"))
-CONCURRENCY = int(os.environ.get("SWEBENCH_CONCURRENCY", "8"))
-ROLE = os.environ.get("SWEBENCH_ROLE", "full")
-ARM_NAME = os.environ.get("SWEBENCH_ARM_NAME", "swebench_solver")
-CELLS = Path(os.environ.get("SWEBENCH_CELLS", "process/runs/assays/smoke/swebench_cells.jsonl"))
-SCRATCH = Path(os.environ.get("SWEBENCH_SCRATCH", "process/runs/assays/smoke/records"))
-DATASET = os.environ.get("SWEBENCH_DATASET", "princeton-nlp/SWE-bench_Verified")
-SPLIT = os.environ.get("SWEBENCH_SPLIT", "test")
-MARGIN = float(os.environ.get("SWEBENCH_MARGIN", "0.10"))
-CONTROL = os.environ.get("SWEBENCH_CONTROL", ARM_NAME)
-RUN_TIMEOUT = float(os.environ.get("SWEBENCH_RUN_TIMEOUT", "1800"))
-SALVAGE = os.environ.get("SWEBENCH_SALVAGE", "")
-PREG = os.environ.get("SWEBENCH_PREG", "")
-ARMS_MODE = os.environ.get("SWEBENCH_ARMS", "solver")
-ENSEMBLE = [m.strip() for m in os.environ.get("SWEBENCH_ENSEMBLE", "").split(",") if m.strip()]
-K_CALLS = int(os.environ.get("SWEBENCH_K", "0"))
-REPRO_K = int(os.environ.get("SWEBENCH_REPRO_K", "1"))
-SKIP_BASE_PYTEST = (
-    os.environ.get("SWEBENCH_SKIP_BASE_PYTEST", "1" if "Verified" in DATASET else "0") == "1"
+from research.swebench.harness import timeout_for_instance
+from research.swebench.oracles import SwebenchExtractOnlyOracle
+from research.swebench.predictions import DEFAULT_MODEL_NAME
+from research.swebench.solver.docker_test_runner import instance_image
+from research.swebench.suite import (
+    prepare_swebench_case,
+    swebench_solve_and_grade_suite,
+    swebench_suite,
 )
-BATCH_GRADE = os.environ.get("SWEBENCH_BATCH_GRADE", "0") == "1"
-PREPULL_IMAGES = os.environ.get("SWEBENCH_PREPULL_IMAGES", "1") == "1"
+from substrate_assays.assay_format import SWEBENCH_ASSAY_KIND, Verdict, read_rows
 
-_RUN_ID = ""
-_CONFIG_FP = ""
-_fingerprint = _fingerprint_shared
+type PreparedCase = tuple[Case, Instance]
 
 
-def _config() -> dict[str, object]:
-    return {
-        "models": MODELS,
-        "n": N,
-        "limit": LIMIT,
-        "trials": TRIALS,
-        "role": ROLE,
-        "arm_name": ARM_NAME,
-        "dataset": DATASET,
-        "split": SPLIT,
-        "margin": MARGIN,
-        "control_arm": CONTROL,
-        "run_timeout": RUN_TIMEOUT,
-        "skip_base_pytest": SKIP_BASE_PYTEST,
-        "batch_grade": BATCH_GRADE,
-        "assay_kind": "swebench",
-    }
+class Settings(msgspec.Struct, frozen=True):
+    models: list[str]
+    draft_count: int
+    limit: int
+    instance_ids: frozenset[str] | None
+    trials: int
+    concurrency: int
+    arms_mode: str
+    role: str
+    arm_name: str
+    ensemble: list[str]
+    matched_compute_calls: int
+    reproduction_count: int
+    control_arm: str
+    margin: float
+    preregistration: str
+    dataset: str
+    split: str
+    cells: Path
+    scratch: Path
+    salvage: Path | None
+    run_timeout: float
+    is_base_pytest_skipped: bool
+    is_batch_graded: bool
+    is_image_pulled_first: bool
+
+    @classmethod
+    def from_environment(cls, environment: Mapping[str, str]) -> Settings:
+        def text(name: str, default: str) -> str:
+            return environment.get(f"SWEBENCH_{name}", default)
+
+        dataset = text("DATASET", "princeton-nlp/SWE-bench_Verified")
+        arm_name = text("ARM_NAME", "swebench_solver")
+        salvage = text("SALVAGE", "")
+        asked = text("INSTANCE_IDS", "").strip()
+        return cls(
+            models=text("MODELS", "llama3.2:1b").split(","),
+            draft_count=int(text("N", "3")),
+            limit=int(text("LIMIT", "3")),
+            instance_ids=frozenset(_names(asked)) if asked else None,
+            trials=int(text("TRIALS", "1")),
+            concurrency=int(text("CONCURRENCY", "8")),
+            arms_mode=text("ARMS", "solver"),
+            role=text("ROLE", "full"),
+            arm_name=arm_name,
+            ensemble=_names(text("ENSEMBLE", "")),
+            matched_compute_calls=int(text("K", "0")),
+            reproduction_count=int(text("REPRO_K", "1")),
+            control_arm=text("CONTROL", arm_name),
+            margin=float(text("MARGIN", "0.10")),
+            preregistration=text("PREG", ""),
+            dataset=dataset,
+            split=text("SPLIT", "test"),
+            cells=Path(text("CELLS", "process/runs/assays/smoke/swebench_cells.jsonl")),
+            scratch=Path(text("SCRATCH", "process/runs/assays/smoke/records")),
+            salvage=Path(salvage) if salvage else None,
+            run_timeout=float(text("RUN_TIMEOUT", "1800")),
+            is_base_pytest_skipped=text("SKIP_BASE_PYTEST", "1" if "Verified" in dataset else "0")
+            == "1",
+            is_batch_graded=text("BATCH_GRADE", "0") == "1",
+            is_image_pulled_first=text("PREPULL_IMAGES", "1") == "1",
+        )
 
 
-def _load_rows() -> dict[tuple[str, str, int], dict[str, object]]:
-    rows: dict[tuple[str, str, int], dict[str, object]] = {}
-    if CELLS.exists():
-        for line in CELLS.read_text().splitlines():
-            if line.strip():
-                r = json.loads(line)
-                rows[(str(r["arm"]), str(r["case_id"]), int(r["trial"]))] = r
-    return rows
+def _names(listed: str) -> list[str]:
+    return [name.strip() for name in listed.split(",") if name.strip()]
 
 
-def _print_report() -> int:
-    if not CELLS.exists():
-        print(f"no cells at {CELLS}", flush=True)
+def main() -> int:
+    settings = Settings.from_environment(os.environ)
+    if sys.argv[1:2] == ["report"]:
+        return _print_report(settings.cells)
+    return asyncio.run(_run(settings))
+
+
+def _print_report(cells: Path) -> int:
+    if not cells.exists():
+        print(f"no cells at {cells}", flush=True)
         return 64
-    report, meta = write_report_file(CELLS)
-    print(
-        json.dumps(
-            {"report": msgspec.to_builtins(report), "meta": meta},
-            indent=2,
-            default=str,
-            sort_keys=True,
-        ),
-        flush=True,
-    )
+    report, meta = write_report_file(cells)
+    written = {"report": msgspec.to_builtins(report), "meta": meta}
+    print(json.dumps(written, indent=2, default=str, sort_keys=True), flush=True)
     return 0
 
 
-def _emit_stderr_event(boundary: str, kind: str, payload: dict[str, Any]) -> None:
-    line = json.dumps(
-        {"t": time.time(), "kind": kind, "boundary": boundary, "payload": payload},
-        sort_keys=True,
-        separators=(",", ":"),
+async def _run(settings: Settings) -> int:
+    run_id = f"run-{int(time.time())}"
+    arms, configuration = _registered_arms(settings)
+    control = str(configuration["control_arm"])
+    preflight_models(
+        [*settings.models, *(m for m in settings.ensemble if m not in settings.models)]
     )
-    print(line, file=sys.stderr, flush=True)
-
-
-async def _prepull_images(ds: list[dict[str, Any]]) -> None:
-    from research.swebench.solver.docker_test_runner import instance_image
-
-    unique_images = sorted({instance_image(inst["instance_id"]) for inst in ds})
-    print(f"pre-pulling {len(unique_images)} unique instance images...", flush=True)
-    pull_sem = asyncio.Semaphore(min(CONCURRENCY, 4))
-
-    async def _pull(image: str) -> str:
-        started = time.monotonic()
-        _emit_stderr_event("image_pull", "ImageRequested", {"image": image})
-        async with pull_sem:
-            p = await asyncio.to_thread(
-                subprocess.run,
-                ["docker", "pull", "--platform", "linux/amd64", image],
-                capture_output=True,
-                text=True,
-                timeout=1800,
-            )
-        wall_ms = int((time.monotonic() - started) * 1000)
-        if p.returncode == 0:
-            _emit_stderr_event("image_pull", "ImagePulled", {"image": image, "wall_ms": wall_ms})
-        else:
-            _emit_stderr_event(
-                "image_pull",
-                "ImageMissing",
-                {
-                    "image": image,
-                    "wall_ms": wall_ms,
-                    "returncode": p.returncode,
-                    "stderr_tail": (p.stderr or "")[-400:],
-                },
-            )
-        return f"  {image}: rc={p.returncode}"
-
-    pulls = await asyncio.gather(*(_pull(img) for img in unique_images), return_exceptions=True)
-    for pr in pulls:
-        print(pr if not isinstance(pr, BaseException) else f"  pull error: {pr!r}", flush=True)
-
-
-async def _run() -> int:
-    global _CONFIG_FP, _RUN_ID
-    _RUN_ID = f"run-{int(time.time())}"
-
-    arms, params_by_arm, control = build_arms_for_mode(
-        models=MODELS,
-        arms_mode=ARMS_MODE,
-        arm_name=ARM_NAME,
-        role=ROLE,
-        draft_count=N,
-        ensemble=ENSEMBLE,
-        matched_compute_calls=K_CALLS,
-        reproduction_count=REPRO_K,
-        scratch=SCRATCH,
-        dataset=DATASET,
-        control_arm=CONTROL,
-    )
-    cfg = _config()
-    cfg["arms_mode"] = ARMS_MODE
-    cfg["ensemble"] = ENSEMBLE
-    cfg["k_calls"] = K_CALLS
-    cfg["control_arm"] = control
-    if PREG:
-        pre = preregistration_guard(PREG, arms, params_by_arm=params_by_arm)
-        cfg["preregistration"] = {"path": pre.path, "arms_hash": pre.arms_hash}
-        cfg["comparator"] = dict(pre.comparator)
-        cfg["graded_rate_floor"] = pre.graded_rate_floor
-        print(
-            f"pre-registration verified: {pre.path} arms_hash={pre.arms_hash} "
-            f"comparator={pre.comparator['source']}={pre.comparator['resolve_rate']} "
-            f"graded_rate_floor={pre.graded_rate_floor}",
-            flush=True,
+    config_fp = fingerprint(configuration)
+    done = _continued_rows(settings, config_fp)
+    settings.cells.with_suffix(".meta.json").write_text(
+        json.dumps(
+            {"config_fp": config_fp, "run_id": run_id, **configuration}, indent=2, sort_keys=True
         )
-    print(
-        f"arms_mode={ARMS_MODE} arms=[{', '.join(a.name for a in arms)}] control={control}",
-        flush=True,
     )
 
-    preflight_models(list(MODELS) + [m for m in ENSEMBLE if m not in MODELS])
-
-    _CONFIG_FP = _fingerprint(cfg)
-    CELLS.parent.mkdir(parents=True, exist_ok=True)
-    SCRATCH.mkdir(parents=True, exist_ok=True)
-    done = _load_rows()
-
-    foreign = {str(r.get("config_fp")) for r in done.values() if r.get("config_fp")} - {_CONFIG_FP}
-    if foreign:
-        raise SystemExit(
-            f"{CELLS} holds cells from config(s) {foreign}, current is {_CONFIG_FP}. "
-            "Use a fresh SWEBENCH_CELLS (or delete it) — refusing to mix configs."
-        )
-
-    (CELLS.parent / f"{CELLS.stem}.meta.json").write_text(
-        json.dumps({"config_fp": _CONFIG_FP, "run_id": _RUN_ID, **cfg}, indent=2, sort_keys=True)
-    )
-
-    ds = list(load_dataset(DATASET, split=SPLIT))
-    instance_ids_env = os.environ.get("SWEBENCH_INSTANCE_IDS", "").strip()
-    if instance_ids_env:
-        wanted = {s.strip() for s in instance_ids_env.split(",") if s.strip()}
-        ds = [inst for inst in ds if str(inst["instance_id"]) in wanted]
-    if LIMIT:
-        ds = ds[:LIMIT]
-    ds = interleave_by_repo(ds)
-    print(f"loaded {len(ds)} instances from {DATASET}:{SPLIT}", flush=True)
-
-    if PREPULL_IMAGES:
-        await _prepull_images(ds)
-
-    print(
-        f"preparing {len(ds)} cases at CONCURRENCY={CONCURRENCY} "
-        f"(skip_base_pytest={SKIP_BASE_PYTEST})...",
-        flush=True,
-    )
-    prep_sem = asyncio.Semaphore(CONCURRENCY)
-    prep_progress = {"done": 0}
-    prep_lock = asyncio.Lock()
-
-    async def _prep_one(inst: dict[str, Any]) -> tuple[Case, dict[str, object]]:
-        async with prep_sem:
-            case = await asyncio.to_thread(
-                prepare_swebench_case, inst, skip_base_pytest=SKIP_BASE_PYTEST
-            )
-            async with prep_lock:
-                prep_progress["done"] += 1
-                if prep_progress["done"] % 20 == 0 or prep_progress["done"] == len(ds):
-                    print(f"[{prep_progress['done']}/{len(ds)}] prepared", flush=True)
-            return case, inst
-
-    prepped = await asyncio.gather(*(_prep_one(inst) for inst in ds))
-    cases: list[tuple[Case, dict[str, object]]] = list(prepped)
-    print(f"prepared {len(cases)} cases", flush=True)
-
-    write_cases_sidecar(cases, CELLS)
-
-    case_list = [c for c, _ in cases]
-    if ARMS_MODE == "solve_and_grade":
-        suite: Suite = swebench_solve_and_grade_suite(
-            cases=case_list,
-            arms=arms,
-            control_arm=control,
-            equivalence_margin=MARGIN,
-            pass_k=1,
-        )
-    else:
-        suite = swebench_suite(
-            cases=case_list,
-            arms=arms,
-            report_root=str(SCRATCH / "grade"),
-            dataset_name=DATASET,
-            control_arm=control,
-            equivalence_margin=MARGIN,
-            pass_k=1,
-        )
-        if BATCH_GRADE:
-            from dataclasses import replace as _dc_replace
-
-            suite = _dc_replace(suite, oracle=SwebenchExtractOnlyOracle())
-            print(
-                f"BATCH_GRADE=1: oracle deferred; batch grade fires post-sweep, "
-                f"max_workers={CONCURRENCY}",
-                flush=True,
-            )
-
-    def _instance_id(case: Case) -> str:
-        if isinstance(case.ground_truth, dict):
-            return str(case.ground_truth.get("instance_id", case.case_id))
-        return case.case_id
-
-    def _budget_for_cell(_arm: Arm, case: Case) -> PerCellBudget:
-        t = min(RUN_TIMEOUT, float(timeout_for_instance(_instance_id(case))))
-        return PerCellBudget(time_s=t, reason="per-repo table capped by SWEBENCH_RUN_TIMEOUT")
-
-    total_cells = len(arms) * len(cases) * TRIALS
-    todo_count = total_cells - sum(
-        1 for a in arms for c, _ in cases for t in range(TRIALS) if (a.name, c.case_id, t) in done
-    )
-    print(
-        f"todo: {todo_count} of {total_cells} cells across {len(arms)} arm(s) "
-        f"(already done: {len(done)}; concurrency={CONCURRENCY}, timeout={RUN_TIMEOUT}s, "
-        f"salvage={'on' if SALVAGE else 'off'})",
-        flush=True,
-    )
-
-    started = time.monotonic()
-    write_lock = asyncio.Lock()
-    progress = {"n": 0}
-
-    async def _append_row(outcome: CellOutcome) -> None:
-        row = shape_row(outcome, _CONFIG_FP, _RUN_ID)
-        async with write_lock:
-            with CELLS.open("a") as fh:
-                fh.write(json.dumps(row) + "\n")
-            progress["n"] += 1
-            if progress["n"] % 5 == 0 or progress["n"] == todo_count:
-                rate = progress["n"] / max(1e-9, time.monotonic() - started)
-                eta = (todo_count - progress["n"]) / max(1e-9, rate)
-                print(
-                    f"  {progress['n']}/{todo_count}  ({rate * 60:.1f}/min, "
-                    f"~{eta / 60:.1f} min left)",
-                    flush=True,
-                )
-
-    def _skip(arm: Arm, case: Case, trial: int) -> bool:
-        return (arm.name, case.case_id, trial) in done
-
-    await run_suite_with_salvage(
-        suite,
-        SCRATCH,
-        trials=TRIALS,
-        concurrency=CONCURRENCY,
-        salvage_dir=Path(SALVAGE) if SALVAGE else None,
-        budget_for_cell=_budget_for_cell,
-        classify_exception=classify_cell_error,
-        on_outcome=_append_row,
-        skip=_skip,
-    )
-
-    elapsed = int(time.monotonic() - started)
-    print(
-        f"\nsweep done: {progress['n']} new cells, {elapsed}s this session, config_fp={_CONFIG_FP}",
-        flush=True,
-    )
-
-    if BATCH_GRADE:
-        print("BATCH_GRADE: reading records + firing one harness call...", flush=True)
-        instances_by_case_id = {case.case_id: inst for case, inst in cases}
-        grade_start = time.monotonic()
-        resolved_by_cell = await asyncio.to_thread(
-            batch_grade_from_records,
-            SCRATCH,
-            instances_by_case_id,
-            report_dir=SCRATCH / "grade",
-            dataset_name=DATASET,
-            model_name=DEFAULT_MODEL_NAME,
-            run_id=f"batch-{_RUN_ID}",
-            max_workers=CONCURRENCY,
-            timeout=int(RUN_TIMEOUT),
-        )
-        grade_elapsed = int(time.monotonic() - grade_start)
-        print(
-            f"BATCH_GRADE: graded {len(resolved_by_cell)} cells "
-            f"({sum(resolved_by_cell.values())} resolved) in {grade_elapsed}s",
-            flush=True,
-        )
-        updated_rows: list[dict[str, object]] = []
-        for line in CELLS.read_text().splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            cell_name = f"{row['arm']}__{row['case_id']}__t{row['trial']}"
-            if cell_name in resolved_by_cell:
-                resolved = resolved_by_cell[cell_name]
-                v = Verdict.PASS if resolved else Verdict.FAIL
-                row["verdict"] = v.value
-                row["passed"] = resolved
-                row["reason"] = ""
-                row["detail"] = f"swebench resolved={resolved} for {row['case_id']} (batch)"
-            updated_rows.append(row)
-        CELLS.write_text("\n".join(json.dumps(r) for r in updated_rows) + "\n")
-        print(f"cells rewritten with batch grades: {CELLS}", flush=True)
-
-    print(f"cells: {CELLS}", flush=True)
+    instances = select_instances(settings)
+    if settings.is_image_pulled_first:
+        await prepull_images(instances, settings.concurrency)
+    cases = await prepare_cases(instances, settings)
+    write_cases_sidecar(cases, settings.cells)
+    suite = _suite([case for case, _ in cases], arms, control, settings)
+    await _sweep(suite, done, settings, config_fp=config_fp, run_id=run_id)
+    if settings.is_batch_graded:
+        await _grade_as_one_batch(cases, settings, run_id)
+    print(f"cells: {settings.cells}", flush=True)
     print(
         "run `uv run python research/scripts/assay_swebench_confirmatory.py report` for the Report",
         flush=True,
@@ -452,10 +221,295 @@ async def _run() -> int:
     return 0
 
 
-def main() -> int:
-    if len(sys.argv) > 1 and sys.argv[1] == "report":
-        return _print_report()
-    return asyncio.run(_run())
+def _registered_arms(settings: Settings) -> tuple[list[Arm], dict[str, object]]:
+    arms, params_by_arm, control = build_arms_for_mode(
+        models=settings.models,
+        arms_mode=settings.arms_mode,
+        arm_name=settings.arm_name,
+        role=settings.role,
+        draft_count=settings.draft_count,
+        ensemble=settings.ensemble,
+        matched_compute_calls=settings.matched_compute_calls,
+        reproduction_count=settings.reproduction_count,
+        scratch=settings.scratch,
+        dataset=settings.dataset,
+        control_arm=settings.control_arm,
+    )
+    configuration = {**_configuration(settings), "control_arm": control}
+    if settings.preregistration:
+        registered = guard(settings.preregistration, arms, params_by_arm=params_by_arm)
+        configuration["preregistration"] = {
+            "path": registered.path,
+            "arms_hash": registered.arms_hash,
+        }
+        configuration["comparator"] = registered.comparator
+        configuration["graded_rate_floor"] = registered.graded_rate_floor
+        print(
+            f"pre-registration verified: {registered.path} arms_hash={registered.arms_hash} "
+            f"comparator={registered.comparator['source']}="
+            f"{registered.comparator['resolve_rate']} "
+            f"graded_rate_floor={registered.graded_rate_floor}",
+            flush=True,
+        )
+    names = ", ".join(arm.name for arm in arms)
+    print(f"arms_mode={settings.arms_mode} arms=[{names}] control={control}", flush=True)
+    return arms, configuration
+
+
+def _configuration(settings: Settings) -> dict[str, object]:
+    return {
+        "models": settings.models,
+        "n": settings.draft_count,
+        "limit": settings.limit,
+        "trials": settings.trials,
+        "role": settings.role,
+        "arm_name": settings.arm_name,
+        "dataset": settings.dataset,
+        "split": settings.split,
+        "margin": settings.margin,
+        "run_timeout": settings.run_timeout,
+        "skip_base_pytest": settings.is_base_pytest_skipped,
+        "batch_grade": settings.is_batch_graded,
+        "assay_kind": SWEBENCH_ASSAY_KIND,
+        "arms_mode": settings.arms_mode,
+        "ensemble": settings.ensemble,
+        "k_calls": settings.matched_compute_calls,
+    }
+
+
+def _continued_rows(
+    settings: Settings, config_fp: str
+) -> dict[tuple[str, str, int], dict[str, Any]]:
+    settings.cells.parent.mkdir(parents=True, exist_ok=True)
+    settings.scratch.mkdir(parents=True, exist_ok=True)
+    done = rows_by_cell(settings.cells)
+    foreign = foreign_fingerprints(done.values(), config_fp)
+    if foreign:
+        raise SystemExit(
+            f"{settings.cells} holds cells from config(s) {foreign}, current is {config_fp}. "
+            "Use a fresh SWEBENCH_CELLS (or delete it) — refusing to mix configs."
+        )
+    return done
+
+
+def select_instances(settings: Settings) -> list[Instance]:
+    instances = [
+        instance
+        for instance in load_dataset(settings.dataset, split=settings.split)
+        if settings.instance_ids is None or str(instance["instance_id"]) in settings.instance_ids
+    ]
+    taken = interleave_by_repo(instances[: settings.limit or None])
+    print(f"loaded {len(taken)} instances from {settings.dataset}:{settings.split}", flush=True)
+    return taken
+
+
+async def prepull_images(instances: Sequence[Instance], concurrency: int) -> None:
+    images = sorted({instance_image(instance["instance_id"]) for instance in instances})
+    print(f"pre-pulling {len(images)} unique instance images...", flush=True)
+    gate = asyncio.Semaphore(min(concurrency, 4))
+
+    async def pull(image: str) -> str:
+        requested = time.monotonic()
+        _emit_stderr_event("image_pull", "ImageRequested", {"image": image})
+        try:
+            async with gate:
+                pulled = await asyncio.to_thread(_docker_pull, image)
+        except Exception as error:  # noqa: BLE001 — one image's boundary: a failed pull is told, and the rest go on
+            return f"  pull error: {error!r}"
+        return _tell_pull(image, pulled, wall_ms=int((time.monotonic() - requested) * 1000))
+
+    async with asyncio.TaskGroup() as group:
+        pulls = [group.create_task(pull(image)) for image in images]
+    for finished in pulls:
+        print(finished.result(), flush=True)
+
+
+def _docker_pull(image: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["docker", "pull", "--platform", "linux/amd64", image],
+        capture_output=True,
+        text=True,
+        timeout=1800,
+    )
+
+
+def _tell_pull(image: str, pulled: subprocess.CompletedProcess[str], *, wall_ms: int) -> str:
+    told: dict[str, object] = {"image": image, "wall_ms": wall_ms}
+    if pulled.returncode == 0:
+        _emit_stderr_event("image_pull", "ImagePulled", told)
+    else:
+        told["returncode"] = pulled.returncode
+        told["stderr_tail"] = pulled.stderr[-400:]
+        _emit_stderr_event("image_pull", "ImageMissing", told)
+    return f"  {image}: rc={pulled.returncode}"
+
+
+def _emit_stderr_event(boundary: str, kind: str, payload: Mapping[str, object]) -> None:
+    event = {"t": time.time(), "kind": kind, "boundary": boundary, "payload": payload}
+    line = json.dumps(event, sort_keys=True, separators=(",", ":"))
+    print(line, file=sys.stderr, flush=True)
+
+
+async def prepare_cases(instances: Sequence[Instance], settings: Settings) -> list[PreparedCase]:
+    print(
+        f"preparing {len(instances)} cases at CONCURRENCY={settings.concurrency} "
+        f"(skip_base_pytest={settings.is_base_pytest_skipped})...",
+        flush=True,
+    )
+    gate = asyncio.Semaphore(settings.concurrency)
+    prepared: dict[int, PreparedCase] = {}
+
+    async def prepare(place: int, instance: Instance) -> None:
+        async with gate:
+            case = await asyncio.to_thread(
+                prepare_swebench_case, instance, skip_base_pytest=settings.is_base_pytest_skipped
+            )
+        prepared[place] = (case, instance)
+        if len(prepared) % 20 == 0 or len(prepared) == len(instances):
+            print(f"[{len(prepared)}/{len(instances)}] prepared", flush=True)
+
+    failure = await first_failure(
+        prepare(place, instance) for place, instance in enumerate(instances)
+    )
+    if failure is not None:
+        raise failure
+    cases = [prepared[place] for place in range(len(instances))]
+    print(f"prepared {len(cases)} cases", flush=True)
+    return cases
+
+
+def _suite(
+    cases: Sequence[Case], arms: Sequence[Arm], control_arm: str, settings: Settings
+) -> Suite:
+    if settings.arms_mode == "solve_and_grade":
+        return swebench_solve_and_grade_suite(
+            cases=cases,
+            arms=arms,
+            control_arm=control_arm,
+            equivalence_margin=settings.margin,
+            pass_k=1,
+        )
+    suite = swebench_suite(
+        cases=cases,
+        arms=arms,
+        report_root=str(settings.scratch / "grade"),
+        dataset_name=settings.dataset,
+        control_arm=control_arm,
+        equivalence_margin=settings.margin,
+        pass_k=1,
+    )
+    if not settings.is_batch_graded:
+        return suite
+    print(
+        f"BATCH_GRADE=1: oracle deferred; batch grade fires post-sweep, "
+        f"max_workers={settings.concurrency}",
+        flush=True,
+    )
+    return replace(suite, oracle=SwebenchExtractOnlyOracle())
+
+
+async def _sweep(
+    suite: Suite,
+    done: Mapping[tuple[str, str, int], Mapping[str, Any]],
+    settings: Settings,
+    *,
+    config_fp: str,
+    run_id: str,
+) -> None:
+    total = len(suite.arms) * len(suite.cases) * settings.trials
+    wanted = sum(
+        (arm.name, case.case_id, trial) not in done
+        for arm in suite.arms
+        for case in suite.cases
+        for trial in range(settings.trials)
+    )
+    print(
+        f"todo: {wanted} of {total} cells across {len(suite.arms)} arm(s) "
+        f"(already done: {len(done)}; concurrency={settings.concurrency}, "
+        f"timeout={settings.run_timeout}s, salvage={'on' if settings.salvage else 'off'})",
+        flush=True,
+    )
+    started = time.monotonic()
+    n_written = 0
+
+    async def keep(outcome: CellOutcome) -> None:
+        nonlocal n_written
+        row = shape_row(outcome, config_fp, run_id)
+        await asyncio.to_thread(append_row, settings.cells, row)
+        n_written += 1
+        if n_written % 5 == 0 or n_written == wanted:
+            per_minute, minutes_left = pace(n_written, wanted, time.monotonic() - started)
+            print(
+                f"  {n_written}/{wanted}  ({per_minute:.1f}/min, ~{minutes_left:.1f} min left)",
+                flush=True,
+            )
+
+    def _budget_for_cell(_arm: Arm, case: Case) -> PerCellBudget:
+        seconds = min(settings.run_timeout, float(timeout_for_instance(_instance_id(case))))
+        return PerCellBudget(time_s=seconds, reason="per-repo table capped by SWEBENCH_RUN_TIMEOUT")
+
+    await run_suite_with_salvage(
+        suite,
+        settings.scratch,
+        trials=settings.trials,
+        concurrency=settings.concurrency,
+        salvage_dir=settings.salvage,
+        budget_for_cell=_budget_for_cell,
+        classify_exception=classify_cell_error,
+        on_outcome=keep,
+        skip=lambda arm, case, trial: (arm.name, case.case_id, trial) in done,
+    )
+    print(
+        f"\nsweep done: {n_written} new cells, {int(time.monotonic() - started)}s this session, "
+        f"config_fp={config_fp}",
+        flush=True,
+    )
+
+
+def _instance_id(case: Case) -> str:
+    if isinstance(case.ground_truth, dict):
+        return str(case.ground_truth.get("instance_id", case.case_id))
+    return case.case_id
+
+
+async def _grade_as_one_batch(
+    cases: Sequence[PreparedCase], settings: Settings, run_id: str
+) -> None:
+    print("BATCH_GRADE: reading records + firing one harness call...", flush=True)
+    started = time.monotonic()
+    resolved_by_cell = await asyncio.to_thread(
+        batch_grade_from_records,
+        settings.scratch,
+        {case.case_id: instance for case, instance in cases},
+        report_dir=settings.scratch / "grade",
+        dataset_name=settings.dataset,
+        model_name=DEFAULT_MODEL_NAME,
+        run_id=f"batch-{run_id}",
+        max_workers=settings.concurrency,
+        timeout=int(settings.run_timeout),
+    )
+    print(
+        f"BATCH_GRADE: graded {len(resolved_by_cell)} cells "
+        f"({sum(resolved_by_cell.values())} resolved) in {int(time.monotonic() - started)}s",
+        flush=True,
+    )
+    rows = [_regraded(row, resolved_by_cell) for row in read_rows(settings.cells)]
+    settings.cells.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
+    print(f"cells rewritten with batch grades: {settings.cells}", flush=True)
+
+
+def _regraded(row: dict[str, Any], resolved_by_cell: Mapping[str, bool]) -> dict[str, Any]:
+    name = cell_name(row["arm"], row["case_id"], row["trial"])
+    if name not in resolved_by_cell:
+        return row
+    is_resolved = resolved_by_cell[name]
+    return {
+        **row,
+        "verdict": (Verdict.PASS if is_resolved else Verdict.FAIL).value,
+        "passed": is_resolved,
+        "reason": "",
+        "detail": f"swebench resolved={is_resolved} for {row['case_id']} (batch)",
+    }
 
 
 if __name__ == "__main__":
