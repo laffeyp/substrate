@@ -60,7 +60,7 @@ uv run --locked pytest tests research/tests -m 'not realmodel and not swebench_h
 In the UI:
 
 ```sh
-bash scripts/install-local-substrate.sh
+bash scripts/release/install-local-substrate.sh
 uv run --project . python -m command_line --help
 ```
 

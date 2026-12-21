@@ -94,10 +94,10 @@ R="<root>"; mkdir "$R/worktrees/pass5"; cd "$R/worktrees/pass5"
 git -C "$R/substrate"    worktree add -b pass5 "$PWD/substrate"    pass4
 git -C "$R/substrate-ui" worktree add -b pass5 "$PWD/substrate-ui" pass4
 ln -s ../../sdd-kit-3 sdd-kit-3; ln -s ../../standards standards
-cd substrate-ui && npm ci && bash scripts/install-local-substrate.sh
+cd substrate-ui && npm ci && bash scripts/release/install-local-substrate.sh
 ```
 
-substrate-ui runs on an installed copy of the substrate beside it. After any change to substrate, `bash scripts/install-local-substrate.sh` installs it again.
+substrate-ui runs on an installed copy of the substrate beside it. After any change to substrate, `bash scripts/release/install-local-substrate.sh` installs it again.
 
 ## Builders side by side
 
@@ -135,7 +135,7 @@ U python scripts/diff_regenerated_records.py
 U pytest tests research/tests                                   about 8 minutes
 ```
 
-**substrate-ui**, from its folder, after `bash scripts/install-local-substrate.sh`:
+**substrate-ui**, from its folder, after `bash scripts/release/install-local-substrate.sh`:
 
 ```
 uv run --project . python -m pytest tests -q -p no:cacheprovider          about 10 minutes
@@ -156,7 +156,7 @@ SUBSTRATE_LIVE_DRIVER_TESTS=1 uv run --project . python -m pytest tests/orchestr
 The built app, signed but not installed:
 
 ```
-bash scripts/fetch-python-runtime.sh
+bash scripts/release/fetch-python-runtime.sh
 npx electron-builder --mac --config electron-builder.config.js -c.mac.notarize=false
 export SHAKEOUT_APP="$PWD/dist-electron/mac-arm64/Substrate.app"
 codesign --verify --deep --strict "$SHAKEOUT_APP"

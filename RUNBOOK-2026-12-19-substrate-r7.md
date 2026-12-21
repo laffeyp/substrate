@@ -32,7 +32,7 @@ Read, in order, before doing anything. "Read" means the whole file unless a line
 - **The current direction.** The refactor in `process/planning/2026-12-16-refactor-direction/`. Start at its `RUNBOOK.md`, which says where the work stands and what to read; `FORM-substrate.md` beside it holds the layout. `process/planning/README.md` indexes the earlier work. The core architecture refactor of 2026-12-14 to 12-15 is closed without a code change; `process/planning/2026-12-14-core-architecture-refactor/NOTE-2026-12-16-attempt-closed-bottom-up-next.md` says why. That folder's cards (`implementation-r3/`) and grammar rounds are not execution authority.
 - **The code.** `src/substrate/cli/` (the CLI; `substrate.cli:main`), `src/substrate/__init__.py` (the public names in `__all__`), the core packages `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `topology/`, `record/`, `runtime/`, the modules they share (`exceptions.py`, `encoding.py`, `utils.py`), and the adapters and consumers `models/`, `tools/`, `topologies/` (`best_of_n`, `code_review`, `coding_flow`, `tool_loop`). The examples are in the top-level `example_topologies/`. Tests in `tests/`, one folder per package.
 - **The build system.** `pyproject.toml` (dependencies, the dev extra, pytest, mypy and ruff configuration, the sdist include-list, the import-linter contracts), `scripts/ci_local.sh`, `scripts/ci_local_ubuntu.sh`.
-- **The sibling repository.** `../substrate-ui/` installs this library non-editably into its own `.venv` with `scripts/install-local-substrate.sh` and composes its session topology from the public names. Its runbook is `../substrate-ui/RUNBOOK-2026-12-18-project-r13.md`.
+- **The sibling repository.** `../substrate-ui/` installs this library non-editably into its own `.venv` with `scripts/release/install-local-substrate.sh` and composes its session topology from the public names. Its runbook is `../substrate-ui/RUNBOOK-2026-12-18-project-r13.md`.
 
 ## Inventory
 
@@ -119,7 +119,7 @@ uv run --locked python -m substrate narrate /tmp/substrate-debate
 
 The CLI verbs, from `substrate --help` on 2026-12-16: `run`, `validate`, `inspect`, `narrate`, `tail`, `replay`, `resume`, `stats`, `conformance`, `install`. The session, chat, daemon, bundle, builder, handoff and language verbs moved to substrate-ui (`python -m command_line <verb>`, run there).
 
-After a library edit, substrate-ui picks it up only after `bash scripts/install-local-substrate.sh` in `../substrate-ui/`.
+After a library edit, substrate-ui picks it up only after `bash scripts/release/install-local-substrate.sh` in `../substrate-ui/`.
 
 ## Refactoring
 
