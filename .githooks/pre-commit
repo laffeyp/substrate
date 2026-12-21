@@ -56,7 +56,7 @@ bash scripts/check_string_loads.sh || fail=1
 # Status-literal gate (Sprint 224h; UI sprint 107; lens audit F292): one script, both repos.
 echo "pre-commit: status-literal-comparison gate"
 UI_SRC=""
-[ -d ../substrate-ui ] && UI_SRC="$(ls ../substrate-ui/*.py) ../substrate-ui/scripts ../substrate-ui/web"
+[ -d ../substrate-ui ] && UI_SRC="$(ls ../substrate-ui/*.py) ../substrate-ui/scripts ../substrate-ui/src/renderer"
 # shellcheck disable=SC2086
 bash scripts/check_status_literals.sh src/ example_topologies/ scripts/ $UI_SRC || fail=1
 
