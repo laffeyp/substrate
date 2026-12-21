@@ -33,10 +33,6 @@ from tests.support.pause_resume import (
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 
-def make_approval():
-    return ApprovalGranted(approved=True)
-
-
 async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(tmp_path):
     root = tmp_path / "run"
 
@@ -164,13 +160,13 @@ async def test_resume_rejects_reserved_kind_event(tmp_path):
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(pause_resume_topology)
 
-    class RunStarted(Struct, frozen=True):
+    class Reserved(Struct, frozen=True):
         pass
 
-    reserved = type("Reserved", (Struct,), {})
-    reserved.__name__ = "substrate.Injected"
+    Reserved.__name__ = "substrate.Injected"
+
     with pytest.raises(RegistrationError, match="reserved"):
-        await Runtime(root, persistent=True).resume(pause_resume_topology, resume_event=reserved())
+        await Runtime(root, persistent=True).resume(pause_resume_topology, resume_event=Reserved())
 
 
 _all_completed_pause_topology = Topology(

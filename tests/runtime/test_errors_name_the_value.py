@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import pytest
 from msgspec import Struct
 
 from substrate.event.kinds import PRODUCER_FAILED
@@ -24,30 +25,27 @@ class Tick(Struct, frozen=True):
     n: int
 
 
-def _real_oserror(path: Path) -> OSError:
-    try:
-        path.open()
-    except OSError as exc:
-        return exc
-    raise AssertionError("the path exists")
-
-
 def test_an_oserror_names_its_path(tmp_path: Path) -> None:
     missing = tmp_path / "no-such-folder" / "file.txt"
-    text = describe_error(_real_oserror(missing))
+    with pytest.raises(FileNotFoundError) as raised:
+        missing.read_text()
+
+    text = describe_error(raised.value)
+
     assert text.startswith("FileNotFoundError: ")
     assert str(missing) in text
 
 
 def test_a_chained_error_names_its_cause(tmp_path: Path) -> None:
     missing = tmp_path / "gone"
-    try:
+    with pytest.raises(RuntimeError) as raised:
         try:
-            missing.open()
-        except OSError as inner:
+            missing.read_text()
+        except FileNotFoundError as inner:
             raise RuntimeError("could not load the role file") from inner
-    except RuntimeError as outer:
-        text = describe_error(outer)
+
+    text = describe_error(raised.value)
+
     assert text.startswith(
         "RuntimeError: could not load the role file; caused by FileNotFoundError: "
     )
@@ -88,6 +86,14 @@ def test_the_inspector_still_keeps_the_class() -> None:
 
 def test_no_record_site_writes_a_repr() -> None:
     offenders = sites_writing_a_repr(
-        ["runtime/execution.py", "bus/bus.py", "topology/definition.py"]
+        [
+            "bus/open_bus.py",
+            "producer/supervisor.py",
+            "termination/terminator.py",
+            "topology/run_start.py",
+            "topology/runtime.py",
+            "topology/topology.py",
+            "trigger/firing.py",
+        ]
     )
     assert not offenders, offenders
