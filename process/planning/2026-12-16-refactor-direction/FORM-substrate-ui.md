@@ -45,22 +45,246 @@ src/
 
 ```
 server.py                     starts the backend
-signals_gen.py
-backend/                      from daemon/; its modules and folders keep their names
-  applications/               from launch/: the example topologies and sessions a session's tools and the server's routes start
+signals_gen.py                generated from the signal vocabulary
+vulture_whitelist.py          read by vulture, beside the modules
+backend/                      the server
+  __init__.py
+  app_state.py
+  exceptions.py
+  exchange.py
+  handler.py
+  listeners.py
+  paths.py
+  process.py
+  text_forms.py
+  trace.py
+  waits.py
+  application_services/
+    __init__.py
+    owners.py
+    shutdown.py
+  applications/               the example topologies and sessions a session's tools and the server's routes start
     __init__.py
     builders.py
     catalog.py
+    exceptions.py
     one_shot_runs.py
     pair_coding.py
     README.md
     manifests/                the five *.manifest.toml and the four *.bundle folders
-command_line/                 its modules keep their names, with exceptions.py beside them; `python -m command_line <verb>` stays
+  drivers/
+    __init__.py
+    login.py
+    routes.py
+  runs/
+    __init__.py
+    routes_records.py
+    routes_topology.py
+  sessions/
+    __init__.py
+    language.py
+    lifecycle.py
+    routes_agent.py
+    routes_catalog.py
+    routes_edit.py
+    routes_end.py
+    routes_events.py
+    routes_open.py
+    routes_turn.py
+    routes_work.py
+  workspace/
+    __init__.py
+    exceptions.py
+    git.py
+    listing.py
+    read.py
+    routes_read.py
+    routes_search.py
+    routes_write.py
+    search.py
+command_line/                 `python -m command_line <verb>`
+  __init__.py
+  __main__.py
+  builder.py
+  bundle.py
+  chat.py
+  chat_stream.py
+  configuration.py
+  console.py
+  daemon.py
+  daemon_client.py
+  exceptions.py
+  handoff.py
+  language.py
+  session.py
 topologies/
   __init__.py
-  session/                    configuration.py from topology_configuration.py; topology.py from topology_definition.py,
-                              with class SessionTopology; every other module and folder keeps its name, but for the table below
+  session/
+    __init__.py
+    configuration.py
+    events.py
+    exceptions.py
+    predicates.py
+    termination.py
+    topology.py               class SessionTopology
+    build_and_review_runs/
+      __init__.py
+      build.py
+      report.py
+      report_topology.py
+      review.py
+      run_specification.py
+      run_table.py
+      run_tool.py
+      start.py
+    child_session_delegation/
+      __init__.py
+      child_session.py
+      delegate_tool.py
+    language_analysis/
+      __init__.py
+      child_process.py
+      exceptions.py
+      lines.py
+      producer.py
+      settings.py
+      view.py
+      views_cache.py
+      text_measurement/
+        __init__.py
+        drift.py
+        lexicon.py
+        measures.py
+        profile.py
+        relation.py
+        text.py
+        catalog/
+          __init__.py
+          form.py
+          lexicon.py
+          measure.py
+          relation.py
+    model_drivers/
+      __init__.py
+      cli_catalog.py
+      cli_versions.py
+      context_window.py
+      driver.py
+      mcp_channel.py
+      model_class.py
+      ollama_probe.py
+      responders.py
+      response_execution.py
+      roster.py
+    producers/
+      __init__.py
+      lifecycle.py
+      model_step.py
+      registrations.py
+    prompt_assembly/
+      __init__.py
+      baseline.py
+      continued_session.py
+      fragments.py
+      history_window.py
+      interrupt_fragment.py
+      model_prompt.py
+      notices.py
+      resource_names.py
+      roles.py
+      session_prompt_producer.py
+      guidance_bundles/
+        __init__.py
+        bundles.py
+        exceptions.py
+        guidance_level.py
+        template.py
+      model_skills/
+        __init__.py
+        skills.py
+    session_inputs/
+      __init__.py
+      append.py
+      attachments.py
+      cancel_wait.py
+      input_producer.py
+      interrupt.py
+    session_management/
+      __init__.py
+      background_work.py
+      ending.py
+      program_dependencies.py
+      removal.py
+      sessions.py
+      state_folders.py
+      session_catalog/
+        __init__.py
+        catalog.py
+        end_callbacks.py
+        exceptions.py
+        manifest.py
+        manifest_edits.py
+        manifest_file.py
+        name_index.py
+        record_status.py
+        status_buckets.py
+      session_creation/
+        __init__.py
+        claude_code_transcript.py
+        from_manifest.py
+    session_records/
+      __init__.py
+      catalog.py
+      context_slice.py
+      current_record.py
+      damage.py
+      handoff_measure.py
+      record_tail.py
+      session_record.py
+      views.py
+      run_lineage/
+        __init__.py
+        parent_links.py
+        run_record.py
+        run_sequence.py
+    session_tools/
+      __init__.py
+      assembly.py
+      listings.py
+      run_topology.py
+    session_vocabulary/
+      __init__.py
+      controls.py
+      kinds.py
+      prompt_sources.py
+    triggers/
+      __init__.py
+      ending_message.py
+      factories.py
+      inputs.py
+    turn_execution/
+      __init__.py
+      dispatcher.py
+      exceptions.py
+      handles.py
+      queue.py
+      runtime_setup.py
+      threads.py
+    views/
+      __init__.py
+      projections.py
+      turn_state.py
+    workspace_access/
+      __init__.py
+      exceptions.py
+      folder.py
+      git_rules.py
+      recent_workspaces.py
 ```
+
+`tests/test_structure.py` of substrate-ui reads this block: every Python module of the app, by name. A folder that holds data alone, such as `shipped/` or `manifests/`, is not compared. The card that adds, renames or removes a module changes its line here.
+
+`backend/` is the former `daemon/`, and `backend/applications/` the former `launch/`. In `topologies/session/`, `configuration.py` was `topology_configuration.py` and `topology.py` was `topology_definition.py`.
 
 | Today | Becomes | Why |
 | --- | --- | --- |
