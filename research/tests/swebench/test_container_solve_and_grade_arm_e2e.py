@@ -8,48 +8,33 @@ import subprocess
 
 import pytest
 
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from example_topologies.recorded_events import recorded
 from research.swebench.matrix import BackendWithGrade
+from research.swebench.solver.records import GradeResult, SelectedPatch
+
+_IMAGE = "swebench/sweb.eval.x86_64.pallets_1776_flask-4045:latest"
+_PATCH = "diff --git a/x b/x\n"
 
 
-def _docker_up() -> bool:
+def _docker_answer(*arguments: str) -> str:
     try:
-        p = subprocess.run(
-            ["docker", "version", "--format", "{{.Client.Version}}"],
-            capture_output=True,
-            text=True,
-            timeout=15,
+        answer = subprocess.run(
+            ["docker", *arguments], capture_output=True, text=True, timeout=15, check=True
         )
-        return p.returncode == 0
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return False
-
-
-def _flask_image_cached() -> bool:
-    try:
-        p = subprocess.run(
-            ["docker", "images", "-q", "swebench/sweb.eval.x86_64.pallets_1776_flask-4045:latest"],
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-        return bool(p.stdout.strip())
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return False
+    except (subprocess.SubprocessError, FileNotFoundError):
+        return ""
+    return answer.stdout.strip()
 
 
 @pytest.mark.swebench_harness
 @pytest.mark.timeout(300)
-async def test_backend_topology_with_grade_fires_end_to_end(tmp_path):
-    if not _docker_up():
+async def test_a_backend_with_a_grade_fires_end_to_end(tmp_path):
+    if not _docker_answer("version", "--format", "{{.Client.Version}}"):
         pytest.skip("Docker daemon did not answer `docker version` within 15 s")
-    if not _flask_image_cached():
+    if not _docker_answer("images", "-q", _IMAGE):
         pytest.skip("swebench flask-4045 eval image not cached, or `docker images` timed out")
-    stub_patch = "diff --git a/x b/x\n"
-
-    topo = BackendWithGrade(
-        lambda: stub_patch,
+    backend = BackendWithGrade(
+        lambda: _PATCH,
         instance_id="pallets__flask-4045",
         dataset_name="princeton-nlp/SWE-bench_Lite",
         model_name="substrate-test",
@@ -57,22 +42,12 @@ async def test_backend_topology_with_grade_fires_end_to_end(tmp_path):
         report_dir=tmp_path / "reports",
         grade_timeout_seconds=180,
     )
-    result = await Runtime(tmp_path / "run").run(topo)
-    assert result.status == "finalised", f"run must finalise; got {result.status}"
 
-    events = list(read_record(tmp_path / "run"))
-    selected = [e for e in events if e["kind"] == "SelectedPatch"]
-    grades = [e for e in events if e["kind"] == "GradeResult"]
+    result = await backend.run(tmp_path / "run")
 
-    assert len(selected) == 1, f"expected one SelectedPatch; got {len(selected)}"
-    assert selected[0]["payload"]["model_patch"] == stub_patch
-    assert len(grades) == 1, (
-        f"expected one GradeResult on the record; got {len(grades)}. "
-        "If zero: the grader trigger did not fire on SelectedPatch, or the grader "
-        "raised before emitting."
-    )
-    grade_payload = grades[0]["payload"]
-    assert grade_payload["instance_id"] == "pallets__flask-4045"
-    assert grade_payload["verdict"] in ("fail", "no_verdict"), (
-        f"unexpected verdict {grade_payload['verdict']!r}; expected fail or no_verdict"
-    )
+    assert result.status == "finalised"
+    (selected,) = recorded(tmp_path / "run", SelectedPatch)
+    assert selected.model_patch == _PATCH
+    (grade,) = recorded(tmp_path / "run", GradeResult)
+    assert grade.instance_id == "pallets__flask-4045"
+    assert grade.verdict in ("fail", "no_verdict")
