@@ -180,7 +180,7 @@ def swebench_repair_topology(
             raise FirewallViolationError(str(firewall_instance.get("instance_id", "?")), reason)
 
     localizer: Producer[Any, Any] = Producer(
-        localizer_factory(responders[0], issue, repo_skeleton, known_files, top_k=top_k)(),
+        localizer_factory(responders[0], issue, repo_skeleton, known_files, top_k=top_k),
         (SuspectFiles, EditLocations, ModelUsage),
         name=_Kind.LOCALIZER,
         deterministic=False,
