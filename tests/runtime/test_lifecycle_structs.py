@@ -340,17 +340,11 @@ def test_struct_encodes_byte_identical_to_dict(
     assert type(struct).wire_kind == wire_kind  # type: ignore[attr-defined]
 
 
-def test_twelve_byte_equalities_shown(capsys: pytest.CaptureFixture[str]) -> None:
-    by_kind: dict[str, tuple[str, dict[str, object], msgspec.Struct]] = {}
-    for label, wire_kind, today_dict, struct in _CASES:
-        by_kind.setdefault(wire_kind, (label, today_dict, struct))
-    assert set(by_kind) == set(LIFECYCLE_KINDS), "every lifecycle kind must have a case"
-    assert len(by_kind) == 12
-    for kind in LIFECYCLE_KINDS:
-        label, today_dict, struct = by_kind[kind]
-        equal = canonical_bytes(struct) == canonical_bytes(today_dict)
-        print(f"{'OK ' if equal else 'XX '}{kind:<40} [{label}]")
-        assert equal
+def test_every_lifecycle_kind_has_a_case() -> None:
+    kinds_with_a_case = {wire_kind for _, wire_kind, _, _ in _CASES}
+
+    assert kinds_with_a_case == set(LIFECYCLE_KINDS)
+    assert len(kinds_with_a_case) == 12
 
 
 def test_one_struct_per_lifecycle_kind() -> None:
@@ -361,60 +355,40 @@ def test_one_struct_per_lifecycle_kind() -> None:
         assert struct_type.__struct_config__.frozen
 
 
-def test_unset_keeps_resolved_input_as_the_record_has_it() -> None:
-    absent_dict = {
-        "trigger_id": "t",
-        "firing_key": None,
-        "factory": "f",
-        "instance": "01JX",
-        "input_blob": _BLOB,
-        "input_sha256": _HASH,
-    }
-    absent_struct = lifecycle.TriggerFired(
-        trigger_id="t",
-        firing_key=None,
-        factory="f",
-        instance="01JX",
-        input_blob=_BLOB,
-        input_sha256=_HASH,
-    )
-    assert b"resolved_input" not in canonical_bytes(absent_struct)
-    assert canonical_bytes(absent_struct) == canonical_bytes(absent_dict)
+_FIRED = {
+    "trigger_id": "t",
+    "firing_key": None,
+    "factory": "f",
+    "instance": "01JX",
+    "input_sha256": _HASH,
+}
 
-    null_dict = {
-        "trigger_id": "t",
-        "firing_key": None,
-        "factory": "f",
-        "instance": "01JX",
-        "resolved_input": None,
-        "input_sha256": _HASH,
-    }
-    null_struct = lifecycle.TriggerFired(
-        trigger_id="t",
-        firing_key=None,
-        factory="f",
-        instance="01JX",
-        resolved_input=None,
-        input_sha256=_HASH,
-    )
-    assert b"resolved_input" in canonical_bytes(null_struct)
-    assert canonical_bytes(null_struct) == canonical_bytes(null_dict)
 
-    class _TriggerFiredNoneDefault(msgspec.Struct, frozen=True, omit_defaults=True):
-        trigger_id: str
-        firing_key: object
-        factory: str
-        instance: str
-        input_sha256: str
-        resolved_input: object = None
+def test_an_input_kept_as_a_blob_leaves_no_resolved_input() -> None:
+    fired = lifecycle.TriggerFired(**_FIRED, input_blob=_BLOB)  # type: ignore[arg-type]
 
-    none_default = _TriggerFiredNoneDefault(
-        trigger_id="t",
-        firing_key=None,
-        factory="f",
-        instance="01JX",
-        resolved_input=None,
-        input_sha256=_HASH,
-    )
-    assert b"resolved_input" not in canonical_bytes(none_default)
-    assert canonical_bytes(none_default) != canonical_bytes(null_dict)
+    assert b"resolved_input" not in canonical_bytes(fired)
+    assert canonical_bytes(fired) == canonical_bytes({**_FIRED, "input_blob": _BLOB})
+
+
+def test_a_null_input_is_recorded_as_null() -> None:
+    fired = lifecycle.TriggerFired(**_FIRED, resolved_input=None)  # type: ignore[arg-type]
+
+    assert b"resolved_input" in canonical_bytes(fired)
+    assert canonical_bytes(fired) == canonical_bytes({**_FIRED, "resolved_input": None})
+
+
+class _TriggerFiredNoneDefault(msgspec.Struct, frozen=True, omit_defaults=True):
+    trigger_id: str
+    firing_key: object
+    factory: str
+    instance: str
+    input_sha256: str
+    resolved_input: object = None
+
+
+def test_a_default_of_none_would_lose_a_null_input() -> None:
+    fired = _TriggerFiredNoneDefault(**_FIRED, resolved_input=None)  # type: ignore[arg-type]
+
+    assert b"resolved_input" not in canonical_bytes(fired)
+    assert canonical_bytes(fired) != canonical_bytes({**_FIRED, "resolved_input": None})
