@@ -10,7 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
 
-from research.swebench.errors import RefusedEditError
+from research.swebench.exceptions import RefusedEditError
 from research.swebench.workspace import staged_diff
 
 _PATH = "# path:"

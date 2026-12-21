@@ -19,13 +19,12 @@ from msgspec.structs import asdict
 from research.assay.run import CellOutcome, UsageTotals
 from research.assay.suite import Arm, Case
 from research.swebench.arms import swebench_solve_and_grade_arm, swebench_solver_arm
-from research.swebench.errors import SwebenchRunnerError
+from research.swebench.exceptions import FirewallViolationError, SwebenchRunnerError
 from research.swebench.matrix import (
     container_arm,
     container_solve_and_grade_arm,
     swebench_repair_arm,
 )
-from research.swebench.solver.firewall import FirewallViolationError
 from substrate_assays.assay_format import (
     REASON_FIREWALL_VIOLATION,
     REASON_HARNESS_ERROR,

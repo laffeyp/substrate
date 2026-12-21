@@ -6,11 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from research.swebench.solver.firewall import (
-    FirewallViolationError,
-    firewall_check,
-    refuse_unscreened,
-)
+from research.swebench.exceptions import FirewallViolationError
+from research.swebench.solver.firewall import firewall_check, refuse_unscreened
 
 
 def _instance(*, patch: str = "", test_patch: str = "", fail_to_pass: list[str]) -> dict:

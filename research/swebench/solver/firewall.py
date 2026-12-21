@@ -9,17 +9,11 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from research.swebench.exceptions import FirewallViolationError
 from research.swebench.utils import added_files
 
 _DOTTED_NAME = re.compile(r"\(([\w.]+)\)")
 _SHORTEST_DESCRIPTION = 12
-
-
-class FirewallViolationError(ValueError):
-    def __init__(self, instance_id: str, reason: str) -> None:
-        super().__init__(f"instance {instance_id} fails the firewall: {reason}")
-        self.instance_id = instance_id
-        self.reason = reason
 
 
 def refuse_unscreened(instance: Mapping[str, Any]) -> None:
@@ -82,4 +76,4 @@ def _is_described_in(test_patch: str, description: str) -> bool:
     )
 
 
-__all__ = ["FirewallViolationError", "firewall_check", "refuse_unscreened"]
+__all__ = ["firewall_check", "refuse_unscreened"]

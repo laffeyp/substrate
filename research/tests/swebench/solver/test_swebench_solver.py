@@ -8,7 +8,7 @@ import pytest
 
 from example_topologies.recorded_events import recorded
 from research.swebench.solver.assemble import SwebenchRepair
-from research.swebench.solver.firewall import FirewallViolationError
+from research.swebench.exceptions import FirewallViolationError
 from research.swebench.solver.records import (
     Candidate,
     RepairOutcome,

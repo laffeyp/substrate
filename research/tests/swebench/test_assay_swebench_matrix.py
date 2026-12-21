@@ -18,7 +18,7 @@ from research.swebench.matrix import (
     swebench_repair_arm,
 )
 from research.swebench.solver.assemble import SwebenchRepair
-from research.swebench.solver.firewall import FirewallViolationError
+from research.swebench.exceptions import FirewallViolationError
 from research.swebench.solver.records import GradeResult, SelectedPatch
 
 _INSTANCE = {
