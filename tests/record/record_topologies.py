@@ -24,6 +24,7 @@ SCOUTS_BEFORE_RULING = 3
 ROUND_ROBIN_LINES = 6
 FAST_SCOUTS = ("alpha", "beta", "gamma")
 SLOW_SCOUTS = ("delta", "epsilon")
+LONGER_THAN_THE_RUN_SECONDS = 3600.0
 
 
 class Finding(Struct, frozen=True):
@@ -78,18 +79,23 @@ class LineView(StrEnum):
     TRANSCRIPT = "transcript"
 
 
-def _scout(name: str, severity: int, slow: bool) -> Producer[None, Finding]:
+def _scout(name: str, severity: int, *, looks_for_seconds: float) -> Producer[None, Finding]:
     async def scout(_: None, /) -> AsyncIterator[Finding]:
-        if slow:
-            await asyncio.sleep(3600)
+        if looks_for_seconds > 0:
+            await asyncio.sleep(looks_for_seconds)
         yield Finding(member=name, severity=severity)
 
     return Producer(scout, (Finding,), key=name, deterministic=True)
 
 
 def fan_out_and_cancel() -> Topology:
-    fast = tuple(_scout(name, index + 1, False) for index, name in enumerate(FAST_SCOUTS))
-    slow = tuple(_scout(name, 5, True) for name in SLOW_SCOUTS)
+    fast = tuple(
+        _scout(name, severity, looks_for_seconds=0)
+        for severity, name in enumerate(FAST_SCOUTS, start=1)
+    )
+    slow = tuple(
+        _scout(name, 5, looks_for_seconds=LONGER_THAN_THE_RUN_SECONDS) for name in SLOW_SCOUTS
+    )
 
     async def judge(inp: Judged, /) -> AsyncIterator[Ruling]:
         yield Ruling(severity=inp.scouts)
@@ -176,7 +182,7 @@ def every_lifecycle_kind() -> Topology:
         yield Echoed(n=0)
 
     async def lingering(_: None, /) -> AsyncIterator[Echoed]:
-        await asyncio.sleep(3600)
+        await asyncio.sleep(LONGER_THAN_THE_RUN_SECONDS)
         yield Echoed(n=0)
 
     async def oversized(_: None, /) -> AsyncIterator[Oversized]:
