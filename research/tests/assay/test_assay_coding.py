@@ -2,14 +2,14 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the firewalled coding benchmark's oracle, gate and suite, with no model."""
 
+import pytest
+
+from example_topologies.coding_flow import parse_artifacts, run_gate, sanitize_candidate_artifacts
 from research.assay.coding import CodingProblem, coding_oracle, coding_suite
 from research.assay.coding_problems import coding_problem_bank
 from research.assay.oracle import EXTERNAL_GRADER
-from example_topologies.coding_flow.gate import (
-    parse_artifacts,
-    run_gate,
-    sanitize_candidate_artifacts,
-)
+from research.assay.preregistration import fingerprint
+from substrate_assays.assay_format import provenance_status
 
 _PROBLEM = CodingProblem(
     problem_id="increment",
@@ -46,20 +46,22 @@ def test_firewall_catches_an_overfit_candidate():
     assert correct.passed is True
 
 
-def test_provenance_detects_a_tampered_margin():
-    import hashlib
-    import json as _json
+_CONFIGURATION = {"strong_model": "s", "weak_models": ["w"], "trials": 10, "margin": 0.1}
+_META = {"config_fp": fingerprint(_CONFIGURATION), "run_id": "r1", **_CONFIGURATION}
+_ROWS = [{"config_fp": _META["config_fp"]}] * 2
 
-    from substrate_assays.assay_format import provenance_status
 
-    cfg = {"strong_model": "s", "weak_models": ["w"], "trials": 10, "margin": 0.1}
-    fp = hashlib.sha256(_json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]
-    meta = {"config_fp": fp, "run_id": "r1", **cfg}
-    rows = [{"config_fp": fp}, {"config_fp": fp}]
-    assert provenance_status(meta, rows) == "verified"
-    assert provenance_status({**meta, "margin": 0.30}, rows) == "tampered"
-    assert provenance_status(meta, [{"config_fp": "deadbeef0000"}]) == "tampered"
-    assert provenance_status({}, [{"config_fp": None}]) == "unverified"
+@pytest.mark.parametrize(
+    ("meta", "rows", "status"),
+    [
+        (_META, _ROWS, "verified"),
+        ({**_META, "margin": 0.30}, _ROWS, "tampered"),
+        (_META, [{"config_fp": "deadbeef0000"}], "tampered"),
+        ({}, [{"config_fp": None}], "unverified"),
+    ],
+)
+def test_provenance_detects_a_changed_configuration(meta, rows, status):
+    assert provenance_status(meta, rows) == status
 
 
 def test_firewall_catches_exit_code_gaming():
