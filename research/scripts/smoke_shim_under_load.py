@@ -21,185 +21,121 @@ SKIP_MODEL_PREFLIGHT, DATASET and SPLIT.
 
 from __future__ import annotations
 
-import json
 import os
-import sys
 import time
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
+
+from research.scripts.utils import LITE, one_segment, run_confirmatory, say
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
+from substrate_assays.assay_format import REASON_RATE_LIMITED, Verdict, read_rows
+
+MOST_RATE_LIMITED_PERCENT = 20.0
 
 
-def _env(name: str, default: str | None = None) -> str:
-    v = os.environ.get(name, default)
-    if v is None:
-        raise SystemExit(f"required env var missing: {name}")
-    return v
-
-
-N = int(_env("SUBSTRATE_SMOKE_N", "5"))
-MODEL = _env("SUBSTRATE_SMOKE_MODEL", "deepseek-v4-pro:cloud")
-TIER = _env("SUBSTRATE_OLLAMA_TIER", "pro")
-OUT_DIR = Path(_env("SUBSTRATE_SMOKE_OUT", f"process/smokes/{int(time.time())}_smoke"))
-
-
-def _summarize_cell(record_path: Path) -> dict[str, object]:
-    if not record_path.exists():
-        return {
-            "root": str(record_path),
-            "record_present": False,
-            "selected_patch": 0,
-            "model_usage": 0,
-            "wall_ms": 0,
-        }
-    events = [json.loads(line) for line in record_path.read_text().splitlines() if line.strip()]
-    kinds: dict[str, int] = {}
-    for e in events:
-        kind = e.get("kind", "")
-        kinds[kind] = kinds.get(kind, 0) + 1
-    started = next((e.get("t") for e in events if e.get("kind") == "substrate.RunStarted"), 0)
-    finalised = next(
-        (e.get("t") for e in events if e.get("kind") == "substrate.RunFinalised"),
-        started,
-    )
-    return {
-        "root": str(record_path.parent),
-        "record_present": True,
-        "selected_patch": kinds.get("SelectedPatch", 0),
-        "model_usage": kinds.get("ModelUsage", 0),
-        "wall_ms": int((float(finalised) - float(started)) * 1000) if started else 0,
-        "kinds": {k: v for k, v in kinds.items() if v},
-    }
-
-
-def _main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    print(
-        f"smoke: N={N} instances, model={MODEL}, tier={TIER}, out={OUT_DIR}",
-        flush=True,
-        file=sys.stderr,
-    )
-    print(
-        "invokes the confirmatory runner with SWEBENCH_LIMIT=N against the light topology.",
-        flush=True,
-        file=sys.stderr,
-    )
-    print("---", flush=True, file=sys.stderr)
-
-    import subprocess
-
-    cells_path = OUT_DIR / "cells.jsonl"
-    env = os.environ.copy()
-    env.update(
+def main() -> None:
+    count = int(os.environ.get("SUBSTRATE_SMOKE_N", "5"))
+    model = os.environ.get("SUBSTRATE_SMOKE_MODEL", "deepseek-v4-pro:cloud")
+    tier = os.environ.get("SUBSTRATE_OLLAMA_TIER", "pro")
+    out = Path(os.environ.get("SUBSTRATE_SMOKE_OUT", f"process/smokes/{int(time.time())}_smoke"))
+    out.mkdir(parents=True, exist_ok=True)
+    say(f"smoke: N={count} instances, model={model}, tier={tier}, out={out}")
+    say("invokes the confirmatory runner with SWEBENCH_LIMIT=N against the light topology.")
+    say("---")
+    cells, records = out / "cells.jsonl", out / "records"
+    say(f"invoking runner (SWEBENCH_LIMIT={count})...")
+    run_confirmatory(
         {
-            "SWEBENCH_LIMIT": str(N),
+            "SWEBENCH_LIMIT": str(count),
             "SWEBENCH_TRIALS": "1",
-            "SWEBENCH_MODELS": MODEL,
+            "SWEBENCH_MODELS": model,
             "SWEBENCH_N": "1",
             "SWEBENCH_ARMS": "solver",
-            "SWEBENCH_CELLS": str(cells_path),
-            "SWEBENCH_SCRATCH": str(OUT_DIR / "records"),
-            "SWEBENCH_OLLAMA_TIER": TIER,
+            "SWEBENCH_CELLS": str(cells),
+            "SWEBENCH_SCRATCH": str(records),
+            "SWEBENCH_OLLAMA_TIER": tier,
             "SWEBENCH_SKIP_MODEL_PREFLIGHT": "0",
-            "SWEBENCH_DATASET": "princeton-nlp/SWE-bench_Lite",
+            "SWEBENCH_DATASET": LITE,
             "SWEBENCH_SPLIT": "test",
         }
     )
-    runner_started = time.monotonic()
-    print(f"invoking runner (SWEBENCH_LIMIT={N})...", flush=True, file=sys.stderr)
-    try:
-        subprocess.run(
-            [sys.executable, "-m", "research.scripts.assay_swebench_confirmatory"],
-            env=env,
-            check=True,
-        )
-    except subprocess.CalledProcessError as exc:
-        print(
-            f"runner failed (exit {exc.returncode}); reading what landed anyway...",
-            flush=True,
-            file=sys.stderr,
-        )
-    runner_wall_s = time.monotonic() - runner_started
-    print(
-        f"runner wall: {runner_wall_s:.1f}s",
-        flush=True,
-        file=sys.stderr,
+    if not cells.exists():
+        say(f"no cells.jsonl at {cells} — runner may not have written any rows")
+        raise SystemExit(1)
+    _report(read_rows(cells))
+    say(f"\ncells: {cells}")
+    say(f"records: {records}")
+
+
+def _report(rows: Sequence[Mapping[str, Any]]) -> None:
+    verdicts = Counter(str(row.get("verdict", "")) for row in rows)
+    reasons = Counter(reason for row in rows if (reason := str(row.get("reason", ""))))
+    say(f"\ncells recorded: {len(rows)}")
+    say("verdict distribution:")
+    for verdict, count in sorted(verdicts.items()):
+        say(f"  {verdict}: {count}")
+    if reasons:
+        say("reason distribution:")
+        for reason, count in reasons.most_common():
+            say(f"  {reason}: {count}")
+    say("\nper-cell record shape:")
+    for row in rows:
+        say(cell_line(row))
+    _report_rate_limits(
+        reasons[REASON_RATE_LIMITED], n_ungraded=verdicts[Verdict.NO_VERDICT], n_cells=len(rows)
     )
 
-    if not cells_path.exists():
-        print(
-            f"no cells.jsonl at {cells_path} — runner may not have written any rows",
-            flush=True,
-            file=sys.stderr,
+
+def cell_line(row: Mapping[str, Any]) -> str:
+    case_id, root = row.get("case_id", "?"), Path(str(row.get("root", "")))
+    if not root.exists():
+        return f"  {case_id}: root absent"
+    events = one_segment(root)
+    if events is None:
+        return f"  {case_id}: no segments in {root}"
+    kinds = Counter(event.get("kind") for event in events)
+    return (
+        f"  {case_id} verdict={row.get('verdict', '?'):>10s} "
+        f"selected={kinds['SelectedPatch']} usage={kinds['ModelUsage']} "
+        f"wall={_wall_ms(events)}ms"
+    )
+
+
+def _wall_ms(events: Sequence[Mapping[str, Any]]) -> int:
+    started = _time_of(RUN_STARTED, events)
+    finalised = _time_of(RUN_FINALISED, events)
+    if started is None or finalised is None:
+        return 0
+    return int((finalised - started) * 1000)
+
+
+def _time_of(kind: str, events: Sequence[Mapping[str, Any]]) -> float | None:
+    return next((float(event["t"]) for event in events if event.get("kind") == kind), None)
+
+
+def _report_rate_limits(n_limited: int, *, n_ungraded: int, n_cells: int) -> None:
+    say("\nrate-limit signal:")
+    say(f"  rate_limited cells: {n_limited} / {n_cells}")
+    say(f"  no_verdict cells:   {n_ungraded} / {n_cells}")
+    if not n_limited:
+        return
+    percent = 100.0 * n_limited / n_cells
+    if percent > MOST_RATE_LIMITED_PERCENT:
+        say(
+            f"  WARN: rate_limited fraction {percent:.1f}% > 20% — `RateLimitedResponder`'s "
+            "Sprint 168 fix is insufficient at this concurrency + tier + model. Do NOT fire "
+            "Verified against `RateLimitedResponder`; wait for roadmap v2 S5.2's "
+            "`RateLimitProducer`."
         )
-        raise SystemExit(1)
-    rows = [json.loads(line) for line in cells_path.read_text().splitlines() if line.strip()]
-    print(f"\ncells recorded: {len(rows)}", flush=True, file=sys.stderr)
-
-    verdict_ct: dict[str, int] = {}
-    reason_ct: dict[str, int] = {}
-    for r in rows:
-        v = str(r.get("verdict", ""))
-        verdict_ct[v] = verdict_ct.get(v, 0) + 1
-        reason = str(r.get("reason", ""))
-        if reason:
-            reason_ct[reason] = reason_ct.get(reason, 0) + 1
-
-    print("verdict distribution:", flush=True, file=sys.stderr)
-    for v, c in sorted(verdict_ct.items()):
-        print(f"  {v}: {c}", flush=True, file=sys.stderr)
-    if reason_ct:
-        print("reason distribution:", flush=True, file=sys.stderr)
-        for reason, c in sorted(reason_ct.items(), key=lambda kv: -kv[1]):
-            print(f"  {reason}: {c}", flush=True, file=sys.stderr)
-
-    print("\nper-cell record shape:", flush=True, file=sys.stderr)
-    for row in rows:
-        root = Path(str(row.get("root", "")))
-        if not root.exists():
-            print(f"  {row.get('case_id', '?')}: root absent", flush=True, file=sys.stderr)
-            continue
-        segs = list(root.glob("events*.jsonl"))
-        if not segs:
-            print(
-                f"  {row.get('case_id', '?')}: no segments in {root}",
-                flush=True,
-                file=sys.stderr,
-            )
-            continue
-        summary = _summarize_cell(segs[0])
-        print(
-            f"  {row.get('case_id', '?')} verdict={row.get('verdict', '?'):>10s} "
-            f"selected={summary['selected_patch']} usage={summary['model_usage']} "
-            f"wall={summary['wall_ms']}ms",
-            flush=True,
-            file=sys.stderr,
+    else:
+        say(
+            f"  OK: rate_limited fraction {percent:.1f}% ≤ 20% — `RateLimitedResponder`'s "
+            "Sprint 168 fix holds at this N. Sprint 168's semaphore-release does what the "
+            "mock proved."
         )
-
-    rate_limited = reason_ct.get("rate_limited", 0)
-    total_no_verdict = sum(v for k, v in verdict_ct.items() if k == "no_verdict")
-    print("\nrate-limit signal:", flush=True, file=sys.stderr)
-    print(f"  rate_limited cells: {rate_limited} / {len(rows)}", flush=True, file=sys.stderr)
-    print(f"  no_verdict cells:   {total_no_verdict} / {len(rows)}", flush=True, file=sys.stderr)
-    if rate_limited > 0 and len(rows) > 0:
-        pct = 100.0 * rate_limited / len(rows)
-        if pct > 20.0:
-            print(
-                f"  WARN: rate_limited fraction {pct:.1f}% > 20% — `RateLimitedResponder`'s Sprint 168 fix is "
-                "insufficient at this concurrency + tier + model. Do NOT fire Verified "
-                "against `RateLimitedResponder`; wait for roadmap v2 S5.2's `RateLimitProducer`.",
-                flush=True,
-                file=sys.stderr,
-            )
-        else:
-            print(
-                f"  OK: rate_limited fraction {pct:.1f}% ≤ 20% — `RateLimitedResponder`'s Sprint 168 fix holds at "
-                "this N. Sprint 168's semaphore-release does what the mock proved.",
-                flush=True,
-                file=sys.stderr,
-            )
-
-    print(f"\ncells: {cells_path}", flush=True, file=sys.stderr)
-    print(f"records: {OUT_DIR / 'records'}", flush=True, file=sys.stderr)
 
 
 if __name__ == "__main__":
-    _main()
+    main()
