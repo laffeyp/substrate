@@ -189,8 +189,8 @@ def swebench_repair_topology(
     rounds = BestOfN(
         n=n,
         max_rounds=max_rounds,
-        draft_body=repair_drafter_factory(responders, spec=issue)(),
-        validate_body=repair_validate_factory(base_checkout)(),
+        draft_body=repair_drafter_factory(responders, spec=issue),
+        validate_body=repair_validate_factory(base_checkout),
         validator_emits=(Verdict, AppliedPatch),
         deterministic=False,
         draft_input_extra=lambda c: {
