@@ -1,81 +1,61 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the events the repository clone cache writes to stderr on a hit and a failed clone."""
+"""Tests the events the repository clone cache writes to stderr on a hit, a clone and a failure."""
 
 from __future__ import annotations
 
-import json
 import subprocess
+from pathlib import Path
+
+import pytest
+
+from research.swebench.suite import mother_clone
 
 
-def _load_events(captured: str) -> list[dict]:
-    events = []
-    for line in captured.splitlines():
-        try:
-            obj = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(obj, dict) and obj.get("boundary") == "repo_clone":
-            events.append(obj)
-    return events
+def test_cache_hit_emits_requested_and_cached(tmp_path, boundary_events):
+    cached = tmp_path / "octocat__hello.git"
+    cached.mkdir()
+
+    assert mother_clone("octocat/hello", tmp_path) == cached
+
+    requested, found = boundary_events("repo_clone")
+    assert [requested["kind"], found["kind"]] == ["RepoCloneRequested", "RepoCloneCached"]
+    assert requested["payload"] == {"repo": "octocat/hello"}
+    assert found["payload"]["mother_path"] == str(cached)
+    assert found["payload"]["wall_ms"] >= 0
 
 
-def test_cache_hit_emits_requested_and_cached(tmp_path, capsys, monkeypatch):
-    from research.swebench import suite as swebench_suite
+def test_cache_miss_clones_the_repository_once(tmp_path, monkeypatch, boundary_events):
+    commands = []
 
-    fake_cache = tmp_path / "swe-mothers"
-    fake_cache.mkdir(parents=True)
-    fake_mother = fake_cache / "octocat__hello.git"
-    fake_mother.mkdir()
+    def git(command, **_options):
+        commands.append(command)
+        Path(command[-1]).mkdir()
+        return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(swebench_suite, "_MOTHER_CACHE_ROOT", fake_cache)
+    monkeypatch.setattr(subprocess, "run", git)
 
-    returned = swebench_suite._mother_clone("octocat/hello")
-    assert returned == fake_mother
+    assert mother_clone("octocat/hello", tmp_path) == tmp_path / "octocat__hello.git"
+    assert mother_clone("octocat/hello", tmp_path) == tmp_path / "octocat__hello.git"
 
-    captured = capsys.readouterr()
-    events = _load_events(captured.err)
-    kinds = [e["kind"] for e in events]
-    assert kinds == ["RepoCloneRequested", "RepoCloneCached"], (
-        f"expected [Requested, Cached] on cache hit; got {kinds}"
-    )
-    assert events[0]["payload"]["repo"] == "octocat/hello"
-    assert events[1]["payload"]["mother_path"] == str(fake_mother)
-    assert events[1]["payload"]["wall_ms"] >= 0
+    assert len(commands) == 1
+    assert commands[0][:4] == ["git", "clone", "--bare", "--quiet"]
+    assert "https://github.com/octocat/hello" in commands[0]
+    _requested, cloned, _requested_again, _found = boundary_events("repo_clone")
+    assert cloned["kind"] == "RepoCloned"
+    assert cloned["payload"]["fetch_ms"] >= 0
 
 
-def test_cache_miss_failure_emits_requested_and_failed(tmp_path, capsys, monkeypatch):
-    from research.swebench import suite as swebench_suite
+def test_cache_miss_failure_emits_requested_and_failed(tmp_path, monkeypatch, boundary_events):
+    def git(command, **_options):
+        raise subprocess.CalledProcessError(128, command)
 
-    fake_cache = tmp_path / "swe-mothers-miss"
-    fake_cache.mkdir(parents=True)
-    monkeypatch.setattr(swebench_suite, "_MOTHER_CACHE_ROOT", fake_cache)
+    monkeypatch.setattr(subprocess, "run", git)
 
-    real_run = subprocess.run
+    with pytest.raises(subprocess.CalledProcessError):
+        mother_clone("nonexistent/nope-nope", tmp_path)
 
-    def fake_run(cmd, *args, **kwargs):
-        if (
-            isinstance(cmd, list)
-            and len(cmd) >= 4
-            and cmd[:4] == ["git", "clone", "--bare", "--quiet"]
-        ):
-            raise subprocess.CalledProcessError(128, cmd, output=b"", stderr=b"fake network fail")
-        return real_run(cmd, *args, **kwargs)
-
-    monkeypatch.setattr(swebench_suite.subprocess, "run", fake_run)
-
-    try:
-        swebench_suite._mother_clone("nonexistent/nope-nope")
-    except subprocess.CalledProcessError:
-        pass
-    else:
-        raise AssertionError("expected CalledProcessError to propagate")
-
-    captured = capsys.readouterr()
-    events = _load_events(captured.err)
-    kinds = [e["kind"] for e in events]
-    assert kinds == ["RepoCloneRequested", "RepoCloneFailed"], (
-        f"expected [Requested, Failed] on cache miss + fetch fail; got {kinds}"
-    )
-    assert "error" in events[1]["payload"]
-    assert events[1]["payload"]["wall_ms"] >= 0
+    requested, failed = boundary_events("repo_clone")
+    assert [requested["kind"], failed["kind"]] == ["RepoCloneRequested", "RepoCloneFailed"]
+    assert failed["payload"]["error"] == "git clone --bare failed rc=128"
+    assert failed["payload"]["wall_ms"] >= 0
