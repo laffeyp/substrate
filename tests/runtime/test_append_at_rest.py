@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,7 @@ from substrate.runtime.external_event import append_at_rest
 from substrate.runtime.execution import Runtime
 from substrate.termination.policy import Decision
 from substrate.topology.definition import Initial, Topology
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from tests.support.pause_resume import ApprovalGranted, Stage1Done, pause_resume_topology
 
 
 class Note(Struct, frozen=True):
@@ -106,7 +107,7 @@ async def test_an_append_to_a_finalised_record_starts_the_next_run_and_ends_at_r
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "rec"
-    stage1 = Producer(_stage1, (api_stage1_done(),))
+    stage1 = Producer(_stage1, (Stage1Done,))
     result = await Runtime(root, persistent=True).run(
         Topology(producers=(stage1,), initial=(Initial(stage1, input=None),))
     )
@@ -159,15 +160,7 @@ async def test_a_record_appended_at_rest_after_its_end_resumes_the_run_it_starte
     assert envs[-1]["kind"] == RUN_FINALISED
 
 
-def api_stage1_done() -> type:
-    from tests.support.pause_resume import Stage1Done
-
-    return Stage1Done
-
-
-async def _stage1(_input: Any) -> Any:
-    from tests.support.pause_resume import Stage1Done
-
+async def _stage1(_input: object) -> AsyncIterator[Stage1Done]:
     yield Stage1Done(value=1)
 
 
@@ -177,14 +170,10 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
     entered = asyncio.Event()
     release = asyncio.Event()
 
-    async def _waits(_input: Any) -> Any:
-        from tests.support.pause_resume import Stage1Done
-
+    async def _waits(_input: object) -> AsyncIterator[Stage1Done]:
         entered.set()
         await release.wait()
         yield Stage1Done(value=1)
-
-    from tests.support.pause_resume import Stage1Done
 
     waits = Producer(_waits, (Stage1Done,))
     topology = Topology(producers=(waits,), initial=(Initial(waits, input=None),))
