@@ -15,20 +15,15 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.swebench.harness import grade_patch  # noqa: E402
-from research.swebench.workspace import host_clone, workspace_diff  # noqa: E402
+from research.scripts.utils import LITE, find_instance
+from research.swebench.harness import grade_patch
+from research.swebench.workspace import host_clone, workspace_diff
 
 IID = "pallets__flask-4045"
 
 
 def main() -> None:
-    inst = next(
-        x
-        for x in load_dataset("princeton-nlp/SWE-bench_Lite", split="test")
-        if x["instance_id"] == IID
-    )
+    inst = find_instance(load_dataset(LITE, split="test"), IID)
     print("cloning at base_commit (host_clone)...", flush=True)
     clone = host_clone(f"https://github.com/{inst['repo']}", inst["base_commit"])
 
@@ -51,7 +46,7 @@ def main() -> None:
         IID,
         patch,
         report_root=Path("process/runs/assays/ws_gate"),
-        dataset_name="princeton-nlp/SWE-bench_Lite",
+        dataset_name=LITE,
     )
     print(
         f"\n=== STEP-1 GATE: {'PASS' if resolved else 'FAIL'} "
