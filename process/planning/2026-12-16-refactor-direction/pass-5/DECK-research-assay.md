@@ -4,7 +4,7 @@ The group is the 51 files `CHUNKS.md` lists under "research-assay", all in subst
 
 All cards are committed in substrate. They run after 185, in the order of their numbers, and before 261 to 289.
 
-E5, 2026-12-20: 227 is superseded by independently reviewed 1146–1148, run in that order between 226 and 228. The group has 32 active cards. `DECK-recut-227.md` records the stages and preservation checks; BUILD-ORDER governs execution.
+E5, 2026-12-20: 227 is superseded by independently reviewed 1146–1148, run in that order between 226 and 228. E5, 2026-12-20: 238 is superseded by independently reviewed 1152–1154, run in that order between 237 and 239. The group has 34 active cards. `DECK-recut-227.md` and `DECK-recut-238.md` record the stages and preservation checks; BUILD-ORDER governs execution.
 
 ## Concerns
 
@@ -41,7 +41,7 @@ tests/assay/case_results.py:13         FBT001                 230, 233
 tests/assay/test_agency.py:53          PLC0415                225
 tests/assay/test_assay_cells.py:212,319,335,336,345
                                        PLC0415, N802          234
-tests/assay/test_assay_coding.py:50,51,53      PLC0415        238
+tests/assay/test_assay_coding.py:50,51,53      PLC0415        1152–1154
 tests/assay/test_assay_control_plane.py:135,139,141,143,145   PT011   235
 tests/assay/test_assay_preregistration.py:221,234,235,255     PLC0415 222
 tests/assay/test_assay_realmodel.py:35         PLC0415        237
@@ -109,7 +109,9 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | 235 | two-tests-of-the-control-share-one-demo-suite | finish | `demo_suite.py` (new), two tests | 013, 014, 226, 1148 |
 | 236 | a-sweep-is-tested-on-one-echoing-suite | finish | `test_run_suite_with_salvage.py` | 013, 1148 |
 | 237 | the-oracles-and-the-live-model-are-tested-by-public-names | finish | two tests | 013, 014, 182, 223 |
-| 238 | the-coding-firewall-is-tested-attack-by-attack | finish | `test_assay_coding.py` | 013, 162, 221, 223 |
+| 1152 | test-coding-provenance-by-case | refactor stage | `test_assay_coding.py` | 013, 162, 221, 223, 237 |
+| 1153 | test-coding-oracle-attacks-by-case | refactor stage | `test_assay_coding.py` | 1152 |
+| 1154 | finish-coding-suite-and-gate-tests | finish | `test_assay_coding.py` | 1153 |
 | 239 | what-the-research-scripts-share-stands-once | add | `scripts/utils.py`, its test | 013, 221–229 |
 | 240 | two-backends-are-scored-by-one-loop | finish | `assay_container_run.py`, `assay_host_run.py` | 014, 239 |
 | 241 | the-matrix-and-the-solver-run-name-their-steps | finish | `assay_matrix_run.py`, `assay_swebench_run.py` | 014, 1148, 228, 239 |
@@ -121,7 +123,7 @@ Twelve scripts hold 51 lines with a `noqa: E402`, which ruff does not count (`gr
 | 247 | the-watchdog-and-the-summary-read-a-sweep-by-parts | finish | `assay_watchdog.py`, `summarize_wire_check.py` | 013 |
 | 248 | two-smoke-runs-read-their-cells-from-the-record | finish | `smoke_container_arm_n5.py`, `smoke_shim_under_load.py`; a test of the second | 239, 246 |
 | 249 | the-power-simulation-names-its-scenarios | finish | `power_sim.py` | 224 |
-| 250 | the-codes-are-on-for-the-assays | finish | `pyproject.toml` | 179, 221–249 |
+| 250 | the-codes-are-on-for-the-assays | finish | `pyproject.toml` | 179, 221–237, 1152–1154, 239–249 |
 
 Three files are changed by two cards, in this order: `test_assay_preregistration.py` by 221 and 222, `case_results.py` by 230 and 233, `power_sim.py` by 224 and 249.
 
@@ -134,7 +136,7 @@ Three files are changed by two cards, in this order: `test_assay_preregistration
 | `assay/`, the other ten | 221, 223 to 229 |
 | `scripts/`, sixteen files | 240 to 249 |
 | `tests/assay/test_coding_problems.py` | no change but the import card 162 gives it |
-| `tests/assay/`, the other fourteen | 222, 224, 225, 230 to 238 |
+| `tests/assay/`, the other fourteen | 222, 224, 225, 230 to 237, 1152–1154 |
 
 No test goes without its assertions. Each card that joins or splits tests names where they are; 232 takes out one line that two other files ask too.
 

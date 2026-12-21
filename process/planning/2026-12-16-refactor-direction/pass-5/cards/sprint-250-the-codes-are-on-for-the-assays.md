@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 221–226, 1146–1148, 228–249 (bring the files to the codes)
+- 221–226, 1146–1148, 228–237, 1152–1154, 239–249 (bring the files to the codes)
 - 179 (the last card before these that changes `pyproject.toml`)
 
 ## context_files
