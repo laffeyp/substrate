@@ -10,7 +10,7 @@ import pytest
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from research.swebench.matrix import _backend_topology_with_grade
+from research.swebench.matrix import BackendWithGrade
 
 
 def _docker_up() -> bool:
@@ -48,7 +48,7 @@ async def test_backend_topology_with_grade_fires_end_to_end(tmp_path):
         pytest.skip("swebench flask-4045 eval image not cached, or `docker images` timed out")
     stub_patch = "diff --git a/x b/x\n"
 
-    topo = _backend_topology_with_grade(
+    topo = BackendWithGrade(
         lambda: stub_patch,
         instance_id="pallets__flask-4045",
         dataset_name="princeton-nlp/SWE-bench_Lite",

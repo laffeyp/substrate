@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from research.assay.suite import Case
 from research.swebench.matrix import (
-    _backend_topology_with_grade,
+    BackendWithGrade,
     container_solve_and_grade_arm,
 )
 from research.swebench.solver.records import GradeResult, SelectedPatch
@@ -19,7 +19,7 @@ def _dummy_solve() -> str:
 
 
 def test_backend_topology_with_grade_declares_solve_and_grader():
-    topo = _backend_topology_with_grade(
+    topo = BackendWithGrade(
         _dummy_solve,
         instance_id="pallets__flask-4045",
         dataset_name="princeton-nlp/SWE-bench_Lite",
@@ -36,7 +36,7 @@ def test_backend_topology_with_grade_declares_solve_and_grader():
 
 
 def test_backend_topology_with_grade_triggers_grader_on_selected_patch():
-    topo = _backend_topology_with_grade(
+    topo = BackendWithGrade(
         _dummy_solve,
         instance_id="pallets__flask-4045",
         dataset_name="princeton-nlp/SWE-bench_Lite",
@@ -52,7 +52,7 @@ def test_backend_topology_with_grade_triggers_grader_on_selected_patch():
 
 
 def test_backend_topology_with_grade_terminates_on_grade_result():
-    topo = _backend_topology_with_grade(
+    topo = BackendWithGrade(
         _dummy_solve,
         instance_id="pallets__flask-4045",
         dataset_name="princeton-nlp/SWE-bench_Lite",
