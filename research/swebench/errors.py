@@ -41,11 +41,16 @@ class HarnessError(SwebenchRunnerError):
     reason = REASON_HARNESS_ERROR
 
 
+class RefusedEditError(Exception):
+    pass
+
+
 __all__ = [
     "ContainerCrashedError",
     "DockerDaemonError",
     "GitOperationFailedError",
     "HarnessError",
     "HarnessTimeoutError",
+    "RefusedEditError",
     "SwebenchRunnerError",
 ]
