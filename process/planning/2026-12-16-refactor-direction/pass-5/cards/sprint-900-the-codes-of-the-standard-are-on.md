@@ -101,7 +101,7 @@ New:
 # S110 on name findings that are still there, until the cards of the tests mend them.
 "tests/**" = [
   "INP001", "S101", "S102", "S108", "S310",
-  "S110", "BLE001", "D100", "D400", "PLC0415", "N806", "PLW0603", "ASYNC210", "PT011",
+  "S110", "BLE001", "D100", "D400", "PLC0415", "N806", "PLW0603", "ASYNC210", "ASYNC251", "PT011",
   "ANN401", "SLF001", "FBT001",
 ]
 ```
@@ -115,7 +115,7 @@ uv run --project . python -c '
 import subprocess, sys
 text = "\"\"\"Says.\"\"\"\n\nfrom typing import Any\n\n\nclass Broken(Exception):\n    pass\n\n\ndef read(flag: bool, value: Any) -> None:\n    import os\n\n    os.getcwd()\n"
 def found(name):
-    run = subprocess.run([sys.executable, "-m", "ruff", "check", "--output-format", "concise", "--stdin-filename", name, "-"], input=text, capture_output=True, text=True)
+    run = subprocess.run([sys.executable, "-m", "ruff", "check", "--config", "ruff.toml", "--output-format", "concise", "--stdin-filename", name, "-"], input=text, capture_output=True, text=True)
     return {code for code in ("INP001", "N818", "FBT001", "ANN401", "PLC0415") if code in run.stdout}
 everything = {"N818", "FBT001", "ANN401", "PLC0415"}
 for name in ("scripts/checks/probe.py", "scripts/generate/probe.py", "scripts/release/probe.py", "scripts/development/probe.py", "scripts/archive/probe.py", "server.py", "backend/probe.py", "topologies/probe.py", "command_line/probe.py"):
@@ -175,6 +175,8 @@ Who takes out what is set aside:
 Measured at `c8944615` with the standard's codes: `tests/` has 556 findings under those twelve codes; `harness/` outside its frozen inputs has 16, all `PLC0415` or `ANN401`; the two frozen files have 39, under `N818`, `PLC0415` and `ANN401`.
 
 If `ruff check .` names a file outside `harness/` and `tests/`, the card of that file's group left a finding. The builder stops there, as checklist E4 says, and adds no ignore.
+
+`harness/fixtures/code/` has its own `pyproject.toml`. `ruff check --stdin-filename` under that path reads it unless `--config ruff.toml` is given; the probe passes `--config` so it tests this card's ignores. `tests/**` also sets `ASYNC251` aside: `tests/orchestration/registry/test_append_event.py:214` is one `time.sleep` in an async function, the same family as `ASYNC210`.
 
 The card takes the last number of its block because it runs last of the group. 888 and 896 to 899 are unused.
 
