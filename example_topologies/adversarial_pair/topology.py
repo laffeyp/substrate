@@ -64,7 +64,7 @@ class AdversarialPair(Topology):
         finder: Responder,
         prompts: Environment,
         max_attempts: int = 3,
-        deterministic: bool = False,
+        deterministic: bool = True,
     ) -> None:
         if max_attempts < 0:
             raise ValueError(f"max_attempts must be >= 0, got {max_attempts}")

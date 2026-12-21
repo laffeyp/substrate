@@ -82,7 +82,7 @@ class CodeEvolution(Topology):
         *,
         responders: Sequence[Responder],
         prompts: Environment,
-        selection: Selection,
+        selection: Selection = Selection(),
         candidates: int = 4,
         cost: Callable[[Mapping[str, str]], int] = syntax_cost,
         timeout: float = 60.0,

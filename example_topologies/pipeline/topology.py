@@ -213,8 +213,8 @@ class Pipeline(Topology):
         rows: Sequence[str],
         *,
         transformer: Responder,
-        faults: Faults = Faults(),
-        deterministic: bool = False,
+        faults: Faults = Faults(once=1),
+        deterministic: bool = True,
     ) -> None:
         transforming = _transformer(transformer, faults, deterministic=deterministic)
 

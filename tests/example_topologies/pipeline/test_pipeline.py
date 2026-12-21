@@ -16,7 +16,7 @@ from example_topologies.pipeline import (
     operator_override,
 )
 from example_topologies.pipeline.ci_configuration import FAULTS, OVERRIDE, ROWS
-from substrate import Initial, Producer, Topology, read_record
+from substrate import Initial, Producer, Topology, assert_replayable, read_record
 from substrate.event.lifecycle import (
     InjectionApplied,
     InputBuildFailed,
@@ -148,3 +148,11 @@ async def test_a_retry_is_handed_the_text_that_was_refused(tmp_path):
 
 def test_an_override_names_row_one_unless_told_otherwise():
     assert (operator_override().row, operator_override(row=2)) == (1, OVERRIDE)
+
+
+async def test_row_one_fails_once_and_the_run_is_deterministic_unless_told_otherwise(tmp_path):
+    await Pipeline(ROWS, transformer=Echoes()).run(tmp_path)
+
+    attempts = {row.row: row.attempt for row in recorded(tmp_path, Transformed)}
+    assert attempts == {0: 1, 1: 2, 2: 1, 3: 1}
+    assert_replayable(tmp_path, "3a")

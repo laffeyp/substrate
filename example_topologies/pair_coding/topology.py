@@ -79,7 +79,7 @@ class PairCoding(Topology):
         chunks: int = 3,
         code: Sequence[str] = (),
         file_path: str = "solution.py",
-        deterministic: bool = False,
+        deterministic: bool = True,
     ) -> None:
         if chunks < 1:
             raise ValueError(f"chunks must be >= 1, got {chunks}")

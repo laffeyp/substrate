@@ -14,7 +14,7 @@ from example_topologies.pair_coding import (
 )
 from example_topologies.pair_coding.topology import DriverTurn, NavigatorTurn
 from example_topologies.prompts import prompt_environment
-from substrate import all_divergences
+from substrate import all_divergences, assert_replayable
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import InjectionApplied, ProducerStarted
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -147,3 +147,16 @@ def test_a_later_prompt_holds_the_code_so_far_and_the_suggestion():
         "Your partner's suggestion: Add.\n\n"
         "Reply with only the code of the next part."
     )
+
+
+async def test_pair_coding_is_deterministic_unless_told_otherwise(tmp_path):
+    pair = PairCoding(
+        "write solve()",
+        driver=DeterministicResponder(seed=1),
+        navigator=DeterministicResponder(seed=2),
+        prompts=_PROMPTS,
+    )
+
+    await pair.run(tmp_path)
+
+    assert_replayable(tmp_path, "3a")

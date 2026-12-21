@@ -37,7 +37,7 @@ class FanoutReview(Topology):
         quorum: int = 3,
         slow_roles: frozenset[str] = frozenset(),
         linger_seconds: float = 0.0,
-        deterministic: bool = False,
+        deterministic: bool = True,
     ) -> None:
         reviewing = tuple(reviewers) if roles is None else roles
         panel = CodeReview(

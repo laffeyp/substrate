@@ -46,14 +46,14 @@ class _TriggerName(StrEnum):
 class RecursiveDecomposition(Topology):
     def __init__(
         self,
-        task: str,
+        task: str = "build a feature",
         *,
         solver: Responder,
         prompts: Environment,
-        depth: int = 2,
+        depth: int = 4,
         fanout: int = 2,
         depth_budget: int = 4,
-        deterministic: bool = False,
+        deterministic: bool = True,
     ) -> None:
         _refuse_below(1, "depth", depth)
         _refuse_below(1, "fanout", fanout)

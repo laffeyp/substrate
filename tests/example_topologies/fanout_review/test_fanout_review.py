@@ -7,6 +7,7 @@ import asyncio
 from example_topologies.fanout_review import FanoutReview, ReviewSubject
 from example_topologies.code_review.ci_configuration import stand_in_judge, stand_in_reviewers
 from example_topologies.fanout_review.ci_configuration import SUBJECT
+from substrate import assert_replayable
 from substrate.event.lifecycle import ProducerCancelled
 from example_topologies.code_review import DEFAULT_ROLES
 from example_topologies.code_review.topology import CritiquePosted, VerdictRendered
@@ -89,3 +90,9 @@ async def test_slow_reviewers_wait_and_are_cancelled_after_the_verdict(tmp_path)
 
     cancelled = {event.producer.kind for event in recorded(tmp_path, ProducerCancelled)}
     assert cancelled == {"reviewer-correctness", "reviewer-clarity"}
+
+
+async def test_a_review_is_deterministic_unless_told_otherwise(tmp_path):
+    await _review().run(tmp_path)
+
+    assert_replayable(tmp_path, "3a")

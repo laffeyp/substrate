@@ -7,7 +7,7 @@ import msgspec
 from example_topologies.adversarial_pair import AdversarialPair, Artifact, Challenge
 from example_topologies.adversarial_pair.topology import Assignment
 from example_topologies.prompts import prompt_environment
-from substrate import all_divergences
+from substrate import all_divergences, assert_replayable
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import InjectionApplied
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -100,3 +100,15 @@ def test_the_finders_prompt_ends_with_the_artifact():
     assert prompt == (
         "Name the single worst flaw in this artifact in one short sentence:\nTides rise."
     )
+
+
+async def test_a_pair_is_deterministic_unless_told_otherwise(tmp_path):
+    pair = AdversarialPair(
+        writer=DeterministicResponder(seed=1),
+        finder=DeterministicResponder(seed=2),
+        prompts=_PROMPTS,
+    )
+
+    await pair.run(tmp_path)
+
+    assert_replayable(tmp_path, "3a")

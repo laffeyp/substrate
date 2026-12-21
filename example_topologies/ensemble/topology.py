@@ -83,7 +83,7 @@ class Ensemble(Topology):
         quorum: int = 3,
         slow_members: frozenset[str] = frozenset(),
         linger_seconds: float = 0.0,
-        deterministic: bool = False,
+        deterministic: bool = True,
     ) -> None:
         if quorum > len(members):
             raise ValueError(f"quorum must be <= {len(members)} members, got {quorum}")

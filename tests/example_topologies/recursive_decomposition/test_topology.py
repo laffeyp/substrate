@@ -11,7 +11,7 @@ from example_topologies.recursive_decomposition import (
     SolutionReached,
     SubtaskProposed,
 )
-from substrate import all_divergences
+from substrate import all_divergences, assert_replayable
 from substrate.event.kinds import RUN_FINALISED
 from substrate.event.lifecycle import ProducerStarted
 from substrate_language_models.deterministic_responder import DeterministicResponder
@@ -95,3 +95,16 @@ async def test_two_runs_write_the_same_events(tmp_path):
     second = await run_as_recorded(tmp_path / "second", _decomposition)
 
     assert all_divergences(first, second) == []
+
+
+async def test_a_feature_is_split_to_depth_four_and_deterministic_unless_told_otherwise(tmp_path):
+    decomposition = RecursiveDecomposition(
+        solver=DeterministicResponder(seed=3),
+        prompts=prompt_environment("example_topologies.recursive_decomposition"),
+    )
+
+    await decomposition.run(tmp_path)
+
+    assert recorded(tmp_path, SubtaskProposed)[0].task == "build a feature :: part 0"
+    assert len(recorded(tmp_path, SolutionReached)) == 2**4
+    assert_replayable(tmp_path, "3a")

@@ -77,3 +77,16 @@ async def test_the_record_replays_its_decisions(tmp_path):
 def test_a_quorum_of_more_than_the_members_is_refused():
     with pytest.raises(ValueError, match="quorum must be <= 5 members, got 6"):
         _ensemble(quorum=6)
+
+
+async def test_an_ensemble_is_deterministic_unless_told_otherwise(tmp_path):
+    ensemble = Ensemble(
+        QUESTION,
+        members=stand_in_members(),
+        adjudicator=stand_in_adjudicator(),
+        prompts=prompt_environment("example_topologies.ensemble"),
+    )
+
+    await ensemble.run(tmp_path)
+
+    assert_replayable(tmp_path, "3a")

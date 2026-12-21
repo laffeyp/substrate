@@ -163,3 +163,17 @@ async def test_a_generation_breeds_once_after_its_last_fitness(tmp_path):
     assert all(
         firing["seq"] > seq for firing, seq in zip(fired, last_fitness.values(), strict=True)
     )
+
+
+async def test_the_two_best_breed_for_four_generations_unless_told_otherwise(tmp_path):
+    evolution = CodeEvolution(
+        msgspec.structs.replace(_TASK, gate="true"),
+        responders=[DeterministicResponder(menu=[_GOOD])],
+        prompts=prompt_environment("example_topologies.code_evolution"),
+        candidates=3,
+    )
+
+    await evolution.run(tmp_path)
+
+    parents = {genome.gen: len(genome.parent_ids) for genome in recorded(tmp_path, Genome)}
+    assert parents == {1: 0, 2: 2, 3: 2, 4: 2}

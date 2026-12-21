@@ -125,3 +125,15 @@ async def test_the_record_of_a_conversation_replays(tmp_path, level):
     replayed = assert_replayable(tmp_path, level)
 
     assert replayed.decisions_verified == 6
+
+
+async def test_a_conversation_has_three_rounds_and_is_deterministic_unless_told_otherwise(tmp_path):
+    conversation = Conversation(
+        [Speaker(DeterministicResponder(seed=seed), system="") for seed in range(2)],
+        prompts=prompt_environment("example_topologies.conversation"),
+    )
+
+    await conversation.run(tmp_path)
+
+    assert _order(tmp_path) == [(1, 1), (2, 1), (1, 2), (2, 2), (1, 3), (2, 3)]
+    assert_replayable(tmp_path, "3a")
