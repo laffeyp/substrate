@@ -71,12 +71,14 @@ import pytest
 from click.testing import CliRunner
 
 from command_line.__main__ import main
+from command_line.console import console
 
 
 @pytest.fixture
 def state_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("SUBSTRATE_HOME", str(tmp_path))
-    monkeypatch.setenv("COLUMNS", "1000")
+    console.width = 1000
+    console.height = 40
     return tmp_path
 
 
@@ -323,7 +325,7 @@ Neither module imports inside a function, `server_path` is checked in one, and `
 
 `scripts/baselines/private_imports.json` holds `command_line/daemon.py` with 1, for `os._exit`. The line is still there, and the count stays.
 
-The writer ran the test against `command_line/` at `c8944615`, from the scratch folder: three passed. `COLUMNS` keeps `rich` from breaking a long path over two lines.
+The writer ran the test against `command_line/` at `c8944615`, from the scratch folder: three passed. Rich copies the terminal size when `console` is built, at import, so a fixture `COLUMNS` does not change it. The test sets `console.width` and `console.height` so a long path stays one line. E5, 2026-12-20: the first stop was the three tests wrapping under CliRunner at 80 columns.
 
 Card 948 takes the file to `tests/command_line/` with its folder.
 
