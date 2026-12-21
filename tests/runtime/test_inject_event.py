@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from collections.abc import AsyncIterator
-from typing import Any
 
 import pytest
 from msgspec import Struct
@@ -40,13 +40,11 @@ async def _pulse(_inp: object) -> AsyncIterator[Beat]:
         yield Beat(n=i)
 
 
-async def _respond(inp: Any) -> AsyncIterator[MarkResponse]:
-    label = inp.get("label", "") if hasattr(inp, "get") else ""
-    yield MarkResponse(saw=label)
+async def _respond(given: dict[str, str]) -> AsyncIterator[MarkResponse]:
+    yield MarkResponse(saw=given["label"])
 
 
-def _inject_topo() -> Any:
-
+def _inject_topo() -> Topology:
     pulse = Producer(_pulse, (Beat,))
     responder = Producer(_respond, (MarkResponse,))
     return Topology(
@@ -99,8 +97,6 @@ def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
 
 @pytest.mark.asyncio
 async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
-    import threading
-
     runtime = Runtime(tmp_path / "rec")
 
     async def _await_live() -> None:
