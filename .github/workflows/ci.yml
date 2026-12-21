@@ -1,3 +1,10 @@
+# Runs every check of the repository on Linux and macOS, for each Python version it supports.
+#
+# scripts/ci_local.sh runs the same on one machine. Three things differ here. The requirements are
+# installed through the index, so that the test of the installed wheel, which works offline, finds
+# their metadata and wheels. The tests with a live model or the SWE-bench images are left out, because
+# a runner has neither, and the rest run under an empty HOME and fail if they write there. The speed
+# check of the conformance suite is left out, because it depends on the machine.
 name: CI
 
 on:
@@ -24,8 +31,6 @@ jobs:
         run: uv venv --python ${{ matrix.python }}
 
       - name: Install (editable, with dev extras)
-        # pip resolves the locked pins through the index, warming the metadata as well as
-        # wheels needed by the offline installed-wheel gate's fresh environment.
         run: |
           uv export --locked --extra dev --no-hashes --python ${{ matrix.python }} \
             --output-file "$RUNNER_TEMP/requirements.txt"
@@ -40,18 +45,9 @@ jobs:
       - name: Type-check (strict)
         run: uv run mypy
 
-      # UI sprint 107: the BLE001-rationale and status-literal gates lived only in the pre-commit
-      # hook, which runs only where `git config core.hooksPath .githooks` was set.
       - name: Pre-commit gates
         run: bash .githooks/pre-commit
 
-      # The realmodel tier needs a local Ollama and the swebench_harness tier Docker images; CI
-      # runners have neither. They run locally (`-m realmodel`, `-m swebench_harness`), as the
-      # tests' own docstrings say. UI sprint 106: this step ran them, and an unguarded realmodel
-      # test failed every job.
-      # UI sprint 107: the suite runs under an empty HOME and fails if it writes there (hermetic
-      # tests; Software Engineering at Google, ch. 14). Preserve setup-uv's cache and Python
-      # installation paths; resolve platform defaults before changing HOME if they are unset.
       - name: Tests (under an empty HOME)
         run: |
           export UV_CACHE_DIR="${UV_CACHE_DIR:-$(uv cache dir)}"
@@ -62,25 +58,18 @@ jobs:
           LEAKED="$(find "$TEST_HOME" -mindepth 1 | head -20)"
           if [ -n "$LEAKED" ]; then echo "the test suite wrote into HOME:"; echo "$LEAKED"; exit 1; fi
 
-      - name: Import contract (F-API-6)
+      - name: Import contracts
         run: uv run lint-imports
 
-      - name: Package names (plan section 7)
+      - name: Package names
         run: uv run python scripts/check_package_names.py
 
-      - name: String loads (plan section 7)
+      - name: String loads
         run: bash scripts/check_string_loads.sh
 
-      # The throughput floor (conformance check 15 / N-PERF-1) is hardware-sensitive, so it is
-      # deliberately OFF the CI matrix: --no-perf makes check 15 an honest SKIP. The floor is
-      # verified separately on controlled hardware (SUBSTRATE_PERF_GATE=1; see CONTRIBUTING.md).
       - name: Conformance (no perf floor)
         run: uv run substrate conformance --no-perf
 
-      # Sprint 175 (F13): fail CI on any commit that deletes a file under `_deprecated/`.
-      # AGENTS.md hard rule 12 says restructures land as new files and the audit trail is the
-      # work; retired-in-place artifacts under `_deprecated/` are the concrete pattern. The
-      # guard reads git diff; needs full history so the base ref is resolvable.
       - name: Fetch base ref for _deprecated/ guard
         run: git fetch --no-tags --depth=1 origin main
       - name: _deprecated/ preservation guard

@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# pre-commit — the fast lint gates, enforced so they cannot be silently skipped (review F-1).
-# ruff format --check is one of the six ci_local.sh gates; hosted Actions is startup-dead and the
-# bar had degraded to "a human remembers to run the script". This runs the two fast gates on every
-# commit. The FULL stack (mypy, pytest, lint-imports, conformance) stays in scripts/ci_local.sh —
-# run it before every push/milestone. Activate once per clone: git config core.hooksPath .githooks
+# Formats the staged files and runs the checks that take seconds, before each commit.
+#
+# Turned on once in a clone: git config core.hooksPath .githooks
+#
+# It runs every check and exits 1 when one fails: the format, the linter, the type checker, the import
+# contracts, the structure test, and five of the repository's own: no comment below the top of a file,
+# a reason beside each `noqa: BLE001`, no name of the app in an import, no module loaded by a string
+# outside the command line, and no status compared with a string. The last reads the app's source too,
+# where substrate-ui stands beside this repository. The tests and the conformance suite are run by
+# scripts/ci_local.sh.
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
 RUFF="$(command -v ruff || echo .venv/bin/ruff)"
@@ -17,11 +22,6 @@ echo "pre-commit: ruff format --check"
 echo "pre-commit: ruff check"
 "$RUFF" check || fail=1
 
-# Sprint 224h gate: `# noqa: BLE001` with no trailing rationale is banned.
-# Every wide `except Exception` catch must name the boundary (HTTP handler
-# top, background sweep, mid-write read) or the class(es) the wide catch
-# subsumes. Zero rationale-less BLE001 sites remain as of ee7054c6; this
-# gate makes drift loud rather than silent.
 echo "pre-commit: BLE001-rationale gate"
 if grep -rn 'noqa: BLE001[[:space:]]*$' src/ example_topologies/ tests/ 2>/dev/null; then
   echo "  ^^ BLE001 sites above have no rationale. Add '— <boundary or class list>' after the noqa."
@@ -30,7 +30,7 @@ fi
 
 echo "pre-commit: mypy"
 UV="$(command -v uv || echo .venv/bin/uv)"
-MYPY_LOG="$(mktemp -t substrate-mypy.XXXXXX)"  # its own temp file, not a shared /tmp path (F293)
+MYPY_LOG="$(mktemp -t substrate-mypy.XXXXXX)"
 trap 'rm -f "$MYPY_LOG"' EXIT
 if ! "$UV" run mypy > "$MYPY_LOG" 2>&1; then
   tail -15 "$MYPY_LOG"
@@ -38,12 +38,9 @@ if ! "$UV" run mypy > "$MYPY_LOG" 2>&1; then
   fail=1
 fi
 
-# Import contracts (lens audit F061, F199): the CLI imports only api and app, and every unit
-# imports only the units below it (pyproject [tool.importlinter]). About 2 s.
 echo "pre-commit: lint-imports"
 "$UV" run lint-imports > "$MYPY_LOG" 2>&1 || { tail -20 "$MYPY_LOG"; fail=1; }
 
-# The package's tree, names, faces, errors and docstrings (standards/python-form.md). About 1 s.
 echo "pre-commit: structure test"
 "$UV" run pytest tests/test_structure.py -q > "$MYPY_LOG" 2>&1 || { tail -20 "$MYPY_LOG"; fail=1; }
 
@@ -53,7 +50,6 @@ echo "pre-commit: package names gate"
 echo "pre-commit: string-load gate"
 bash scripts/check_string_loads.sh || fail=1
 
-# Status-literal gate (Sprint 224h; UI sprint 107; lens audit F292): one script, both repos.
 echo "pre-commit: status-literal-comparison gate"
 UI_SRC=""
 [ -d ../substrate-ui ] && UI_SRC="$(ls ../substrate-ui/*.py) ../substrate-ui/scripts ../substrate-ui/src/renderer"
