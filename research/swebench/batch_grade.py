@@ -2,20 +2,29 @@
 # Copyright (C) 2026 Peter Laffey
 """SWE-bench batch grade: every cell's patch graded in one harness call after the sweep."""
 
+from __future__ import annotations
+
+import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
+from research.swebench.harness import evaluate_predictions
 from research.swebench.oracles import model_patch_from_record
-from research.swebench.predictions import (
-    DEFAULT_MODEL_NAME,
-    KEY_INSTANCE_ID,
-    KEY_MODEL,
-    KEY_PREDICTION,
-    read_resolved,
-    verify_constants,
-    write_predictions,
-)
+from research.swebench.predictions import DEFAULT_MODEL_NAME, make_prediction, read_resolved
+from research.swebench.workspace import without_graded_tests
+from substrate import read_record
+from substrate.exceptions import RecordGapError
+from substrate.record.exceptions import RecordIncompleteError
+
+
+class _PatchedCell(NamedTuple):
+    name: str
+    instance_id: str
+    patch: str
+
+    def model_name(self, prefix: str) -> str:
+        return f"{prefix}--{self.name}"
 
 
 def batch_grade_from_records(
@@ -30,97 +39,67 @@ def batch_grade_from_records(
     namespace: str = "swebench",
     timeout: int = 1800,
 ) -> dict[str, bool]:
-    from substrate import read_record
-    from substrate.exceptions import RecordGapError
-    from substrate.record.exceptions import RecordIncompleteError
+    reports = Path(report_dir)
+    reports.mkdir(parents=True, exist_ok=True)
+    cells = _patched_cells(Path(records_dir), instances_by_case_id)
+    if not cells:
+        return {}
+    evaluate_predictions(
+        [
+            make_prediction(cell.instance_id, cell.patch, model_name=cell.model_name(model_name))
+            for cell in cells
+        ],
+        dataset_name=dataset_name,
+        run_id=run_id,
+        instance_ids=sorted({cell.instance_id for cell in cells}),
+        report_dir=reports,
+        max_workers=max_workers,
+        timeout=timeout,
+        namespace=namespace,
+    )
+    return {
+        cell.name: _is_resolved(reports, run_id, cell.model_name(model_name), cell.instance_id)
+        for cell in cells
+    }
 
-    records_dir = Path(records_dir)
-    report_dir = Path(report_dir)
-    report_dir.mkdir(parents=True, exist_ok=True)
 
-    predictions: list[Mapping[str, str]] = []
-    cell_to_instance: dict[str, str] = {}
-    for cell_dir in sorted(records_dir.iterdir()):
-        if not cell_dir.is_dir() or "__" not in cell_dir.name:
-            continue
-        parts = cell_dir.name.split("__")
-        if len(parts) < 3:
-            continue
-        case_id = parts[1]
-        instance_meta = instances_by_case_id.get(case_id)
-        if not instance_meta:
-            continue
-        instance_id = str(instance_meta.get("instance_id", ""))
+def _patched_cells(
+    records_dir: Path, instances: Mapping[str, Mapping[str, Any]]
+) -> list[_PatchedCell]:
+    cells: list[_PatchedCell] = []
+    for folder in sorted(records_dir.iterdir()):
+        instance = instances.get(_case_id_of(folder), {})
+        instance_id = str(instance.get("instance_id", ""))
         if not instance_id:
             continue
-        try:
-            events = list(read_record(cell_dir))
-        except (RecordIncompleteError, RecordGapError) as exc:
-            import sys
+        patch = _patch_of(folder, str(instance.get("test_patch", "")))
+        if patch.strip():
+            cells.append(_PatchedCell(folder.name, instance_id, patch))
+    return cells
 
-            print(
-                f"batch_grade_from_records: skipping {cell_dir}: {type(exc).__name__}: {exc}",
-                file=sys.stderr,
-            )
-            continue
-        patch = model_patch_from_record(events)
-        if not patch.strip():
-            continue
-        tp = instance_meta.get("test_patch", "")
-        if tp:
-            from research.swebench.workspace import filter_diff, graded_test_files
 
-            patch = filter_diff(patch, drop_files=frozenset(graded_test_files(str(tp))))
-            if not patch.strip():
-                continue
-        cell_model = f"{model_name}--{cell_dir.name}"
-        predictions.append(
-            {
-                KEY_INSTANCE_ID: instance_id,
-                KEY_MODEL: cell_model,
-                KEY_PREDICTION: patch,
-            }
+def _case_id_of(folder: Path) -> str:
+    parts = folder.name.split("__")
+    return parts[1] if folder.is_dir() and len(parts) >= 3 else ""
+
+
+def _patch_of(record: Path, test_patch: str) -> str:
+    try:
+        patch = model_patch_from_record(list(read_record(record)))
+    except (RecordIncompleteError, RecordGapError) as error:
+        print(
+            f"batch_grade_from_records: skipping {record}: {type(error).__name__}: {error}",
+            file=sys.stderr,
         )
-        cell_to_instance[cell_dir.name] = instance_id
+        return ""
+    return without_graded_tests(patch, test_patch) if test_patch else patch
 
-    if not predictions:
-        return {}
 
-    import contextlib
-
-    verify_constants()
-    preds_path = write_predictions(predictions, report_dir / f"preds_{run_id}.jsonl")
-
-    from swebench.harness import run_evaluation
-
-    with contextlib.chdir(report_dir):
-        run_evaluation.main(
-            dataset_name=dataset_name,
-            split="test",
-            instance_ids=sorted({p[KEY_INSTANCE_ID] for p in predictions}),
-            predictions_path=str(preds_path),
-            max_workers=max_workers,
-            force_rebuild=False,
-            cache_level="env",
-            clean=False,
-            open_file_limit=4096,
-            run_id=run_id,
-            timeout=timeout,
-            namespace=namespace,
-            rewrite_reports=False,
-            modal=False,
-            report_dir=str(report_dir),
-        )
-
-    out: dict[str, bool] = {}
-    for cell_name, instance_id in cell_to_instance.items():
-        cell_model = f"{model_name}--{cell_name}"
-        try:
-            resolved = read_resolved(report_dir, run_id, cell_model, instance_id)
-        except FileNotFoundError:
-            resolved = False
-        out[cell_name] = resolved
-    return out
+def _is_resolved(report_dir: Path, run_id: str, model_name: str, instance_id: str) -> bool:
+    try:
+        return read_resolved(report_dir, run_id, model_name, instance_id)
+    except FileNotFoundError:
+        return False
 
 
 __all__ = [
