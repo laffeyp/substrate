@@ -28,7 +28,7 @@ from datasets import load_dataset
 from research.scripts.utils import LITE, Instance, find_instance
 from research.swebench.harness import run_swebench
 from research.swebench.predictions import make_prediction, read_resolved
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import SwebenchRepair
 from research.swebench.solver.firewall import firewall_check
 from research.swebench.solver.localize import full_recall_at_k, recall_at_k
 from research.swebench.workspace import host_clone
@@ -83,7 +83,7 @@ def _solve(instance: Instance, model: str, gold_files: set[str]) -> list[dict[st
         ["git", "-C", base, "ls-files"], capture_output=True, text=True
     ).stdout.split()
     print(f"repo: {len(files)} files; gold touches {sorted(gold_files)}", flush=True)
-    topology = swebench_repair_topology(
+    topology = SwebenchRepair(
         responders=[OllamaResponder(model, max_tokens=2048, num_ctx=32768) for _ in range(N)],
         base_checkout=base,
         issue=instance["problem_statement"],

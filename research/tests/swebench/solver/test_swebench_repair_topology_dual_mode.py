@@ -9,7 +9,7 @@ from pathlib import Path
 
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import SwebenchRepair
 
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 
@@ -37,7 +37,7 @@ def test_responders_none_defaults_to_deterministic(tmp_path):
 
     repo = _fixture_repo(tmp_path)
     files = ["m.py"]
-    topo = swebench_repair_topology(
+    topo = SwebenchRepair(
         base_checkout=repo,
         issue="off-by-one in f",
         repo_skeleton="m.py\n",
@@ -64,7 +64,7 @@ def test_responders_explicit_list_still_works(tmp_path):
     repo = _fixture_repo(tmp_path)
     files = ["m.py"]
     responders = [DeterministicResponder(seed=i) for i in range(2)]
-    topo = swebench_repair_topology(
+    topo = SwebenchRepair(
         responders=responders,
         base_checkout=repo,
         issue="off-by-one in f",

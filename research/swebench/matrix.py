@@ -14,7 +14,7 @@ from research.assay.suite import Arm, Case, Suite
 from research.swebench.container_agent import solve_in_container
 from research.swebench.oracles import swebench_record_oracle
 from research.swebench.host import solve_on_host
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import SwebenchRepair
 from research.swebench.solver.firewall import FirewallViolationError, firewall_check
 from research.swebench.solver.records import SelectedPatch
 from research.swebench.suite import PreparedPayload, safe_case_id
@@ -192,7 +192,7 @@ def _build_solver_arm_from_payload(
     responders: list[Responder] = [
         wrap_ollama(models[i % len(models)], quota, max_tokens, gates) for i in range(n)
     ]
-    return swebench_repair_topology(
+    return SwebenchRepair(
         responders=responders,
         base_checkout=str(payload["base_checkout"]),
         issue=str(payload["issue"]),

@@ -8,14 +8,14 @@ import os
 import subprocess
 from pathlib import Path
 
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import SwebenchRepair
 from substrate import Topology, substrate_home
 
 _COMMIT_AS_CI = ["-c", "user.email=ci@substrate", "-c", "user.name=ci", "commit", "-q", "-m"]
 
 
 def swebench_repair_ci() -> Topology:
-    return swebench_repair_topology(
+    return SwebenchRepair(
         base_checkout=str(_fixture_repository()),
         issue="off-by-one in f",
         repo_skeleton="m.py\n",

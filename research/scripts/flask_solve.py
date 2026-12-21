@@ -24,7 +24,7 @@ from research.scripts.utils import LITE, Instance, find_instance
 from research.swebench.harness import run_swebench
 from research.swebench.predictions import make_prediction, read_resolved
 from research.swebench.solver.applier import apply_candidate
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import SwebenchRepair
 from research.swebench.workspace import host_clone
 from substrate import read_record
 from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
@@ -137,7 +137,7 @@ def _solve(instance: Instance, base: str, edits: str) -> dict[str, Any] | None:
     files = listing.stdout.strip().split("\n")
     gold = instance["patch"]
     gold_files = sorted({line[6:] for line in gold.splitlines() if line.startswith("+++ b/")})
-    topology = swebench_repair_topology(
+    topology = SwebenchRepair(
         responders=[GoldResponder(gold_files, edits)],
         base_checkout=base,
         issue=instance["problem_statement"][:4000],

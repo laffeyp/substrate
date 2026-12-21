@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.solver.assemble import SwebenchRepair
 from substrate import Topology, any_of, quiescence, threshold_count
 from substrate_language_models.model_call import Responder
 
@@ -33,7 +33,7 @@ def swebench_solve_and_grade_topology(
 ) -> Topology:
     from research.swebench.grade_producer import grade_piece
 
-    repair = swebench_repair_topology(
+    repair = SwebenchRepair(
         responders=responders,
         base_checkout=base_checkout,
         issue=issue,

@@ -25,10 +25,10 @@ def solver_topology_from_payload(
     max_rounds: int,
     repro_k: int = 1,
 ) -> Topology:
-    from research.swebench.solver.assemble import swebench_repair_topology
+    from research.swebench.solver.assemble import SwebenchRepair
 
     _ = repro_k
-    return swebench_repair_topology(
+    return SwebenchRepair(
         responders=responders,
         base_checkout=str(payload["base_checkout"]),
         issue=str(payload["issue"]),
