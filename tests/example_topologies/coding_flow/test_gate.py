@@ -90,6 +90,25 @@ def test_the_gate_runs_in_the_environment_it_is_given():
     assert not run_gate(ANY_FILE, 'test "$GATE_MARK" = given').passed
 
 
+def test_color_in_a_gate_does_not_reach_the_summary():
+    result = run_gate(ANY_FILE, r"printf '\033[1;32mAll checks passed!\033[0m\n'")
+
+    assert result.passed
+    assert "\x1b" not in result.summary
+    assert result.summary == "All checks passed!"
+
+
+def test_the_gate_does_not_ask_tools_for_color(monkeypatch):
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.setenv("CLICOLOR_FORCE", "1")
+
+    env = gate_environment()
+
+    assert env["NO_COLOR"] == "1"
+    assert "FORCE_COLOR" not in env
+    assert "CLICOLOR_FORCE" not in env
+
+
 @pytest.mark.parametrize("gate", ["sleep 8.{tag}; echo done", "sleep 8.{tag} & wait"])
 def test_a_gate_that_runs_too_long_leaves_no_process_behind(gate):
     tag = str(time.monotonic_ns() % 10_000_000).zfill(7)

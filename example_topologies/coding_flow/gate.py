@@ -20,6 +20,7 @@ from substrate_tools.shell_tool import kill_process_group
 _FENCE = re.compile(r"```[A-Za-z0-9_+.-]*[ \t]*\r?\n(?P<body>.*?)\r?\n```", re.DOTALL)
 _PATH = re.compile(r"^\s*(?:#|//|<!--|;|--)?\s*path:\s*(?P<path>[\w./-]+)", re.IGNORECASE)
 _TIMING = re.compile(r"\bin \d+\.\d+s\b")
+_COLOR = re.compile(r"\x1b\[[0-9;]*m")
 _COMMAND_NOT_FOUND = 127
 _NO_EXIT_CODE = -1
 _SUMMARY_CHARS = 4000
@@ -85,6 +86,9 @@ def gate_environment(environment: Mapping[str, str] | None = None) -> dict[str, 
     env = dict(os.environ if environment is None else environment)
     first = [sysconfig.get_path("scripts"), str(Path(sys.executable).parent)]
     env["PATH"] = os.pathsep.join([*dict.fromkeys(first), env.get("PATH", "")])
+    env["NO_COLOR"] = "1"
+    env.pop("FORCE_COLOR", None)
+    env.pop("CLICOLOR_FORCE", None)
     return env
 
 
@@ -147,7 +151,7 @@ def _normalize(output: str, sandbox: Path) -> str:
     unplaced = output.replace(str(sandbox), "<sandbox>").replace(
         str(sandbox.resolve()), "<sandbox>"
     )
-    cleaned = _TIMING.sub("in <t>s", unplaced).strip()
+    cleaned = _COLOR.sub("", _TIMING.sub("in <t>s", unplaced)).strip()
     if len(cleaned) <= _SUMMARY_CHARS:
         return cleaned
     half = _SUMMARY_CHARS // 2
