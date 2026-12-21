@@ -33,9 +33,14 @@ implementation module.
 | Runtime execution/supervision | `topology/runtime.py`, with each part's own share in its package; `runtime/` holds deprecated paths |
 | Kernel log, replay and root record projection helpers | `record/` |
 | Root termination policies/recipes | `termination/` |
-| `agents` model responders | `models/` |
-| `agents/tools` | `tools/` |
-| Reusable tool-loop/code-review/coding-flow compositions | `topologies/` |
+| `agents` model responders; `substrate.models` | `substrate_language_models` |
+| `agents/tools`; `substrate.tools` | `substrate_tools` |
+| `substrate.cli` | `substrate_command_line` |
+| `substrate.testing_support` and `substrate.conformance` | `substrate_testing` and `substrate_testing.conformance`; the calculator is `substrate_tools.calculator` |
+| `substrate.evaluation.assay_format` | `substrate_assays.assay_format` |
+| `substrate.installation.home` | `substrate_home` from `substrate` |
+| `substrate.topologies`: best of N, the code review, the coding flow, the tool loop | `example_topologies`, where `BestOfN`, `CodeReview`, `CodingFlow` and `ToolLoop` are classes in place of the four functions |
+| `tool_runner` of the tool loop | `ToolRunner` from `substrate_tools` |
 | The examples in `src/substrate/examples/` | The top-level `example_topologies/`, a package of its own in the same distribution |
 | `substrate.examples.best_of_n_verified`, `fanout_review` and `research_sweep` | `example_topologies.best_of_n_verified`, `example_topologies.fanout_review` and `example_topologies.research_sweep`; their manifests and templates are in Substrate UI |
 | Library language-analysis feature | Substrate UI `topologies/session/language/analysis/` |

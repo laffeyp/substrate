@@ -1,7 +1,7 @@
 # Evolving your event schema
 
 A topology's event kinds are frozen msgspec `Struct`s declared with a
-`schema_version`: `producer_kind(..., schemas=[MyEvent], schema_version=1)`. The
+`schema_version`: `Producer(body, (MyEvent,), schema_version=1)`. The
 on-disk frame records `schema="<kind>@<version>"`, so every event carries the
 version it was written under. How to change a kind without breaking the records
 already on disk:

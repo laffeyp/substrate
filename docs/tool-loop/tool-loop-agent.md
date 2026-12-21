@@ -6,9 +6,8 @@ run record. Built and verified live against Ollama on 2026-07-01. Register: plai
 
 *Status of the surrounding vision: this is the working programmatic seam (M1), now driven from a
 terminal-first `substrate-ui` (`chat` to talk, `/exit` to leave, a model picker) and by any
-command-line model via `CliResponder` (Claude live). A container test arena (§7) runs it wild for
-edge-case discovery. A per-conversation workspace root and an opt-in per-tool approval gate remain
-named-but-unbuilt — see §5.*
+command-line model via `CommandLineResponder` (Claude live). A container test arena (§7) runs it wild for
+edge-case discovery. An opt-in per-tool approval gate remains named but unbuilt; see §6.*
 
 ---
 
@@ -21,8 +20,8 @@ Producer instantiation, so every step is an independently inspectable, replayabl
 record. A failed tool is an observation (a typed `ToolResult(ok=False)` the model reads), never a
 crash. The step budget ends the run gracefully on a `FinalAnswer`.
 
-You hand it: a **task** (plain English), a **tool suite** (the real `FULL_SUITE` — read/write/edit/
-grep/glob/bash/web_fetch, or your own), and a **model** (any local Ollama model). You get back: a run
+You hand it: a **task** (plain English), a **tool suite** (`file_and_shell_suite`, whose tools read,
+write, edit, search, fetch and run commands, or your own), and a **model** (any local Ollama model). You get back: a run
 record showing exactly what the model did.
 
 ## 2. How it works (the seam)
@@ -34,13 +33,13 @@ Three moving parts, all on the log:
   more with tools disabled so the run *always* ends on a `FinalAnswer`, never a silent stall.
 - **`tool` Producer** — runs the named tool on each `ToolCall` and emits a `ToolResult`. Unknown tool,
   missing/ambiguous args, an exception, or a non-encodable return all come back as a typed
-  `ToolResult(ok=False)` with a clear `error` — the model reads it and can correct.
+  `ToolResult(ok=False)` with a clear `error` — the model reads it and can correct. What a running tool reports, such as the lines of a command, is on the record as a `ToolProgress` before the result.
 - **Triggers** — `run-tool` (each `ToolCall` → its tool), `continue` (each `ToolResult` re-fires the
   model), `wrap-up` (at the budget, fire the model with tools off), and termination on the first
   `FinalAnswer`.
 
-**The model seam** is a `Responder` (`substrate.adapters` — `OllamaResponder` for a real local LLM,
-`DeterministicResponder` for the CI stand-in). The topology is written against the Responder, not any
+**The model seam** is a `Responder` (`substrate_language_models` — `OllamaResponder` for a real local
+LLM, `DeterministicResponder` for the CI stand-in). The topology is written against the Responder, not any
 model; you choose the model by which Responder you hand it.
 
 **Native tool-calling, tolerant across models.** `OllamaResponder.achat_tools(prompt, tools)` passes the
@@ -170,18 +169,17 @@ Run it: `cd substrate && uv run python your_script.py`.
 
 ## 5. The workspace — where the agent operates
 
-`FULL_SUITE` is **autonomous by design**: `edit_file`, `write_file`, and `bash` act on the filesystem
+The file and shell suite is **autonomous by design**: `edit_file`, `write_file`, and `bash` act on the filesystem
 directly, with no per-tool approval prompt — exactly like Claude Code operating in your project. That
 autonomy is the point, not a hazard: it's what lets the agent actually do work. What it means today,
 and where it's going:
 
-- **Per-conversation workspace root (built).** `full_suite(root)` roots the tools at a working
-  directory: relative paths and `bash` resolve inside it, absolute paths still go where you name them
+- **Per-conversation workspace root (built).** `file_and_shell_suite(root, ...)` roots the tools at a
+  working directory: relative paths and `bash` resolve inside it, absolute paths still go where you name them
   (pathlib's `root / "/abs"` yields `/abs`). This is ergonomics, not a jail — the autonomy is
   unchanged; the root just gives the agent a home instead of resolving against wherever the server
-  launched. In the terminal, `cwd <path>` sets it (unset = the server's launch dir, the Claude-Code
-  posture); the server accepts `?workspace=` and echoes it back so the terminal shows it; the runbook
-  uses `--workdir`. `FULL_SUITE` (root=`.`) preserves the old cwd-relative behavior for existing callers.
+  launched. A session of Substrate UI has its workspace as the root, and `scripts/run_tool_agent.py`
+  takes `--workdir`.
 - **Read-only when you only want to look** — the read-only subset (`read_file`/`list_dir`/`glob`/
   `grep`/`web_fetch`) is there for inspection without changes.
 
@@ -191,7 +189,7 @@ Built (the working proof-of-concept):
 - **The `substrate-ui` terminal drives it** — `chat` enters a conversation, you just type to talk, the
   model responds, `/exit` leaves; a model picker chooses the driver (default: the biggest OSS model).
   Multi-turn, context carried, animating in the graph.
-- **`CliResponder`** — any command-line model drives the tools (Claude proven live; Gemini identical,
+- **`CommandLineResponder`** — any command-line model drives the tools (Claude proven live; Gemini identical,
   needs its own auth).
 - **Capability eval** — `scripts/eval_agent_models.py` runs real tasks (poem / doc / software) across
   Ollama model tiers, so a model's behavior (e.g. refusing to generate without a tool) is measurable.
@@ -211,7 +209,7 @@ exactly like Claude Code operating in your project. Containerizing the product w
 it needs your real machine, your files, your Ollama. The autonomy is the feature.
 
 The **container is only a test arena**: a disposable place to let a model go *wild* with the real
-`FULL_SUITE` and catch crashes and edge cases we'd never think to script — the way the
+file and shell tools and catch crashes and edge cases we'd never think to script — the way the
 `glob '**/*.py'` → blob-offload → wedged-loop bug surfaced only when a real model demoed the tool
 on a big tree. Destructive tool use costs nothing here: `docker rm` and it's gone.
 
@@ -239,4 +237,5 @@ a place where they can break things freely, and read the record afterward.
 *Cross-ref: `tool-loop-tool-suite.md` (the suite design + NEXT), `tool-suite-audit-round1.md` (the
 tool-quality audit + the both-tracks/own-plus-MCP decision), `interactive-agent.md` (the M1 theory
 pass), `cockpit-design-round1.md` + `director-framing-round1.md` (where this is heading). Code:
-`topologies/tool_loop/{__init__,tools}.py`, `adapters/models.py`, `scripts/run_tool_agent.py`.*
+`example_topologies/tool_loop/`, `src/substrate_tools/`, `src/substrate_language_models/`,
+`scripts/run_tool_agent.py`.*

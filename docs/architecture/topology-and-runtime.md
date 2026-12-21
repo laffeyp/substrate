@@ -108,9 +108,11 @@ with TemporaryDirectory() as record_root:
 
 ## What surrounds the core
 
-`models/` and `tools/` provide adapters. `cli/` exposes run/replay/inspection commands. `research/`
-remains research work outside the installed core. Tests and documentation are separate consumers of
-these APIs.
+Five packages stand beside the core in `src/` and are installed with it. `substrate_language_models`
+calls models, and `substrate_tools` holds the tools a model may call and the runner that calls them.
+`substrate_testing` holds helpers for tests and the conformance suite, `substrate_command_line` the
+command `substrate`, and `substrate_assays` the format of an assay's results. They import the core,
+and the core imports none of them. `research/` is research work and is not installed.
 
 [`example_topologies/`](../../example_topologies/README.md), at the top of the repository, holds topologies that run
 from the command line, each a named class in a folder of its own. They import the library, the

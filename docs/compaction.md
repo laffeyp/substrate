@@ -7,7 +7,7 @@ A session's history grows with every turn. When it no longer fits in the model's
 Each model call's prompt holds the seed, the session's prompt pieces (role, bundle, tool list, parent context, per-turn text), and as many of the most recent turns as fit. The current turn always stays.
 
 - **Budget.** The history gets 60% of the driver's context window, less the seed and prompt pieces; the other 40% is left for the reply.
-- **Sizing.** Each turn's size is estimated from its rendered text (characters ÷ 4). The window keeps the newest turns whose estimate fits, oldest dropped first. (Before sprint K261 the window assumed every turn cost 800 tokens whatever its size, and dropped history a short conversation never needed to drop.)
+- **Sizing.** Each turn's size is counted from its rendered text with `count_tokens` of `substrate_language_models.token_count`. The window keeps the newest turns whose count fits, oldest dropped first.
 - **On the record.** Every drop writes a `TranscriptCompacted` event: the seq range dropped, the first seq kept, and the estimated prompt size before and after. Every prompt the model was sent is on the record as `PromptComposed`, so what the model saw at any call can be read back.
 - **Getting history back.** A session's model has the `inspect_record` tool. When it needs something older than the window, it reads its own record — the actual events, not a summary.
 
@@ -15,7 +15,7 @@ This is the "reactive" choice (product spec §4a): the model fetches old history
 
 ### Measured on a real model (2026-10-09)
 
-`tests/test_realmodel_session_compaction.py` runs `llama3.2:1b` on a local Ollama at `num_ctx=2048` (Ollama's default window) and keeps the conversation going until it overflows:
+`tests/topologies/session/prompt_assembly/test_session_compaction_real_model.py` of Substrate UI runs `llama3.2:1b` on a local Ollama at `num_ctx=2048` (Ollama's default window) and keeps the conversation going until it overflows:
 
 | | |
 |---|---|
