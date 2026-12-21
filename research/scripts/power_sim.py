@@ -14,67 +14,80 @@ by up to 0.15.
 from __future__ import annotations
 
 import random
-import sys
-from pathlib import Path
+from collections.abc import Callable
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.assay.statistics import EQUIVALENT, bootstrap_delta_pass_k  # noqa: E402
+from research.assay.statistics import Equivalence, bootstrap_delta_pass_k
 
 N_SIM = 150
 N_BOOT = 300
+PROBLEM_COUNTS = (10, 20, 40, 80)
+TRIAL_COUNTS = (1, 5, 20)
 
-
-def _experiment(scenario: str, n: int, trials: int, margin: float, rng: random.Random) -> str:
-    arm: dict[str, list[bool]] = {}
-    control: dict[str, list[bool]] = {}
-    for i in range(n):
-        c = rng.uniform(0.1, 0.9)
-        if scenario == "het_null":
-            a = min(1.0, max(0.0, c + rng.gauss(0.0, 0.2)))
-        elif scenario == "hom_null":
-            a = c
-        else:
-            a = min(1.0, c + 0.15)
-        cid = f"p{i}"
-        control[cid] = [rng.random() < c for _ in range(trials)]
-        arm[cid] = [rng.random() < a for _ in range(trials)]
-    dci = bootstrap_delta_pass_k(
-        arm, control, k=1, margin=margin, n_boot=N_BOOT, seed=rng.randint(0, 1 << 30)
-    )
-    return dci.verdict
-
-
-def _rate(scenario: str, n: int, trials: int, margin: float, verdict: str, seed: int) -> float:
-    rng = random.Random(seed)
-    hits = sum(1 for _ in range(N_SIM) if _experiment(scenario, n, trials, margin, rng) == verdict)
-    return hits / N_SIM
+type ArmRate = Callable[[float, random.Random], float]
 
 
 def main() -> None:
-    ns = [10, 20, 40, 80]
-    trials_grid = [1, 5, 20]
     print(f"P(earn 'equivalent') under a TRUE NULL, by problems n x trials  (N_sim={N_SIM})\n")
-    for scenario in ("het_null", "hom_null"):
+    for label, arm_rate in (
+        ("heterogeneous", varied_by_problem),
+        ("homogeneous", same_as_control),
+    ):
         for margin in (0.25, 0.10):
-            label = "heterogeneous" if scenario == "het_null" else "homogeneous"
             print(f"--- {label} null, margin=±{margin:.2f} ---")
-            print("   n  | " + "  ".join(f"trials={t:<2d}" for t in trials_grid))
-            for n in ns:
-                cells = [
-                    _rate(scenario, n, t, margin, EQUIVALENT, seed=1000 + n + t)
-                    for t in trials_grid
-                ]
-                print(f"  {n:3d} | " + "  ".join(f"   {c:4.2f}  " for c in cells))
+            _print_table(arm_rate, margin, Equivalence.EQUIVALENT, first_seed=1000)
             print()
-
     print(
-        "For contrast — P(earn 'superior') under a TRUE +0.15 effect, margin=±0.10 (equivalence's mirror):"
+        "For contrast — P(earn 'superior') under a TRUE +0.15 effect, margin=±0.10 "
+        "(equivalence's mirror):"
     )
-    print("   n  | " + "  ".join(f"trials={t:<2d}" for t in trials_grid))
-    for n in ns:
-        cells = [_rate("diff", n, t, 0.10, "superior", seed=2000 + n + t) for t in trials_grid]
-        print(f"  {n:3d} | " + "  ".join(f"   {c:4.2f}  " for c in cells))
+    _print_table(better_than_control, 0.10, Equivalence.SUPERIOR, first_seed=2000)
+
+
+def varied_by_problem(control_rate: float, rng: random.Random) -> float:
+    return min(1.0, max(0.0, control_rate + rng.gauss(0.0, 0.2)))
+
+
+def same_as_control(control_rate: float, _rng: random.Random) -> float:
+    return control_rate
+
+
+def better_than_control(control_rate: float, _rng: random.Random) -> float:
+    return min(1.0, control_rate + 0.15)
+
+
+def _print_table(
+    arm_rate: ArmRate, margin: float, verdict: Equivalence, *, first_seed: int
+) -> None:
+    print("   n  | " + "  ".join(f"trials={trials:<2d}" for trials in TRIAL_COUNTS))
+    for n in PROBLEM_COUNTS:
+        rates = [
+            verdict_rate(arm_rate, n, trials, margin, verdict, seed=first_seed + n + trials)
+            for trials in TRIAL_COUNTS
+        ]
+        print(f"  {n:3d} | " + "  ".join(f"   {rate:4.2f}  " for rate in rates))
+
+
+def verdict_rate(
+    arm_rate: ArmRate, n: int, trials: int, margin: float, verdict: Equivalence, *, seed: int
+) -> float:
+    rng = random.Random(seed)
+    earned = [_experiment(arm_rate, n, trials, margin, rng) for _ in range(N_SIM)]
+    return earned.count(verdict) / N_SIM
+
+
+def _experiment(
+    arm_rate: ArmRate, n: int, trials: int, margin: float, rng: random.Random
+) -> Equivalence:
+    arm: dict[str, list[bool]] = {}
+    control: dict[str, list[bool]] = {}
+    for i in range(n):
+        control_rate = rng.uniform(0.1, 0.9)
+        rate = arm_rate(control_rate, rng)
+        control[f"p{i}"] = [rng.random() < control_rate for _ in range(trials)]
+        arm[f"p{i}"] = [rng.random() < rate for _ in range(trials)]
+    return bootstrap_delta_pass_k(
+        arm, control, k=1, margin=margin, n_boot=N_BOOT, seed=rng.randint(0, 1 << 30)
+    ).verdict
 
 
 if __name__ == "__main__":

@@ -12,127 +12,128 @@ Environment:
     OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
+from __future__ import annotations
+
+import argparse
 import asyncio
 import hashlib
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from datasets import load_dataset
 
-from substrate import Runtime, read_record
+from research.scripts.utils import LITE, Instance, find_instance
+from research.swebench.harness import run_swebench
+from research.swebench.predictions import make_prediction, read_resolved
+from research.swebench.solver.assemble import SwebenchRepair
+from research.swebench.solver.firewall import firewall_check
+from research.swebench.solver.localize import full_recall_at_k, recall_at_k
+from research.swebench.workspace import host_clone
+from substrate import read_record
+from substrate_language_models.ollama.responder import OllamaResponder
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.swebench.harness import run_swebench  # noqa: E402
-from research.swebench.predictions import make_prediction, read_resolved  # noqa: E402
-from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
-from research.swebench.solver.assemble import swebench_repair_topology  # noqa: E402
-from research.swebench.solver.firewall import firewall_check  # noqa: E402
-from research.swebench.solver.localize import full_recall_at_k, recall_at_k  # noqa: E402
-
-IID = sys.argv[1] if len(sys.argv) > 1 else "pallets__flask-4045"
-MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen2.5-coder:7b"
 N = 2
 MAX_ROUNDS = 2
-
-
-def _added_files(diff: str) -> set[str]:
-    return {ln[6:] for ln in diff.splitlines() if ln.startswith("+++ b/") and ln[6:] != "dev/null"}
-
-
-def _checkout(base_commit: str, repo: str) -> str:
-    d = tempfile.mkdtemp(prefix="solve-base-")
-    url = f"https://github.com/{repo}"
-    print(f"cloning {url} @ {base_commit[:10]} ...", flush=True)
-    subprocess.run(["git", "clone", "--quiet", url, d], check=True)
-    subprocess.run(["git", "-C", d, "checkout", "--quiet", base_commit], check=True)
-    return d
+MODEL_NAME = "substrate-solver"
 
 
 def main() -> None:
-    inst = next(
-        x
-        for x in load_dataset("princeton-nlp/SWE-bench_Lite", split="test")
-        if x["instance_id"] == IID
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
+    parser.add_argument("instance_id", nargs="?", default="pallets__flask-4045")
+    parser.add_argument("model", nargs="?", default="qwen2.5-coder:7b")
+    arguments = parser.parse_args()
 
-    ok, reason = firewall_check(inst)
-    print(f"firewall_check: {ok} — {reason}", flush=True)
-    if not ok:
+    instance = find_instance(load_dataset(LITE, split="test"), arguments.instance_id)
+    is_screened, reason = firewall_check(instance)
+    print(f"firewall_check: {is_screened} — {reason}", flush=True)
+    if not is_screened:
         sys.exit(2)
 
-    base = _checkout(inst["base_commit"], inst["repo"])
-    repo_files = subprocess.run(
+    gold_files = _added_files(instance["patch"])
+    events = _solve(instance, arguments.model, gold_files)
+    selected = _print_findings(events, gold_files)
+    if selected is None:
+        print(
+            "\n=== no SelectedPatch — nothing to grade "
+            "(exploratory run, expected for a weak model) ===",
+            flush=True,
+        )
+        return
+    _grade(arguments.instance_id, arguments.model, selected["model_patch"])
+
+
+def _added_files(diff: str) -> set[str]:
+    return {
+        line[6:]
+        for line in diff.splitlines()
+        if line.startswith("+++ b/") and line[6:] != "dev/null"
+    }
+
+
+def _solve(instance: Instance, model: str, gold_files: set[str]) -> list[dict[str, Any]]:
+    url, base_commit = f"https://github.com/{instance['repo']}", instance["base_commit"]
+    print(f"cloning {url} @ {base_commit[:10]} ...", flush=True)
+    base = host_clone(url, base_commit)
+    files = subprocess.run(
         ["git", "-C", base, "ls-files"], capture_output=True, text=True
     ).stdout.split()
-    gold_files = _added_files(inst["patch"])
-    print(
-        f"repo: {len(repo_files)} files; gold touches {sorted(gold_files)}",
-        flush=True,
-    )
-
-    responders = [OllamaResponder(MODEL, max_tokens=2048, num_ctx=32768) for _ in range(N)]
-
-    topo = swebench_repair_topology(
-        responders=responders,
+    print(f"repo: {len(files)} files; gold touches {sorted(gold_files)}", flush=True)
+    topology = SwebenchRepair(
+        responders=[OllamaResponder(model, max_tokens=2048, num_ctx=32768) for _ in range(N)],
         base_checkout=base,
-        issue=inst["problem_statement"],
-        repo_skeleton="\n".join(repo_files),
-        known_files=set(repo_files),
+        issue=instance["problem_statement"],
+        repo_skeleton="\n".join(files),
+        known_files=set(files),
         n=N,
         max_rounds=MAX_ROUNDS,
     )
-    rundir = Path(tempfile.mkdtemp(prefix="solve-run-")) / "run"
+    record = Path(tempfile.mkdtemp(prefix="solve-run-")) / "run"
     print(
-        f"\nrunning the solver with {MODEL} (n={N}, real model + real container; slow)...",
+        f"\nrunning the solver with {model} (n={N}, real model + real container; slow)...",
         flush=True,
     )
-    asyncio.run(Runtime(rundir).run(topo))
-    events = list(read_record(rundir))
+    asyncio.run(topology.run(record))
+    return list(read_record(record))
 
-    suspect: list[str] = next(
-        (e["payload"]["files"] for e in events if e["kind"] == "SuspectFiles"), []
-    )
-    applied = [e["payload"] for e in events if e["kind"] == "AppliedPatch"]
-    selected = [e["payload"] for e in events if e["kind"] == "SelectedPatch"]
+
+def _print_findings(events: list[dict[str, Any]], gold_files: set[str]) -> dict[str, Any] | None:
+    suspect = next((e["payload"]["files"] for e in events if e["kind"] == "SuspectFiles"), [])
+    applied = [event for event in events if event["kind"] == "AppliedPatch"]
+    selected = next((e["payload"] for e in events if e["kind"] == "SelectedPatch"), None)
     print(f"\nLOCALIZE suspect files: {suspect}", flush=True)
     print(
-        f"  recall@k: {recall_at_k(tuple(suspect), gold_files):.2f}  full_recall@k: {full_recall_at_k(tuple(suspect), gold_files)}",
+        f"  recall@k: {recall_at_k(suspect, gold_files):.2f}  "
+        f"full_recall@k: {full_recall_at_k(suspect, gold_files)}",
         flush=True,
     )
     print(f"REPAIR applied patches: {len(applied)}/{N}", flush=True)
-    print(
-        f"SELECT chose: {'slot ' + str(selected[0]['slot']) if selected else 'NOTHING (no candidate survived)'}",
-        flush=True,
-    )
+    chosen = "NOTHING (no candidate survived)" if selected is None else f"slot {selected['slot']}"
+    print(f"SELECT chose: {chosen}", flush=True)
+    return selected
 
-    if not selected:
-        print(
-            "\n=== no SelectedPatch — nothing to grade (exploratory run, expected for a weak model) ===",
-            flush=True,
-        )
-        sys.exit(0)
 
+def _grade(instance_id: str, model: str, model_patch: str) -> None:
     print("\ngrading the chosen patch with the swebench oracle (Docker)...", flush=True)
-    pred = make_prediction(IID, selected[0]["model_patch"], model_name="substrate-solver")
-    patch_hash = hashlib.sha1(
-        selected[0]["model_patch"].encode(), usedforsecurity=False
-    ).hexdigest()[:8]
-    run_id = f"solve-{MODEL.split(':')[0].replace('/', '_')}-{patch_hash}"
-    rdir = Path("process/runs/smokes/solves") / IID
+    patch_hash = hashlib.sha1(model_patch.encode(), usedforsecurity=False).hexdigest()[:8]
+    run_id = f"solve-{model.split(':')[0].replace('/', '_')}-{patch_hash}"
+    reports = Path("process/runs/smokes/solves") / instance_id
     run_swebench(
-        [pred],
-        dataset_name="princeton-nlp/SWE-bench_Lite",
+        [make_prediction(instance_id, model_patch, model_name=MODEL_NAME)],
+        dataset_name=LITE,
         run_id=run_id,
-        instance_ids=[IID],
-        report_dir=rdir,
+        instance_ids=[instance_id],
+        report_dir=reports,
         max_workers=1,
     )
-    resolved = read_resolved(rdir, run_id, "substrate-solver", IID)
+    is_resolved = read_resolved(reports, run_id, MODEL_NAME, instance_id)
     print(
-        f"\n=== RESOLVED: {resolved} ===  (real model {MODEL}, exploratory, n={N}, run_id={run_id})",
+        f"\n=== RESOLVED: {is_resolved} ===  "
+        f"(real model {model}, exploratory, n={N}, run_id={run_id})",
         flush=True,
     )
 

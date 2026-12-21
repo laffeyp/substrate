@@ -4,14 +4,16 @@
 
 from __future__ import annotations
 
+import fcntl
 import subprocess
 import tempfile
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
 from research.assay.suite import Arm, Case, Suite
-from research.swebench.oracles import swebench_record_oracle
+from research.swebench.oracles import swebench_log_projection_oracle, swebench_record_oracle
 from research.swebench.solver.docker_test_runner import (
     DockerTestRunner,
     build_regression_command,
@@ -20,6 +22,15 @@ from research.swebench.solver.docker_test_runner import (
 )
 from research.swebench.solver.select_execution import passed_tests
 from research.swebench.solver.select_regression import discover_test_modules
+from research.swebench.utils import BoundaryEvents, added_files, milliseconds_since
+
+MOTHER_CACHE_ROOT = Path.home() / ".cache" / "substrate" / "swe-mothers"
+
+_NULL_RULE = (
+    "the primary endpoint is instances resolved (held-out FAIL_TO_PASS + PASS_TO_PASS all pass, "
+    "all-or-nothing). A control Arm must appear on the log; equivalence is claimed only if the paired "
+    "delta CI sits inside the pre-registered margin, never from non-significance alone."
+)
 
 
 class PreparedPayload(TypedDict):
@@ -39,105 +50,44 @@ def safe_case_id(instance_id: str) -> str:
     return instance_id.replace("__", "_1776_")
 
 
-def _added_files(diff: str) -> set[str]:
-    return {ln[6:] for ln in diff.splitlines() if ln.startswith("+++ b/") and ln[6:] != "dev/null"}
-
-
-_MOTHER_CACHE_ROOT = Path.home() / ".cache" / "substrate" / "swe-mothers"
-
-
-def _emit_repo_clone_event(kind: str, payload: dict[str, Any]) -> None:
-    import json
-    import sys
-    import time
-
-    line = json.dumps(
-        {"t": time.time(), "kind": kind, "boundary": "repo_clone", "payload": payload},
-        sort_keys=True,
-        separators=(",", ":"),
-    )
-    print(line, file=sys.stderr, flush=True)
-
-
-def _mother_clone(repo: str) -> Path:
-    import fcntl
-    import time
-
-    _MOTHER_CACHE_ROOT.mkdir(parents=True, exist_ok=True)
-    safe = repo.replace("/", "__")
-    mother = _MOTHER_CACHE_ROOT / f"{safe}.git"
-    lock_path = _MOTHER_CACHE_ROOT / f"{safe}.lock"
-
-    started = time.monotonic()
-    _emit_repo_clone_event("RepoCloneRequested", {"repo": repo})
-    if mother.exists():
-        _emit_repo_clone_event(
-            "RepoCloneCached",
-            {
-                "repo": repo,
-                "mother_path": str(mother),
-                "wall_ms": int((time.monotonic() - started) * 1000),
-            },
-        )
-        return mother
-
-    with open(lock_path, "w") as lf:
-        fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
-        try:
-            if mother.exists():
-                _emit_repo_clone_event(
-                    "RepoCloneCached",
-                    {
-                        "repo": repo,
-                        "mother_path": str(mother),
-                        "wall_ms": int((time.monotonic() - started) * 1000),
-                    },
-                )
+def mother_clone(repo: str, cache_root: Path = MOTHER_CACHE_ROOT) -> Path:
+    events = BoundaryEvents("repo_clone", repo=repo)
+    events.write("RepoCloneRequested")
+    cache_root.mkdir(parents=True, exist_ok=True)
+    name = repo.replace("/", "__")
+    mother = cache_root / f"{name}.git"
+    if not mother.exists():
+        with (cache_root / f"{name}.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not mother.exists():
+                _fetch(repo, mother, events)
                 return mother
-            fetch_started = time.monotonic()
-            try:
-                subprocess.run(
-                    [
-                        "git",
-                        "clone",
-                        "--bare",
-                        "--quiet",
-                        f"https://github.com/{repo}",
-                        str(mother),
-                    ],
-                    check=True,
-                )
-            except subprocess.CalledProcessError as exc:
-                _emit_repo_clone_event(
-                    "RepoCloneFailed",
-                    {
-                        "repo": repo,
-                        "error": f"git clone --bare failed rc={exc.returncode}",
-                        "wall_ms": int((time.monotonic() - started) * 1000),
-                    },
-                )
-                raise
-            _emit_repo_clone_event(
-                "RepoCloned",
-                {
-                    "repo": repo,
-                    "mother_path": str(mother),
-                    "fetch_ms": int((time.monotonic() - fetch_started) * 1000),
-                    "wall_ms": int((time.monotonic() - started) * 1000),
-                },
-            )
-        finally:
-            fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+    events.write_timed("RepoCloneCached", mother_path=str(mother))
     return mother
 
 
+def _fetch(repo: str, mother: Path, events: BoundaryEvents) -> None:
+    started = time.monotonic()
+    command = ["git", "clone", "--bare", "--quiet", f"https://github.com/{repo}", str(mother)]
+    try:
+        subprocess.run(command, check=True)
+    except subprocess.CalledProcessError as error:
+        events.write_timed(
+            "RepoCloneFailed", error=f"git clone --bare failed rc={error.returncode}"
+        )
+        raise
+    events.write_timed("RepoCloned", mother_path=str(mother), fetch_ms=milliseconds_since(started))
+
+
 def _clone_at(repo: str, base_commit: str) -> str:
-    mother = _mother_clone(repo)
-    d = tempfile.mkdtemp(prefix="assay-swe-")
-    subprocess.run(["git", "clone", "--quiet", "--local", str(mother), d], check=True)
-    subprocess.run(["git", "-C", d, "checkout", "--quiet", base_commit], check=True)
-    subprocess.run(["git", "-C", d, "remote", "remove", "origin"], capture_output=True, check=False)
-    return d
+    mother = mother_clone(repo)
+    clone = tempfile.mkdtemp(prefix="assay-swe-")
+    subprocess.run(["git", "clone", "--quiet", "--local", str(mother), clone], check=True)
+    subprocess.run(["git", "-C", clone, "checkout", "--quiet", base_commit], check=True)
+    subprocess.run(
+        ["git", "-C", clone, "remote", "remove", "origin"], capture_output=True, check=False
+    )
+    return clone
 
 
 def prepare_swebench_case(
@@ -147,38 +97,33 @@ def prepare_swebench_case(
     timeout: int = 1800,
     skip_base_pytest: bool = False,
 ) -> Case:
-    base = _clone_at(instance["repo"], instance["base_commit"])
-    repo_files = subprocess.run(
-        ["git", "-C", base, "ls-files"], capture_output=True, text=True
+    instance_id = instance["instance_id"]
+    checkout = _clone_at(instance["repo"], instance["base_commit"])
+    files = subprocess.run(
+        ["git", "-C", checkout, "ls-files"], capture_output=True, text=True
     ).stdout.split()
-    repo_tests = discover_test_modules(repo_files)
-    exclude = _added_files(instance["test_patch"])
+    tests = discover_test_modules(files)
+    exclude = sorted(added_files(instance["test_patch"]))
     spec = dict(repo_test_spec(instance["repo"], instance["version"]))
-
-    image = instance_image(instance["instance_id"], namespace=namespace)
-    if skip_base_pytest:
-        passed_at_base: list[str] = []
-    else:
-        runner = DockerTestRunner(image, timeout=timeout)
-        full_reg = build_regression_command(spec, [t for t in repo_tests if t not in exclude])
-        _, base_out = runner.run("", full_reg)
-        passed_at_base = sorted(passed_tests(base_out))
-
-    payload: PreparedPayload = {
-        "base_checkout": base,
-        "repo_skeleton": "\n".join(repo_files),
-        "known_files": repo_files,
-        "regression_files": repo_tests,
-        "exclude": sorted(exclude),
-        "spec": spec,
-        "passed_at_base": passed_at_base,
-        "image": image,
-        "issue": instance["problem_statement"],
-        "skip_base_pytest": skip_base_pytest,
-    }
-    return Case(
-        case_id=safe_case_id(instance["instance_id"]), payload=dict(payload), ground_truth=instance
+    image = instance_image(instance_id, namespace=namespace)
+    passed_at_base: list[str] = []
+    if not skip_base_pytest:
+        command = build_regression_command(spec, [test for test in tests if test not in exclude])
+        _returncode, output = DockerTestRunner(image, timeout=timeout).run("", command)
+        passed_at_base = sorted(passed_tests(output))
+    payload = PreparedPayload(
+        base_checkout=checkout,
+        repo_skeleton="\n".join(files),
+        known_files=files,
+        regression_files=tests,
+        exclude=exclude,
+        spec=spec,
+        passed_at_base=passed_at_base,
+        image=image,
+        issue=instance["problem_statement"],
+        skip_base_pytest=skip_base_pytest,
     )
+    return Case(case_id=safe_case_id(instance_id), payload=dict(payload), ground_truth=instance)
 
 
 def swebench_suite(
@@ -191,11 +136,7 @@ def swebench_suite(
     name: str = "swebench",
     version: str = "0.1",
     primary_metric: str = "resolved",
-    null_rule: str = (
-        "the primary endpoint is instances resolved (held-out FAIL_TO_PASS + PASS_TO_PASS all pass, "
-        "all-or-nothing). A control Arm must appear on the log; equivalence is claimed only if the paired "
-        "delta CI sits inside the pre-registered margin, never from non-significance alone."
-    ),
+    null_rule: str = _NULL_RULE,
     equivalence_margin: float = 0.1,
     pass_k: int = 1,
 ) -> Suite:
@@ -221,16 +162,10 @@ def swebench_solve_and_grade_suite(
     name: str = "swebench",
     version: str = "0.1",
     primary_metric: str = "resolved",
-    null_rule: str = (
-        "the primary endpoint is instances resolved (held-out FAIL_TO_PASS + PASS_TO_PASS all pass, "
-        "all-or-nothing). A control Arm must appear on the log; equivalence is claimed only if the paired "
-        "delta CI sits inside the pre-registered margin, never from non-significance alone."
-    ),
+    null_rule: str = _NULL_RULE,
     equivalence_margin: float = 0.1,
     pass_k: int = 1,
 ) -> Suite:
-    from research.swebench.oracles import swebench_log_projection_oracle
-
     return Suite(
         name=name,
         version=version,
@@ -246,6 +181,9 @@ def swebench_solve_and_grade_suite(
 
 
 __all__ = [
+    "MOTHER_CACHE_ROOT",
+    "PreparedPayload",
+    "mother_clone",
     "safe_case_id",
     "prepare_swebench_case",
     "swebench_suite",

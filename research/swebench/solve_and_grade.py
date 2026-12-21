@@ -4,66 +4,67 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
-from research.swebench.solver.assemble import swebench_repair_topology
+from research.swebench.grade_producer import grade_piece
+from research.swebench.solver.assemble import SwebenchRepair
+from research.swebench.solver.records import GradeResult
 from substrate import Topology, any_of, quiescence, threshold_count
 from substrate_language_models.model_call import Responder
 
 
-def swebench_solve_and_grade_topology(
-    *,
-    responders: list[Responder] | None = None,
-    base_checkout: str,
-    issue: str,
-    repo_skeleton: str,
-    known_files: set[str],
-    instance_id: str,
-    dataset_name: str,
-    model_name: str,
-    run_id: str,
-    report_dir: Any,
-    grade_timeout_seconds: int,
-    split: str = "test",
-    namespace: str = "swebench",
-    n: int = 3,
-    max_rounds: int = 2,
-    top_k: int = 5,
-    firewall_instance: Any = None,
-) -> Topology:
-    from research.swebench.grade_producer import grade_piece
-
-    repair = swebench_repair_topology(
-        responders=responders,
-        base_checkout=base_checkout,
-        issue=issue,
-        repo_skeleton=repo_skeleton,
-        known_files=known_files,
-        n=n,
-        max_rounds=max_rounds,
-        top_k=top_k,
-        firewall_instance=firewall_instance,
-    )
-    grader, grade = grade_piece(
-        instance_id=instance_id,
-        dataset_name=dataset_name,
-        model_name=model_name,
-        run_id=run_id,
-        report_dir=report_dir,
-        timeout_seconds=grade_timeout_seconds,
-        split=split,
-        namespace=namespace,
-    )
-    return Topology(
-        producers=(grader,),
-        triggers=(grade,),
-        initial=repair.initial,
-        termination=any_of(
-            threshold_count("GradeResult", 1),
-            quiescence(),
-        ),
-        includes=(repair,),
-    )
+class SwebenchSolveAndGrade(Topology):
+    def __init__(
+        self,
+        *,
+        responders: Sequence[Responder] | None = None,
+        base_checkout: str,
+        issue: str,
+        repo_skeleton: str,
+        known_files: set[str],
+        instance_id: str,
+        dataset_name: str,
+        model_name: str,
+        run_id: str,
+        report_dir: Path | str,
+        grade_timeout_seconds: int,
+        split: str = "test",
+        namespace: str = "swebench",
+        n: int = 3,
+        max_rounds: int = 2,
+        top_k: int = 5,
+        firewall_instance: Mapping[str, Any] | None = None,
+    ) -> None:
+        repair = SwebenchRepair(
+            responders=responders,
+            base_checkout=base_checkout,
+            issue=issue,
+            repo_skeleton=repo_skeleton,
+            known_files=known_files,
+            n=n,
+            max_rounds=max_rounds,
+            top_k=top_k,
+            firewall_instance=firewall_instance,
+        )
+        grader, grade = grade_piece(
+            instance_id=instance_id,
+            dataset_name=dataset_name,
+            model_name=model_name,
+            run_id=run_id,
+            report_dir=report_dir,
+            timeout_seconds=grade_timeout_seconds,
+            split=split,
+            namespace=namespace,
+        )
+        super().__init__(
+            producers=(grader,),
+            triggers=(grade,),
+            initial=repair.initial,
+            termination=any_of(threshold_count(GradeResult.__name__, 1), quiescence()),
+            includes=(repair,),
+        )
 
 
-__all__ = ["swebench_solve_and_grade_topology"]
+__all__ = ["SwebenchSolveAndGrade"]

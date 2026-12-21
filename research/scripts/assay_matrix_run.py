@@ -12,64 +12,54 @@ Environment:
     OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
+from __future__ import annotations
+
+import argparse
 import asyncio
-import sys
 import tempfile
-from collections import defaultdict
 from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.assay.report import build_report  # noqa: E402
-from research.assay.run import run_suite  # noqa: E402
-from research.assay.suite import BASELINE, FULL  # noqa: E402
-from research.swebench.matrix import container_arm, host_arm, swebench_matrix_suite  # noqa: E402
-from research.swebench.solver.firewall import firewall_check  # noqa: E402
-
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 5
-MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen3-coder:480b-cloud"
-TRIALS = int(sys.argv[3]) if len(sys.argv) > 3 else 1
-
-
-def _pick_spanning_repos(dataset, n):
-    by_repo = defaultdict(list)
-    for inst in dataset:
-        ok, _ = firewall_check(inst)
-        if ok:
-            by_repo[inst["repo"]].append(inst)
-    picked, repos, i = [], sorted(by_repo), 0
-    while len(picked) < n and any(by_repo[r] for r in repos):
-        r = repos[i % len(repos)]
-        if by_repo[r]:
-            picked.append(by_repo[r].pop(0))
-        i += 1
-    return picked
+from research.assay.report import ArmReport, Report, build_report
+from research.assay.run import run_suite
+from research.assay.suite import BASELINE, FULL
+from research.scripts.utils import LITE, across_repos
+from research.swebench.matrix import container_arm, host_arm, swebench_matrix_suite
 
 
 def main() -> None:
-    ds = list(load_dataset("princeton-nlp/SWE-bench_Lite", split="test"))
-    chosen = _pick_spanning_repos(ds, N)
-    print(f"matrix: {len(chosen)} cases x 2 arms x {TRIALS} trials | model={MODEL}", flush=True)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("n", nargs="?", type=int, default=5)
+    parser.add_argument("model", nargs="?", default="qwen3-coder:480b-cloud")
+    parser.add_argument("trials", nargs="?", type=int, default=1)
+    arguments = parser.parse_args()
 
-    report_root = Path("process/runs/assays/matrix")
-    arms = [
-        host_arm("host", BASELINE, model=MODEL),
-        container_arm("container", FULL, model=MODEL),
-    ]
+    chosen = across_repos(load_dataset(LITE, split="test"), arguments.n)
+    print(
+        f"matrix: {len(chosen)} cases x 2 arms x {arguments.trials} trials | "
+        f"model={arguments.model}",
+        flush=True,
+    )
     suite = swebench_matrix_suite(
         chosen,
-        arms,
-        report_root=str(report_root),
-        dataset_name="princeton-nlp/SWE-bench_Lite",
+        [
+            host_arm("host", BASELINE, model=arguments.model),
+            container_arm("container", FULL, model=arguments.model),
+        ],
+        report_root="process/runs/assays/matrix",
+        dataset_name=LITE,
         control_arm="host",
     )
-    rundir = Path(tempfile.mkdtemp(prefix="matrix-")) / "run"
+    records = Path(tempfile.mkdtemp(prefix="matrix-")) / "run"
     print("running the matrix (each cell = a real solve + official grade; slow)...", flush=True)
-    results = asyncio.run(run_suite(suite, rundir, trials=TRIALS))
-    report = build_report(suite, results)
+    results = asyncio.run(run_suite(suite, records, trials=arguments.trials))
+    _print_leaderboard(build_report(suite, results))
 
+
+def _print_leaderboard(report: Report) -> None:
     print("\n==================== SWE-BENCH MATRIX LEADERBOARD ====================", flush=True)
     print(
         f"suite={report.suite} v{report.version} | control={report.control_arm} | "
@@ -77,18 +67,22 @@ def main() -> None:
         flush=True,
     )
     print(
-        f"{'arm':<12} {'role':<9} {'pass':<7} {'rate':<6} {'Δ-vs-ctrl':<10} {'verdict':<13} {'wall_ms':<9}",
+        f"{'arm':<12} {'role':<9} {'pass':<7} {'rate':<6} {'Δ-vs-ctrl':<10} {'verdict':<13} "
+        f"{'wall_ms':<9}",
         flush=True,
     )
-    for a in report.arms:
-        delta = f"{a.delta_pass_k:+.2f}" if a.delta_pass_k is not None else "-"
-        verdict = a.equivalence or ("control" if a.arm == report.control_arm else "-")
-        print(
-            f"{a.arm:<12} {a.role:<9} {a.passes}/{a.n_cases:<5} {a.pass_rate:<6.2f} "
-            f"{delta:<10} {verdict:<13} {a.elapsed_ms:<9}",
-            flush=True,
-        )
+    for arm in report.arms:
+        print(_leaderboard_line(arm, is_control=arm.arm == report.control_arm), flush=True)
     print(f"\nnull rule: {report.null_rule}", flush=True)
+
+
+def _leaderboard_line(arm: ArmReport, *, is_control: bool) -> str:
+    delta = "-" if arm.delta_pass_k is None else f"{arm.delta_pass_k:+.2f}"
+    verdict = arm.equivalence or ("control" if is_control else "-")
+    return (
+        f"{arm.arm:<12} {arm.role:<9} {arm.passes}/{arm.n_cases:<5} {arm.pass_rate:<6.2f} "
+        f"{delta:<10} {verdict:<13} {arm.elapsed_ms:<9}"
+    )
 
 
 if __name__ == "__main__":

@@ -2,114 +2,84 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the repair loop: a drafted edit is applied to a clone, and a failed edit is corrected."""
 
-import subprocess
 from pathlib import Path
 
-from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.termination.recipes import any_of, threshold_count
-from substrate.termination.policy import quiescence
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from substrate.topology.topology import Initial, Topology
-from substrate_language_models.deterministic_responder import DeterministicResponder
-from example_topologies.best_of_n import Verdict, BestOfN
+import pytest
+
+from example_topologies.best_of_n import BestOfN, Candidate, Solved, Verdict
+from example_topologies.recorded_events import recorded
 from research.swebench.solver.records import AppliedPatch
-from research.swebench.solver.repair import (
-    repair_drafter_factory,
-    repair_validate_factory,
-)
+from research.swebench.solver.repair import repair_drafter_factory, repair_validate_factory
+from substrate import Initial, Topology
+from tests.support.model_call_stubs import Remembers, Says
 
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 _BAD = "# path: m.py\n<<<<<<< SEARCH\n    return NOPE\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
 
 
-def _fixture_repo(tmp_path: Path) -> str:
-    d = str(tmp_path / "repo")
-    Path(d).mkdir()
-    (Path(d) / "m.py").write_text("def f(x):\n    return x\n")
-    for args in (
-        ["git", "-C", d, "init", "-q"],
-        ["git", "-C", d, "config", "user.email", "t@t"],
-        ["git", "-C", d, "config", "user.name", "t"],
-        ["git", "-C", d, "add", "-A"],
-        ["git", "-C", d, "commit", "-qm", "base"],
-    ):
-        subprocess.run(args, capture_output=True, check=True)
-    return d
+class _Corrects:
+    async def respond(self, request):
+        text = _FIX if "PRIOR attempt failed" in request.prompt else _BAD
+        return await Says(text).respond(request)
 
 
-def _topology(responders: list, *, max_rounds: int, base: str) -> Topology:
+@pytest.fixture
+def checkout(git_repository) -> Path:
+    return git_repository({"m.py": b"def f(x):\n    return x\n"})
+
+
+async def _repair(root: Path, checkout: Path, *responders, n: int = 1, max_rounds: int = 1):
     rounds = BestOfN(
-        n=1,
+        n=n,
         max_rounds=max_rounds,
         draft_body=repair_drafter_factory(
             responders, spec="make f add 1", edit_context="m.py: def f"
-        )(),
-        validate_body=repair_validate_factory(base)(),
+        ),
+        validate_body=repair_validate_factory(str(checkout)),
         validator_emits=(Verdict, AppliedPatch),
     )
-    return Topology(
-        initial=(Initial(rounds.producers[0], None),),
-        termination=any_of(
-            threshold_count("Solved", 1),
-            threshold_count("Exhausted", 1),
-            quiescence(),
-        ),
-        includes=(rounds,),
-    )
+    await Topology(initial=(Initial(rounds.producers[0], None),), includes=(rounds,)).run(root)
 
 
-def _applied(events: list[dict]) -> list[dict]:
-    return [e["payload"] for e in events if e["kind"] == "AppliedPatch"]
+async def test_repair_applies_and_emits_applied_patch(tmp_path, checkout):
+    await _repair(tmp_path / "run", checkout, Says(_FIX))
+
+    (applied,) = recorded(tmp_path / "run", AppliedPatch)
+    assert "+    return x + 1" in applied.model_patch
+    assert applied.creates_file is False
+    assert recorded(tmp_path / "run", Solved) == [Solved(round=1, slot=0)]
+    assert (checkout / "m.py").read_text() == "def f(x):\n    return x\n"
 
 
-def _outcome(events: list[dict]) -> dict | None:
-    return next((e for e in events if e["kind"] in ("Solved", "Exhausted")), None)
+async def test_repair_correction_loop_fixes_a_non_applying_edit(tmp_path, checkout):
+    await _repair(tmp_path / "run", checkout, _Corrects(), max_rounds=2)
+
+    verdicts = recorded(tmp_path / "run", Verdict)
+    assert [verdict.passed for verdict in verdicts] == [False, True]
+    assert [patch.round for patch in recorded(tmp_path / "run", AppliedPatch)] == [2]
+    assert recorded(tmp_path / "run", Solved) == [Solved(round=2, slot=0)]
 
 
-async def test_repair_applies_and_emits_applied_patch(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    base = _fixture_repo(tmp_path)
-    responders = [DeterministicResponder(seed=0, menu=[_FIX])]
-    topo = _topology(responders, max_rounds=1, base=base)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
+async def test_a_draft_is_asked_for_with_the_issue_and_the_files(tmp_path, checkout):
+    model = Remembers(_FIX)
 
-    applied = _applied(events)
-    assert len(applied) == 1
-    assert "+    return x + 1" in applied[0]["model_patch"] and applied[0]["creates_file"] is False
-    out = _outcome(events)
-    assert out is not None and out["kind"] == "Solved"
+    await _repair(tmp_path / "run", checkout, model)
+
+    (request,) = model.requests
+    assert "make f add 1" in request.prompt
+    assert "m.py: def f" in request.prompt
 
 
-class _CorrectingResponder:
-    def _reply(self, prompt: str) -> str:
-        return _FIX if "PRIOR attempt failed" in prompt else _BAD
+async def test_the_verdicts_of_a_round_come_in_the_order_of_their_slots(tmp_path, checkout):
+    await _repair(tmp_path / "run", checkout, Says(_BAD), Says(_FIX), Says(_FIX), n=3)
 
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        text = self._reply(request.prompt)
-        usage = ModelUsage(
-            model=type(self).__name__,
-            prompt_tokens=len(request.prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
-        )
-        return ModelResponse(text=text, usage=usage)
-
-
-async def test_repair_correction_loop_fixes_a_non_applying_edit(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    base = _fixture_repo(tmp_path)
-    responders = [_CorrectingResponder()]
-    topo = _topology(responders, max_rounds=2, base=base)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-
-    verdicts = [e["payload"] for e in events if e["kind"] == "Verdict"]
-    assert [v["passed"] for v in verdicts] == [
-        False,
-        True,
+    verdicts = recorded(tmp_path / "run", Verdict)
+    assert [(verdict.slot, verdict.passed) for verdict in verdicts] == [
+        (0, False),
+        (1, True),
+        (2, True),
     ]
-    applied = _applied(events)
-    assert len(applied) == 1 and applied[0]["round"] == 2
-    out = _outcome(events)
-    assert out is not None and out["kind"] == "Solved" and out["payload"]["round"] == 2
+    drafted = {
+        candidate.slot: candidate.response for candidate in recorded(tmp_path / "run", Candidate)
+    }
+    assert drafted == {0: _BAD, 1: _FIX, 2: _FIX}

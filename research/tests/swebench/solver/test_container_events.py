@@ -4,101 +4,70 @@
 
 from __future__ import annotations
 
-import importlib
-import json
 import subprocess
-from pathlib import Path
+
+from research.swebench.solver.docker_test_runner import DockerTestRunner
 
 
-def _load_events(captured: str) -> list[dict]:
-    events = []
-    for line in captured.splitlines():
-        try:
-            obj = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(obj, dict) and obj.get("boundary") == "container":
-            events.append(obj)
-    return events
+def _docker_raises(monkeypatch, error):
+    def raises(*_arguments, **_options):
+        raise error
+
+    monkeypatch.setattr(subprocess, "run", raises)
 
 
-def test_normal_exit_emits_requested_and_exited(monkeypatch, capsys):
-    from research.swebench.solver import docker_test_runner as select_docker
+def test_normal_exit_emits_requested_and_exited(monkeypatch, boundary_events):
+    commands = []
 
-    class _FakeCompleted:
-        def __init__(self, rc: int, stdout: str = "ok", stderr: str = ""):
-            self.returncode = rc
-            self.stdout = stdout
-            self.stderr = stderr
+    def docker(command, **_options):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "test ok", "")
 
-    monkeypatch.setattr(
-        select_docker.subprocess,
-        "run",
-        lambda *args, **kwargs: _FakeCompleted(0, "test ok", ""),
-    )
+    monkeypatch.setattr(subprocess, "run", docker)
 
-    runner = select_docker.DockerTestRunner(image="test:img", timeout=60)
-    rc, out = runner.run("", "pytest -q")
-    assert rc == 0
+    assert DockerTestRunner("test:img", timeout=60).run("", "pytest -q") == (0, "test ok")
 
-    captured = capsys.readouterr()
-    events = _load_events(captured.err)
-    kinds = [e["kind"] for e in events]
-    assert kinds == ["ContainerRequested", "ContainerExited"], (
-        f"expected [Requested, Exited] on normal exit; got {kinds}"
-    )
-    assert events[0]["payload"]["image"] == "test:img"
-    assert events[1]["payload"]["exit_code"] == 0
-    assert events[1]["payload"]["wall_ms"] >= 0
+    requested, exited = boundary_events("container")
+    assert [requested["kind"], exited["kind"]] == ["ContainerRequested", "ContainerExited"]
+    assert requested["payload"] == {"image": "test:img", "patch_bytes": 0, "timeout_s": 60}
+    assert exited["payload"]["exit_code"] == 0
+    assert exited["payload"]["wall_ms"] >= 0
+    assert commands[0][:5] == ["docker", "run", "--rm", "--platform", "linux/amd64"]
+    assert commands[0][-4:] == ["test:img", "bash", "-lc", "cd /testbed && pytest -q"]
 
 
-def test_timeout_emits_requested_and_killed(monkeypatch, capsys):
-    from research.swebench.solver import docker_test_runner as select_docker
+def test_a_patch_is_applied_before_the_tests(monkeypatch):
+    commands = []
 
-    def _fake_run(*args, **kwargs):
-        raise subprocess.TimeoutExpired(cmd="docker run ...", timeout=1)
+    def docker(command, **_options):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
 
-    monkeypatch.setattr(select_docker.subprocess, "run", _fake_run)
+    monkeypatch.setattr(subprocess, "run", docker)
 
-    runner = select_docker.DockerTestRunner(image="test:img", timeout=1)
-    rc, out = runner.run("", "pytest -q")
-    assert rc == 124
+    DockerTestRunner("test:img").run("diff --git a/x b/x\n", "pytest -q")
 
-    captured = capsys.readouterr()
-    events = _load_events(captured.err)
-    kinds = [e["kind"] for e in events]
-    assert kinds == ["ContainerRequested", "ContainerKilled"], (
-        f"expected [Requested, Killed] on timeout; got {kinds}"
-    )
-    assert events[1]["payload"]["reason"] == "timed_out"
+    assert commands[0][-1] == "cd /testbed && git apply -v /sol/patch.diff && pytest -q"
 
 
-def test_start_failure_emits_requested_and_killed_docker_error(monkeypatch, capsys):
-    from research.swebench.solver import docker_test_runner as select_docker
+def test_timeout_emits_requested_and_killed(monkeypatch, boundary_events):
+    _docker_raises(monkeypatch, subprocess.TimeoutExpired(cmd="docker run ...", timeout=1))
 
-    def _fake_run(*args, **kwargs):
-        raise OSError("docker daemon not reachable")
+    returncode, output = DockerTestRunner("test:img", timeout=1).run("", "pytest -q")
 
-    monkeypatch.setattr(select_docker.subprocess, "run", _fake_run)
-
-    runner = select_docker.DockerTestRunner(image="test:img", timeout=60)
-    rc, out = runner.run("", "pytest -q")
-    assert rc == 125
-
-    captured = capsys.readouterr()
-    events = _load_events(captured.err)
-    kinds = [e["kind"] for e in events]
-    assert kinds == ["ContainerRequested", "ContainerKilled"], (
-        f"expected [Requested, Killed] on OSError; got {kinds}"
-    )
-    assert events[1]["payload"]["reason"] == "docker_error"
-    assert "docker daemon" in events[1]["payload"]["detail"]
+    assert (returncode, output) == (124, "docker run timed out after 1s")
+    requested, killed = boundary_events("container")
+    assert [requested["kind"], killed["kind"]] == ["ContainerRequested", "ContainerKilled"]
+    assert killed["payload"]["reason"] == "timed_out"
 
 
-def test_select_docker_source_contains_three_event_kinds():
-    src = Path(
-        importlib.import_module("research.swebench.solver.docker_test_runner").__file__ or ""
-    ).read_text()
-    for kind in ("ContainerRequested", "ContainerExited", "ContainerKilled"):
-        assert kind in src, f"expected {kind!r} event kind at the container boundary"
-    assert '"container"' in src
+def test_start_failure_emits_requested_and_killed_docker_error(monkeypatch, boundary_events):
+    _docker_raises(monkeypatch, OSError("docker daemon not reachable"))
+
+    returncode, _output = DockerTestRunner("test:img", timeout=60).run("", "pytest -q")
+
+    assert returncode == 125
+    requested, killed = boundary_events("container")
+    assert [requested["kind"], killed["kind"]] == ["ContainerRequested", "ContainerKilled"]
+    assert killed["payload"]["reason"] == "docker_error"
+    assert "docker daemon" in killed["payload"]["detail"]

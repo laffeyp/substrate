@@ -2,10 +2,11 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that the SWE-bench arms build topologies and the suite assembles, without I/O."""
 
-from substrate.topology.definition import Topology
 from research.assay.suite import BASELINE, FULL, Case
 from research.swebench.arms import solver_topology_from_payload, swebench_solver_arm
+from research.swebench.solver.assemble import SwebenchRepair
 from research.swebench.suite import safe_case_id, swebench_suite
+from substrate_language_models.deterministic_responder import DeterministicResponder
 
 
 def test_safe_case_id_strips_the_double_underscore():
@@ -34,19 +35,19 @@ def _case():
     )
 
 
-def test_solver_topology_from_payload_returns_a_topology():
-    from substrate_language_models.deterministic_responder import DeterministicResponder
-
-    topo = solver_topology_from_payload(
+def test_a_payload_becomes_a_repair():
+    repair = solver_topology_from_payload(
         _PAYLOAD, [DeterministicResponder(), DeterministicResponder()], n=2, max_rounds=1
     )
-    assert isinstance(topo, Topology)
+
+    assert isinstance(repair, SwebenchRepair)
 
 
-def test_solver_arm_build_returns_a_topology_from_a_case():
+def test_the_solver_arm_builds_a_repair_from_a_case():
     arm = swebench_solver_arm("full", FULL, models=["qwen2.5-coder:7b"], n=2)
+
     assert arm.role == FULL
-    assert isinstance(arm.build(_case()), Topology)
+    assert isinstance(arm.build(_case()), SwebenchRepair)
 
 
 def test_swebench_suite_assembles_and_validates(tmp_path):

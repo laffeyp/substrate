@@ -2,14 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the localizer's suspect-file parser, its recall at k, and its records in a run."""
 
-from substrate.termination.recipes import any_of, threshold_count
-from substrate.termination.policy import quiescence
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
-from substrate_language_models.deterministic_responder import DeterministicResponder
-from substrate_language_models.model_call import ModelUsage
+from example_topologies.recorded_events import recorded
 from research.swebench.solver.localize import (
     full_recall_at_k,
     localizer_factory,
@@ -17,15 +10,20 @@ from research.swebench.solver.localize import (
     recall_at_k,
 )
 from research.swebench.solver.records import EditLocations, SuspectFiles
+from substrate import Initial, Producer, Topology
+from substrate_language_models.deterministic_responder import DeterministicResponder
+from substrate_language_models.model_call import ModelUsage
 
 
 def test_parse_suspect_files_filters_to_known_and_dedupes() -> None:
-    resp = "src/app.py\nnonexistent.py\n- src/util.py\njust prose here\nsrc/app.py\n"
+    response = "src/app.py\nnonexistent.py\n- src/util.py\njust prose here\nsrc/app.py\n"
     known = {"src/app.py", "src/util.py", "src/other.py"}
-    assert parse_suspect_files(resp, known) == [
-        "src/app.py",
-        "src/util.py",
-    ]
+
+    assert parse_suspect_files(response, known) == ["src/app.py", "src/util.py"]
+
+
+def test_parse_suspect_files_keeps_every_path_when_none_are_known() -> None:
+    assert parse_suspect_files("`src/app`\nsetup.py\nprose\n\n") == ["src/app", "setup.py"]
 
 
 def test_full_recall_at_k_is_the_localization_ceiling() -> None:
@@ -39,28 +37,21 @@ def test_recall_at_k_is_fractional() -> None:
     assert recall_at_k((), {"a.py"}) == 0.0
 
 
-async def test_localizer_emits_suspects_and_edit_locations(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    issue = "f returns the wrong value"
-    skeleton = "src/app.py\nsrc/util.py\ntests/test_app.py"
-    known = {"src/app.py", "src/util.py", "tests/test_app.py"}
-    responder = DeterministicResponder(seed=0, menu=["src/app.py\nsrc/util.py\n"])
-
+async def test_localizer_emits_suspects_and_edit_locations(tmp_path) -> None:
+    files = ("src/app.py", "src/util.py")
     localizer = Producer(
-        localizer_factory(responder, issue, skeleton, known_files=known)(),
+        localizer_factory(
+            DeterministicResponder(seed=0, menu=["src/app.py\nsrc/util.py\n"]),
+            "f returns the wrong value",
+            "src/app.py\nsrc/util.py\ntests/test_app.py",
+            known_files={*files, "tests/test_app.py"},
+        ),
         (SuspectFiles, EditLocations, ModelUsage),
         deterministic=False,
     )
-    topo = Topology(
-        producers=(localizer,),
-        initial=(Initial(localizer, input=None),),
-        termination=any_of(threshold_count("EditLocations", 1), quiescence()),
-    )
 
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
+    await Topology(producers=(localizer,), initial=(Initial(localizer, None),)).run(tmp_path)
 
-    suspects = [e["payload"] for e in events if e["kind"] == "SuspectFiles"]
-    locs = [e["payload"] for e in events if e["kind"] == "EditLocations"]
-    assert len(suspects) == 1 and suspects[0]["files"] == ["src/app.py", "src/util.py"]
-    assert len(locs) == 1 and locs[0]["targets"] == ["src/app.py", "src/util.py"]
-    assert full_recall_at_k(tuple(suspects[0]["files"]), {"src/app.py"}) is True
+    assert recorded(tmp_path, SuspectFiles) == [SuspectFiles(files=files)]
+    assert recorded(tmp_path, EditLocations) == [EditLocations(targets=files)]
+    assert len(recorded(tmp_path, ModelUsage)) == 1

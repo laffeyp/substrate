@@ -4,11 +4,15 @@
 
 from __future__ import annotations
 
-import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
+from msgspec import Struct, convert
+
+from example_topologies.best_of_n import VERDICTS, BestOfN, Exhausted, Solved, Verdict
+from research.swebench.solver.firewall import refuse_unscreened
 from research.swebench.solver.localize import localizer_factory
 from research.swebench.solver.records import (
     AppliedPatch,
@@ -22,7 +26,6 @@ from research.swebench.solver.repair import repair_drafter_factory, repair_valid
 from substrate import (
     Ctx,
     Initial,
-    PerEvent,
     Producer,
     Topology,
     Trigger,
@@ -31,12 +34,12 @@ from substrate import (
     quiescence,
     threshold_count,
 )
+from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.model_call import ModelUsage, Responder
-from example_topologies.best_of_n import BestOfN
-from example_topologies.best_of_n.events import Exhausted, Solved, Verdict
-from example_topologies.best_of_n.topology import VERDICTS
 
-_Factory = Callable[[], Any]
+_FILE_CAP = 15_000
+_CONTEXT_CAP = 60_000
+_NO_SLOT = -1
 
 
 class _ViewName(StrEnum):
@@ -58,192 +61,179 @@ class _Trig(StrEnum):
     OUTCOME_FAIL = "outcome-fail"
 
 
+class _Selection(Struct, frozen=True):
+    slot: int
+    applied: tuple[AppliedPatch, ...]
+
+
+class _Tally(Struct, frozen=True):
+    is_selected: bool
+    slot: int
+    localized: int
+    drafted: int
+    applied: int
+
+
 _EDIT_LOCATIONS = kind_buffer(EditLocations, _ViewName.EDIT_LOCATIONS)
 _APPLIED = kind_buffer(AppliedPatch, _ViewName.APPLIED)
 _SOLVED = kind_buffer(Solved, _ViewName.SOLVED)
 
 
-def _latest_targets(c: Ctx[Any]) -> tuple[str, ...]:
-    located = c[_EDIT_LOCATIONS]
+class SwebenchRepair(Topology):
+    def __init__(
+        self,
+        *,
+        responders: Sequence[Responder] | None = None,
+        base_checkout: str,
+        issue: str,
+        repo_skeleton: str,
+        known_files: set[str],
+        n: int = 3,
+        max_rounds: int = 2,
+        top_k: int = 5,
+        firewall_instance: Mapping[str, Any] | None = None,
+    ) -> None:
+        if firewall_instance is not None:
+            refuse_unscreened(firewall_instance)
+        models = _stand_ins(n) if responders is None else responders
+        localizer: Producer[Any, Any] = Producer(
+            localizer_factory(models[0], issue, repo_skeleton, known_files, top_k=top_k),
+            (SuspectFiles, EditLocations, ModelUsage),
+            name=_Kind.LOCALIZER,
+            deterministic=False,
+        )
+        rounds = BestOfN(
+            n=n,
+            max_rounds=max_rounds,
+            draft_body=repair_drafter_factory(models, spec=issue),
+            validate_body=repair_validate_factory(base_checkout),
+            validator_emits=(Verdict, AppliedPatch),
+            draft_input_extra=lambda context: {
+                "edit_context": _edit_context(Path(base_checkout), _latest_targets(context))
+            },
+        )
+        selector: Producer[Any, Any] = Producer(
+            _first_patch_selector_factory(),
+            (SelectedPatch,),
+            name=_Kind.SELECTOR,
+            deterministic=True,
+        )
+        outcome: Producer[Any, Any] = Producer(
+            _outcome_factory(), (RepairSummary,), name=_Kind.OUTCOME, deterministic=True
+        )
+        super().__init__(
+            producers=(localizer, *rounds.producers, selector, outcome),
+            views=(_EDIT_LOCATIONS, _APPLIED, _SOLVED, *rounds.views),
+            triggers=(
+                Trigger(
+                    on=EditLocations,
+                    start=rounds.producers[0],
+                    input=lambda _context: None,
+                    name=_Trig.SEED,
+                ),
+                *rounds.triggers,
+                Trigger(on=Solved, start=selector, input=_selection, name=_Trig.SELECTOR),
+                Trigger(
+                    on=SelectedPatch,
+                    start=outcome,
+                    input=lambda context: _tally(
+                        context, is_selected=True, slot=context.event.slot
+                    ),
+                    name=_Trig.OUTCOME_OK,
+                ),
+                Trigger(
+                    on=Exhausted,
+                    start=outcome,
+                    input=lambda context: _tally(context, is_selected=False, slot=_NO_SLOT),
+                    name=_Trig.OUTCOME_FAIL,
+                ),
+            ),
+            initial=(Initial(localizer, None),),
+            termination=any_of(threshold_count(RepairSummary.__name__, 1), quiescence()),
+        )
+
+
+def _stand_ins(n: int) -> list[Responder]:
+    return [DeterministicResponder(seed=slot) for slot in range(n)]
+
+
+def _latest_targets(context: Ctx[Any]) -> tuple[str, ...]:
+    located = context[_EDIT_LOCATIONS]
     return located[-1].targets if located else ()
 
 
-def _applied_in_round(c: Ctx[Any], number: int) -> list[AppliedPatch]:
-    return [patch for patch in c[_APPLIED] if patch.round == number]
+def _selection(context: Ctx[Solved]) -> dict[str, object]:
+    solved = context.event
+    applied = [patch for patch in context[_APPLIED] if patch.round == solved.round]
+    return {"slot": solved.slot, "applied": applied}
 
 
-def _outcome_input(c: Ctx[Any], *, is_selected: bool, slot: int) -> dict[str, Any]:
+def _tally(context: Ctx[Any], *, is_selected: bool, slot: int) -> dict[str, object]:
     return {
         "is_selected": is_selected,
         "slot": slot,
-        "localized": len(_latest_targets(c)),
-        "drafted": len(c[VERDICTS]),
-        "applied": len(c[_APPLIED]),
+        "localized": len(_latest_targets(context)),
+        "drafted": len(context[VERDICTS]),
+        "applied": len(context[_APPLIED]),
     }
 
 
-def _build_edit_context(base_checkout: str, targets: tuple[str, ...]) -> str:
-    _PER_FILE_CAP = 15_000
-    _TOTAL_CAP = 60_000
-
-    seen: set[str] = set()
+def _edit_context(checkout: Path, targets: tuple[str, ...]) -> str:
     parts: list[str] = []
     used = 0
-    dropped = 0
-    for t in targets:
-        path = t.split("::")[0].split(":")[0]
-        if path in seen:
+    omitted = 0
+    for path in dict.fromkeys(target.split("::")[0].split(":")[0] for target in targets):
+        if used >= _CONTEXT_CAP:
+            omitted += 1
             continue
-        seen.add(path)
-        if used >= _TOTAL_CAP:
-            dropped += 1
-            continue
-        full = os.path.join(base_checkout, path)
-        try:
-            with open(full, encoding="utf-8", errors="replace") as fh:
-                content = fh.read()
-        except OSError:
-            content = "(file not found)"
-        original_size = len(content)
-        if original_size > _PER_FILE_CAP:
-            content = (
-                content[:_PER_FILE_CAP]
-                + f"\n# ... [truncated at {_PER_FILE_CAP} of {original_size} bytes]"
-            )
-        used += len(content)
-        parts.append(f"# path: {path}\n```\n{content}\n```")
-    if dropped:
-        parts.append(f"# ... [omitted {dropped} later file(s): edit-context budget exhausted]")
+        shown = _shown_content(checkout / path)
+        used += len(shown)
+        parts.append(f"# path: {path}\n```\n{shown}\n```")
+    if omitted:
+        parts.append(f"# ... [omitted {omitted} later file(s): edit-context budget exhausted]")
     return "\n\n".join(parts)
 
 
-def _first_patch_selector_factory() -> _Factory:
+def _shown_content(path: Path) -> str:
+    try:
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "(file not found)"
+    if len(content) <= _FILE_CAP:
+        return content
+    return f"{content[:_FILE_CAP]}\n# ... [truncated at {_FILE_CAP} of {len(content)} bytes]"
 
-    async def select(inp: Any) -> AsyncIterator[SelectedPatch]:
-        slot = int(inp.get("slot", 0)) if hasattr(inp, "get") else 0
-        applied = list(inp.get("applied", [])) if hasattr(inp, "get") else []
-        chosen = next(
-            (a for a in applied if int(a["slot"]) == slot), applied[0] if applied else None
-        )
+
+def _first_patch_selector_factory() -> Callable[[dict[str, object]], AsyncIterator[SelectedPatch]]:
+    async def select(given: dict[str, object]) -> AsyncIterator[SelectedPatch]:
+        solved = convert(given, _Selection)
+        of_the_slot = (patch for patch in solved.applied if patch.slot == solved.slot)
+        chosen = next(of_the_slot, next(iter(solved.applied), None))
         if chosen is not None:
             yield SelectedPatch(
-                slot=int(chosen["slot"]),
-                model_patch=str(chosen["model_patch"]),
-                reason="first-applyable",
+                slot=chosen.slot, model_patch=chosen.model_patch, reason="first-applyable"
             )
 
-    return lambda: select
+    return select
 
 
-def _outcome_factory() -> _Factory:
-
-    async def outcome(inp: Any) -> AsyncIterator[RepairSummary]:
-        is_selected = bool(inp.get("is_selected", False)) if hasattr(inp, "get") else False
-        localized = int(inp.get("localized", 0)) if hasattr(inp, "get") else 0
-        drafted = int(inp.get("drafted", 0)) if hasattr(inp, "get") else 0
-        applied = int(inp.get("applied", 0)) if hasattr(inp, "get") else 0
-        slot = int(inp.get("slot", -1)) if hasattr(inp, "get") else -1
-        if is_selected:
-            oc, sel = RepairOutcome.SELECTED, slot
-        elif localized == 0:
-            oc, sel = RepairOutcome.NO_LOCALIZATION, -1
-        else:
-            oc, sel = RepairOutcome.NO_APPLICABLE_EDIT, -1
+def _outcome_factory() -> Callable[[dict[str, object]], AsyncIterator[RepairSummary]]:
+    async def outcome(given: dict[str, object]) -> AsyncIterator[RepairSummary]:
+        tally = convert(given, _Tally)
         yield RepairSummary(
-            outcome=oc, localized=localized, drafted=drafted, applied=applied, selected_slot=sel
+            outcome=_outcome_of(tally),
+            localized=tally.localized,
+            drafted=tally.drafted,
+            applied=tally.applied,
+            selected_slot=tally.slot if tally.is_selected else _NO_SLOT,
         )
 
-    return lambda: outcome
+    return outcome
 
 
-def swebench_repair_topology(
-    *,
-    responders: list[Responder] | None = None,
-    base_checkout: str,
-    issue: str,
-    repo_skeleton: str,
-    known_files: set[str],
-    n: int = 3,
-    max_rounds: int = 2,
-    top_k: int = 5,
-    firewall_instance: Any = None,
-) -> Topology:
-    if responders is None:
-        from substrate_language_models.deterministic_responder import DeterministicResponder
-
-        responders = [DeterministicResponder(seed=i) for i in range(n)]
-    if firewall_instance is not None:
-        from research.swebench.solver.firewall import FirewallViolation, firewall_check
-
-        ok, reason = firewall_check(firewall_instance)
-        if not ok:
-            raise FirewallViolation(str(firewall_instance.get("instance_id", "?")), reason)
-
-    localizer: Producer[Any, Any] = Producer(
-        localizer_factory(responders[0], issue, repo_skeleton, known_files, top_k=top_k)(),
-        (SuspectFiles, EditLocations, ModelUsage),
-        name=_Kind.LOCALIZER,
-        deterministic=False,
-    )
-
-    rounds = BestOfN(
-        n=n,
-        max_rounds=max_rounds,
-        draft_body=repair_drafter_factory(responders, spec=issue)(),
-        validate_body=repair_validate_factory(base_checkout)(),
-        validator_emits=(Verdict, AppliedPatch),
-        deterministic=False,
-        draft_input_extra=lambda c: {
-            "edit_context": _build_edit_context(base_checkout, _latest_targets(c)),
-        },
-    )
-    seeder = rounds.producers[0]
-
-    selector: Producer[Any, Any] = Producer(
-        _first_patch_selector_factory()(),
-        (SelectedPatch,),
-        name=_Kind.SELECTOR,
-        deterministic=True,
-    )
-    outcome: Producer[Any, Any] = Producer(
-        _outcome_factory()(),
-        (RepairSummary,),
-        name=_Kind.OUTCOME,
-        deterministic=True,
-    )
-
-    seed_trigger: Trigger[EditLocations, Any] = Trigger(
-        on=EditLocations, start=seeder, input=lambda c: None, policy=PerEvent(), name=_Trig.SEED
-    )
-    selector_trigger: Trigger[Solved, Any] = Trigger(
-        on=Solved,
-        start=selector,
-        input=lambda c: {"slot": c.event.slot, "applied": _applied_in_round(c, c.event.round)},
-        policy=PerEvent(),
-        name=_Trig.SELECTOR,
-    )
-    outcome_ok: Trigger[SelectedPatch, Any] = Trigger(
-        on=SelectedPatch,
-        start=outcome,
-        input=lambda c: _outcome_input(c, is_selected=True, slot=c.event.slot),
-        policy=PerEvent(),
-        name=_Trig.OUTCOME_OK,
-    )
-    outcome_fail: Trigger[Exhausted, Any] = Trigger(
-        on=Exhausted,
-        start=outcome,
-        input=lambda c: _outcome_input(c, is_selected=False, slot=-1),
-        policy=PerEvent(),
-        name=_Trig.OUTCOME_FAIL,
-    )
-
-    return Topology(
-        producers=(localizer, *rounds.producers, selector, outcome),
-        views=(_EDIT_LOCATIONS, _APPLIED, _SOLVED, *rounds.views),
-        triggers=(seed_trigger, *rounds.triggers, selector_trigger, outcome_ok, outcome_fail),
-        initial=(Initial(localizer, None),),
-        termination=any_of(
-            threshold_count("RepairSummary", 1),
-            quiescence(),
-        ),
-    )
+def _outcome_of(tally: _Tally) -> RepairOutcome:
+    if tally.is_selected:
+        return RepairOutcome.SELECTED
+    if tally.localized == 0:
+        return RepairOutcome.NO_LOCALIZATION
+    return RepairOutcome.NO_APPLICABLE_EDIT

@@ -175,12 +175,17 @@ max-doc-length = 100
 # set aside for a folder below names findings that are still there.
 "tests/**" = ["S101", "S102", "S108", "S310", "INP001"]
 "scripts/**" = ["INP001"]
-"research/**" = [
-  "S101", "INP001", "PLC0415", "N818", "N802", "N806", "PLW0603", "ASYNC230", "PT011",
-  "ANN401", "SLF001", "FBT001",
-]
-"research/tests/**" = ["S108"]
-"research/scripts/**" = ["S108", "S310", "S311"]
+"research/**" = ["INP001"]
+"research/tests/**" = ["S101", "S108"]
+# `swebench` and `httpx` are optional extras; these four modules must load without them.
+"research/swebench/confirmatory.py" = ["PLC0415"]
+"research/swebench/harness.py" = ["PLC0415"]
+"research/swebench/predictions.py" = ["PLC0415"]
+"research/swebench/solver/docker_test_runner.py" = ["PLC0415"]
+# BENCH_SCRATCH is /tmp unless the environment says otherwise, as the script's usage tells.
+"research/scripts/bench_coding.py" = ["S108"]
+# A simulation is seeded so that it can be repeated; it keeps no secret.
+"research/scripts/power_sim.py" = ["S311"]
 "conftest.py" = ["INP001"]
 # httpx is an optional extra; the package must load without it.
 "src/substrate_language_models/ollama/connection.py" = ["PLC0415"]

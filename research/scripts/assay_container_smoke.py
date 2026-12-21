@@ -10,11 +10,8 @@ and raises when the container does not start.
 """
 
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.swebench.container import ContainerWorkspace  # noqa: E402
+from research.swebench.container import ContainerWorkspace
 
 IID = "pallets__flask-4045"
 

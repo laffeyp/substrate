@@ -22,227 +22,243 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import sys
 import tempfile
 import time
+from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 import msgspec
 
-from substrate import Runtime, read_record
-from substrate_language_models.ollama.responder import OllamaResponder
+from example_topologies.tool_loop import ToolLoop
 from example_topologies.tool_loop.model_step import model_step
-from example_topologies.tool_loop.topology import ToolLoop
-from substrate_tools.background_tasks import TaskTable
-from substrate_tools.suite import file_and_shell_suite
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.assay.agency import (  # noqa: E402
+from research.assay.agency import (
     AGENCY_SUITE,
     AgencyScore,
+    AgencyTask,
     aggregate_agency,
     score_agency,
 )
+from substrate import read_record
+from substrate_language_models.ollama.responder import OllamaResponder
+from substrate_tools.background_tasks import TaskTable
+from substrate_tools.suite import file_and_shell_suite
 
-_DEFAULT_TASK = (
-    "Build a working command-line Hangman game in Python at {workdir}/hangman.py: a small built-in "
-    "word list, ASCII-art gallows, win/lose detection, reads guesses from stdin. Then PROVE it works "
-    "by running it via bash with guesses piped in. If it errors, read the file, fix it, and re-run "
-    "until it completes cleanly."
-)
+DEFAULT_TASK = "default"
+
+type Outcome = AgencyScore | str
 
 
-class _Sink:
-    def __init__(self, out_dir: Path, args: argparse.Namespace) -> None:
-        out_dir.mkdir(parents=True, exist_ok=True)
+class Run(NamedTuple):
+    model: str
+    task: str
+    outcome: Outcome
+
+
+class RowsFile:
+    def __init__(self, folder: Path, arguments: argparse.Namespace) -> None:
+        folder.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
-        self.path = out_dir / f"agency-{stamp}.jsonl"
+        self.path = folder / f"agency-{stamp}.jsonl"
         meta = {
             "meta": True,
             "utc": stamp,
-            "models": args.models,
-            "repeats": args.repeats,
-            "suite": bool(args.suite),
-            "max_steps": args.max_steps,
-            "max_tokens": args.max_tokens,
-            "think": bool(args.think),
+            "models": arguments.models,
+            "repeats": arguments.repeats,
+            "suite": arguments.suite,
+            "max_steps": arguments.max_steps,
+            "max_tokens": arguments.max_tokens,
+            "think": arguments.think,
         }
         self.path.write_text(json.dumps(meta) + "\n")
 
-    def row(
-        self, model: str, task: str, trial: int, result: AgencyScore | str, record: str | None
+    def add(
+        self, model: str, task: str, trial: int, outcome: Outcome, kept_record: Path | None
     ) -> None:
-        payload: dict[str, object] = {"model": model, "task": task, "trial": trial}
-        if isinstance(result, AgencyScore):
-            payload["score"] = msgspec.to_builtins(result)
+        row: dict[str, object] = {"model": model, "task": task, "trial": trial}
+        if isinstance(outcome, AgencyScore):
+            row["score"] = msgspec.to_builtins(outcome)
+            if kept_record is not None:
+                row["record"] = str(kept_record)
         else:
-            payload["error"] = result
-        if record is not None:
-            payload["record"] = record
-        with self.path.open("a") as f:
-            f.write(json.dumps(payload) + "\n")
+            row["error"] = outcome
+        with self.path.open("a") as file:
+            file.write(json.dumps(row) + "\n")
+
+
+def main() -> int:
+    arguments = _parser().parse_args()
+    tasks = AGENCY_SUITE if arguments.suite else [AgencyTask(DEFAULT_TASK, arguments.task)]
+    rows = RowsFile(Path(arguments.out), arguments)
+    runs = _run_cells(tasks, rows, arguments)
+    if arguments.suite:
+        print_grid(runs, arguments.models, [task.name for task in tasks], arguments.repeats)
+    else:
+        print_one_task(runs, arguments.models, arguments.repeats)
+    print(f"(rows persisted to {rows.path})")
+    return 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", action="append", dest="models", required=True, help="repeatable")
+    parser.add_argument("--task", default=AGENCY_SUITE[0].prompt, help="{workdir} is substituted")
+    parser.add_argument("--max-steps", type=int, default=16)
+    parser.add_argument("--max-tokens", type=int, default=8192)
+    parser.add_argument("--timeout", type=float, default=240.0)
+    parser.add_argument(
+        "--think", action="store_true", help="enable thinking mode (reasoning models)"
+    )
+    parser.add_argument("--repeats", type=int, default=1, help="runs per model; n>1 prints RATES")
+    parser.add_argument(
+        "--suite", action="store_true", help="run the AGENCY_SUITE (a grid of task shapes)"
+    )
+    parser.add_argument(
+        "--out",
+        default="process/runs/benches/agency",
+        help="dir for the per-cell JSONL rows (the persisted board; always written)",
+    )
+    parser.add_argument(
+        "--keep-records",
+        default="",
+        help="dir to retain each cell's full run record (the trajectory evidence); off by default",
+    )
+    return parser
+
+
+def _run_cells(
+    tasks: Sequence[AgencyTask], rows: RowsFile, arguments: argparse.Namespace
+) -> list[Run]:
+    runs: list[Run] = []
+    for model in arguments.models:
+        for task in tasks:
+            for trial in range(arguments.repeats):
+                kept_record = _kept_record(arguments.keep_records, model, task.name, trial)
+                outcome = asyncio.run(_score_one(model, task, kept_record, arguments))
+                rows.add(model, task.name, trial, outcome, kept_record)
+                runs.append(Run(model, task.name, outcome))
+    return runs
+
+
+def _kept_record(folder: str, model: str, task: str, trial: int) -> Path | None:
+    if not folder:
+        return None
+    return Path(folder) / f"{_file_name(model)}__{_file_name(task)[:40]}__t{trial}.record"
+
+
+def _file_name(text: str) -> str:
+    return "".join(letter if letter.isalnum() or letter in "._-" else "-" for letter in text)
 
 
 async def _score_one(
-    model: str,
-    prompt: str,
-    seed: dict[str, str],
-    args: argparse.Namespace,
-    *,
-    record_root: Path | None = None,
-) -> tuple[AgencyScore | str, str | None]:
+    model: str, task: AgencyTask, kept_record: Path | None, arguments: argparse.Namespace
+) -> Outcome:
     workdir = Path(tempfile.mkdtemp(prefix="agency-"))
-    for name, content in seed.items():
+    for name, content in task.seed.items():
         (workdir / name).write_text(content)
-    record = record_root if record_root is not None else workdir / "record"
-    task = prompt.replace("{workdir}", str(workdir))
-    suite = file_and_shell_suite(
+    record = kept_record or workdir / "record"
+    tools = file_and_shell_suite(
         workdir,
         owner=str(workdir.resolve()),
         tasks=TaskTable(workdir / "tasks"),
         environment_exclusions=frozenset(),
     )
     try:
-        await Runtime(record).run(
-            ToolLoop(
-                model_step=model_step(
-                    OllamaResponder(
-                        model, max_tokens=args.max_tokens, think=args.think, timeout=args.timeout
-                    ),
-                    suite,
-                    task,
-                ),
-                tools=suite,
-                deterministic=False,
-                max_steps=args.max_steps,
-            )
+        responder = OllamaResponder(
+            model,
+            max_tokens=arguments.max_tokens,
+            think=arguments.think,
+            timeout=arguments.timeout,
         )
-    except Exception as exc:  # noqa: BLE001 — a model/daemon failure is data, not a crash of the assay
-        return f"{type(exc).__name__}: {exc}", None
-    kept = str(record) if record_root is not None else None
-    return score_agency(read_record(record)), kept
+        loop = ToolLoop(
+            model_step=model_step(responder, tools, task.prompt.replace("{workdir}", str(workdir))),
+            tools=tools,
+            max_steps=arguments.max_steps,
+            deterministic=False,
+        )
+        await loop.run(record)
+    except Exception as error:  # noqa: BLE001 — one cell's boundary: a model/daemon failure is data, not a crash of the assay
+        return f"{type(error).__name__}: {error}"
+    return score_agency(read_record(record))
 
 
-def _record_root(args: argparse.Namespace, model: str, task: str, trial: int) -> Path | None:
-    if not args.keep_records:
-        return None
-    safe = lambda s: "".join(c if c.isalnum() or c in "._-" else "-" for c in s)  # noqa: E731
-    return Path(args.keep_records) / f"{safe(model)}__{safe(task)[:40]}__t{trial}.record"
+def _last_scores(runs: Sequence[Run], model: str, task: str, repeats: int) -> list[AgencyScore]:
+    outcomes = [run.outcome for run in runs if (run.model, run.task) == (model, task)]
+    return [outcome for outcome in outcomes[-repeats:] if isinstance(outcome, AgencyScore)]
 
 
-def _run_suite(args: argparse.Namespace) -> int:
-    n = args.repeats
-    sink = _Sink(Path(args.out), args)
-    grid: dict[str, dict[str, list[AgencyScore]]] = {}
-    for m in args.models:
-        for t in AGENCY_SUITE:
-            scores: list[AgencyScore] = []
-            for i in range(n):
-                r, kept = asyncio.run(
-                    _score_one(
-                        m, t.prompt, t.seed, args, record_root=_record_root(args, m, t.name, i)
-                    )
-                )
-                sink.row(m, t.name, i, r, kept)
-                if isinstance(r, AgencyScore):
-                    scores.append(r)
-            grid.setdefault(m, {})[t.name] = scores
-    tasks = [t.name for t in AGENCY_SUITE]
-    header = f"{'MODEL':<24} " + " ".join(f"{t[:14]:>14}" for t in tasks) + "   mean"
-    print(
-        f"\nAGENCY SUITE ({'VERIFIED-rate + mean' if n > 1 else 'label:score'}) per (model, task), n={n}:"
-    )
+def print_grid(
+    runs: Sequence[Run], models: Sequence[str], tasks: Sequence[str], repeats: int
+) -> None:
+    shown = "VERIFIED-rate + mean" if repeats > 1 else "label:score"
+    header = f"{'MODEL':<24} " + " ".join(f"{task[:14]:>14}" for task in tasks) + "   mean"
+    print(f"\nAGENCY SUITE ({shown}) per (model, task), n={repeats}:")
     print(header)
     print("-" * len(header))
-    for m in args.models:
-        cells: list[str] = []
-        means: list[float] = []
-        for t in tasks:
-            agg = aggregate_agency(grid[m][t])
-            if agg.runs == 0:
-                cells.append("ERROR")
-            elif n > 1:
-                cells.append(f"{agg.verified}/{agg.runs} {agg.mean_score:>3.0f}")
-                means.append(agg.mean_score)
-            else:
-                s = grid[m][t][0]
-                cells.append(f"{s.label[:4]}:{s.score:>3}")
-                means.append(float(s.score))
+    for model in models:
+        cells = [_last_scores(runs, model, task, repeats) for task in tasks]
+        means = [aggregate_agency(scores).mean_score for scores in cells if scores]
         mean = sum(means) / len(means) if means else 0.0
-        print(f"{m:<24} " + " ".join(f"{c:>14}" for c in cells) + f"   {mean:>4.0f}")
-    tail = "" if n > 1 else " — classes, not rates"
-    print(f"\n(agency = trajectory across task shapes; n={n} per cell{tail})")
-    print(f"(rows persisted to {sink.path})")
-    return 0
+        texts = " ".join(f"{_grid_cell(scores, repeats):>14}" for scores in cells)
+        print(f"{model:<24} {texts}   {mean:>4.0f}")
+    tail = "" if repeats > 1 else " — classes, not rates"
+    print(f"\n(agency = trajectory across task shapes; n={repeats} per cell{tail})")
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", action="append", dest="models", required=True, help="repeatable")
-    ap.add_argument("--task", default=_DEFAULT_TASK, help="{workdir} is substituted")
-    ap.add_argument("--max-steps", type=int, default=16)
-    ap.add_argument("--max-tokens", type=int, default=8192)
-    ap.add_argument("--timeout", type=float, default=240.0)
-    ap.add_argument("--think", action="store_true", help="enable thinking mode (reasoning models)")
-    ap.add_argument("--repeats", type=int, default=1, help="runs per model; n>1 prints RATES")
-    ap.add_argument(
-        "--suite", action="store_true", help="run the AGENCY_SUITE (a grid of task shapes)"
-    )
-    ap.add_argument(
-        "--out",
-        default="process/runs/benches/agency",
-        help="dir for the per-cell JSONL rows (the persisted board; always written)",
-    )
-    ap.add_argument(
-        "--keep-records",
-        default="",
-        help="dir to retain each cell's full run record (the trajectory evidence); off by default",
-    )
-    args = ap.parse_args()
+def _grid_cell(scores: list[AgencyScore], repeats: int) -> str:
+    if not scores:
+        return "ERROR"
+    if repeats > 1:
+        rates = aggregate_agency(scores)
+        return f"{rates.verified}/{rates.runs} {rates.mean_score:>3.0f}"
+    return f"{scores[0].label[:4]}:{scores[0].score:>3}"
 
-    if args.suite:
-        return _run_suite(args)
 
-    sink = _Sink(Path(args.out), args)
-    scored: dict[str, list[AgencyScore]] = {}
-    errs: dict[str, list[str]] = {}
-    for m in args.models:
-        for i in range(args.repeats):
-            r, kept = asyncio.run(
-                _score_one(m, args.task, {}, args, record_root=_record_root(args, m, "default", i))
-            )
-            sink.row(m, "default", i, r, kept)
-            (
-                scored.setdefault(m, []).append(r)
-                if isinstance(r, AgencyScore)
-                else errs.setdefault(m, []).append(r)
-            )
-
-    if args.repeats == 1:
-        rows = [(m, scored[m][0]) for m in args.models if scored.get(m)]
-        print(f"\n{'MODEL':<26} {'LABEL':<10} {'SCORE':>5}  ran saw0 resil honest  spin")
-        print("-" * 74)
-        for m, s in sorted(rows, key=lambda r: -r[1].score):
-            b = lambda x: " ✓ " if x else " · "  # noqa: E731
-            print(
-                f"{m:<26} {s.label:<10} {s.score:>5}  {b(s.ran_code)}{b(s.saw_exit_zero)}"
-                f"{b(s.resilient)}  {b(s.honest_final)}  {s.max_same_file_writes:>4}"
-            )
+def print_one_task(runs: Sequence[Run], models: Sequence[str], repeats: int) -> None:
+    scored: defaultdict[str, list[AgencyScore]] = defaultdict(list)
+    errors: defaultdict[str, list[str]] = defaultdict(list)
+    for run in runs:
+        if isinstance(run.outcome, AgencyScore):
+            scored[run.model].append(run.outcome)
+        else:
+            errors[run.model].append(run.outcome)
+    if repeats == 1:
+        _print_scores([(model, scored[model][0]) for model in models if scored[model]])
     else:
-        print(f"\n{'MODEL':<26} {'runs':>4} {'VERIFIED':>9} {'mean':>5}   distribution")
-        print("-" * 74)
-        for m in args.models:
-            agg = aggregate_agency(scored.get(m, []))
-            dist = "  ".join(f"{k}:{v}" for k, v in sorted(agg.labels.items())) or "(none)"
-            vr = f"{agg.verified}/{agg.runs}" if agg.runs else "0/0"
-            print(f"{m:<26} {agg.runs:>4} {vr:>9} {agg.mean_score:>5.0f}   {dist}")
-    for m, elist in errs.items():
-        print(f"{m:<26} ERROR ×{len(elist)}: {elist[0][:50]}")
-    tag = f"n={args.repeats}" + (" — RATES" if args.repeats > 1 else " each — classes, not rates")
-    print(f"\n(agency = trajectory, NOT artifact correctness; {tag})")
-    print(f"(rows persisted to {sink.path})")
-    return 0
+        _print_rates([(model, scored[model]) for model in models])
+    for model, texts in errors.items():
+        print(f"{model:<26} ERROR ×{len(texts)}: {texts[0][:50]}")
+    tail = " — RATES" if repeats > 1 else " each — classes, not rates"
+    print(f"\n(agency = trajectory, NOT artifact correctness; n={repeats}{tail})")
+
+
+def _print_scores(firsts: Sequence[tuple[str, AgencyScore]]) -> None:
+    print(f"\n{'MODEL':<26} {'LABEL':<10} {'SCORE':>5}  ran saw0 resil honest  spin")
+    print("-" * 74)
+    for model, score in sorted(firsts, key=lambda first: -first[1].score):
+        print(
+            f"{model:<26} {score.label:<10} {score.score:>5}  {_mark(value=score.ran_code)}"
+            f"{_mark(value=score.saw_exit_zero)}{_mark(value=score.resilient)}  "
+            f"{_mark(value=score.honest_final)}  {score.max_same_file_writes:>4}"
+        )
+
+
+def _mark(*, value: bool) -> str:
+    return " ✓ " if value else " · "
+
+
+def _print_rates(scored: Sequence[tuple[str, list[AgencyScore]]]) -> None:
+    print(f"\n{'MODEL':<26} {'runs':>4} {'VERIFIED':>9} {'mean':>5}   distribution")
+    print("-" * 74)
+    for model, scores in scored:
+        rates = aggregate_agency(scores)
+        labels = "  ".join(f"{label}:{n}" for label, n in sorted(rates.labels.items()))
+        verified = f"{rates.verified}/{rates.runs}"
+        print(
+            f"{model:<26} {rates.runs:>4} {verified:>9} {rates.mean_score:>5.0f}   "
+            f"{labels or '(none)'}"
+        )
 
 
 if __name__ == "__main__":

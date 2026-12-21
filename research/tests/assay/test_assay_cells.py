@@ -4,19 +4,21 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
+import msgspec
 import pytest
 
-import msgspec
-
 from research.assay.cells import (
+    caseresult_from_row,
     report_from_cells,
     suite_from_meta,
     write_report_file,
 )
+from research.assay.coding_problems import coding_problem_bank
+from research.assay.preregistration import fingerprint
+from research.tests.assay.case_results import finished_run
 from substrate_assays.assay_format import (
     CODING_ASSAY_KIND,
     SWEBENCH_ASSAY_KIND,
@@ -24,6 +26,15 @@ from substrate_assays.assay_format import (
     read_report,
     report_path,
 )
+
+
+def _write_run(cells: Path, configuration: dict, rows: list[dict], sidecar: list[dict]) -> Path:
+    marks = {"config_fp": fingerprint(configuration), "run_id": "test-run"}
+    cells.write_text("".join(json.dumps({**row, **marks}) + "\n" for row in rows))
+    cells.with_suffix(".meta.json").write_text(json.dumps({**configuration, **marks}))
+    if sidecar:
+        cells.with_suffix(".cases.json").write_text(json.dumps(sidecar))
+    return cells
 
 
 def _write_swebench_fixture(tmp_path: Path, *, arm: str = "swebench_solver") -> Path:
@@ -39,9 +50,6 @@ def _write_swebench_fixture(tmp_path: Path, *, arm: str = "swebench_solver") -> 
         "dataset": "princeton-nlp/SWE-bench_Lite",
         "split": "test",
     }
-    fp = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]
-    meta = {"config_fp": fp, "run_id": "test-run", **cfg}
-    cells = tmp_path / "swebench_cells.jsonl"
     rows = [
         {
             "arm": arm,
@@ -50,8 +58,6 @@ def _write_swebench_fixture(tmp_path: Path, *, arm: str = "swebench_solver") -> 
             "trial": 0,
             "passed": True,
             "elapsed_ms": 1000,
-            "config_fp": fp,
-            "run_id": "test-run",
             "source": "run",
         },
         {
@@ -61,13 +67,9 @@ def _write_swebench_fixture(tmp_path: Path, *, arm: str = "swebench_solver") -> 
             "trial": 0,
             "passed": False,
             "elapsed_ms": 2000,
-            "config_fp": fp,
-            "run_id": "test-run",
             "source": "run",
         },
     ]
-    cells.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
-    (cells.with_suffix(".meta.json")).write_text(json.dumps(meta, indent=2, sort_keys=True))
     sidecar = [
         {
             "case_id": "pallets_1776_flask-4045",
@@ -92,10 +94,7 @@ def _write_swebench_fixture(tmp_path: Path, *, arm: str = "swebench_solver") -> 
             "passed_at_base": ["test_c"],
         },
     ]
-    (tmp_path / "swebench_cells.cases.json").write_text(
-        json.dumps(sidecar, indent=2, sort_keys=True)
-    )
-    return cells
+    return _write_run(tmp_path / "swebench_cells.jsonl", cfg, rows, sidecar)
 
 
 def test_default_assay_kind_is_coding_backwards_compatible():
@@ -209,39 +208,30 @@ def test_read_cases_sidecar_rejects_a_non_array(tmp_path):
 
 
 def test_coding_dispatch_still_reads_a_coding_fixture(tmp_path):
-    from research.assay.coding_problems import coding_problem_bank
-
     cfg = {
         "strong_model": "s",
         "weak_models": ["w"],
         "trials": 1,
         "margin": 0.1,
-        "n_problems": min(2, len(coding_problem_bank())),
+        "n_problems": 2,
     }
-    fp = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]
-    meta = {"config_fp": fp, "run_id": "coding-r1", **cfg}
-    cells = tmp_path / "coding_cells.jsonl"
-    rows = [
-        {
-            "arm": "strong_ref",
-            "role": "baseline",
-            "case_id": coding_problem_bank()[0].problem_id,
-            "trial": 0,
-            "passed": True,
-            "elapsed_ms": 100,
-            "config_fp": fp,
-            "run_id": "coding-r1",
-        }
-    ]
-    cells.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
-    (cells.with_suffix(".meta.json")).write_text(json.dumps(meta, indent=2, sort_keys=True))
-    report, meta_out = report_from_cells(cells)
+    row = {
+        "arm": "strong_ref",
+        "role": "baseline",
+        "case_id": coding_problem_bank()[0].problem_id,
+        "trial": 0,
+        "passed": True,
+        "elapsed_ms": 100,
+    }
+
+    report, meta = report_from_cells(_write_run(tmp_path / "coding_cells.jsonl", cfg, [row], []))
+
     assert report.suite == "coding-firewalled"
-    assert meta_out["_provenance"] == "verified"
+    assert meta["_provenance"] == "verified"
 
 
-def test_swebench_two_arm_report_exercises_delta_verdict_and_ci(tmp_path, monkeypatch):
-    monkeypatch.setattr("research.assay.control_check._has_committed_record", lambda _root: True)
+async def test_swebench_two_arm_report_exercises_delta_verdict_and_ci(tmp_path):
+    root = await finished_run(tmp_path / "control")
     cfg = {
         "assay_kind": SWEBENCH_ASSAY_KIND,
         "arm_name": "candidate",
@@ -250,45 +240,16 @@ def test_swebench_two_arm_report_exercises_delta_verdict_and_ci(tmp_path, monkey
         "margin": 0.10,
         "pass_k": 1,
     }
-    fp = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:12]
-    meta = {"config_fp": fp, "run_id": "two-arm-run", **cfg}
-    cells = tmp_path / "two_arm.jsonl"
-
     case_ids = [f"case_{i:03d}" for i in range(6)]
-    rows = []
-    for cid in case_ids:
-        rows.append(
-            {
-                "arm": "control",
-                "role": "baseline",
-                "case_id": cid,
-                "trial": 0,
-                "passed": False,
-                "elapsed_ms": 100,
-                "config_fp": fp,
-                "run_id": "two-arm-run",
-            }
-        )
-        rows.append(
-            {
-                "arm": "candidate",
-                "role": "full",
-                "case_id": cid,
-                "trial": 0,
-                "passed": True,
-                "elapsed_ms": 200,
-                "config_fp": fp,
-                "run_id": "two-arm-run",
-            }
-        )
-    cells.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
-    (cells.with_suffix(".meta.json")).write_text(json.dumps(meta, indent=2, sort_keys=True))
+    control = {"arm": "control", "role": "baseline", "trial": 0, "passed": False, "root": root}
+    candidate = {"arm": "candidate", "role": "full", "trial": 0, "passed": True}
+    rows = [{**arm, "case_id": cid} for cid in case_ids for arm in (control, candidate)]
     sidecar = [
         {"case_id": cid, "instance_id": f"repo__thing-{i}"} for i, cid in enumerate(case_ids)
     ]
-    (tmp_path / "two_arm.cases.json").write_text(json.dumps(sidecar, indent=2, sort_keys=True))
 
-    report, _meta = report_from_cells(cells)
+    report, _meta = report_from_cells(_write_run(tmp_path / "two_arm.jsonl", cfg, rows, sidecar))
+
     assert report.control_arm == "control"
     by_name = {a.arm: a for a in report.arms}
     assert set(by_name) == {"control", "candidate"}
@@ -316,8 +277,6 @@ def test_cells_module_exposes_kind_constants():
 
 
 def test_caseresult_from_row_reads_recall_columns_when_present():
-    from research.assay.cells import caseresult_from_row
-
     row = {
         "arm": "solver",
         "role": "full",
@@ -332,9 +291,7 @@ def test_caseresult_from_row_reads_recall_columns_when_present():
     assert cr.result.full_recall_at_k is False
 
 
-def test_caseresult_from_row_recall_none_on_pre_F2_row():
-    from research.assay.cells import caseresult_from_row
-
+def test_caseresult_from_row_recall_none_on_a_row_without_the_columns():
     row = {"arm": "solver", "role": "full", "case_id": "c0", "trial": 0, "passed": True}
     cr = caseresult_from_row(row)
     assert cr.result.recall_at_k is None
@@ -342,8 +299,6 @@ def test_caseresult_from_row_recall_none_on_pre_F2_row():
 
 
 def test_caseresult_from_row_recall_explicit_null():
-    from research.assay.cells import caseresult_from_row
-
     row = {
         "arm": "solver",
         "role": "full",

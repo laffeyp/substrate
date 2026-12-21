@@ -24,141 +24,87 @@ this script sets: LIMIT, TRIALS, MODELS, ARMS, CELLS, SCRATCH, OLLAMA_TIER, DATA
 
 from __future__ import annotations
 
-import json
 import os
-import sys
 import time
+from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
+
+from research.scripts.utils import LITE, one_segment, run_confirmatory, say
+from substrate_assays.assay_format import Verdict, read_rows
+
+ARM = "tool_loop_container"
 
 
-def _env(name: str, default: str | None = None) -> str:
-    v = os.environ.get(name, default)
-    if v is None:
-        raise SystemExit(f"required env var missing: {name}")
-    return v
-
-
-N = int(_env("SUBSTRATE_ARM_N", "5"))
-MODEL = _env("SUBSTRATE_ARM_MODEL", "deepseek-v4-pro:cloud")
-TIER = _env("SUBSTRATE_OLLAMA_TIER", "pro")
-OUT_DIR = Path(_env("SUBSTRATE_ARM_OUT", f"process/smokes/{int(time.time())}_container_arm_n{N}"))
-
-
-def _main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    print(
-        f"container_arm smoke: N={N} instances, model={MODEL}, tier={TIER}, out={OUT_DIR}",
-        flush=True,
-        file=sys.stderr,
+def main() -> None:
+    count = int(os.environ.get("SUBSTRATE_ARM_N", "5"))
+    model = os.environ.get("SUBSTRATE_ARM_MODEL", "deepseek-v4-pro:cloud")
+    tier = os.environ.get("SUBSTRATE_OLLAMA_TIER", "pro")
+    out = Path(
+        os.environ.get(
+            "SUBSTRATE_ARM_OUT", f"process/smokes/{int(time.time())}_container_arm_n{count}"
+        )
     )
-    print("---", flush=True, file=sys.stderr)
-
-    import subprocess
-
-    cells_path = OUT_DIR / "cells.jsonl"
-    env = os.environ.copy()
-    env.update(
+    out.mkdir(parents=True, exist_ok=True)
+    say(f"container_arm smoke: N={count} instances, model={model}, tier={tier}, out={out}")
+    say("---")
+    cells = out / "cells.jsonl"
+    run_confirmatory(
         {
-            "SWEBENCH_LIMIT": str(N),
+            "SWEBENCH_LIMIT": str(count),
             "SWEBENCH_TRIALS": "1",
-            "SWEBENCH_MODELS": MODEL,
+            "SWEBENCH_MODELS": model,
             "SWEBENCH_ARMS": "matrix",
-            "SWEBENCH_CELLS": str(cells_path),
-            "SWEBENCH_SCRATCH": str(OUT_DIR / "records"),
-            "SWEBENCH_OLLAMA_TIER": TIER,
-            "SWEBENCH_DATASET": "princeton-nlp/SWE-bench_Lite",
+            "SWEBENCH_CELLS": str(cells),
+            "SWEBENCH_SCRATCH": str(out / "records"),
+            "SWEBENCH_OLLAMA_TIER": tier,
+            "SWEBENCH_DATASET": LITE,
             "SWEBENCH_SPLIT": "test",
         }
     )
-    started = time.monotonic()
-    try:
-        subprocess.run(
-            [sys.executable, "-m", "research.scripts.assay_swebench_confirmatory"],
-            env=env,
-            check=True,
-        )
-    except subprocess.CalledProcessError as exc:
-        print(
-            f"runner failed (exit {exc.returncode}); reading what landed anyway...",
-            flush=True,
-            file=sys.stderr,
-        )
-    print(
-        f"runner wall: {time.monotonic() - started:.1f}s",
-        flush=True,
-        file=sys.stderr,
-    )
-
-    if not cells_path.exists():
-        print(f"no cells.jsonl at {cells_path}", flush=True, file=sys.stderr)
+    if not cells.exists():
+        say(f"no cells.jsonl at {cells}")
         raise SystemExit(1)
+    rows = read_rows(cells)
+    say(f"\ncells recorded: {len(rows)}")
+    _report([row for row in rows if row.get("arm") == ARM])
 
-    rows = [json.loads(line) for line in cells_path.read_text().splitlines() if line.strip()]
-    print(f"\ncells recorded: {len(rows)}", flush=True, file=sys.stderr)
 
-    ca_rows = [r for r in rows if str(r.get("arm", "")) == "tool_loop_container"]
-    print(f"container_arm rows: {len(ca_rows)}", flush=True, file=sys.stderr)
+def _report(rows: Sequence[dict[str, Any]]) -> None:
+    verdicts = Counter(str(row.get("verdict", "")) for row in rows)
+    n_selected = sum(_has_selected_patch(Path(str(row.get("root", "")))) for row in rows)
+    say(f"container_arm rows: {len(rows)}")
+    say("container_arm verdicts:")
+    for verdict, count in sorted(verdicts.items()):
+        say(f"  {verdict}: {count}")
+    say(f"\ncontainer_arm cells emitting SelectedPatch: {n_selected} / {len(rows)}")
 
-    verdict_ct: dict[str, int] = {}
-    for r in ca_rows:
-        v = str(r.get("verdict", ""))
-        verdict_ct[v] = verdict_ct.get(v, 0) + 1
-    print("container_arm verdicts:", flush=True, file=sys.stderr)
-    for v, c in sorted(verdict_ct.items()):
-        print(f"  {v}: {c}", flush=True, file=sys.stderr)
-
-    have_selected = 0
-    for r in ca_rows:
-        root = Path(str(r.get("root", "")))
-        if not root.exists():
-            continue
-        segs = list(root.glob("events*.jsonl"))
-        if not segs:
-            continue
-        events = [json.loads(line) for line in segs[0].read_text().splitlines() if line.strip()]
-        if any(e.get("kind") == "SelectedPatch" for e in events):
-            have_selected += 1
-    print(
-        f"\ncontainer_arm cells emitting SelectedPatch: {have_selected} / {len(ca_rows)}",
-        flush=True,
-        file=sys.stderr,
+    passes, n_ungraded = verdicts[Verdict.PASS], verdicts[Verdict.NO_VERDICT]
+    graded = passes + verdicts[Verdict.FAIL]
+    say("\ncontainer_arm signal on this N:")
+    say(f"  attempted={len(rows)}  graded={graded}  passes={passes}  no_verdict={n_ungraded}")
+    say(
+        f"  resolve_rate on graded: {passes / graded if graded else 0.0:.3f} "
+        f"(±~0.4 at n={graded} — smoke-scale, not confirmatory)"
     )
-
-    passes = verdict_ct.get("pass", 0)
-    fails = verdict_ct.get("fail", 0)
-    no_verdict = verdict_ct.get("no_verdict", 0)
-    graded = passes + fails
-    resolve_rate = passes / graded if graded else 0.0
-    print("\ncontainer_arm signal on this N:", flush=True, file=sys.stderr)
-    print(
-        f"  attempted={len(ca_rows)}  graded={graded}  passes={passes}  no_verdict={no_verdict}",
-        flush=True,
-        file=sys.stderr,
-    )
-    print(
-        f"  resolve_rate on graded: {resolve_rate:.3f} "
-        f"(±~0.4 at n={graded} — smoke-scale, not confirmatory)",
-        flush=True,
-        file=sys.stderr,
-    )
-
-    if have_selected == len(ca_rows) and no_verdict == 0:
-        print(
+    if n_selected == len(rows) and n_ungraded == 0:
+        say(
             "\nOK: container_arm emitted SelectedPatch on every cell with zero NO_VERDICT — "
             "the paper's natural-experiment counter-argument now has its first behavioral "
-            "evidence at n=5. Scale up before citing as confirmed.",
-            flush=True,
-            file=sys.stderr,
+            "evidence at n=5. Scale up before citing as confirmed."
         )
     else:
-        print(
+        say(
             "\nWARN: container_arm did not emit SelectedPatch on every cell, or produced "
             "NO_VERDICT rows. The paper's natural-experiment claim needs the caveat or "
-            "the arm needs a fix before the claim carries weight.",
-            flush=True,
-            file=sys.stderr,
+            "the arm needs a fix before the claim carries weight."
         )
+
+
+def _has_selected_patch(root: Path) -> bool:
+    return any(event.get("kind") == "SelectedPatch" for event in one_segment(root) or ())
 
 
 if __name__ == "__main__":
-    _main()
+    main()

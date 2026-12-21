@@ -4,13 +4,15 @@
 
 from __future__ import annotations
 
+import subprocess
 
-from substrate_assays.assay_format import Verdict
+from research.swebench.confirmatory import classify_cell_error
 from research.swebench.oracles import swebench_log_projection_oracle
 from substrate_assays.assay_format import (
     REASON_DOCKER_ERROR,
     REASON_GIT_ERROR,
     REASON_HARNESS_ERROR,
+    Verdict,
     classify_reason_string,
 )
 
@@ -121,10 +123,6 @@ def test_classify_reason_string_shape():
 
 
 def test_runner_and_oracle_share_the_classifier():
-    import subprocess
-
-    from research.swebench.confirmatory import classify_cell_error
-
     docker_exc = subprocess.CalledProcessError(125, ["docker", "run"])
     reason, halt = classify_cell_error(docker_exc)
     assert reason == REASON_DOCKER_ERROR

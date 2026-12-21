@@ -4,62 +4,30 @@
 
 from __future__ import annotations
 
+import ast
+import re
 from collections.abc import Mapping
 from typing import Any
 
+from research.swebench.exceptions import FirewallViolationError
+from research.swebench.utils import added_files
 
-class FirewallViolation(ValueError):
-    def __init__(self, instance_id: str, reason: str) -> None:
-        super().__init__(f"instance {instance_id} fails the firewall: {reason}")
-        self.instance_id = instance_id
-        self.reason = reason
+_DOTTED_NAME = re.compile(r"\(([\w.]+)\)")
+_SHORTEST_DESCRIPTION = 12
+
+
+def refuse_unscreened(instance: Mapping[str, Any]) -> None:
+    is_screened, reason = firewall_check(instance)
+    if not is_screened:
+        raise FirewallViolationError(str(instance.get("instance_id", "?")), reason)
 
 
 def firewall_check(instance: Mapping[str, Any]) -> tuple[bool, str]:
-    import ast
-    import re
-
-    def _added_files(diff: str) -> set[str]:
-        return {
-            ln[6:] for ln in diff.splitlines() if ln.startswith("+++ b/") and ln[6:] != "dev/null"
-        }
-
-    def _f2p_in_test_patch(test_id: str, tp_files: set[str]) -> bool:
-        if "::" in test_id:
-            return test_id.split("::")[0] in tp_files
-        m = re.search(r"\(([\w.]+)\)", test_id)
-        if m:
-            parts = m.group(1).split(".")
-            candidates: list[str] = []
-            if len(parts) >= 3 and parts[-2][:1].isupper() and not parts[-1][:1].isupper():
-                candidates.append("/".join(parts[:-2]) + ".py")
-            if len(parts) >= 2 and parts[-1][:1].isupper():
-                candidates.append("/".join(parts[:-1]) + ".py")
-            candidates.append("/".join(parts) + ".py")
-
-            for derived in candidates:
-                for f in tp_files:
-                    if f == derived or f.endswith("/" + derived):
-                        return True
-
-        tp_text = str(instance.get("test_patch", ""))
-        needle = test_id.strip()
-        if len(needle) < 12:
-            return False
-        for line in tp_text.splitlines():
-            if line.startswith("+") and not line.startswith("+++") and needle in line:
-                return True
-        return False
-
-    patch_files = _added_files(str(instance.get("patch", "")))
-    tp_files = _added_files(str(instance.get("test_patch", "")))
-    f2p_raw = instance.get("FAIL_TO_PASS", [])
-    f2p = ast.literal_eval(f2p_raw) if isinstance(f2p_raw, str) else list(f2p_raw)
-
-    shared = patch_files & tp_files
+    test_patch = str(instance.get("test_patch", ""))
+    shared = added_files(str(instance.get("patch", ""))) & added_files(test_patch)
     if shared:
         return (False, f"patch and test_patch share files (grade leak): {sorted(shared)}")
-    leaked = [str(t) for t in f2p if not _f2p_in_test_patch(str(t), tp_files)]
+    leaked = [test for test in _failing_tests(instance) if not _is_added_by(test_patch, test)]
     if leaked:
         return (
             False,
@@ -68,4 +36,44 @@ def firewall_check(instance: Mapping[str, Any]) -> tuple[bool, str]:
     return (True, "firewall ok")
 
 
-__all__ = ["FirewallViolation", "firewall_check"]
+def _failing_tests(instance: Mapping[str, Any]) -> list[str]:
+    tests = instance.get("FAIL_TO_PASS", [])
+    return [str(test) for test in (ast.literal_eval(tests) if isinstance(tests, str) else tests)]
+
+
+def _is_added_by(test_patch: str, test_id: str) -> bool:
+    files = added_files(test_patch)
+    if "::" in test_id:
+        return test_id.split("::")[0] in files
+    if any(f"/{file}".endswith(f"/{module}") for module in _modules_of(test_id) for file in files):
+        return True
+    return _is_described_in(test_patch, test_id.strip())
+
+
+def _modules_of(test_id: str) -> list[str]:
+    dotted = _DOTTED_NAME.search(test_id)
+    if dotted is None:
+        return []
+    parts = dotted.group(1).split(".")
+    modules = [parts]
+    if len(parts) >= 2 and _is_class(parts[-1]):
+        modules.append(parts[:-1])
+    if len(parts) >= 3 and _is_class(parts[-2]) and not _is_class(parts[-1]):
+        modules.append(parts[:-2])
+    return ["/".join(module) + ".py" for module in modules]
+
+
+def _is_class(name: str) -> bool:
+    return name[:1].isupper()
+
+
+def _is_described_in(test_patch: str, description: str) -> bool:
+    if len(description) < _SHORTEST_DESCRIPTION:
+        return False
+    return any(
+        line.startswith("+") and not line.startswith("+++") and description in line
+        for line in test_patch.splitlines()
+    )
+
+
+__all__ = ["firewall_check", "refuse_unscreened"]

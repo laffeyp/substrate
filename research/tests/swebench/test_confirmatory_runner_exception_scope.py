@@ -7,6 +7,10 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
+from research.swebench.confirmatory import classify_cell_error
+
 
 def _caught_names(path: Path) -> list[str]:
     return [
@@ -42,25 +46,6 @@ def test_confirmatory_runner_carries_no_baseexception_catches(research_root: Pat
     )
 
 
-def test_classify_cell_error_halts_on_keyboard_interrupt() -> None:
-    from research.swebench.confirmatory import classify_cell_error
-
-    reason, should_halt = classify_cell_error(KeyboardInterrupt())
-    assert should_halt is True, (
-        "classify_cell_error(KeyboardInterrupt()) must return halt=True so a "
-        "real Ctrl-C unwinds the sweep instead of writing a NO_VERDICT row and "
-        "continuing. Sprint 169 pins this via the narrow at the catch site AND "
-        "via this classifier contract."
-    )
-    assert reason == "unclassified_error", (
-        f"expected `_ERROR_UNCLASSIFIED` ('unclassified_error') for KeyboardInterrupt, "
-        f"got {reason!r}"
-    )
-
-
-def test_classify_cell_error_halts_on_system_exit() -> None:
-    from research.swebench.confirmatory import classify_cell_error
-
-    reason, should_halt = classify_cell_error(SystemExit(1))
-    assert should_halt is True
-    assert reason == "unclassified_error"
+@pytest.mark.parametrize("stop", [KeyboardInterrupt(), SystemExit(1)])
+def test_classify_cell_error_halts_when_the_run_is_stopped(stop: BaseException) -> None:
+    assert classify_cell_error(stop) == ("unclassified_error", True)

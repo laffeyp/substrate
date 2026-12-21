@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the log-projection and external-grader oracles and the Result they return."""
 
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+import pytest
+
 from example_topologies.tool_loop import ToolLoop, scripted_step
 from research.assay.oracle import (
     EXTERNAL_GRADER,
@@ -12,6 +12,7 @@ from research.assay.oracle import (
     LogProjectionOracle,
     Result,
 )
+from substrate import read_record
 from substrate_assays.assay_format import Verdict
 from substrate_tools.calculator import CALCULATOR
 
@@ -22,7 +23,7 @@ def _final_answer_text(envelopes):
 
 
 async def test_log_projection_oracle_grades_off_the_record(tmp_path):
-    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
+    await ToolLoop(model_step=scripted_step(), tools=CALCULATOR).run(tmp_path / "run")
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text, metric="exact_match")
 
@@ -35,7 +36,7 @@ async def test_log_projection_oracle_grades_off_the_record(tmp_path):
 
 
 async def test_log_projection_oracle_is_a_pure_function_of_the_record(tmp_path):
-    await Runtime(tmp_path / "run").run(ToolLoop(model_step=scripted_step(), tools=CALCULATOR))
+    await ToolLoop(model_step=scripted_step(), tools=CALCULATOR).run(tmp_path / "run")
     record = list(read_record(tmp_path / "run"))
     oracle = LogProjectionOracle(extract=_final_answer_text)
     assert oracle.grade(record, "20") == oracle.grade(record, "20")
@@ -74,9 +75,5 @@ def test_result_is_a_frozen_verdict():
         verdict=Verdict.PASS, score=1.0, metric="m", oracle_class=LOG_PROJECTION, replayable=True
     )
     assert r.passed is True
-    try:
-        setattr(r, "verdict", Verdict.FAIL)
-        raised = False
-    except (AttributeError, TypeError):
-        raised = True
-    assert raised
+    with pytest.raises(AttributeError, match="immutable"):
+        r.verdict = Verdict.FAIL

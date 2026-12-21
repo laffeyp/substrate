@@ -2,23 +2,18 @@
 # Copyright (C) 2026 Peter Laffey
 """Builds a suite's per-arm report: pass rates, usage, and paired statistics against control."""
 
+from __future__ import annotations
+
 import math
-from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from research.assay.arm_measures import (
-    Mid,
-    arm_trial_bools,
-    cell_passed,
-    extract_reason,
-    repro_aggregate,
-)
+from research.assay.arm_measures import ArmCells, repro_aggregate
 from research.assay.control_check import PASS, ControlRanCheck, check_control_ran
 from research.assay.run import CaseResult
 from research.assay.statistics import DeltaCI, benjamini_hochberg, bootstrap_delta_pass_k
-from research.assay.suite import Suite
-from substrate_assays.assay_format import REASON_HARNESS_ERROR
+from research.assay.suite import Arm, Suite
+from substrate_assays.assay_format import Verdict
 
 
 def exact_mcnemar_p(b: int, c: int) -> float:
@@ -89,6 +84,30 @@ class Report:
     unpublishable: tuple[RunUnpublishable, ...] = ()
 
 
+class _Comparison:
+    def __init__(self, control_only: int, arm_only: int, n_paired: int, interval: DeltaCI) -> None:
+        self._control_only = control_only
+        self._arm_only = arm_only
+        self._n_paired = n_paired
+        self._interval = interval
+
+    @property
+    def control_only(self) -> int:
+        return self._control_only
+
+    @property
+    def arm_only(self) -> int:
+        return self._arm_only
+
+    @property
+    def n_paired(self) -> int:
+        return self._n_paired
+
+    @property
+    def interval(self) -> DeltaCI:
+        return self._interval
+
+
 def build_report(
     suite: Suite,
     results: Sequence[CaseResult],
@@ -97,220 +116,30 @@ def build_report(
     split_id: str = "",
     graded_rate_floor: float | None = None,
 ) -> Report:
+    floor = None if graded_rate_floor is None else float(graded_rate_floor)
     check = check_control_ran(results, suite)
-    case_ids = [c.case_id for c in suite.cases]
-
-    def cell_map(arm_name: str) -> dict[str, bool | None]:
-        return {
-            cid: cell_passed([r for r in results if r.arm == arm_name and r.case_id == cid])
-            for cid in case_ids
-        }
-
-    control_arm_name = suite.control_arm
-    _has_control = check.state == PASS and control_arm_name is not None
-    if _has_control and control_arm_name is not None:
-        control_map = cell_map(control_arm_name)
-        control_bools = arm_trial_bools(results, control_arm_name, case_ids)
-    else:
-        control_map = {}
-        control_bools = {}
-    effective_floor = 1.0 if graded_rate_floor is None else float(graded_rate_floor)
-    n_cases_total = len(case_ids)
-
-    def _meets_floor(cells: dict[str, bool | None]) -> bool:
-        if n_cases_total == 0:
-            return True
-        n_graded = sum(1 for cid in case_ids if cells.get(cid) is not None)
-        return (n_graded / n_cases_total) >= effective_floor
-
-    control_meets_floor = _has_control and _meets_floor(control_map)
-
-    mids: list[Mid] = []
-    for arm in suite.arms:
-        cells = cell_map(arm.name)
-        graded = [cid for cid in case_ids if cells[cid] is not None]
-        passes = sum(1 for cid in graded if cells[cid])
-        n = len(graded)
-        arm_complete = n == len(case_ids)
-        arm_meets_floor = _meets_floor(cells)
-        arm_results = [r for r in results if r.arm == arm.name]
-
-        delta_vs_control: float | None = None
-        b_val: int | None = None
-        c_val: int | None = None
-        p_val: float | None = None
-        dci: DeltaCI | None = None
-        if (
-            _has_control
-            and arm.name != suite.control_arm
-            and arm_meets_floor
-            and control_meets_floor
-        ):
-            b = c = control_passes = arm_passes = paired = 0
-            for cid in case_ids:
-                cm = control_map.get(cid)
-                am = cells.get(cid)
-                if cm is None or am is None:
-                    continue
-                paired += 1
-                control_passes += 1 if cm else 0
-                arm_passes += 1 if am else 0
-                if cm and not am:
-                    b += 1
-                elif (not cm) and am:
-                    c += 1
-            if paired:
-                delta_vs_control = (arm_passes - control_passes) / paired
-                b_val, c_val, p_val = b, c, exact_mcnemar_p(b, c)
-            dci = bootstrap_delta_pass_k(
-                arm_trial_bools(results, arm.name, case_ids),
-                control_bools,
-                k=suite.pass_k,
-                margin=suite.equivalence_margin,
-                seed=0,
-            )
-
-        twox2, kappa, agree = repro_aggregate(arm_results)
-        recall_vals = [
-            r.result.recall_at_k for r in arm_results if r.result.recall_at_k is not None
-        ]
-        full_vals = [
-            r.result.full_recall_at_k for r in arm_results if r.result.full_recall_at_k is not None
-        ]
-        mean_recall = sum(recall_vals) / len(recall_vals) if recall_vals else None
-        full_recall_rate = sum(1 for x in full_vals if x) / len(full_vals) if full_vals else None
-
-        from substrate_assays.assay_format import Verdict as _V
-
-        cell_verdicts: list[str] = []
-        cell_reasons: list[str] = []
-        for cid in case_ids:
-            trials = [r for r in arm_results if r.case_id == cid]
-            if not trials:
-                cell_verdicts.append("not_run")
-                continue
-            if any(r.result.verdict is _V.NO_VERDICT for r in trials):
-                cell_verdicts.append(_V.NO_VERDICT.value)
-                for r in trials:
-                    if r.result.verdict is _V.NO_VERDICT:
-                        cell_reasons.append(
-                            r.result.reason
-                            or extract_reason(r.result.detail)
-                            or REASON_HARNESS_ERROR
-                        )
-                continue
-            if all(r.result.passed for r in trials):
-                cell_verdicts.append(_V.PASS.value)
-            else:
-                cell_verdicts.append(_V.FAIL.value)
-        verdict_ct = dict(Counter(cell_verdicts))
-        reason_ct = dict(Counter(cell_reasons))
-        n_attempted_v = len(case_ids)
-        n_no_verdict_v = verdict_ct.get(_V.NO_VERDICT.value, 0)
-        graded_denom = max(1, n_attempted_v)
-        graded_rate_v = (n_attempted_v - n_no_verdict_v) / graded_denom
-
-        mids.append(
-            Mid(
-                arm=arm.name,
-                role=arm.role,
-                n_cases=n,
-                passes=passes,
-                pass_rate=passes / n if n else 0.0,
-                pass_at_1=(sum(1 for r in arm_results if r.result.passed) / len(arm_results))
-                if arm_results
-                else 0.0,
-                complete=arm_complete,
-                delta_vs_control=delta_vs_control,
-                b=b_val,
-                c=c_val,
-                mcnemar_p=p_val,
-                dci=dci,
-                completion=sum(r.usage.completion_tokens for r in arm_results),
-                elapsed=sum(r.elapsed_ms for r in arm_results),
-                inference=sum(r.usage.inference_ms for r in arm_results),
-                calls=sum(r.usage.model_calls for r in arm_results),
-                estimated=any(r.usage.estimated for r in arm_results),
-                repro_2x2=twox2,
-                repro_kappa=kappa,
-                repro_agreement_rate=agree,
-                mean_recall_at_k=mean_recall,
-                full_recall_at_k_rate=full_recall_rate,
-                n_attempted=n_attempted_v,
-                n_no_verdict=n_no_verdict_v,
-                graded_rate=graded_rate_v,
-                verdict_counts=verdict_ct,
-                reason_counts=reason_ct,
-            )
-        )
-
-    nonctrl = [(i, m.dci) for i, m in enumerate(mids) if m.dci is not None]
-    rejects = benjamini_hochberg([dci.p_two_sided for _, dci in nonctrl], alpha=0.05)
-    fdr = {nonctrl[j][0]: rejects[j] for j in range(len(nonctrl))}
-
-    arm_reports = tuple(
-        ArmReport(
-            arm=m.arm,
-            role=m.role,
-            n_cases=m.n_cases,
-            passes=m.passes,
-            pass_rate=m.pass_rate,
-            pass_at_1=m.pass_at_1,
-            complete=m.complete,
-            delta_vs_control=m.delta_vs_control,
-            discordant_control_only=m.b,
-            discordant_arm_only=m.c,
-            p_value=m.mcnemar_p,
-            delta_pass_k=(m.dci.delta if m.dci else None),
-            ci_low=(m.dci.ci_low if m.dci else None),
-            ci_high=(m.dci.ci_high if m.dci else None),
-            bootstrap_p=(m.dci.p_two_sided if m.dci else None),
-            equivalence=(m.dci.verdict if m.dci else None),
-            fdr_significant=(fdr.get(i) if m.dci else None),
-            completion_tokens=m.completion,
-            elapsed_ms=m.elapsed,
-            inference_ms=m.inference,
-            model_calls=m.calls,
-            estimated_usage=m.estimated,
+    case_ids = [case.case_id for case in suite.cases]
+    cells = {
+        arm.name: ArmCells(case_ids, [result for result in results if result.arm == arm.name])
+        for arm in suite.arms
+    }
+    comparisons = (
+        _comparisons(suite, cells, floor=1.0 if floor is None else floor)
+        if check.state == PASS
+        else {}
+    )
+    significant = _significant_arms(comparisons)
+    arms = tuple(
+        _arm_report(
+            arm,
+            cells[arm.name],
+            comparisons.get(arm.name),
+            is_significant=arm.name in significant,
             model_ensemble_id=model_ensemble_id,
             split_id=split_id,
-            repro_2x2=m.repro_2x2,
-            repro_kappa=m.repro_kappa,
-            repro_agreement_rate=m.repro_agreement_rate,
-            resolve_per_call=(m.passes / m.calls) if m.calls > 0 else None,
-            mean_recall_at_k=m.mean_recall_at_k,
-            full_recall_at_k_rate=m.full_recall_at_k_rate,
-            n_attempted=m.n_attempted,
-            n_no_verdict=m.n_no_verdict,
-            graded_rate=m.graded_rate,
-            verdict_counts=m.verdict_counts,
-            reason_counts=m.reason_counts,
         )
-        for i, m in enumerate(mids)
+        for arm in suite.arms
     )
-
-    unpublishable_entries: tuple[RunUnpublishable, ...] = ()
-    if graded_rate_floor is not None:
-        entries: list[RunUnpublishable] = []
-        floor = float(graded_rate_floor)
-        for m in mids:
-            if m.graded_rate < floor:
-                n_missing = m.n_attempted - (m.n_attempted - m.n_no_verdict)
-                entries.append(
-                    RunUnpublishable(
-                        arm=m.arm,
-                        graded_rate=m.graded_rate,
-                        threshold=floor,
-                        reason=(
-                            f"graded {m.n_attempted - n_missing} of {m.n_attempted} attempted "
-                            f"cells ({m.graded_rate:.3f}) below pre-registered floor "
-                            f"{floor:.3f} — {n_missing} cells carried NO_VERDICT; run is not "
-                            "confirmatory."
-                        ),
-                    )
-                )
-        unpublishable_entries = tuple(entries)
-
     return Report(
         suite=suite.name,
         version=suite.version,
@@ -318,6 +147,119 @@ def build_report(
         control_arm=suite.control_arm,
         null_rule=suite.null_rule,
         control_check=check,
-        arms=arm_reports,
-        unpublishable=unpublishable_entries,
+        arms=arms,
+        unpublishable=() if floor is None else _below_floor(arms, floor),
+    )
+
+
+def _comparisons(
+    suite: Suite, cells: Mapping[str, ArmCells], *, floor: float
+) -> dict[str, _Comparison]:
+    if suite.control_arm is None or not cells[suite.control_arm].does_meet_floor(floor):
+        return {}
+    control = cells[suite.control_arm]
+    return {
+        name: _compare(arm, control, suite)
+        for name, arm in cells.items()
+        if name != suite.control_arm and arm.does_meet_floor(floor)
+    }
+
+
+def _compare(arm: ArmCells, control: ArmCells, suite: Suite) -> _Comparison:
+    answers = [(control.passed(case_id), arm.passed(case_id)) for case_id in arm.case_ids]
+    return _Comparison(
+        control_only=answers.count((True, False)),
+        arm_only=answers.count((False, True)),
+        n_paired=sum(1 for answer in answers if None not in answer),
+        interval=bootstrap_delta_pass_k(
+            arm.trial_passes(),
+            control.trial_passes(),
+            k=suite.pass_k,
+            margin=suite.equivalence_margin,
+            seed=0,
+        ),
+    )
+
+
+def _significant_arms(comparisons: Mapping[str, _Comparison]) -> set[str]:
+    rejected = benjamini_hochberg(
+        [comparison.interval.p_two_sided for comparison in comparisons.values()], alpha=0.05
+    )
+    return {name for name, is_rejected in zip(comparisons, rejected, strict=True) if is_rejected}
+
+
+def _arm_report(
+    arm: Arm,
+    cells: ArmCells,
+    comparison: _Comparison | None,
+    *,
+    is_significant: bool,
+    model_ensemble_id: str,
+    split_id: str,
+) -> ArmReport:
+    graded = cells.graded
+    passes = sum(graded)
+    n_attempted = len(cells.case_ids)
+    n_no_verdict = cells.verdict_counts.get(Verdict.NO_VERDICT, 0)
+    usages = [result.usage for result in cells.results]
+    model_calls = sum(usage.model_calls for usage in usages)
+    reproduction = repro_aggregate(cells.results)
+    paired = comparison if comparison is not None and comparison.n_paired else None
+    interval = comparison.interval if comparison is not None else None
+    return ArmReport(
+        arm=arm.name,
+        role=arm.role,
+        n_cases=len(graded),
+        passes=passes,
+        pass_rate=passes / len(graded) if graded else 0.0,
+        pass_at_1=cells.pass_at_1,
+        complete=len(graded) == n_attempted,
+        delta_vs_control=(paired.arm_only - paired.control_only) / paired.n_paired
+        if paired
+        else None,
+        discordant_control_only=paired.control_only if paired else None,
+        discordant_arm_only=paired.arm_only if paired else None,
+        p_value=exact_mcnemar_p(paired.control_only, paired.arm_only) if paired else None,
+        delta_pass_k=interval.delta if interval else None,
+        ci_low=interval.ci_low if interval else None,
+        ci_high=interval.ci_high if interval else None,
+        bootstrap_p=interval.p_two_sided if interval else None,
+        equivalence=interval.verdict if interval else None,
+        fdr_significant=is_significant if interval else None,
+        completion_tokens=sum(usage.completion_tokens for usage in usages),
+        elapsed_ms=sum(result.elapsed_ms for result in cells.results),
+        inference_ms=sum(usage.inference_ms for usage in usages),
+        model_calls=model_calls,
+        estimated_usage=any(usage.estimated for usage in usages),
+        model_ensemble_id=model_ensemble_id,
+        split_id=split_id,
+        repro_2x2=reproduction.table,
+        repro_kappa=reproduction.kappa,
+        repro_agreement_rate=reproduction.rate,
+        resolve_per_call=passes / model_calls if model_calls > 0 else None,
+        mean_recall_at_k=cells.mean_recall,
+        full_recall_at_k_rate=cells.full_recall_rate,
+        n_attempted=n_attempted,
+        n_no_verdict=n_no_verdict,
+        graded_rate=(n_attempted - n_no_verdict) / n_attempted,
+        verdict_counts=cells.verdict_counts,
+        reason_counts=cells.reason_counts,
+    )
+
+
+def _below_floor(arms: Sequence[ArmReport], floor: float) -> tuple[RunUnpublishable, ...]:
+    return tuple(
+        RunUnpublishable(
+            arm=arm.arm,
+            graded_rate=arm.graded_rate,
+            threshold=floor,
+            reason=(
+                f"graded {arm.n_attempted - arm.n_no_verdict} of {arm.n_attempted} attempted "
+                f"cells ({arm.graded_rate:.3f}) below pre-registered floor "
+                f"{floor:.3f} — {arm.n_no_verdict} cells carried NO_VERDICT; run is not "
+                "confirmatory."
+            ),
+        )
+        for arm in arms
+        if arm.graded_rate < floor
     )

@@ -12,86 +12,44 @@ Environment:
     OLLAMA_BASE_URL  the Ollama server (default http://localhost:11434)
 """
 
-import sys
-from collections import defaultdict
+from __future__ import annotations
+
+import argparse
 from pathlib import Path
 
 from datasets import load_dataset
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.swebench.harness import grade_patch  # noqa: E402
-from research.swebench.container_agent import solve_in_container  # noqa: E402
-from substrate_language_models.ollama.responder import OllamaResponder  # noqa: E402
-from research.swebench.solver.firewall import firewall_check  # noqa: E402
-
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 5
-MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen3-coder:480b-cloud"
-MAX_STEPS = int(sys.argv[3]) if len(sys.argv) > 3 else 8
-
-
-def _pick_spanning_repos(dataset, n):
-    by_repo = defaultdict(list)
-    for inst in dataset:
-        ok, _ = firewall_check(inst)
-        if ok:
-            by_repo[inst["repo"]].append(inst)
-    picked, repos, i = [], sorted(by_repo), 0
-    while len(picked) < n and any(by_repo[r] for r in repos):
-        r = repos[i % len(repos)]
-        if by_repo[r]:
-            picked.append(by_repo[r].pop(0))
-        i += 1
-    return picked
+from research.scripts.utils import (
+    LITE,
+    Instance,
+    across_repos,
+    print_score,
+    solve_and_grade_each,
+)
+from research.swebench.container_agent import solve_in_container
+from substrate_language_models.ollama.responder import OllamaResponder
 
 
 def main() -> None:
-    ds = list(load_dataset("princeton-nlp/SWE-bench_Lite", split="test"))
-    chosen = _pick_spanning_repos(ds, N)
-    print(
-        f"{len(chosen)} instances across {sorted({c['repo'] for c in chosen})} | "
-        f"model={MODEL} max_steps={MAX_STEPS}",
-        flush=True,
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    responder = OllamaResponder(MODEL, max_tokens=2048)
+    parser.add_argument("n", nargs="?", type=int, default=5)
+    parser.add_argument("model", nargs="?", default="qwen3-coder:480b-cloud")
+    parser.add_argument("max_steps", nargs="?", type=int, default=8)
+    arguments = parser.parse_args()
 
-    resolved, errors = [], []
-    for inst in chosen:
-        iid = inst["instance_id"]
-        print(f"\n--- {iid} ({inst['repo']}) ---", flush=True)
-        try:
-            patch = solve_in_container(inst, responder, max_steps=MAX_STEPS)
-        except Exception as exc:  # noqa: BLE001
-            print(f"  SOLVE FAILED: {type(exc).__name__}: {str(exc)[:140]}", flush=True)
-            errors.append((iid, f"solve: {type(exc).__name__}"))
-            continue
-        if not patch.strip():
-            print("  no patch produced", flush=True)
-            continue
-        print(f"  patch {len(patch)}b; grading (Docker; slow)...", flush=True)
-        try:
-            ok = grade_patch(
-                iid,
-                patch,
-                report_root=Path("process/runs/assays/container"),
-                dataset_name="princeton-nlp/SWE-bench_Lite",
-            )
-        except Exception as exc:  # noqa: BLE001
-            print(f"  GRADE FAILED: {type(exc).__name__}: {str(exc)[:140]}", flush=True)
-            errors.append((iid, f"grade: {type(exc).__name__}"))
-            continue
-        print(f"  resolved={ok}", flush=True)
-        if ok:
-            resolved.append(iid)
+    chosen = across_repos(load_dataset(LITE, split="test"), arguments.n)
+    settings = f"model={arguments.model} max_steps={arguments.max_steps}"
+    repos = sorted({instance["repo"] for instance in chosen})
+    print(f"{len(chosen)} instances across {repos} | {settings}", flush=True)
+    responder = OllamaResponder(arguments.model, max_tokens=2048)
 
-    print("\n==================== CONTAINER-BACKEND SCORE ====================", flush=True)
-    print(
-        f"model={MODEL} max_steps={MAX_STEPS} | instances={len(chosen)} | errors={len(errors)}",
-        flush=True,
-    )
-    print(f"RESOLVED: {len(resolved)}/{len(chosen)} -> {resolved}", flush=True)
-    for iid, why in errors:
-        print(f"  err {iid}: {why}", flush=True)
+    def solve(instance: Instance) -> str:
+        return solve_in_container(instance, responder, max_steps=arguments.max_steps)
+
+    score = solve_and_grade_each(chosen, solve, Path("process/runs/assays/container"))
+    print_score("CONTAINER-BACKEND SCORE", settings, len(chosen), score)
 
 
 if __name__ == "__main__":

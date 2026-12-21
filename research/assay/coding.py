@@ -5,21 +5,25 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
-from typing import Any
+from collections.abc import Iterator, Sequence
 
-from msgspec import Struct
+from msgspec import Struct, convert
 
-from substrate_command_line.interpreter import own_interpreter_env
-from example_topologies.coding_flow import CodingFlow, walkthrough_responders
-from example_topologies.coding_flow.gate import (
+from example_topologies.best_of_n import Candidate, Solved
+from example_topologies.coding_flow import (
+    CodingFlow,
+    CodingTask,
     parse_artifacts,
     run_gate,
     sanitize_candidate_artifacts,
+    walkthrough_responders,
 )
-from example_topologies.coding_flow.task import CodingTask
-from research.assay.oracle import ExternalGraderOracle
+from research.assay.oracle import Envelope, ExternalGraderOracle
 from research.assay.suite import ABLATION, BASELINE, FULL, Arm, Case, Suite
+from substrate import Topology
+from substrate_command_line.interpreter import own_interpreter_env
+
+_PASSED_RE = re.compile(r"(\d+)\s+passed")
 
 
 class CodingProblem(Struct, frozen=True):
@@ -31,67 +35,59 @@ class CodingProblem(Struct, frozen=True):
     grading_tests: dict[str, str]
 
 
-def _selected_candidate_response(record: Sequence[Mapping[str, Any]]) -> str | None:
-    solved = [e for e in record if e["kind"] == "Solved"]
-    if not solved:
-        return None
-    rnd = int(solved[0]["payload"]["round"])
-    slot = int(solved[0]["payload"]["slot"])
-    for e in record:
-        if (
-            e["kind"] == "Candidate"
-            and int(e["payload"]["round"]) == rnd
-            and int(e["payload"]["slot"]) == slot
-        ):
-            return str(e["payload"]["response"])
-    return None
-
-
 def coding_oracle(*, timeout: float = 120.0) -> ExternalGraderOracle:
-
-    def grader(record: list[Mapping[str, Any]], ground_truth: Any) -> tuple[bool, str]:
-        problem: CodingProblem = ground_truth
-        response = _selected_candidate_response(record)
+    def grader(record: list[Envelope], ground_truth: object) -> tuple[bool, str]:
+        if not isinstance(ground_truth, CodingProblem):
+            raise TypeError(
+                f"the coding oracle grades a CodingProblem, got {type(ground_truth).__name__}"
+            )
+        response = _chosen_response(record)
         if response is None:
             return (False, "no candidate passed the dev gate (Exhausted) — no solution to grade")
-        artifacts = {
-            **sanitize_candidate_artifacts(parse_artifacts(response)),
-            **problem.grading_tests,
-        }
-        result = run_gate(
-            artifacts, problem.grading_command, timeout=timeout, environment=own_interpreter_env()
-        )
-        expected = sum(t.count("def test_") for t in problem.grading_tests.values())
-        resolved = result.passed and _held_out_actually_passed(result.summary, expected)
-        return (
-            resolved,
-            f"held-out grade: {'resolved' if resolved else 'not resolved'} (rc={result.returncode}; "
-            f"need >= {expected} held-out tests reported passed)",
-        )
+        return _grade_held_out(ground_truth, response, timeout=timeout)
 
     return ExternalGraderOracle(grader=grader, metric="resolved")
 
 
-_PASSED_RE = re.compile(r"(\d+)\s+passed")
+def _chosen_response(record: Sequence[Envelope]) -> str | None:
+    chosen = next(_events(record, Solved), None)
+    if chosen is None:
+        return None
+    for candidate in _events(record, Candidate):
+        if (candidate.round, candidate.slot) == (chosen.round, chosen.slot):
+            return candidate.response
+    return None
 
 
-def _held_out_actually_passed(summary: str, expected: int) -> bool:
-    low = summary.lower()
-    if expected <= 0 or " failed" in low or " error" in low:
-        return False
-    m = _PASSED_RE.search(summary)
-    return m is not None and int(m.group(1)) >= expected
+def _events[E: Struct](record: Sequence[Envelope], event_type: type[E]) -> Iterator[E]:
+    for envelope in record:
+        if envelope["kind"] == event_type.__name__:
+            yield convert(envelope["payload"], event_type)
 
 
-def _task(problem: CodingProblem) -> CodingTask:
-    return CodingTask(
-        name=problem.problem_id,
-        spec=problem.spec,
-        gate=problem.dev_gate,
-        fixtures=problem.dev_fixtures,
-        ci_good="",
-        ci_bad="",
+def _grade_held_out(problem: CodingProblem, response: str, *, timeout: float) -> tuple[bool, str]:
+    drafted = sanitize_candidate_artifacts(parse_artifacts(response))
+    result = run_gate(
+        {**drafted, **problem.grading_tests},
+        problem.grading_command,
+        timeout=timeout,
+        environment=own_interpreter_env(),
     )
+    expected = sum(test.count("def test_") for test in problem.grading_tests.values())
+    is_resolved = result.passed and _did_held_out_pass(result.summary, expected)
+    return (
+        is_resolved,
+        f"held-out grade: {'resolved' if is_resolved else 'not resolved'} "
+        f"(rc={result.returncode}; need >= {expected} held-out tests reported passed)",
+    )
+
+
+def _did_held_out_pass(summary: str, expected: int) -> bool:
+    lowered = summary.lower()
+    if expected <= 0 or " failed" in lowered or " error" in lowered:
+        return False
+    reported = _PASSED_RE.search(summary)
+    return reported is not None and int(reported.group(1)) >= expected
 
 
 def coding_suite(
@@ -106,32 +102,19 @@ def coding_suite(
     if not weak_models:
         raise ValueError("coding_suite needs at least one weak model")
     weak = list(weak_models)
-    n = len(weak)
-
-    def build(models: list[str], k: int, rounds: int) -> Any:
-        def b(case: Case) -> Any:
-            return CodingFlow(
-                _task(case.ground_truth),
-                responders=walkthrough_responders(models),
-                n=k,
-                max_rounds=rounds,
-                environment=own_interpreter_env(),
-            )
-
-        return b
-
-    cases = tuple(Case(case_id=p.problem_id, payload={}, ground_truth=p) for p in problems)
-    arms = (
-        Arm("strong_ref", build([strong_model], 1, 1), role=BASELINE),
-        Arm("weak_single", build([weak[0]], 1, 1), role=ABLATION),
-        Arm("ensemble_no_correction", build(weak, n, 1), role=ABLATION),
-        Arm("full", build(weak, n, max_rounds), role=FULL),
-    )
     return Suite(
         name="coding-firewalled",
         version="0.1",
-        cases=cases,
-        arms=arms,
+        cases=tuple(
+            Case(case_id=problem.problem_id, payload={}, ground_truth=problem)
+            for problem in problems
+        ),
+        arms=(
+            _flow_arm("strong_ref", BASELINE, [strong_model], max_rounds=1),
+            _flow_arm("weak_single", ABLATION, weak[:1], max_rounds=1),
+            _flow_arm("ensemble_no_correction", ABLATION, weak, max_rounds=1),
+            _flow_arm("full", FULL, weak, max_rounds=max_rounds),
+        ),
         oracle=coding_oracle(),
         control_arm="strong_ref",
         primary_metric="resolved-held-out",
@@ -142,4 +125,28 @@ def coding_suite(
         ),
         equivalence_margin=equivalence_margin,
         pass_k=pass_k,
+    )
+
+
+def _flow_arm(name: str, role: str, models: list[str], *, max_rounds: int) -> Arm:
+    def build(case: Case) -> Topology:
+        return CodingFlow(
+            _task(case.ground_truth),
+            responders=walkthrough_responders(models),
+            n=len(models),
+            max_rounds=max_rounds,
+            environment=own_interpreter_env(),
+        )
+
+    return Arm(name, build, role=role)
+
+
+def _task(problem: CodingProblem) -> CodingTask:
+    return CodingTask(
+        name=problem.problem_id,
+        spec=problem.spec,
+        gate=problem.dev_gate,
+        fixtures=problem.dev_fixtures,
+        ci_good="",
+        ci_bad="",
     )

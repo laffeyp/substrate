@@ -10,12 +10,11 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from msgspec import Struct, convert
+
 from research.swebench.harness import HarnessOutcome, run_swebench_one
 from research.swebench.solver.records import GradeResult, SelectedPatch
 from substrate import Once, Producer, Trigger
-from substrate_assays.assay_format import Verdict as _V
-
-_Factory = Callable[[], Any]
 
 
 class _GradeKind(StrEnum):
@@ -26,46 +25,21 @@ class _GradeTrig(StrEnum):
     GRADE = "grade"
 
 
+class _PatchToGrade(Struct, frozen=True):
+    model_patch: str
+
+
 def grade_producer_factory(
-    *,
-    instance_id: str,
-    dataset_name: str,
-    model_name: str,
-    run_id: str,
-    report_dir: Path | str,
-    timeout_seconds: int,
-    split: str = "test",
-    namespace: str = "swebench",
-) -> _Factory:
-
-    async def grade(inp: Any) -> AsyncIterator[GradeResult]:
-        model_patch = str(inp.get("model_patch", "")) if hasattr(inp, "get") else ""
-
-        outcome: HarnessOutcome = await asyncio.to_thread(
-            run_swebench_one,
-            instance_id,
-            model_patch,
-            dataset_name=dataset_name,
-            model_name=model_name,
-            run_id=run_id,
-            report_dir=report_dir,
-            timeout_seconds=timeout_seconds,
-            split=split,
-            namespace=namespace,
-        )
-
-        verdict_wire = {
-            _V.PASS: "pass",
-            _V.FAIL: "fail",
-            _V.NO_VERDICT: "no_verdict",
-        }[outcome.verdict]
+    instance_id: str, run_harness: Callable[[str], HarnessOutcome]
+) -> Callable[[dict[str, object]], AsyncIterator[GradeResult]]:
+    async def grade(given: dict[str, object]) -> AsyncIterator[GradeResult]:
+        patch = convert(given, _PatchToGrade).model_patch
+        outcome = await asyncio.to_thread(run_harness, patch)
         yield GradeResult(
-            instance_id=instance_id,
-            verdict=verdict_wire,
-            reason=outcome.reason,
+            instance_id=instance_id, verdict=outcome.verdict.value, reason=outcome.reason
         )
 
-    return lambda: grade
+    return grade
 
 
 def grade_piece(
@@ -79,9 +53,10 @@ def grade_piece(
     split: str = "test",
     namespace: str = "swebench",
 ) -> tuple[Producer[Any, Any], Trigger[SelectedPatch, Any]]:
-    grader: Producer[Any, Any] = Producer(
-        grade_producer_factory(
-            instance_id=instance_id,
+    def run_harness(model_patch: str) -> HarnessOutcome:
+        return run_swebench_one(
+            instance_id,
+            model_patch,
             dataset_name=dataset_name,
             model_name=model_name,
             run_id=run_id,
@@ -89,7 +64,10 @@ def grade_piece(
             timeout_seconds=timeout_seconds,
             split=split,
             namespace=namespace,
-        )(),
+        )
+
+    grader: Producer[Any, Any] = Producer(
+        grade_producer_factory(instance_id, run_harness),
         (GradeResult,),
         name=_GradeKind.GRADER,
         deterministic=False,
@@ -97,7 +75,7 @@ def grade_piece(
     grade: Trigger[SelectedPatch, Any] = Trigger(
         on=SelectedPatch,
         start=grader,
-        input=lambda c: {"model_patch": c.event.model_patch},
+        input=lambda context: {"model_patch": context.event.model_patch},
         policy=Once(),
         name=_GradeTrig.GRADE,
     )

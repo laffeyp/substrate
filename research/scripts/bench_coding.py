@@ -30,281 +30,239 @@ import json
 import os
 import sys
 import time
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
-from substrate import read_record
+from msgspec import Struct
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from research.assay import run_arm_on_case  # noqa: E402
-from substrate_assays.assay_format import CellSource  # noqa: E402
-from research.assay.coding import coding_suite  # noqa: E402
-from research.assay.coding_problems import coding_problem_bank  # noqa: E402
-from research.assay.preregistration import fingerprint as _fingerprint  # noqa: E402
-from research.assay.run import UsageTotals  # noqa: E402
-from research.assay.suite import Arm, Case, Suite  # noqa: E402
-
-STRONG_MODEL = os.environ.get("BENCH_STRONG", "qwen3-coder:480b-cloud")
-WEAK_MODELS = os.environ.get("BENCH_WEAK", "llama3:8b,qwen2.5:7b-instruct").split(",")
-TRIALS = int(os.environ.get("BENCH_TRIALS", "10"))
-CONCURRENCY = int(os.environ.get("BENCH_CONCURRENCY", "8"))
-MARGIN = float(os.environ.get("BENCH_MARGIN", "0.10"))
-RUN_TIMEOUT = float(os.environ.get("BENCH_RUN_TIMEOUT", "240"))
-CELLS = Path(os.environ.get("BENCH_CELLS", "process/runs/benches/coding/coding_cells.jsonl"))
-SALVAGE = os.environ.get("BENCH_SALVAGE", "")
+from research.assay.cells import write_report_file
+from research.assay.coding import CodingProblem, coding_suite
+from research.assay.coding_problems import coding_problem_bank
+from research.assay.preregistration import fingerprint
+from research.assay.report import ArmReport, Report
+from research.assay.run import CellOutcome, PerCellBudget, run_suite_with_salvage
+from research.assay.statistics import equivalence_power_floor
+from research.scripts.utils import append_row, foreign_fingerprints, pace, rows_by_cell
+from substrate_assays.assay_format import CellSource, read_rows
 
 
-def _suite() -> Suite:
-    problems = coding_problem_bank()
-    limit = os.environ.get("BENCH_LIMIT")
-    if limit:
-        problems = problems[: int(limit)]
-    return coding_suite(
+class Settings(Struct, frozen=True):
+    strong_model: str
+    weak_models: list[str]
+    trials: int
+    concurrency: int
+    margin: float
+    limit: int | None
+    run_timeout: float
+    cells: Path
+    scratch: Path
+    salvage: Path | None
+
+    @classmethod
+    def from_environment(cls, environment: Mapping[str, str]) -> Settings:
+        limit, salvage = environment.get("BENCH_LIMIT"), environment.get("BENCH_SALVAGE")
+        return cls(
+            strong_model=environment.get("BENCH_STRONG", "qwen3-coder:480b-cloud"),
+            weak_models=environment.get("BENCH_WEAK", "llama3:8b,qwen2.5:7b-instruct").split(","),
+            trials=int(environment.get("BENCH_TRIALS", "10")),
+            concurrency=int(environment.get("BENCH_CONCURRENCY", "8")),
+            margin=float(environment.get("BENCH_MARGIN", "0.10")),
+            limit=int(limit) if limit else None,
+            run_timeout=float(environment.get("BENCH_RUN_TIMEOUT", "240")),
+            cells=Path(
+                environment.get("BENCH_CELLS", "process/runs/benches/coding/coding_cells.jsonl")
+            ),
+            scratch=Path(environment.get("BENCH_SCRATCH", "/tmp")),
+            salvage=Path(salvage) if salvage else None,
+        )
+
+
+def main() -> None:
+    settings = Settings.from_environment(os.environ)
+    if sys.argv[1:2] != ["report"]:
+        asyncio.run(_run(settings))
+    _print_report(settings.cells, os.environ.get("BENCH_MARGIN"))
+
+
+async def _run(settings: Settings) -> None:
+    problems = coding_problem_bank()[: settings.limit]
+    suite = coding_suite(
         problems,
-        strong_model=STRONG_MODEL,
-        weak_models=WEAK_MODELS,
-        equivalence_margin=MARGIN,
+        strong_model=settings.strong_model,
+        weak_models=settings.weak_models,
+        equivalence_margin=settings.margin,
         pass_k=1,
     )
-
-
-def _config() -> dict[str, object]:
-    bank = coding_problem_bank()
-    limit = os.environ.get("BENCH_LIMIT")
-    if limit:
-        bank = bank[: int(limit)]
-    ids = sorted(p.problem_id for p in bank)
-    return {
-        "strong_model": STRONG_MODEL,
-        "weak_models": WEAK_MODELS,
-        "trials": TRIALS,
-        "margin": MARGIN,
-        "pass_k": 1,
-        "run_timeout": RUN_TIMEOUT,
-        "n_problems": len(ids),
-        "problem_ids_sha": hashlib.sha256("\n".join(ids).encode()).hexdigest()[:12],
-    }
-
-
-def _load_rows() -> dict[tuple[str, str, int], dict[str, object]]:
-    rows: dict[tuple[str, str, int], dict[str, object]] = {}
-    if CELLS.exists():
-        for line in CELLS.read_text().splitlines():
-            if line.strip():
-                r = json.loads(line)
-                rows[(r["arm"], r["case_id"], int(r["trial"]))] = r
-    return rows
-
-
-def _row(
-    arm: Arm,
-    case: Case,
-    trial: int,
-    passed: bool,
-    source: str,
-    u: UsageTotals,
-    elapsed: int,
-    root: str,
-) -> dict[str, object]:
-    measured = source == CellSource.RUN.value
-    return {
-        "arm": arm.name,
-        "role": arm.role,
-        "case_id": case.case_id,
-        "trial": trial,
-        "passed": passed,
-        "source": source,
-        "elapsed_ms": elapsed if measured else None,
-        "root": root,
-        "config_fp": _CONFIG_FP,
-        "run_id": _RUN_ID,
-        "prompt_tokens": u.prompt_tokens if measured else None,
-        "completion_tokens": u.completion_tokens if measured else None,
-        "inference_ms": u.inference_ms if measured else None,
-        "model_calls": u.model_calls if measured else None,
-        "estimated": u.estimated,
-    }
-
-
-_ZERO = UsageTotals(0, 0, 0, 0, False)
-_RUN_ID = ""
-_CONFIG_FP = ""
-
-
-def _print_report() -> None:
-    from research.assay.cells import write_report_file
-    from substrate_assays.assay_format import read_rows
-    from research.assay.statistics import equivalence_power_floor
-
-    if not CELLS.exists():
-        print(f"no cells file at {CELLS}")
-        return
-    report, meta = write_report_file(CELLS)
-    rows = read_rows(CELLS)
-    rec_margin = float(meta.get("margin", 0.1))
-    floor = equivalence_power_floor(rec_margin)
-    env_margin = os.environ.get("BENCH_MARGIN")
-    if env_margin is not None and abs(float(env_margin) - rec_margin) > 1e-9:
-        print(
-            f"  NOTE: BENCH_MARGIN={env_margin} IGNORED — the report uses the run's RECORDED margin "
-            f"±{rec_margin}. A post-hoc margin is not allowed; re-margining is a NEW pre-registered run."
-        )
-    n_run = sum(1 for r in rows if r.get("source") == CellSource.RUN.value)
-    n_salv = sum(1 for r in rows if r.get("source") == CellSource.SALVAGE.value)
-    n_err = sum(1 for r in rows if r.get("source") in (CellSource.ERROR.value, "fail"))
-    n_fail = n_err
-    trials = (max((int(r["trial"]) for r in rows), default=0) + 1) if rows else 0
-    print(
-        f"\n=== {report.suite}  control={report.control_arm}  margin=±{rec_margin} (recorded)  "
-        f"equivalence needs >= {floor} problems at this margin ==="
+    configuration = _configuration(settings, problems)
+    marks = {"config_fp": fingerprint(configuration), "run_id": f"run-{int(time.time())}"}
+    settings.cells.parent.mkdir(parents=True, exist_ok=True)
+    done = rows_by_cell(settings.cells)
+    _refuse_a_mix(done.values(), marks["config_fp"], settings.cells)
+    settings.cells.with_suffix(".meta.json").write_text(
+        json.dumps({**marks, **configuration}, indent=2)
     )
-    print(
-        f"cells: {len(rows)} ({n_run} run, {n_salv} salvaged, {n_fail} failed)  "
-        f"control-ran: {report.control_check.state}  trials={trials}"
-    )
-    prov = meta.get("_provenance", "unverified")
-    if prov == "tampered":
-        print(
-            "  ** PROVENANCE TAMPERED — the recorded config (margin/models) does NOT match its "
-            "fingerprint or the cells. The verdict below is NOT trustworthy. **"
-        )
-    else:
-        print(
-            f"  provenance: {prov}"
-            + (
-                "  (config cryptographically anchored to the cells)"
-                if prov == "verified"
-                else "  (unanchored — a pre-fingerprint run)"
-            )
-        )
-    for a in report.arms:
-        flake = a.pass_at_1 - a.pass_rate
-        compute = f"calls={a.model_calls}" if a.model_calls else "calls=—"
-        line = (
-            f"  {a.arm:22s} reliable {a.passes}/{a.n_cases}={a.pass_rate:.3f}  "
-            f"per-trial={a.pass_at_1:.3f}  flake={flake:+.3f}  {compute}"
-        )
-        if a.arm == report.control_arm:
-            pass
-        elif not a.complete:
-            line += "  | INCOMPLETE — no verdict (did not grade every problem)"
-        elif a.delta_vs_control is not None:
-            line += f"  | Δreliable={a.delta_vs_control:+.3f}"
-            if a.p_value is not None:
-                line += f"(McNemar p={a.p_value:.3f})"
-            line += (
-                f"  | Δpass@1={a.delta_pass_k:+.3f} CI=[{a.ci_low:+.3f},{a.ci_high:+.3f}]"
-                f" verdict={a.equivalence} fdr={a.fdr_significant}"
-            )
-        print(line)
-    print(
-        f"\nverdicts: superior/inferior = a real difference beyond ±{rec_margin}; equivalent = a real "
-        f"tie (only with >= {floor} problems at this margin); underpowered = looks tied but too few "
-        "problems to claim it; inconclusive = can't tell. An incomplete arm gets NO verdict."
-    )
-
-
-async def main() -> None:
-    suite = _suite()
-    if len(sys.argv) > 1 and sys.argv[1] == "report":
-        _print_report()
-        return
-
-    global _CONFIG_FP, _RUN_ID
-    CELLS.parent.mkdir(parents=True, exist_ok=True)
-    done = _load_rows()
-    cfg = _config()
-    _CONFIG_FP = _fingerprint(cfg)
-    _RUN_ID = f"run-{int(time.time())}"
-    foreign = {str(r.get("config_fp")) for r in done.values() if r.get("config_fp")} - {_CONFIG_FP}
-    if foreign:
-        raise SystemExit(
-            f"{CELLS} holds cells from config(s) {foreign}, current is {_CONFIG_FP}. "
-            "Use a fresh BENCH_CELLS (or delete it) — refusing to mix configs in one file."
-        )
-    CELLS.with_suffix(".meta.json").write_text(
-        json.dumps({"config_fp": _CONFIG_FP, "run_id": _RUN_ID, **cfg}, indent=2)
-    )
-    todo = [
-        (arm, case, t)
+    total = len(suite.arms) * len(suite.cases) * settings.trials
+    wanted = sum(
+        (arm.name, case.case_id, trial) not in done
         for arm in suite.arms
         for case in suite.cases
-        for t in range(TRIALS)
-        if (arm.name, case.case_id, t) not in done
-    ]
-    total = len(suite.arms) * len(suite.cases) * TRIALS
+        for trial in range(settings.trials)
+    )
     print(
-        f"firewalled coding A/B: {len(suite.cases)} problems x {len(suite.arms)} arms x {TRIALS} trials "
-        f"= {total} cells; {len(done)} already done, {len(todo)} to go (concurrency={CONCURRENCY}, "
-        f"margin=±{MARGIN}, salvage={'on' if SALVAGE else 'off'})",
+        f"firewalled coding A/B: {len(suite.cases)} problems x {len(suite.arms)} arms x "
+        f"{settings.trials} trials = {total} cells; {len(done)} already done, {wanted} to go "
+        f"(concurrency={settings.concurrency}, margin=±{settings.margin}, "
+        f"salvage={'on' if settings.salvage else 'off'})",
+        flush=True,
+    )
+    budget = PerCellBudget(time_s=settings.run_timeout, reason="BENCH_RUN_TIMEOUT")
+    started = time.monotonic()
+    written = 0
+
+    async def keep(outcome: CellOutcome) -> None:
+        nonlocal written
+        await asyncio.to_thread(append_row, settings.cells, _row(outcome, marks))
+        written += 1
+        if written % 25 == 0 or written == wanted:
+            _print_progress(written, wanted, time.monotonic() - started)
+
+    records = settings.scratch / f"bench_{int(time.time())}"
+    records.mkdir(parents=True, exist_ok=True)
+    await run_suite_with_salvage(
+        suite,
+        records,
+        trials=settings.trials,
+        concurrency=settings.concurrency,
+        salvage_dir=settings.salvage,
+        is_salvageable=lambda root: (root / "manifest.json").exists(),
+        budget_for_cell=lambda _arm, _case: budget,
+        classify_exception=lambda error: (type(error).__name__, False),
+        on_outcome=keep,
+        skip=lambda arm, case, trial: (arm.name, case.case_id, trial) in done,
+    )
+
+
+def _configuration(settings: Settings, problems: Sequence[CodingProblem]) -> dict[str, object]:
+    problem_ids = sorted(problem.problem_id for problem in problems)
+    return {
+        "strong_model": settings.strong_model,
+        "weak_models": settings.weak_models,
+        "trials": settings.trials,
+        "margin": settings.margin,
+        "pass_k": 1,
+        "run_timeout": settings.run_timeout,
+        "n_problems": len(problem_ids),
+        "problem_ids_sha": hashlib.sha256("\n".join(problem_ids).encode()).hexdigest()[:12],
+    }
+
+
+def _refuse_a_mix(rows: Iterable[Mapping[str, Any]], current: str, cells: Path) -> None:
+    foreign = foreign_fingerprints(rows, current)
+    if foreign:
+        raise SystemExit(
+            f"{cells} holds cells from config(s) {foreign}, current is {current}. "
+            "Use a fresh BENCH_CELLS (or delete it) — refusing to mix configs in one file."
+        )
+
+
+def _row(outcome: CellOutcome, marks: Mapping[str, str]) -> dict[str, object]:
+    usage = outcome.usage if outcome.source is CellSource.RUN else None
+    return {
+        "arm": outcome.arm.name,
+        "role": outcome.arm.role,
+        "case_id": outcome.case.case_id,
+        "trial": outcome.trial,
+        "passed": outcome.result is not None and outcome.result.passed,
+        "source": outcome.source.value,
+        "elapsed_ms": outcome.elapsed_ms if usage else None,
+        "root": outcome.root,
+        **marks,
+        "prompt_tokens": usage.prompt_tokens if usage else None,
+        "completion_tokens": usage.completion_tokens if usage else None,
+        "inference_ms": usage.inference_ms if usage else None,
+        "model_calls": usage.model_calls if usage else None,
+        "estimated": usage.estimated if usage else False,
+    }
+
+
+def _print_progress(written: int, wanted: int, elapsed_seconds: float) -> None:
+    per_minute, minutes_left = pace(written, wanted, elapsed_seconds)
+    print(
+        f"  ... {written}/{wanted}  ({per_minute:.0f}/min, ~{minutes_left:.1f} min left)",
         flush=True,
     )
 
-    sem = asyncio.Semaphore(CONCURRENCY)
-    lock = asyncio.Lock()
-    base = Path(os.environ.get("BENCH_SCRATCH", "/tmp")) / f"bench_{int(time.time())}"
-    base.mkdir(parents=True, exist_ok=True)
-    started = time.monotonic()
-    progress = {"n": 0}
 
-    async def cell(arm: Arm, case: Case, trial: int) -> None:
-        async with sem:
-            salv = Path(SALVAGE) / f"{arm.name}__{case.case_id}__t{trial}" if SALVAGE else None
-            if salv is not None and (salv / "manifest.json").exists():
-                try:
-                    passed = await asyncio.to_thread(
-                        lambda: (
-                            suite.oracle.grade(list(read_record(salv)), case.ground_truth).passed
-                        )
-                    )
-                    row = _row(
-                        arm, case, trial, passed, CellSource.SALVAGE.value, _ZERO, 0, str(salv)
-                    )
-                except Exception:  # noqa: BLE001 — the cell boundary: any failure is an ERROR row, the sweep goes on
-                    row = _row(arm, case, trial, False, CellSource.ERROR.value, _ZERO, 0, str(salv))
-            else:
-                root = base / f"{arm.name}__{case.case_id}__t{trial}"
-                try:
-                    r = await asyncio.wait_for(
-                        run_arm_on_case(arm, case, suite.oracle, root, trial=trial),
-                        timeout=RUN_TIMEOUT,
-                    )
-                    row = _row(
-                        arm,
-                        case,
-                        trial,
-                        r.result.passed,
-                        CellSource.RUN.value,
-                        r.usage,
-                        r.elapsed_ms,
-                        r.root,
-                    )
-                except Exception:  # noqa: BLE001 — the cell boundary: any failure is an ERROR row, the sweep goes on
-                    row = _row(
-                        arm,
-                        case,
-                        trial,
-                        False,
-                        CellSource.ERROR.value,
-                        _ZERO,
-                        int(RUN_TIMEOUT * 1000),
-                        str(root),
-                    )
-            async with lock:
-                with CELLS.open("a") as fh:
-                    fh.write(json.dumps(row) + "\n")
-                progress["n"] += 1
-                if progress["n"] % 25 == 0 or progress["n"] == len(todo):
-                    rate = progress["n"] / max(1e-9, time.monotonic() - started)
-                    eta = (len(todo) - progress["n"]) / max(1e-9, rate)
-                    print(
-                        f"  ... {progress['n']}/{len(todo)}  ({rate * 60:.0f}/min, ~{eta / 60:.1f} min left)",
-                        flush=True,
-                    )
+def _print_report(cells: Path, asked_margin: str | None) -> None:
+    if not cells.exists():
+        print(f"no cells file at {cells}")
+        return
+    report, meta = write_report_file(cells)
+    margin = float(meta.get("margin", 0.1))
+    floor = equivalence_power_floor(margin)
+    if asked_margin is not None and abs(float(asked_margin) - margin) > 1e-9:
+        print(
+            f"  NOTE: BENCH_MARGIN={asked_margin} IGNORED — the report uses the run's RECORDED "
+            f"margin ±{margin}. A post-hoc margin is not allowed; re-margining is a NEW "
+            "pre-registered run."
+        )
+    print(
+        f"\n=== {report.suite}  control={report.control_arm}  margin=±{margin} (recorded)  "
+        f"equivalence needs >= {floor} problems at this margin ==="
+    )
+    print(_cells_line(read_rows(cells), report))
+    print(_provenance_line(str(meta.get("_provenance", "unverified"))))
+    for arm in report.arms:
+        print(_arm_line(arm, is_control=arm.arm == report.control_arm))
+    print(
+        f"\nverdicts: superior/inferior = a real difference beyond ±{margin}; equivalent = a real "
+        f"tie (only with >= {floor} problems at this margin); underpowered = looks tied but too "
+        "few problems to claim it; inconclusive = can't tell. An incomplete arm gets NO verdict."
+    )
 
-    await asyncio.gather(*(cell(a, c, t) for a, c, t in todo))
-    _print_report()
+
+def _cells_line(rows: Sequence[Mapping[str, Any]], report: Report) -> str:
+    sources = [row.get("source") for row in rows]
+    n_failed = sources.count(CellSource.ERROR) + sources.count("fail")
+    trials = max((int(row["trial"]) + 1 for row in rows), default=0)
+    return (
+        f"cells: {len(rows)} ({sources.count(CellSource.RUN)} run, "
+        f"{sources.count(CellSource.SALVAGE)} salvaged, {n_failed} failed)  "
+        f"control-ran: {report.control_check.state}  trials={trials}"
+    )
+
+
+def _provenance_line(provenance: str) -> str:
+    if provenance == "tampered":
+        return (
+            "  ** PROVENANCE TAMPERED — the recorded config (margin/models) does NOT match its "
+            "fingerprint or the cells. The verdict below is NOT trustworthy. **"
+        )
+    if provenance == "verified":
+        return "  provenance: verified  (config cryptographically anchored to the cells)"
+    return f"  provenance: {provenance}  (unanchored — a pre-fingerprint run)"
+
+
+def _arm_line(arm: ArmReport, *, is_control: bool) -> str:
+    calls = f"calls={arm.model_calls}" if arm.model_calls else "calls=—"
+    line = (
+        f"  {arm.arm:22s} reliable {arm.passes}/{arm.n_cases}={arm.pass_rate:.3f}  "
+        f"per-trial={arm.pass_at_1:.3f}  flake={arm.pass_at_1 - arm.pass_rate:+.3f}  {calls}"
+    )
+    if is_control:
+        return line
+    if not arm.complete:
+        return f"{line}  | INCOMPLETE — no verdict (did not grade every problem)"
+    if arm.delta_vs_control is None:
+        return line
+    mcnemar = "" if arm.p_value is None else f"(McNemar p={arm.p_value:.3f})"
+    return (
+        f"{line}  | Δreliable={arm.delta_vs_control:+.3f}{mcnemar}"
+        f"  | Δpass@1={arm.delta_pass_k:+.3f} CI=[{arm.ci_low:+.3f},{arm.ci_high:+.3f}]"
+        f" verdict={arm.equivalence} fdr={arm.fdr_significant}"
+    )
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

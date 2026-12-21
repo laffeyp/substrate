@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import os
+from collections import Counter
 from collections.abc import Callable, Mapping
 from typing import Any, NamedTuple
 
 from research.swebench.solver.docker_test_runner import build_regression_command
+from research.swebench.utils import touched_files
 
 
 class RegressionRun(NamedTuple):
@@ -24,14 +26,11 @@ def is_test_module(path: str) -> bool:
 
 
 def canonical_test_modules(test_modules: list[str] | set[str]) -> list[str]:
-    mods = list(test_modules)
-    if not mods:
+    if not test_modules:
         return []
-    counts: dict[str, int] = {}
-    for p in mods:
-        counts[p.split("/")[0]] = counts.get(p.split("/")[0], 0) + 1
-    top = max(sorted(counts), key=lambda k: counts[k])
-    return sorted(p for p in mods if p.split("/")[0] == top)
+    modules_in = Counter(path.split("/")[0] for path in test_modules)
+    largest = max(sorted(modules_in), key=modules_in.__getitem__)
+    return sorted(path for path in test_modules if path.split("/")[0] == largest)
 
 
 def discover_test_modules(repo_files: list[str] | set[str]) -> list[str]:
@@ -39,14 +38,7 @@ def discover_test_modules(repo_files: list[str] | set[str]) -> list[str]:
 
 
 def patch_touched_files(model_patch: str) -> set[str]:
-    out: set[str] = set()
-    for ln in model_patch.splitlines():
-        for prefix in ("--- a/", "+++ b/"):
-            if ln.startswith(prefix):
-                path = ln[len(prefix) :].strip()
-                if path and path != "dev/null":
-                    out.add(path)
-    return out
+    return touched_files(model_patch)
 
 
 def _module_stem(path: str) -> str:

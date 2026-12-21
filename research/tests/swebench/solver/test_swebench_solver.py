@@ -2,175 +2,140 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the SWE-bench repair topology's outcomes and model failures on a fixture repository."""
 
-import subprocess
 from pathlib import Path
 
-from substrate_language_models.model_call import ModelRequest, ModelResponse, ModelUsage
-from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from research.swebench.solver.assemble import swebench_repair_topology
+import pytest
+
+from example_topologies.recorded_events import recorded
+from research.swebench.solver.assemble import SwebenchRepair
+from research.swebench.exceptions import FirewallViolationError
+from research.swebench.solver.records import (
+    Candidate,
+    RepairOutcome,
+    RepairSummary,
+    SelectedPatch,
+    SuspectFiles,
+)
+from substrate import read_record
+from substrate.event.kinds import PRODUCER_FAILED
+from tests.support.model_call_stubs import Raises, Remembers, Says
 
 _FIX = "# path: m.py\n<<<<<<< SEARCH\n    return x\n=======\n    return x + 1\n>>>>>>> REPLACE\n"
+_BAD = "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
 
 
-def _fixture_repo(tmp_path: Path) -> str:
-    d = str(tmp_path / "repo")
-    Path(d).mkdir()
-    (Path(d) / "m.py").write_text("def f(x):\n    return x\n")
-    (Path(d) / "README.md").write_text("a fixture\n")
-    for args in (
-        ["git", "-C", d, "init", "-q"],
-        ["git", "-C", d, "config", "user.email", "t@t"],
-        ["git", "-C", d, "config", "user.name", "t"],
-        ["git", "-C", d, "add", "-A"],
-        ["git", "-C", d, "commit", "-qm", "base"],
-    ):
-        subprocess.run(args, capture_output=True, check=True)
-    return d
+class _Model:
+    def __init__(self, located, drafted):
+        self._located = located
+        self._drafted = drafted
+
+    async def respond(self, request):
+        is_localizing = "suspect file" in request.prompt
+        return await (self._located if is_localizing else self._drafted).respond(request)
 
 
-class _SolverResponder:
-    def _reply(self, prompt: str) -> str:
-        return "m.py\n" if "suspect file" in prompt else _FIX
-
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        text = self._reply(request.prompt)
-        usage = ModelUsage(
-            model=type(self).__name__,
-            prompt_tokens=len(request.prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
-        )
-        return ModelResponse(text=text, usage=usage)
+@pytest.fixture
+def checkout(git_repository) -> Path:
+    return git_repository({"m.py": b"def f(x):\n    return x\n", "README.md": b"a fixture\n"})
 
 
-def _repair(responders, base, n=2):
-    return swebench_repair_topology(
-        responders=responders,
-        base_checkout=base,
+async def _repair(checkout: Path, root: Path, model=None, **options) -> Path:
+    repair = SwebenchRepair(
+        responders=None if model is None else [model, model],
+        base_checkout=str(checkout),
         issue="make f(x) return x + 1",
         repo_skeleton="m.py\nREADME.md",
         known_files={"m.py", "README.md"},
-        n=n,
+        n=2,
         max_rounds=1,
+        **options,
     )
+    await repair.run(root)
+    return root
 
 
-def _summary(events):
-    s = [e["payload"] for e in events if e["kind"] == "RepairSummary"]
-    return s[0] if s else None
+def _failures(record: Path) -> list[str]:
+    return [
+        frame["payload"]["producer"]["kind"]
+        for frame in read_record(record)
+        if frame["kind"] == PRODUCER_FAILED
+    ]
 
 
-async def test_repair_topology_emits_selected_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    await Runtime(tmp_path / "run").run(
-        _repair([_SolverResponder() for _ in range(2)], _fixture_repo(tmp_path))
-    )
-    events = list(read_record(tmp_path / "run"))
-    selected = [e["payload"] for e in events if e["kind"] == "SelectedPatch"]
-    summary = _summary(events)
-    assert len(selected) == 1 and "+    return x + 1" in selected[0]["model_patch"]
-    assert summary is not None and summary["outcome"] == "selected"
-    assert summary["selected_slot"] >= 0 and summary["applied"] >= 1 and summary["localized"] == 1
+async def test_an_edit_that_applies_is_selected(tmp_path, checkout):
+    record = await _repair(checkout, tmp_path / "run", _Model(Says("m.py\n"), Says(_FIX)))
+
+    (selected,) = recorded(record, SelectedPatch)
+    (summary,) = recorded(record, RepairSummary)
+    assert "+    return x + 1" in selected.model_patch
+    assert summary.outcome is RepairOutcome.SELECTED
+    assert summary.selected_slot == selected.slot
+    assert summary.applied >= 1
+    assert summary.localized == 1
 
 
-class _BadEditResponder:
-    def _reply(self, prompt: str) -> str:
-        if "suspect file" in prompt:
-            return "m.py\n"
-        return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
+async def test_an_edit_that_does_not_apply_selects_nothing(tmp_path, checkout):
+    record = await _repair(checkout, tmp_path / "run", _Model(Says("m.py\n"), Says(_BAD)))
 
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        text = self._reply(request.prompt)
-        usage = ModelUsage(
-            model=type(self).__name__,
-            prompt_tokens=len(request.prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
+    assert recorded(record, RepairSummary) == [
+        RepairSummary(
+            outcome=RepairOutcome.NO_APPLICABLE_EDIT,
+            localized=1,
+            drafted=2,
+            applied=0,
+            selected_slot=-1,
         )
-        return ModelResponse(text=text, usage=usage)
+    ]
+    assert recorded(record, SelectedPatch) == []
 
 
-async def test_repair_topology_no_applicable_edit_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    await Runtime(tmp_path / "run").run(
-        _repair([_BadEditResponder() for _ in range(2)], _fixture_repo(tmp_path))
-    )
-    events = list(read_record(tmp_path / "run"))
-    summary = _summary(events)
-    assert summary is not None and summary["outcome"] == "no_applicable_edit"
-    assert summary["localized"] == 1 and summary["applied"] == 0 and summary["selected_slot"] == -1
-    assert not any(e["kind"] == "SelectedPatch" for e in events)
+async def test_no_suspect_file_is_an_outcome_of_its_own(tmp_path, checkout):
+    model = _Model(Says("no idea which file\n"), Says(_BAD))
+
+    record = await _repair(checkout, tmp_path / "run", model)
+
+    (summary,) = recorded(record, RepairSummary)
+    assert summary.outcome is RepairOutcome.NO_LOCALIZATION
+    assert summary.localized == 0
 
 
-class _NoLocResponder:
-    def _reply(self, prompt: str) -> str:
-        if "suspect file" in prompt:
-            return "no idea which file\n"
-        return "# path: m.py\n<<<<<<< SEARCH\nNOPE NOT IN FILE\n=======\nx\n>>>>>>> REPLACE\n"
+async def test_without_responders_the_repair_runs_on_stand_ins(tmp_path, checkout):
+    record = await _repair(checkout, tmp_path / "run")
 
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        text = self._reply(request.prompt)
-        usage = ModelUsage(
-            model=type(self).__name__,
-            prompt_tokens=len(request.prompt.split()),
-            completion_tokens=len(text.split()),
-            wall_ms=0,
-            estimated=True,
-        )
-        return ModelResponse(text=text, usage=usage)
+    assert len(recorded(record, Candidate)) == 2
+    assert len(recorded(record, RepairSummary)) == 1
 
 
-async def test_repair_topology_no_localization_outcome(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    await Runtime(tmp_path / "run").run(
-        _repair([_NoLocResponder() for _ in range(2)], _fixture_repo(tmp_path))
-    )
-    summary = _summary(list(read_record(tmp_path / "run")))
-    assert (
-        summary is not None
-        and summary["outcome"] == "no_localization"
-        and summary["localized"] == 0
-    )
+async def test_a_drafter_is_shown_the_suspect_files_and_is_told_when_they_are_cut(
+    tmp_path, git_repository
+):
+    checkout = git_repository({"m.py": b"def f(x):\n    return x\n", "README.md": b"#" * 15_001})
+    drafter = Remembers(_FIX)
+
+    await _repair(checkout, tmp_path / "run", _Model(Says("m.py\nREADME.md\n"), drafter))
+
+    prompt = drafter.requests[0].prompt
+    assert "# path: m.py\n```\ndef f(x):\n    return x\n\n```" in prompt
+    assert "# ... [truncated at 15000 of 15001 bytes]" in prompt
 
 
-class _DyingDrafter:
-    def _reply(self, prompt: str) -> str:
-        if "suspect file" in prompt:
-            return "m.py\n"
-        raise RuntimeError("model died")
+async def test_drafter_model_error_records_producer_failed(tmp_path, checkout):
+    record = await _repair(checkout, tmp_path / "run", _Model(Says("m.py\n"), Raises()))
 
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        return self._reply(request.prompt)
+    assert _failures(record) == ["drafter", "drafter"]
+    assert recorded(record, SelectedPatch) == []
 
 
-async def test_drafter_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    base = _fixture_repo(tmp_path)
-    topo = _repair([_DyingDrafter() for _ in range(2)], base)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-    assert any(e["kind"] == "substrate.ProducerFailed" for e in events), (
-        "drafter model error must record ProducerFailed, not a silent failed Candidate"
-    )
-    assert not any(e["kind"] == "SelectedPatch" for e in events)
+async def test_localizer_model_error_records_producer_failed(tmp_path, checkout):
+    record = await _repair(checkout, tmp_path / "run", _Model(Raises(), Raises()))
+
+    assert _failures(record) == ["localizer"]
+    assert recorded(record, SuspectFiles) == []
+    assert recorded(record, SelectedPatch) == []
 
 
-class _DyingLocalizer:
-    def _reply(self, prompt: str) -> str:
-        raise RuntimeError("localizer model died")
+async def test_a_leaking_instance_is_refused_before_the_run(tmp_path, checkout):
+    leaking = {"instance_id": "a__a-1", "FAIL_TO_PASS": ["tests/test_x.py::test_y"]}
 
-    async def respond(self, request: ModelRequest) -> ModelResponse:
-        return self._reply(request.prompt)
-
-
-async def test_localizer_model_error_records_producer_failed(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    base = _fixture_repo(tmp_path)
-    topo = _repair([_DyingLocalizer() for _ in range(2)], base)
-    await Runtime(tmp_path / "run").run(topo)
-    events = list(read_record(tmp_path / "run"))
-    assert any(e["kind"] == "substrate.ProducerFailed" for e in events), (
-        "localizer model error must record ProducerFailed, not silent empty SuspectFiles"
-    )
-    assert not any(e["kind"] == "SuspectFiles" and e["payload"]["files"] == [] for e in events), (
-        "no fake empty-SuspectFiles cover for a real crash"
-    )
-    assert not any(e["kind"] == "SelectedPatch" for e in events)
+    with pytest.raises(FirewallViolationError, match="a__a-1"):
+        await _repair(checkout, tmp_path / "run", firewall_instance=leaking)

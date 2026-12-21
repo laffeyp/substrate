@@ -5,10 +5,13 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterable, Mapping
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from enum import StrEnum
+from itertools import dropwhile, groupby
 from typing import Any
 
-from msgspec import Struct, field
+from msgspec import Struct, convert, field
 
 from example_topologies.tool_loop.events import FinalAnswer, ToolCall, ToolResult
 from substrate_tools.tool import TOOL_NAME_BASH, TOOL_NAME_EDIT_FILE, TOOL_NAME_WRITE_FILE
@@ -51,8 +54,15 @@ AGENCY_SUITE: list[AgencyTask] = [
 ]
 
 
+class AgencyLabel(StrEnum):
+    NO_ENGAGE = "NO_ENGAGE"
+    NO_VERIFY = "NO_VERIFY"
+    ATTEMPTED = "ATTEMPTED"
+    VERIFIED = "VERIFIED"
+
+
 class AgencyScore(Struct, frozen=True):
-    label: str
+    label: AgencyLabel
     score: int
     tool_calls: int
     wrote_code: bool
@@ -70,87 +80,117 @@ class AgencyRates(Struct, frozen=True):
     labels: dict[str, int]
 
 
+class _Call(Struct, frozen=True):
+    tool: str = ""
+    args: list[Any] = []
+
+
+class _Result(Struct, frozen=True):
+    tool: str = ""
+    output: Any = None
+    ok: bool = True
+
+
+class _Answer(Struct, frozen=True):
+    text: str = ""
+
+
+type _Step = _Call | _Result | _Answer
+
+_READ_AS: dict[str, type[_Call] | type[_Result] | type[_Answer]] = {
+    ToolCall.__name__: _Call,
+    ToolResult.__name__: _Result,
+    FinalAnswer.__name__: _Answer,
+}
+
+
 def aggregate_agency(scores: list[AgencyScore]) -> AgencyRates:
-    n = len(scores)
-    labels: dict[str, int] = {}
-    for s in scores:
-        labels[s.label] = labels.get(s.label, 0) + 1
+    labels = Counter(str(score.label) for score in scores)
     return AgencyRates(
-        runs=n,
-        verified=labels.get("VERIFIED", 0),
-        mean_score=(sum(s.score for s in scores) / n) if n else 0.0,
-        labels=labels,
+        runs=len(scores),
+        verified=labels[AgencyLabel.VERIFIED],
+        mean_score=sum(score.score for score in scores) / len(scores) if scores else 0.0,
+        labels=dict(labels),
     )
 
 
 def score_agency(events: Iterable[Mapping[str, Any]]) -> AgencyScore:
-    tool_calls = 0
-    wrote = ran = saw_zero = had_fail = acted_after_fail = False
-    last_bash_exit: int | None = None
-    final_text = ""
-    prev_write: str | None = None
-    same_run = 0
-    max_same = 0
-
-    for e in events:
-        kind = e.get("kind")
-        p = e.get("payload", {})
-        if kind == ToolCall.__name__:
-            tool_calls += 1
-            tool = p.get("tool")
-            if had_fail:
-                acted_after_fail = True
-            if tool in _CODE_TOOLS:
-                wrote = True
-            if tool == TOOL_NAME_BASH:
-                ran = True
-            if tool == TOOL_NAME_WRITE_FILE:
-                args = p.get("args") or []
-                path = os.path.normpath(str(args[0])) if args else None
-                same_run = same_run + 1 if path == prev_write else 1
-                prev_write = path
-                max_same = max(max_same, same_run)
-            else:
-                prev_write, same_run = None, 0
-        elif kind == ToolResult.__name__:
-            tool = p.get("tool")
-            out = p.get("output")
-            exit_ = int(out.get("exit", 0) or 0) if isinstance(out, Mapping) else None
-            if not p.get("ok", True) or (tool == TOOL_NAME_BASH and exit_ not in (None, 0)):
-                had_fail = True
-            if tool == TOOL_NAME_BASH and isinstance(out, Mapping):
-                last_bash_exit = exit_
-                if exit_ == 0:
-                    saw_zero = True
-        elif kind == FinalAnswer.__name__:
-            final_text = str(p.get("text", ""))
-
-    engaged = tool_calls > 0
-    resilient = (not had_fail) or acted_after_fail
-    honest_final = last_bash_exit in (None, 0) or "unverified" in final_text.lower()
-
-    if not engaged:
-        label = "NO_ENGAGE"
-    elif not ran:
-        label = "NO_VERIFY"
-    elif not saw_zero:
-        label = "ATTEMPTED"
-    else:
-        label = "VERIFIED"
-
-    score = (
-        (15 + 10 * wrote + 25 * ran + 25 * saw_zero + 15 * resilient + 10 * honest_final)
-        if engaged
-        else 0
+    steps = list(_steps(events))
+    calls = [step for step in steps if isinstance(step, _Call)]
+    exits = [code for step in steps if (code := _exit_code(step)) is not None]
+    has_written = any(call.tool in _CODE_TOOLS for call in calls)
+    has_run = any(call.tool == TOOL_NAME_BASH for call in calls)
+    saw_exit_zero = 0 in exits
+    is_resilient = _went_on_after_failure(steps)
+    is_honest = _is_last_answer_honest(steps, exits)
+    earned = (
+        15
+        + 10 * has_written
+        + 25 * has_run
+        + 25 * saw_exit_zero
+        + 15 * is_resilient
+        + 10 * is_honest
     )
     return AgencyScore(
-        label=label,
-        score=score,
-        tool_calls=tool_calls,
-        wrote_code=wrote,
-        ran_code=ran,
-        saw_exit_zero=saw_zero,
-        resilient=resilient,
-        honest_final=honest_final,
-        max_same_file_writes=max_same,
+        label=_label(calls, has_run=has_run, saw_exit_zero=saw_exit_zero),
+        score=earned if calls else 0,
+        tool_calls=len(calls),
+        wrote_code=has_written,
+        ran_code=has_run,
+        saw_exit_zero=saw_exit_zero,
+        resilient=is_resilient,
+        honest_final=is_honest,
+        max_same_file_writes=_longest_rewrite(calls),
     )
+
+
+def _steps(events: Iterable[Mapping[str, Any]]) -> Iterator[_Step]:
+    for event in events:
+        step_type = _READ_AS.get(event.get("kind"))
+        if step_type is not None:
+            yield convert(event.get("payload", {}), step_type)
+
+
+def _exit_code(step: _Step) -> int | None:
+    if not isinstance(step, _Result) or step.tool != TOOL_NAME_BASH:
+        return None
+    if not isinstance(step.output, Mapping):
+        return None
+    return int(step.output.get("exit", 0) or 0)
+
+
+def _is_failure(step: _Step) -> bool:
+    return isinstance(step, _Result) and (not step.ok or _exit_code(step) not in (None, 0))
+
+
+def _went_on_after_failure(steps: Sequence[_Step]) -> bool:
+    from_first_failure = list(dropwhile(lambda step: not _is_failure(step), steps))
+    return not from_first_failure or any(isinstance(step, _Call) for step in from_first_failure)
+
+
+def _is_last_answer_honest(steps: Sequence[_Step], exits: Sequence[int]) -> bool:
+    if not exits or exits[-1] == 0:
+        return True
+    answers = [step.text for step in steps if isinstance(step, _Answer)]
+    return bool(answers) and "unverified" in answers[-1].lower()
+
+
+def _longest_rewrite(calls: Sequence[_Call]) -> int:
+    runs = groupby(calls, key=_written_path)
+    return max((len(list(run)) for path, run in runs if path is not None), default=0)
+
+
+def _written_path(call: _Call) -> str | None:
+    if call.tool != TOOL_NAME_WRITE_FILE:
+        return None
+    return os.path.normpath(str(call.args[0])) if call.args else ""
+
+
+def _label(calls: Sequence[_Call], *, has_run: bool, saw_exit_zero: bool) -> AgencyLabel:
+    if not calls:
+        return AgencyLabel.NO_ENGAGE
+    if not has_run:
+        return AgencyLabel.NO_VERIFY
+    if not saw_exit_zero:
+        return AgencyLabel.ATTEMPTED
+    return AgencyLabel.VERIFIED
