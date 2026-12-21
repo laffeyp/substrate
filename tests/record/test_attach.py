@@ -7,12 +7,14 @@ import os
 from msgspec import Struct
 
 from substrate.event import Event
+from substrate.record import framing, record_writer
 from substrate.record.live import LiveRecord, attach
-from substrate.record.record_reader import read_record
+from substrate.record.record_reader import read_record, sealed_segments
 from substrate.runtime.execution import Runtime
 from substrate.termination.recipes import threshold_count
 from substrate.topology.definition import Initial, Topology
 from substrate.producer.definition import Producer
+from tests.record.opened_segments import keep_opened_segments
 
 
 class CountReached(Struct, frozen=True):
@@ -54,8 +56,6 @@ async def test_follow_stops_at_run_finalised(tmp_path):
 async def test_follower_ignores_a_partial_trailing_frame(tmp_path):
     root = tmp_path / "run"
     root.mkdir()
-    from substrate.record import framing
-
     complete = framing.frame(
         Event(seq=0, kind="X", schema="X@1", producer=None, t=1.0, payload={"n": 1})
     )
@@ -73,9 +73,7 @@ async def test_follower_ignores_a_partial_trailing_frame(tmp_path):
 
 
 async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_path, monkeypatch):
-    import substrate.record.record_writer as record_mod
-
-    monkeypatch.setattr(record_mod, "SEGMENT_MAX_BYTES", 256)
+    monkeypatch.setattr(record_writer, "SEGMENT_MAX_BYTES", 256)
 
     class Big(Struct, frozen=True):
         blob: str
@@ -93,9 +91,7 @@ async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_p
 
     root = tmp_path / "run"
     await Runtime(root).run(big_topo)
-    sealed = list(root.glob("events-*.jsonl"))
-    sealed = [p for p in sealed if not p.name.endswith(".open.jsonl")]
-    assert len(sealed) >= 1, "test did not produce a segment roll"
+    assert sealed_segments(root), "test did not produce a segment roll"
 
     recorded = [e["seq"] for e in read_record(root)]
     followed = [e["seq"] for e in attach(root).read_new()]
@@ -122,17 +118,10 @@ async def test_follower_is_read_only_no_lock_no_mutation(tmp_path):
 
 async def test_follower_opens_files_read_only(tmp_path, monkeypatch):
     await Runtime(tmp_path / "run").run(_topo)
-    real_open = os.open
-    seen_flags: list[int] = []
+    opened = keep_opened_segments(monkeypatch)
 
-    def spy_open(path, flags, *a, **k):
-        seen_flags.append(flags)
-        return real_open(path, flags, *a, **k)
+    attach(tmp_path / "run").read_new()
 
-    monkeypatch.setattr("substrate.record.live.os.open", spy_open)
-    live = attach(tmp_path / "run")
-    live.read_new()
-    assert seen_flags, "the follower opened at least one segment"
     write_bits = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT
-    for f in seen_flags:
-        assert f & write_bits == 0, f"follower opened a file with a write/create flag: {f:#o}"
+    assert opened, "the follower opened no segment"
+    assert [segment for segment in opened if segment.flags & write_bits] == []

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Format the files staged in the current repository and stage the result. strip_comments.py removes
+# Formats the files staged in the current repository and stages the result. strip_comments.py removes
 # every comment below the top of a file, `ruff format` and Prettier wrap the code, and
 # wrap_comments.py wraps the comment at the top. Run first by the commit hooks of substrate and
 # substrate-ui. A file staged in part is left as it is, because staging it again would take in the
@@ -9,8 +9,7 @@ set -euo pipefail
 KERNEL="$(cd "$(dirname "$0")/.." && pwd)"
 in_kernel() { uv run --project "$KERNEL" "$@"; }
 
-# Fill `files` with the wholly staged files that match the patterns given.
-staged() {
+find_wholly_staged() {
   local partly
   partly="$(git diff --name-only -- "$@")"
   files=()
@@ -20,7 +19,7 @@ staged() {
   done < <(git diff --cached --name-only --diff-filter=ACMR -- "$@")
 }
 
-staged '*.py'
+find_wholly_staged '*.py'
 if [ "${#files[@]}" -gt 0 ]; then
   in_kernel python "$KERNEL/scripts/strip_comments.py" "${files[@]}"
   in_kernel ruff format --quiet --force-exclude "${files[@]}"
@@ -29,13 +28,13 @@ if [ "${#files[@]}" -gt 0 ]; then
 fi
 
 [ -f .prettierrc.json ] || exit 0
-staged '*.js' '*.cjs' '*.mjs' '*.css'
+find_wholly_staged '*.js' '*.cjs' '*.mjs' '*.css'
 if [ "${#files[@]}" -gt 0 ]; then
   in_kernel python "$KERNEL/scripts/strip_comments.py" "${files[@]}"
   git add -- "${files[@]}"
 fi
 
-staged '*.ts' '*.tsx'
+find_wholly_staged '*.ts' '*.tsx'
 formatted=()
 for file in ${files[@]+"${files[@]}"}; do
   git -c core.excludesFile="$PWD/.prettierignore" check-ignore --quiet --no-index "$file" ||

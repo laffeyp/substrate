@@ -12,8 +12,13 @@ from msgspec import Struct
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
-from substrate.record.projections.provenance import explain_producer, trace_ancestry, view_at
-from substrate.record.projections.divergence import first_divergence
+from substrate.record.projections.divergence import error_sentinel, first_divergence
+from substrate.record.projections.provenance import (
+    decisions_between,
+    explain_producer,
+    trace_ancestry,
+    view_at,
+)
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import Decision, TerminationPolicy, quiescence
 from substrate.view.standard import KindCount, kind_count, producer_buffer
@@ -21,7 +26,6 @@ from substrate.topology.definition import Initial, Topology
 from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 from substrate.exceptions import ProducerNotFoundError, SequenceOutOfRangeError
-from substrate.record.projections.provenance import decisions_between
 
 
 class CountReached(Struct, frozen=True):
@@ -320,8 +324,6 @@ async def test_first_divergence_normalizes_finalisation_payload_dropped(tmp_path
 
 
 def test_error_sentinel_is_class_preserving():
-    from substrate.record.projections.divergence import error_sentinel
-
     assert error_sentinel("ValueError('boom at /tmp/x')") == "<ValueError>"
     assert error_sentinel("finalisation callback raised: RuntimeError(...)") == "<RuntimeError>"
     assert error_sentinel("no class here") == "<error>"

@@ -6,7 +6,6 @@ import msgspec
 import pytest
 from msgspec import Struct
 
-import substrate.record.read_model as read_model
 from substrate.record.record_reader import read_record
 from substrate.runtime.execution import Runtime
 from substrate.trigger import PerEvent
@@ -29,6 +28,7 @@ from substrate.event.lifecycle import (
 )
 from substrate.record.read_model import Record
 from substrate.event import Event
+from tests.record.opened_segments import keep_opened_segments
 from tests.record.record_topologies import TOPOLOGIES, committed_record
 
 CI_RECORD = committed_record("fan_out_and_cancel")
@@ -76,14 +76,8 @@ def test_explain_matches_explain_producer_for_every_instance():
 
 
 def test_opening_once_reads_the_file_once(monkeypatch):
-    calls = []
-    real = read_model._read_record_raw
+    opened = keep_opened_segments(monkeypatch)
 
-    def counting(root, **kw):
-        calls.append(root)
-        return real(root, **kw)
-
-    monkeypatch.setattr(read_model, "_read_record_raw", counting)
     record = Record.open(CI_RECORD)
     instance = next(
         e.payload.instance for e in record.events() if isinstance(e.payload, TriggerFired)
@@ -92,7 +86,8 @@ def test_opening_once_reads_the_file_once(monkeypatch):
     record.explain(instance)
     list(record.events())
     list(record.events_raw())
-    assert len(calls) == 1
+
+    assert len(opened) == 1
 
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1

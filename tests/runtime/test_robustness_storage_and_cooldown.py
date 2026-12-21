@@ -2,9 +2,12 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the lock on a persistent record, Trigger cooldowns and the blob of an oversized input."""
 
+import time
+
 import pytest
 
 from substrate.exceptions import BusLockedError
+from substrate.record import locking
 from substrate.record.record_reader import read_record
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.runtime.execution import Runtime
@@ -19,11 +22,7 @@ from tests.runtime.robustness_topologies import (
 
 async def test_persistent_lock_blocks_a_second_runtime(tmp_path):
     root = tmp_path / "persist"
-    import time as _time
-
-    from substrate.record import locking
-
-    fd = locking.acquire_lock(root, start_time=_time.time())
+    fd = locking.acquire_lock(root, start_time=time.time())
     try:
         with pytest.raises(BusLockedError):
             await Runtime(root, persistent=True).run(count_to_three_ok)

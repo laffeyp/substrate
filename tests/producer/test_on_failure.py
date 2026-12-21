@@ -2,69 +2,58 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that `on_failure` turns a raise in a Producer body into the event its `emit` builds."""
 
-from __future__ import annotations
-
 import asyncio
 import inspect
-from collections.abc import AsyncIterator
-from typing import Any
 
 import pytest
 
 from substrate.producer.error_to_event import on_failure
 
 
-def _drain(body: Any, inp: Any) -> list[Any]:
-    async def go() -> list[Any]:
-        return [e async for e in body(inp)]
-
-    return asyncio.run(go())
+def _describe(given, error):
+    return ("failed", given, type(error).__name__)
 
 
-def _emit(inp: Any, exc: Exception) -> tuple[str, Any, str]:
-    return ("failed", inp, type(exc).__name__)
-
-
-async def _raises_at_once(inp: Any) -> AsyncIterator[Any]:
+async def _raise_at_once(_given):
     raise KeyError("k")
-    yield  # pragma: no cover — makes this an async generator
+    yield
 
 
-async def _raises_after_one(inp: Any) -> AsyncIterator[Any]:
+async def _raise_after_one(_given):
     yield "before"
     raise ValueError("late")
 
 
-async def _succeeds(inp: Any) -> AsyncIterator[Any]:
+async def _succeed(_given):
     yield "a"
     yield "b"
 
 
-def test_a_raise_becomes_the_emit_event_built_from_input_and_exception() -> None:
-    assert _drain(on_failure(_raises_at_once, emit=_emit), {"n": 1}) == [
-        ("failed", {"n": 1}, "KeyError")
-    ]
+async def _be_cancelled(_given):
+    raise asyncio.CancelledError
+    yield
 
 
-def test_a_body_that_succeeds_passes_through_unchanged() -> None:
-    assert _drain(on_failure(_succeeds, emit=_emit), 0) == ["a", "b"]
+async def _events(body, given):
+    return [event async for event in on_failure(body, emit=_describe)(given)]
 
 
-def test_events_yielded_before_the_raise_are_kept_then_the_emit_follows() -> None:
-    assert _drain(on_failure(_raises_after_one, emit=_emit), 7) == [
-        "before",
-        ("failed", 7, "ValueError"),
-    ]
+async def test_a_raise_becomes_the_event_built_from_the_input_and_the_error():
+    assert await _events(_raise_at_once, {"n": 1}) == [("failed", {"n": 1}, "KeyError")]
 
 
-def test_the_wrapped_body_is_still_an_async_generator_function() -> None:
-    assert inspect.isasyncgenfunction(on_failure(_succeeds, emit=_emit))
+async def test_a_body_that_succeeds_passes_through_unchanged():
+    assert await _events(_succeed, 0) == ["a", "b"]
 
 
-def test_cancellation_is_not_swallowed() -> None:
-    async def cancelled(inp: Any) -> AsyncIterator[Any]:
-        raise asyncio.CancelledError
-        yield  # pragma: no cover
+async def test_events_given_before_the_raise_are_kept_and_the_failure_follows():
+    assert await _events(_raise_after_one, 7) == ["before", ("failed", 7, "ValueError")]
 
+
+def test_the_wrapped_body_is_still_an_async_generator_function():
+    assert inspect.isasyncgenfunction(on_failure(_succeed, emit=_describe))
+
+
+async def test_a_cancellation_is_passed_on():
     with pytest.raises(asyncio.CancelledError):
-        _drain(on_failure(cancelled, emit=_emit), 0)
+        await _events(_be_cancelled, 0)

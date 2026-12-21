@@ -8,44 +8,39 @@ import pytest
 from substrate.event import BlobRef, Event, ProducerRef
 
 
-def test_event_constructs_with_producer_ref():
-    ev = Event(
+def _event(producer=None):
+    return Event(
         seq=3,
         kind="CountReached",
         schema="CountReached@1",
-        producer=ProducerRef(kind="counter", instance="01ABC", parent=None),
-        t=1718000000.2,
+        producer=producer,
+        t=0.2,
         payload={"n": 1},
     )
-    assert ev.seq == 3
-    assert ev.producer.kind == "counter"
-    assert ev.payload == {"n": 1}
 
 
-def test_runtime_event_has_null_producer():
-    ev = Event(
-        seq=0,
-        kind="substrate.RunStarted",
-        schema="substrate.RunStarted@1",
-        producer=None,
-        t=0.0,
-        payload={},
-    )
-    assert ev.producer is None
+def test_an_event_names_the_producer_that_emitted_it():
+    event = _event(ProducerRef(kind="counter", instance="01ABC", parent=None))
+
+    assert event.producer.kind == "counter"
+    assert (event.seq, event.payload) == (3, {"n": 1})
 
 
-def test_frozen_event_is_immutable():
-    ev = Event(seq=1, kind="K", schema="K@1", producer=None, t=0.0, payload={})
+def test_an_event_of_the_run_itself_has_no_producer():
+    assert _event().producer is None
+
+
+def test_an_event_cannot_be_changed():
+    event = _event()
+
     with pytest.raises(AttributeError):
-        ev.seq = 2  # type: ignore[misc]
+        event.seq = 2
 
 
-def test_blobref_shape():
-    b = BlobRef(sha256="sha256:" + "0" * 64, bytes=2048)
-    assert b.bytes == 2048
+def test_a_blob_reference_holds_the_size_of_the_blob():
+    assert BlobRef(sha256="sha256:" + "0" * 64, bytes=2048).bytes == 2048
 
 
-def test_decode_validation_raises_validationerror():
-    dec = msgspec.json.Decoder(ProducerRef)
-    with pytest.raises(msgspec.ValidationError):
-        dec.decode(b'{"kind":"counter","instance":123}')
+def test_a_reference_with_a_field_of_the_wrong_type_is_not_decoded():
+    with pytest.raises(msgspec.ValidationError, match="instance"):
+        msgspec.json.decode(b'{"kind":"counter","instance":123}', type=ProducerRef)

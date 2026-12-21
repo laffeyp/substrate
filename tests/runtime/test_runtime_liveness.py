@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import pytest
 from msgspec import Struct
@@ -109,7 +109,7 @@ async def test_event_counts_stops_a_producer_at_its_cap(tmp_path: Path) -> None:
 
 
 def test_a_factory_that_raises_is_refused_before_the_run() -> None:
-    def broken() -> Any:
+    def broken() -> NoReturn:
         raise OSError("no socket at build time")
 
     bad = Producer(_three_ticks, (Tick,), state=broken)
@@ -123,13 +123,19 @@ def test_a_factory_that_raises_is_refused_before_the_run() -> None:
         topo.bodies_for_run()
 
 
-def test_one_copy_of_the_outcome_strings() -> None:
-    for phase, status in (
+@pytest.mark.parametrize(
+    ("phase", "status"),
+    [
         (RunPhase.PAUSED, RunStatus.PAUSED),
         (RunPhase.FINALISED, RunStatus.FINALISED),
         (RunPhase.FAILED, RunStatus.FAILED),
-    ):
-        assert phase.value == status.value
+    ],
+)
+def test_a_phase_that_ends_a_run_is_named_as_its_status(phase: RunPhase, status: RunStatus) -> None:
+    assert phase.value == status.value
+
+
+def test_the_reasons_of_a_failed_run_read_as_a_record_holds_them() -> None:
     assert {r.value for r in RunFailureReason} == {
         "view_failure",
         "kernel_error",

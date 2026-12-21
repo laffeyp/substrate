@@ -2,8 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that a lifecycle frame newer than the reader raises `UnsupportedFrameVersionError`."""
 
-from typing import Any
-
 import msgspec
 import pytest
 
@@ -13,17 +11,11 @@ from substrate.exceptions import SubstrateError
 from substrate.record.exceptions import UnsupportedFrameVersionError
 from substrate.event.lifecycle import RunStarted, TopologyManifest
 from substrate.record.read_model import Record
+from tests.record.frames import build_frame
 
 
-def _frame(kind: str, schema: str, payload: Any, seq: int = 0) -> dict[str, Any]:
-    return {
-        "seq": seq,
-        "kind": kind,
-        "schema": schema,
-        "producer": None,
-        "t": 0.0,
-        "payload": payload,
-    }
+def _frame(kind: str, schema: str, payload: object) -> dict[str, object]:
+    return {**build_frame(0, kind, payload), "schema": schema}
 
 
 _RUN_STARTED = {

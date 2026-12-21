@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Literal
 
 import pytest
 import rfc8785
@@ -21,6 +21,9 @@ from substrate.termination.policy import quiescence
 from substrate.exceptions import RegistrationError
 from substrate.topology.definition import Initial, Topology
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+
+
+type Entry = Literal["resume", "inject", "at_rest"]
 
 
 class Beat(Struct, frozen=True):
@@ -87,12 +90,12 @@ _Reserved.__name__ = "substrate.Forged"
 
 
 @pytest.mark.parametrize("entry", ["resume", "inject", "at_rest"])
-def test_a_reserved_kind_is_refused_whichever_door_it_came_by(entry: Any) -> None:
+def test_a_reserved_kind_is_refused_whichever_door_it_came_by(entry: Entry) -> None:
     with pytest.raises(RegistrationError, match="reserved"):
         ExternalEvent(_Reserved(), entry).validate()
 
 
 @pytest.mark.parametrize("entry", ["resume", "inject", "at_rest"])
-def test_a_non_canonical_payload_is_refused_whichever_door_it_came_by(entry: Any) -> None:
+def test_a_non_canonical_payload_is_refused_whichever_door_it_came_by(entry: Entry) -> None:
     with pytest.raises(RegistrationError, match="not canonical"):
         ExternalEvent({"ratio": float("nan")}, entry).validate()

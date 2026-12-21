@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests the topology graph and run graph projections of a run record."""
 
-import pathlib
+import pytest
 
 from substrate.record.record_reader import read_record
 from substrate.exceptions import SubstrateError
@@ -57,13 +57,10 @@ def test_topology_graph_routes_and_views() -> None:
 
 
 def test_topology_graph_no_manifest_raises_typed_error() -> None:
-    try:
+    with pytest.raises(RecordIncompleteError, match="RunStarted") as raised:
         topology_graph([{"seq": 0, "kind": "NotARunStart", "payload": {}}])
-    except RecordIncompleteError as e:
-        assert "RunStarted" in str(e)
-        assert isinstance(e, SubstrateError)
-    else:
-        raise AssertionError("expected RecordIncompleteError for a record with no manifest")
+
+    assert isinstance(raised.value, SubstrateError)
 
 
 def test_topology_graph_accepts_path_and_iterable() -> None:
@@ -185,15 +182,17 @@ def test_run_graph_started_not_ended_is_interrupted_in_a_finished_run() -> None:
     assert g.instances[0].status == "interrupted"
 
 
-def test_run_graph_run_level_failure_is_status_failed() -> None:
-    for reason in ("kernel_error", "stuck_quiescent", "view_failure"):
-        frames = [
-            build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
-            build_frame(1, "substrate.RunFinalised", {"reason": reason}),
-        ]
-        g = run_graph(frames)
-        assert g.status == "failed", reason
-        assert g.final_reason == reason
+@pytest.mark.parametrize("reason", ["kernel_error", "stuck_quiescent", "view_failure"])
+def test_run_graph_run_level_failure_is_status_failed(reason: str) -> None:
+    frames = [
+        build_frame(0, "substrate.RunStarted", _RUN_STARTED_PAYLOAD),
+        build_frame(1, "substrate.RunFinalised", {"reason": reason}),
+    ]
+
+    g = run_graph(frames)
+
+    assert g.status == "failed"
+    assert g.final_reason == reason
 
 
 def test_run_graph_clean_finalise_with_producer_failures_is_still_finalised() -> None:
@@ -214,7 +213,7 @@ def test_run_graph_is_deterministic() -> None:
     assert a == b
 
 
-def test_run_graph_accepts_path_and_iterable(tmp_path: pathlib.Path) -> None:
+def test_run_graph_accepts_path_and_iterable() -> None:
     from_path = run_graph(FAN_OUT)
     from_iter = run_graph(list(read_record(FAN_OUT)))
     assert from_path == from_iter

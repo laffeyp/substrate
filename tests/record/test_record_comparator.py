@@ -20,14 +20,19 @@ def _committed_envs() -> list[dict[str, Any]]:
     return list(read_record(_COMMITTED_RECORD))
 
 
-def _rename_value(value: Any, old: str, new: str) -> Any:
-    if isinstance(value, str):
-        return new if value == old else value
+def _renamed(value: object, old: str, new: str) -> object:
     if isinstance(value, dict):
-        return {k: _rename_value(v, old, new) for k, v in value.items()}
+        return {k: _renamed(v, old, new) for k, v in value.items()}
     if isinstance(value, list):
-        return [_rename_value(v, old, new) for v in value]
-    return value
+        return [_renamed(v, old, new) for v in value]
+    return new if value == old else value
+
+
+def _with_a_changed_line(envs: list[dict[str, Any]], addition: str) -> list[dict[str, Any]]:
+    changed = copy.deepcopy(envs)
+    line = next(e for e in changed if e["kind"] == "Line")
+    line["payload"]["text"] += addition
+    return changed
 
 
 async def _fresh_round_robin_root(tmp_path: Path) -> Path:
@@ -36,74 +41,57 @@ async def _fresh_round_robin_root(tmp_path: Path) -> Path:
     return root
 
 
-async def test_equivalent_records_give_empty_list(tmp_path: Path, repository_root: Path) -> None:
-    assert _COMMITTED_RECORD.exists(), f"committed record missing at {_COMMITTED_RECORD}"
+async def test_a_fresh_run_does_not_differ_from_the_committed_record(
+    tmp_path: Path, repository_root: Path
+) -> None:
     fresh = await _fresh_round_robin_root(tmp_path)
     name_map = load_name_map(repository_root / "tests" / "golden" / "name_map.json")
+
     assert name_map == {}
-    diffs = all_divergences(fresh, _COMMITTED_RECORD, name_map)
-    print(f"[demo 1] fresh run vs committed, empty map -> {len(diffs)} differences")
-    assert diffs == []
-    assert (diffs == []) == (first_divergence(fresh, _COMMITTED_RECORD) is None)
+    assert all_divergences(fresh, _COMMITTED_RECORD, name_map) == []
+    assert first_divergence(fresh, _COMMITTED_RECORD) is None
 
 
-async def test_flipped_payload_field_is_named(tmp_path: Path) -> None:
+def test_a_changed_payload_field_is_named() -> None:
     base = _committed_envs()
-    mutated = copy.deepcopy(base)
-    target = next(i for i, e in enumerate(mutated) if e["kind"] == "Line")
-    flipped_seq = int(mutated[target]["seq"])
-    original_text = mutated[target]["payload"]["text"]
-    mutated[target]["payload"]["text"] = original_text + " [flipped by test]"
+    line = next(e for e in base if e["kind"] == "Line")
+    text = line["payload"]["text"]
+    changed = _with_a_changed_line(base, " [changed by the test]")
 
-    diffs = all_divergences(base, mutated, {})
-    print(f"[demo 2] flipped Line.text at seq {flipped_seq} -> {[(d.seq, d.field) for d in diffs]}")
-    assert len(diffs) == 1
-    (d,) = diffs
-    assert d.seq == flipped_seq
-    assert d.field == "text"
-    assert d.value_a == original_text
-    assert d.value_b == original_text + " [flipped by test]"
-    assert d.kind_a == "Line" and d.kind_b == "Line"
-    assert _committed_envs()[target]["payload"]["text"] == original_text
-    assert (diffs == []) == (first_divergence(base, mutated) is None)
-    assert first_divergence(base, mutated) is not None
+    (difference,) = all_divergences(base, changed, {})
+
+    assert difference.seq == line["seq"]
+    assert difference.field == "text"
+    assert difference.value_a == text
+    assert difference.value_b == text + " [changed by the test]"
+    assert difference.kind_a == "Line" and difference.kind_b == "Line"
+    assert first_divergence(base, changed) is not None
 
 
-async def test_mapped_rename_reconciles_unmapped_rename_reported() -> None:
+def test_a_rename_in_the_name_map_is_no_difference() -> None:
     base = _committed_envs()
-    renamed = _rename_value(copy.deepcopy(base), "speaker-1", "talker-1")
+    renamed = [_renamed(env, "speaker-1", "talker-1") for env in base]
     assert renamed != base
 
-    reconciled = all_divergences(base, renamed, {"speaker-1": "talker-1"})
-    print(f"[demo 3a] renamed producer + matching map -> {len(reconciled)} differences")
-    assert reconciled == []
+    assert all_divergences(base, renamed, {"speaker-1": "talker-1"}) == []
+
+
+def test_a_rename_outside_the_name_map_is_reported() -> None:
+    base = _committed_envs()
+    renamed = [_renamed(env, "speaker-1", "talker-1") for env in base]
 
     reported = all_divergences(base, renamed, {})
-    factory_diffs = [(d.seq, d.value_a, d.value_b) for d in reported if d.field == "factory"]
-    print(
-        f"[demo 3b] renamed producer, empty map -> {len(reported)} differences; "
-        f"fields: {sorted({d.field for d in reported})}; factory diffs: {factory_diffs}"
-    )
-    assert reported != []
-    assert all(va == "speaker-1" and vb == "talker-1" for _, va, vb in factory_diffs)
-    assert len(factory_diffs) == 3
+
+    factories = [(d.value_a, d.value_b) for d in reported if d.field == "factory"]
+    assert factories == [("speaker-1", "talker-1")] * 3
     assert first_divergence(base, renamed) is not None
 
 
-async def test_empty_map_verdict_matches_first_divergence(tmp_path: Path) -> None:
+def test_a_frame_only_one_record_holds_is_reported() -> None:
     base = _committed_envs()
+    shorter = base[:-1]
 
-    fresh = await _fresh_round_robin_root(tmp_path)
-    assert (all_divergences(fresh, _COMMITTED_RECORD, {}) == []) is True
-    assert first_divergence(fresh, _COMMITTED_RECORD) is None
+    differences = all_divergences(base, shorter, {})
 
-    flipped = copy.deepcopy(base)
-    i = next(k for k, e in enumerate(flipped) if e["kind"] == "Line")
-    flipped[i]["payload"]["text"] = flipped[i]["payload"]["text"] + "!"
-    assert (all_divergences(base, flipped, {}) == []) == (first_divergence(base, flipped) is None)
-    assert all_divergences(base, flipped, {}) != []
-
-    shorter = copy.deepcopy(base)[:-1]
-    drop_diffs = all_divergences(base, shorter, {})
-    assert (drop_diffs == []) == (first_divergence(base, shorter) is None)
-    assert drop_diffs and drop_diffs[-1].field == "<frame-only-in-a>"
+    assert differences[-1].field == "<frame-only-in-a>"
+    assert first_divergence(base, shorter) is not None

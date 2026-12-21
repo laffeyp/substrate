@@ -23,8 +23,10 @@ import subprocess
 import sys
 import tokenize
 import unicodedata
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+
+from msgspec import Struct, convert, field
 
 LIMIT = 100
 LIST_MARKER = re.compile(r"([-*+•←→]|\d+[.)]|\([a-z0-9]{1,3}\)) +")
@@ -39,6 +41,47 @@ TYPESCRIPT_DIRECTIVE = re.compile(
     r"(//|/\*\*?) *(eslint-(disable|enable)|@ts-|@vite|prettier-|SPDX|Copyright|#region|#endregion|<reference|c8 |v8 )"
 )
 TYPESCRIPT_READER = Path(__file__).with_name("typescript_comments.cjs")
+
+
+class Comment(Struct, frozen=True):
+    first: int
+    last: int
+    column: int
+    is_block: bool = field(name="block")
+    before: str
+    after: str
+
+    @property
+    def is_markup(self) -> bool:
+        return self.is_block and self.before == "{" and self.after == "}"
+
+    @property
+    def follows_code(self) -> bool:
+        return bool(self.before) and not self.is_markup
+
+
+class CommentedCode(Struct, frozen=True):
+    comments: list[Comment]
+    code: str
+
+
+class Change:
+    def __init__(self, first: int, last: int, lines: list[str]) -> None:
+        self._first = first
+        self._last = last
+        self._lines = lines
+
+    @property
+    def first(self) -> int:
+        return self._first
+
+    @property
+    def last(self) -> int:
+        return self._last
+
+    @property
+    def lines(self) -> list[str]:
+        return self._lines
 
 
 def width(text: str) -> int:
@@ -169,7 +212,7 @@ def wrap_source(source: str) -> str:
     return wrapped
 
 
-def read_typescript(texts: dict[Path, str]) -> list[dict[str, Any]]:
+def read_typescript(texts: dict[Path, str]) -> dict[Path, CommentedCode]:
     result = subprocess.run(
         ["node", str(TYPESCRIPT_READER)],
         input=json.dumps([{"name": path.name, "text": text} for path, text in texts.items()]),
@@ -178,16 +221,16 @@ def read_typescript(texts: dict[Path, str]) -> list[dict[str, Any]]:
     )
     if result.returncode:
         raise SystemExit(result.stderr)
-    found: list[dict[str, Any]] = json.loads(result.stdout)
-    return found
+    found = convert(json.loads(result.stdout), list[CommentedCode])
+    return dict(zip(texts, found, strict=True))
 
 
-def typescript_words(text: str, comments: list[dict[str, Any]]) -> list[str]:
+def typescript_words(text: str, comments: list[Comment]) -> list[str]:
     lines = text.split("\n")
     words: list[str] = []
     for comment in comments:
-        rows = lines[comment["first"] - 1 : comment["last"]]
-        rows[0] = rows[0][comment["column"] :]
+        rows = lines[comment.first - 1 : comment.last]
+        rows[0] = rows[0][comment.column :]
         for row in rows:
             words += (
                 re.sub(r"^ *(///?|/\*\*?|\*(?!/))", "", row)
@@ -198,57 +241,87 @@ def typescript_words(text: str, comments: list[dict[str, Any]]) -> list[str]:
     return sorted(words)
 
 
-def wrap_typescript(text: str, comments: list[dict[str, Any]], lift: bool) -> str:
-    lines = text.split("\n")
-    line_runs: list[list[int]] = []
-    changes: list[tuple[int, int, list[str]]] = []
-    for comment in sorted(comments, key=lambda found: (found["first"], found["column"])):
-        first, last = comment["first"], comment["last"]
-        row = lines[first - 1]
-        said = row[comment["column"] :]
-        in_markup = comment["block"] and comment["before"] == "{" and comment["after"] == "}"
-        if (comment["after"] and not in_markup) or TYPESCRIPT_DIRECTIVE.match(said):
-            continue
-        if comment["before"] and not in_markup:
-            if lift and first == last and width(row) > LIMIT:
-                indent = " " * len(lead_of(row, SPACES))
-                code = row[: comment["column"]].rstrip()
-                pattern = BLOCK_LEAD if comment["block"] else LINE_LEAD
-                changes.append((first, last, [*wrap_region([indent + said], pattern), code]))
-        elif comment["block"]:
-            changes.append((first, last, wrap_region(lines[first - 1 : last], BLOCK_LEAD)))
-        elif line_runs and line_runs[-1][-1] == first - 1:
-            line_runs[-1].append(first)
+def may_move(comment: Comment, lines: list[str]) -> bool:
+    is_before_code = bool(comment.after) and not comment.is_markup
+    said = lines[comment.first - 1][comment.column :]
+    return not is_before_code and not TYPESCRIPT_DIRECTIVE.match(said)
+
+
+def lifted_comments(lines: list[str], comments: list[Comment]) -> Iterable[Change]:
+    for comment in comments:
+        row = lines[comment.first - 1]
+        if comment.first == comment.last and width(row) > LIMIT:
+            indent = " " * len(lead_of(row, SPACES))
+            pattern = BLOCK_LEAD if comment.is_block else LINE_LEAD
+            wrapped = wrap_region([indent + row[comment.column :]], pattern)
+            yield Change(comment.first, comment.last, [*wrapped, row[: comment.column].rstrip()])
+
+
+def wrapped_blocks(lines: list[str], comments: list[Comment]) -> Iterable[Change]:
+    for comment in comments:
+        rows = lines[comment.first - 1 : comment.last]
+        yield Change(comment.first, comment.last, wrap_region(rows, BLOCK_LEAD))
+
+
+def wrapped_runs(lines: list[str], comments: list[Comment]) -> Iterable[Change]:
+    runs: list[list[int]] = []
+    for comment in comments:
+        if runs and runs[-1][-1] == comment.first - 1:
+            runs[-1].append(comment.first)
         else:
-            line_runs.append([first])
-    for run in line_runs:
-        changes.append((run[0], run[-1], wrap_region(lines[run[0] - 1 : run[-1]], LINE_LEAD)))
-    for first, last, replacement in sorted(changes, reverse=True, key=lambda change: change[0]):
-        lines[first - 1 : last] = replacement
+            runs.append([comment.first])
+    for run in runs:
+        rows = lines[run[0] - 1 : run[-1]]
+        yield Change(run[0], run[-1], wrap_region(rows, LINE_LEAD))
+
+
+def wrap_typescript(text: str, comments: list[Comment]) -> str:
+    lines = text.split("\n")
+    in_order = sorted(comments, key=lambda comment: (comment.first, comment.column))
+    movable = [comment for comment in in_order if may_move(comment, lines)]
+    own_line = own_line_comments(movable)
+    changes = [
+        *lifted_comments(lines, [comment for comment in movable if comment.follows_code]),
+        *wrapped_blocks(lines, [comment for comment in own_line if comment.is_block]),
+        *wrapped_runs(lines, [comment for comment in own_line if not comment.is_block]),
+    ]
+    for change in sorted(changes, key=lambda change: change.first, reverse=True):
+        lines[change.first - 1 : change.last] = change.lines
     return "\n".join(lines)
+
+
+def own_line_comments(comments: list[Comment]) -> list[Comment]:
+    return [comment for comment in comments if not comment.follows_code]
+
+
+def says_the_same(before: CommentedCode, text: str, after: CommentedCode, wrapped: str) -> bool:
+    return after.code == before.code and typescript_words(
+        wrapped, after.comments
+    ) == typescript_words(text, before.comments)
 
 
 def wrap_typescript_files(paths: list[Path]) -> None:
     texts = {path: path.read_text(encoding="utf-8") for path in paths}
-    long = [path for path in paths if any(width(row) > LIMIT for row in texts[path].split("\n"))]
+    long = {
+        path: text
+        for path, text in texts.items()
+        if any(width(row) > LIMIT for row in text.split("\n"))
+    }
     if not long:
         return
-    before = dict(zip(long, read_typescript({path: texts[path] for path in long}), strict=True))
-    waiting = long
-    for lift in (True, False):
+    before = read_typescript(long)
+    waiting = list(long)
+    for chosen in (list, own_line_comments):
         wrapped = {
-            path: wrap_typescript(texts[path], before[path]["comments"], lift) for path in waiting
+            path: wrap_typescript(long[path], chosen(before[path].comments)) for path in waiting
         }
-        refused = []
-        for (path, text), after in zip(wrapped.items(), read_typescript(wrapped), strict=True):
-            same_words = typescript_words(text, after["comments"]) == typescript_words(
-                texts[path], before[path]["comments"]
-            )
-            if after["code"] != before[path]["code"] or not same_words:
-                refused.append(path)
-            elif text != texts[path]:
+        after = read_typescript(wrapped)
+        waiting = []
+        for path, text in wrapped.items():
+            if not says_the_same(before[path], long[path], after[path], text):
+                waiting.append(path)
+            elif text != long[path]:
                 path.write_text(text, encoding="utf-8")
-        waiting = refused
     for path in waiting:
         print(f"wrap_comments: {path}: left as it is", file=sys.stderr)
 

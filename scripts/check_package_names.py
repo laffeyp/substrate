@@ -20,6 +20,25 @@ FORBIDDEN_IN_NAME = ("daemon", "pane", "substrate_ui", "substrate-ui")
 BASELINE: frozenset[tuple[str, str]] = frozenset()
 
 
+class ForbiddenImport:
+    def __init__(self, path: str, line: int, module: str) -> None:
+        self._path = path
+        self._line = line
+        self._module = module
+
+    @property
+    def path(self) -> str:
+        return self._path
+
+    @property
+    def line(self) -> int:
+        return self._line
+
+    @property
+    def module(self) -> str:
+        return self._module
+
+
 def _run_git(*arguments: str) -> str:
     return subprocess.run(
         ["git", *arguments], check=True, capture_output=True, encoding="utf-8"
@@ -56,36 +75,51 @@ def _has_forbidden_part(dotted: str) -> bool:
     return any(bad in part.lower() for part in dotted.split(".") for bad in FORBIDDEN_IN_NAME)
 
 
+def _tracked_modules(root: str) -> list[str]:
+    listed = _run_git("-C", root, "ls-files", "-z", "--", PACKAGE_DIR)
+    return [path for path in listed.split("\0") if path.endswith(".py")]
+
+
+def _forbidden_imports(root: str, paths: list[str]) -> list[ForbiddenImport]:
+    known = frozenset(_module_name(path) for path in paths)
+    return [
+        ForbiddenImport(path, line, module)
+        for path in paths
+        for line, module in _imported_modules(
+            ast.parse(_indexed_source(root, path), path), path, known
+        )
+        if _has_forbidden_part(module)
+    ]
+
+
+def _problems(found: list[ForbiddenImport]) -> list[str]:
+    seen = {(each.path, each.module) for each in found}
+    return [
+        *(
+            f"{each.path}:{each.line}: imports {each.module}"
+            for each in found
+            if (each.path, each.module) not in BASELINE
+        ),
+        *(
+            f"BASELINE entry matches no import: {path} -> {module}"
+            for path, module in sorted(BASELINE - seen)
+        ),
+    ]
+
+
 def main() -> int:
     root = _run_git("rev-parse", "--show-toplevel").strip()
-    tracked = [
-        name
-        for name in _run_git("-C", root, "ls-files", "-z", "--", PACKAGE_DIR).split("\0")
-        if name.endswith(".py")
-    ]
-    if not tracked:
+    paths = _tracked_modules(root)
+    if not paths:
         print(f"check_package_names: no tracked .py file under {PACKAGE_DIR}")
         return 1
-    known = frozenset(_module_name(name) for name in tracked)
-    seen: set[tuple[str, str]] = set()
-    failures: list[str] = []
-    for name in tracked:
-        source = _indexed_source(root, name)
-        for lineno, dotted in _imported_modules(ast.parse(source, name), name, known):
-            if not _has_forbidden_part(dotted):
-                continue
-            seen.add((name, dotted))
-            if (name, dotted) not in BASELINE:
-                failures.append(f"{name}:{lineno}: imports {dotted}")
-    failures.extend(
-        f"BASELINE entry matches no import: {name} -> {dotted}"
-        for name, dotted in sorted(BASELINE - seen)
-    )
-    for line in failures:
-        print(line)
-    if failures:
-        print("  ^^ nothing in src imports a name containing daemon, pane or substrate-ui.")
-    return 1 if failures else 0
+    problems = _problems(_forbidden_imports(root, paths))
+    if not problems:
+        return 0
+    for problem in problems:
+        print(problem)
+    print("  ^^ nothing in src imports a name containing daemon, pane or substrate-ui.")
+    return 1
 
 
 if __name__ == "__main__":

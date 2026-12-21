@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
+from msgspec import Struct
 
 import substrate.record.record_writer as record_writer
 from substrate.event import Event
@@ -21,14 +23,18 @@ from substrate.record.record_reader import (
     read_record,
     recover_and_read,
     recover_open_segment,
+    sealed_segments,
 )
 from substrate.record.record_writer import Always, RecordWriter
 from substrate.runtime.execution import Runtime
-from tests.runtime.test_append_at_rest import Note
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
 
 HOT_NAME = "events-000001.open.jsonl"
 WHERE = ("first", "middle", "last_but_one")
+
+
+class Note(Struct, frozen=True):
+    text: str
 
 
 def _event(seq: int) -> Event:
@@ -131,41 +137,53 @@ async def test_a_damaged_last_line_with_nothing_after_it_is_cut_as_before(tmp_pa
     assert hot.read_bytes() == whole[: whole.rindex(b"\n", 0, len(whole) - 1) + 1]
 
 
+@pytest.mark.parametrize(
+    "read",
+    [lambda root: list(read_record(root)), recover_open_segment],
+    ids=["read_record", "recover_open_segment"],
+)
 def test_damage_in_the_open_segment_after_sealed_ones_expects_the_next_seq(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, read: Callable[[Path], object]
 ) -> None:
     monkeypatch.setattr(record_writer, "SEGMENT_MAX_BYTES", 250)
     _written(tmp_path, 8)
-    sealed = sorted(p for p in tmp_path.glob("events-*.jsonl") if ".open." not in p.name)
+    sealed = sealed_segments(tmp_path)
     assert sealed, "no segment rolled"
     first_hot_seq = sum(p.read_bytes().count(b"\n") for p in sealed)
     hot = next(tmp_path.glob("events-*.open.jsonl"))
     assert hot.read_bytes().count(b"\n") >= 2
     _flip_a_byte(hot, 0)
     before = hot.read_bytes()
-    for reading in (lambda: list(read_record(tmp_path)), lambda: recover_open_segment(tmp_path)):
-        with pytest.raises(CRCMismatchError) as raised:
-            reading()
-        assert hot.name in str(raised.value)
-        assert "line 0" in str(raised.value)
-        assert f"expected seq {first_hot_seq}" in str(raised.value)
+
+    with pytest.raises(CRCMismatchError) as raised:
+        read(tmp_path)
+
+    assert hot.name in str(raised.value)
+    assert "line 0" in str(raised.value)
+    assert f"expected seq {first_hot_seq}" in str(raised.value)
     assert hot.read_bytes() == before
+
+
+def _keep_verified_lines(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
+    verified: list[bytes] = []
+    verify_line = framing.verify_line
+
+    def verify_and_keep(line: bytes) -> dict[str, Any]:
+        verified.append(line)
+        return verify_line(line)
+
+    monkeypatch.setattr(framing, "verify_line", verify_and_keep)
+    return verified
 
 
 def test_a_clean_record_verifies_each_line_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _written(tmp_path, 12)
-    calls: list[bytes] = []
-    real = framing.verify_line
+    verified = _keep_verified_lines(monkeypatch)
 
-    def counting(line: bytes) -> dict[str, Any]:
-        calls.append(line)
-        return real(line)
-
-    monkeypatch.setattr(framing, "verify_line", counting)
     assert len(list(read_record(tmp_path))) == 12
-    assert len(calls) == 12
+    assert len(verified) == 12
 
 
 def test_a_torn_tail_verifies_each_whole_line_once(
@@ -174,16 +192,10 @@ def test_a_torn_tail_verifies_each_whole_line_once(
     _written(tmp_path, 12)
     hot = next(tmp_path.glob("events-*.open.jsonl"))
     hot.write_bytes(hot.read_bytes() + b'{"crc":"00')
-    calls: list[bytes] = []
-    real = framing.verify_line
+    verified = _keep_verified_lines(monkeypatch)
 
-    def counting(line: bytes) -> dict[str, Any]:
-        calls.append(line)
-        return real(line)
-
-    monkeypatch.setattr(framing, "verify_line", counting)
     assert len(list(read_record(tmp_path))) == 12
-    assert len(calls) == 12
+    assert len(verified) == 12
 
 
 def test_a_follower_gives_what_stands_before_the_damage_and_says_so(tmp_path: Path) -> None:
@@ -239,7 +251,7 @@ def _rolled(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     line_bytes = len(framing.frame(_event(0)))
     monkeypatch.setattr(record_writer, "SEGMENT_MAX_BYTES", line_bytes * 5 - 1)
     _written(root, 8)
-    sealed = [p for p in sorted(root.glob("events-*.jsonl")) if ".open." not in p.name]
+    sealed = sealed_segments(root)
     assert [path.read_bytes().count(b"\n") for path in sealed] == [5]
     return sealed[0]
 

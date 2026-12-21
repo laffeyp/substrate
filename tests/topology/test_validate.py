@@ -2,16 +2,16 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests what a Topology accepts and refuses before a run, and the bodies a run is given."""
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import Any
 
 import pytest
 from msgspec import Struct, defstruct
 
 from substrate.event.lifecycle import ProducerFailed
 from substrate.exceptions import RegistrationError
-from substrate.producer.producer import Producer
+from substrate.producer.producer import Body, Producer
 from substrate.route import Route, Slot
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Trigger, WallClock, WhileTrue
@@ -39,14 +39,16 @@ class _DeafProjection:
         return None
 
 
-async def writer(_input: Any) -> Any:
+async def writer(_input: None, /) -> AsyncIterator[Draft]:
     yield Draft(words=1)
 
 
 _WRITER = Producer(writer, (Draft,))
 
 
-def _topology(producer: Any = _WRITER, **declared: Any) -> Topology:
+def _topology(
+    producer: Producer[None, Draft] = _WRITER, **declared: tuple[object, ...]
+) -> Topology:
     return Topology(producers=(producer,), initial=(Initial(producer, None),), **declared)
 
 
@@ -81,7 +83,9 @@ def test_a_topology_no_run_can_drive_is_refused(topology: Topology, message: str
         {"routes": (Route(ProducerFailed, Slot(str), lambda failed: failed.error),)},
     ],
 )
-def test_a_part_may_listen_to_an_event_the_run_emits(listeners: Any) -> None:
+def test_a_part_may_listen_to_an_event_the_run_emits(
+    listeners: dict[str, tuple[object, ...]],
+) -> None:
     _topology(**listeners).validate()
 
 
@@ -93,8 +97,8 @@ def test_an_event_that_only_shares_the_name_of_a_lifecycle_event_is_refused() ->
 
 
 def test_each_run_gets_its_own_body_of_a_producer_with_state() -> None:
-    def make() -> Any:
-        async def body(_input: Any) -> Any:
+    def make() -> Body[None, Draft]:
+        async def body(_input: None, /) -> AsyncIterator[Draft]:
             yield Draft(words=1)
 
         return body
@@ -108,7 +112,7 @@ def test_each_run_gets_its_own_body_of_a_producer_with_state() -> None:
 
 
 def test_a_state_factory_that_raises_is_refused_by_name() -> None:
-    def broken() -> Any:
+    def broken() -> Body[None, Draft]:
         raise OSError("no socket at build time")
 
     with pytest.raises(RegistrationError, match='"writer".*no socket at build time'):
@@ -118,7 +122,9 @@ def test_a_state_factory_that_raises_is_refused_by_name() -> None:
 @pytest.mark.parametrize(
     "declared", [{"cooldown": WallClock(1.0)}, {"policy": WhileTrue(WallClock(1.0))}]
 )
-def test_a_wall_clock_cooldown_is_found_on_the_trigger_and_on_its_policy(declared: Any) -> None:
+def test_a_wall_clock_cooldown_is_found_on_the_trigger_and_on_its_policy(
+    declared: dict[str, WallClock | WhileTrue],
+) -> None:
     trigger = Trigger(Draft, _WRITER, lambda context: None, **declared)
 
     assert _topology(triggers=(trigger,)).has_wall_clock_cooldown

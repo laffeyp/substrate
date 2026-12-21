@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Callable
 from enum import StrEnum
 from pathlib import Path
@@ -18,8 +19,7 @@ from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
 from substrate.view.view import View, ViewName
 from substrate.termination.policy import Decision, TerminationPolicy
-from substrate_testing.assertions import normalize
-from substrate_testing.assertions import pin_frames
+from substrate_testing.assertions import normalize, pin_frames
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
@@ -28,7 +28,7 @@ class Ok(Struct, frozen=True):
     n: int
 
 
-async def _count_three(_input: object) -> object:
+async def _count_three(_input: object) -> AsyncIterator[Ok]:
     for n in range(3):
         yield Ok(n=n)
 
@@ -121,8 +121,6 @@ async def test_stuck_quiescent_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 
 async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> None:
-    import json
-
     root = tmp_path / "planted"
     await Runtime(root).run(_view_failure_topo())
     envs = normalize(list(read_record(root)))

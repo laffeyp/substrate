@@ -25,173 +25,280 @@ import csv
 import os
 import sys
 import time
+from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 
 import httpx
+from msgspec import Struct
+from msgspec.structs import astuple
+
+PROMPT = "Write the number 1 in one word."
+CALL_TIMEOUT_S = 60.0
+BODY_CHARACTERS = 1000
+FAILED = -1
 
 
-def _env(name: str, default: str | None = None) -> str:
-    v = os.environ.get(name, default)
-    if v is None:
-        raise SystemExit(f"required env var missing: {name}")
-    return v
+class Settings:
+    def __init__(
+        self,
+        *,
+        model: str,
+        largest_step: int,
+        seconds_per_step: float,
+        steps: list[int],
+        host: str,
+        key: str,
+        out: Path,
+    ) -> None:
+        self._model = model
+        self._largest_step = largest_step
+        self._seconds_per_step = seconds_per_step
+        self._steps = steps
+        self._host = host
+        self._key = key
+        self._out = out
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    @property
+    def largest_step(self) -> int:
+        return self._largest_step
+
+    @property
+    def seconds_per_step(self) -> float:
+        return self._seconds_per_step
+
+    @property
+    def steps(self) -> list[int]:
+        return self._steps
+
+    @property
+    def host(self) -> str:
+        return self._host
+
+    @property
+    def key(self) -> str:
+        return self._key
+
+    @property
+    def out(self) -> Path:
+        return self._out
+
+    @classmethod
+    def from_environment(cls, environment: Mapping[str, str]) -> Settings:
+        def read(name: str, default: str | None = None) -> str:
+            value = environment.get(name, default)
+            if value is None:
+                raise SystemExit(f"required env var missing: {name}")
+            return value
+
+        model = read("SUBSTRATE_PROBE_MODEL")
+        file_name = f"{int(time.time())}_probe_{model.replace(':', '_').replace('/', '_')}.csv"
+        steps = read("SUBSTRATE_PROBE_N_STEPS", "1,2,3,5,8,10").split(",")
+        return cls(
+            model=model,
+            largest_step=int(read("SUBSTRATE_PROBE_N_MAX", "10")),
+            seconds_per_step=float(read("SUBSTRATE_PROBE_DURATION_S", "30")),
+            steps=[int(step.strip()) for step in steps],
+            host=read("OLLAMA_HOST", "https://ollama.com"),
+            key=read("OLLAMA_API_KEY"),
+            out=Path(read("SUBSTRATE_PROBE_OUT", f"process/probes/{file_name}")),
+        )
 
 
-MODEL = _env("SUBSTRATE_PROBE_MODEL")
-N_MAX = int(_env("SUBSTRATE_PROBE_N_MAX", "10"))
-DURATION_S = float(_env("SUBSTRATE_PROBE_DURATION_S", "30"))
-N_STEPS = [int(s.strip()) for s in _env("SUBSTRATE_PROBE_N_STEPS", "1,2,3,5,8,10").split(",")]
-OLLAMA_HOST = _env("OLLAMA_HOST", "https://ollama.com")
-OLLAMA_API_KEY = _env("OLLAMA_API_KEY")
-OUT_PATH = Path(
-    _env(
-        "SUBSTRATE_PROBE_OUT",
-        f"process/probes/{int(time.time())}_probe_{MODEL.replace(':', '_').replace('/', '_')}.csv",
-    )
-)
+class Reply:
+    def __init__(
+        self,
+        status_code: int,
+        body_head: str,
+        *,
+        retry_after: str = "",
+        x_ratelimit_remaining: str = "",
+        x_ratelimit_reset: str = "",
+        x_ratelimit_limit: str = "",
+        error_kind: str = "",
+    ) -> None:
+        self._status_code = status_code
+        self._body_head = body_head
+        self._retry_after = retry_after
+        self._x_ratelimit_remaining = x_ratelimit_remaining
+        self._x_ratelimit_reset = x_ratelimit_reset
+        self._x_ratelimit_limit = x_ratelimit_limit
+        self._error_kind = error_kind
 
-_PROMPT = "Write the number 1 in one word."
+    @property
+    def status_code(self) -> int:
+        return self._status_code
+
+    @property
+    def body_head(self) -> str:
+        return self._body_head
+
+    @property
+    def retry_after(self) -> str:
+        return self._retry_after
+
+    @property
+    def x_ratelimit_remaining(self) -> str:
+        return self._x_ratelimit_remaining
+
+    @property
+    def x_ratelimit_reset(self) -> str:
+        return self._x_ratelimit_reset
+
+    @property
+    def x_ratelimit_limit(self) -> str:
+        return self._x_ratelimit_limit
+
+    @property
+    def error_kind(self) -> str:
+        return self._error_kind
 
 
-async def _one_call(
-    client: httpx.AsyncClient, attempt_n: int, worker_id: int, started_at: float
-) -> dict[str, object]:
-    started = time.monotonic()
+class Call(Struct, frozen=True):
+    concurrency_n: int
+    worker_id: int
+    attempt_n: int
+    t_offset_ms: int
+    status_code: int
+    wall_ms: int
+    retry_after: str
+    x_ratelimit_remaining: str
+    x_ratelimit_reset: str
+    x_ratelimit_limit: str
+    error_kind: str
+    body_head: str
+
+
+def _say(text: str, end: str = "\n") -> None:
+    print(text, end=end, flush=True, file=sys.stderr)
+
+
+def _milliseconds_since(moment: float) -> int:
+    return int((time.monotonic() - moment) * 1000)
+
+
+async def _ask(client: httpx.AsyncClient, settings: Settings) -> Reply:
     try:
-        r = await client.post(
+        response = await client.post(
             "/api/chat",
             json={
-                "model": MODEL,
-                "messages": [{"role": "user", "content": _PROMPT}],
+                "model": settings.model,
+                "messages": [{"role": "user", "content": PROMPT}],
                 "stream": False,
             },
-            headers={"Authorization": f"Bearer {OLLAMA_API_KEY}"},
-            timeout=60.0,
+            headers={"Authorization": f"Bearer {settings.key}"},
+            timeout=CALL_TIMEOUT_S,
         )
-        wall_ms = int((time.monotonic() - started) * 1000)
-        return {
-            "attempt_n": attempt_n,
-            "worker_id": worker_id,
-            "t_offset_ms": int((time.monotonic() - started_at) * 1000),
-            "status_code": r.status_code,
-            "wall_ms": wall_ms,
-            "retry_after": r.headers.get("Retry-After", ""),
-            "x_ratelimit_remaining": r.headers.get("x-ratelimit-remaining", ""),
-            "x_ratelimit_reset": r.headers.get("x-ratelimit-reset", ""),
-            "x_ratelimit_limit": r.headers.get("x-ratelimit-limit", ""),
-            "body_head": r.text[:1000].replace("\n", " ")[:1000],
-            "error_kind": "",
-        }
-    except httpx.HTTPError as exc:
-        wall_ms = int((time.monotonic() - started) * 1000)
-        return {
-            "attempt_n": attempt_n,
-            "worker_id": worker_id,
-            "t_offset_ms": int((time.monotonic() - started_at) * 1000),
-            "status_code": -1,
-            "wall_ms": wall_ms,
-            "retry_after": "",
-            "x_ratelimit_remaining": "",
-            "x_ratelimit_reset": "",
-            "x_ratelimit_limit": "",
-            "body_head": str(exc)[:1000],
-            "error_kind": type(exc).__name__,
-        }
-
-
-async def _worker(
-    client: httpx.AsyncClient,
-    worker_id: int,
-    started_at: float,
-    duration_s: float,
-    rows: list[dict[str, object]],
-    concurrency_n: int,
-) -> None:
-    attempt = 0
-    while (time.monotonic() - started_at) < duration_s:
-        attempt += 1
-        row = await _one_call(client, attempt, worker_id, started_at)
-        row["concurrency_n"] = concurrency_n
-        rows.append(row)
-
-
-async def _run_at_concurrency(n: int, duration_s: float) -> list[dict[str, object]]:
-    print(
-        f"  concurrency={n:>2d} for {duration_s}s ...",
-        end=" ",
-        flush=True,
-        file=sys.stderr,
+    except httpx.HTTPError as error:
+        return Reply(FAILED, str(error)[:BODY_CHARACTERS], error_kind=type(error).__name__)
+    return Reply(
+        status_code=response.status_code,
+        body_head=response.text[:BODY_CHARACTERS].replace("\n", " "),
+        retry_after=response.headers.get("Retry-After", ""),
+        x_ratelimit_remaining=response.headers.get("x-ratelimit-remaining", ""),
+        x_ratelimit_reset=response.headers.get("x-ratelimit-reset", ""),
+        x_ratelimit_limit=response.headers.get("x-ratelimit-limit", ""),
     )
-    rows: list[dict[str, object]] = []
-    started_at = time.monotonic()
-    async with httpx.AsyncClient(base_url=OLLAMA_HOST) as client:
-        workers = [_worker(client, i, started_at, duration_s, rows, n) for i in range(n)]
-        await asyncio.gather(*workers)
-    n_ok = sum(1 for r in rows if r["status_code"] == 200)
-    n_429 = sum(1 for r in rows if r["status_code"] == 429)
-    n_503 = sum(1 for r in rows if r["status_code"] == 503)
-    n_other = len(rows) - n_ok - n_429 - n_503
-    print(
-        f"{len(rows)} calls ({n_ok} 200 / {n_429} 429 / {n_503} 503 / {n_other} other)",
-        flush=True,
-        file=sys.stderr,
+
+
+class Step:
+    def __init__(
+        self, client: httpx.AsyncClient, settings: Settings, workers: int, started: float
+    ) -> None:
+        self._client = client
+        self._settings = settings
+        self._workers = workers
+        self._started = started
+
+    async def calls(self) -> list[Call]:
+        completed: asyncio.Queue[Call] = asyncio.Queue()
+        async with asyncio.TaskGroup() as group:
+            for number in range(self._workers):
+                group.create_task(self._work(number, completed))
+        return [completed.get_nowait() for _ in range(completed.qsize())]
+
+    async def _work(self, worker: int, completed: asyncio.Queue[Call]) -> None:
+        attempt = 0
+        while time.monotonic() - self._started < self._settings.seconds_per_step:
+            attempt += 1
+            completed.put_nowait(await self._call(worker, attempt))
+
+    async def _call(self, worker: int, attempt: int) -> Call:
+        asked = time.monotonic()
+        reply = await _ask(self._client, self._settings)
+        wall_ms = _milliseconds_since(asked)
+        offset_ms = _milliseconds_since(self._started)
+        return Call(
+            concurrency_n=self._workers,
+            worker_id=worker,
+            attempt_n=attempt,
+            t_offset_ms=offset_ms,
+            wall_ms=wall_ms,
+            status_code=reply.status_code,
+            body_head=reply.body_head,
+            retry_after=reply.retry_after,
+            x_ratelimit_remaining=reply.x_ratelimit_remaining,
+            x_ratelimit_reset=reply.x_ratelimit_reset,
+            x_ratelimit_limit=reply.x_ratelimit_limit,
+            error_kind=reply.error_kind,
+        )
+
+
+def _counted(calls: list[Call]) -> str:
+    codes = Counter(call.status_code for call in calls)
+    other = len(calls) - codes[200] - codes[429] - codes[503]
+    return (
+        f"{len(calls)} calls ({codes[200]} 200 / {codes[429]} 429 / {codes[503]} 503 / "
+        f"{other} other)"
     )
-    return rows
 
 
-async def _main() -> None:
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    print(
-        f"probing {MODEL} against {OLLAMA_HOST}",
-        flush=True,
-        file=sys.stderr,
-    )
-    print(f"concurrency ladder: {N_STEPS}", flush=True, file=sys.stderr)
-    print(f"duration per step: {DURATION_S}s", flush=True, file=sys.stderr)
-    print(f"output: {OUT_PATH}", flush=True, file=sys.stderr)
-    print("---", flush=True, file=sys.stderr)
-
-    all_rows: list[dict[str, object]] = []
-    for n in N_STEPS:
-        if n > N_MAX:
-            print(f"  skipping n={n} (exceeds N_MAX={N_MAX})", flush=True, file=sys.stderr)
+async def _probe(settings: Settings) -> list[Call]:
+    made: list[Call] = []
+    for workers in settings.steps:
+        if workers > settings.largest_step:
+            _say(f"  skipping n={workers} (exceeds N_MAX={settings.largest_step})")
             continue
-        all_rows.extend(await _run_at_concurrency(n, DURATION_S))
+        _say(f"  concurrency={workers:>2d} for {settings.seconds_per_step}s ...", end=" ")
+        started = time.monotonic()
+        async with httpx.AsyncClient(base_url=settings.host) as client:
+            calls = await Step(client, settings, workers, started).calls()
+        _say(_counted(calls))
+        made += calls
+    return made
 
-    fields = [
-        "concurrency_n",
-        "worker_id",
-        "attempt_n",
-        "t_offset_ms",
-        "status_code",
-        "wall_ms",
-        "retry_after",
-        "x_ratelimit_remaining",
-        "x_ratelimit_reset",
-        "x_ratelimit_limit",
-        "error_kind",
-        "body_head",
-    ]
-    with OUT_PATH.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, quoting=csv.QUOTE_MINIMAL)
-        w.writeheader()
-        for row in all_rows:
-            w.writerow({k: row.get(k, "") for k in fields})
 
-    print(
-        f"\nwrote {len(all_rows)} rows to {OUT_PATH}",
-        flush=True,
-        file=sys.stderr,
-    )
-    denied = sum(1 for r in all_rows if r["status_code"] in (429, 503))
-    total = len(all_rows)
-    print(
-        f"summary: {denied}/{total} calls denied ({(100.0 * denied / total) if total else 0.0:.1f}%) "
-        f"across concurrency ladder {N_STEPS}",
-        flush=True,
-        file=sys.stderr,
+def _write(calls: list[Call], out: Path) -> None:
+    with out.open("w", newline="") as file:
+        rows = csv.writer(file)
+        rows.writerow(Call.__struct_fields__)
+        rows.writerows(astuple(call) for call in calls)
+
+
+def main() -> None:
+    settings = Settings.from_environment(os.environ)
+    settings.out.parent.mkdir(parents=True, exist_ok=True)
+    _say(f"probing {settings.model} against {settings.host}")
+    _say(f"concurrency ladder: {settings.steps}")
+    _say(f"duration per step: {settings.seconds_per_step}s")
+    _say(f"output: {settings.out}")
+    _say("---")
+
+    calls = asyncio.run(_probe(settings))
+    _write(calls, settings.out)
+
+    denied = sum(1 for call in calls if call.status_code in (429, 503))
+    percent = 100.0 * denied / len(calls) if calls else 0.0
+    _say(f"\nwrote {len(calls)} rows to {settings.out}")
+    _say(
+        f"summary: {denied}/{len(calls)} calls denied ({percent:.1f}%) "
+        f"across concurrency ladder {settings.steps}"
     )
 
 
 if __name__ == "__main__":
-    asyncio.run(_main())
+    main()

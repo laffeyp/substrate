@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -103,8 +104,8 @@ class Answered(Struct, frozen=True):
     text: str
 
 
-async def _answer(input_fields: Any) -> Any:
-    yield Answered(text=input_fields["text"])
+async def _answer(given: dict[str, str]) -> AsyncIterator[Answered]:
+    yield Answered(text=given["text"])
 
 
 _answerer = Producer(_answer, (Answered,))

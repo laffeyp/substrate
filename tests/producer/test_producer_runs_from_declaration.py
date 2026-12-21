@@ -2,68 +2,50 @@
 # Copyright (C) 2026 Peter Laffey
 """Tests that a declared Producer runs and that the run manifest names its own body."""
 
-import pathlib
+import json
 
+import pytest
 from msgspec import Struct
 
+from substrate.event.kinds import RUN_STARTED
+from substrate.producer.definition import ProducerFactory
+from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer, ProducerFactory
+from substrate.topology.topology import Initial, Topology
 
 
 class Tick(Struct, frozen=True):
     n: int
 
 
-class Mark(Struct, frozen=True):
-    saw: int
-
-
-async def _ticker(_inp):
+async def _ticker(_input):
     for n in (1, 2):
         yield Tick(n=n)
 
 
-async def _marker(inp):
-    yield Mark(saw=inp["n"])
-
-
-def test_producer_factory_alias_is_public() -> None:
-    fac: ProducerFactory = lambda: _ticker  # noqa: E731 - exercising the alias as an annotation
-    assert callable(fac) and fac() is _ticker
-
-
-def test_start_sugar_runs_and_produces_the_events(tmp_path: pathlib.Path) -> None:
-    import asyncio
-
+@pytest.fixture
+async def frames(tmp_path):
     ticker = Producer(_ticker, (Tick,))
-    topo = Topology(
-        producers=(ticker,),
-        initial=(Initial(ticker, input=None),),
-        termination=quiescence(),
-    )
-
-    root = tmp_path / "a"
-    asyncio.run(Runtime(root).run(topo))
-    ticks = [e["payload"]["n"] for e in read_record(root) if e["kind"] == "Tick"]
-    assert ticks == [1, 2]
+    await Topology(producers=(ticker,), initial=(Initial(ticker, None),)).run(tmp_path)
+    return list(read_record(tmp_path))
 
 
-def test_start_sugar_records_the_real_producer_in_the_manifest(tmp_path: pathlib.Path) -> None:
-    import asyncio
-    import json
+def test_the_old_name_of_a_factory_of_bodies_is_public():
+    def make() -> object:
+        return _ticker
 
-    ticker = Producer(_ticker, (Tick,))
-    topo = Topology(
-        producers=(ticker,),
-        initial=(Initial(ticker, input=None),),
-        termination=quiescence(),
-    )
+    factory: ProducerFactory = make
 
-    root = tmp_path / "a"
-    asyncio.run(Runtime(root).run(topo))
-    manifest = next(e for e in read_record(root) if e["kind"] == "substrate.RunStarted")["payload"]
-    blob = json.dumps(manifest, default=str)
-    assert "_ticker" in blob and "_factory" not in blob
+    assert factory() is _ticker
+
+
+async def test_a_declared_producer_records_the_events_of_its_body(frames):
+    assert [frame["payload"]["n"] for frame in frames if frame["kind"] == "Tick"] == [1, 2]
+
+
+async def test_the_manifest_names_the_body_itself(frames):
+    (started,) = [frame["payload"] for frame in frames if frame["kind"] == RUN_STARTED]
+    described = json.dumps(started, default=str)
+
+    assert "_ticker" in described
+    assert "_factory" not in described

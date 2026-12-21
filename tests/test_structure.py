@@ -6,6 +6,7 @@ import ast
 import builtins
 import re
 from collections.abc import Iterable
+from functools import cache
 from itertools import takewhile
 from pathlib import Path
 
@@ -62,6 +63,15 @@ def _modules(package: Path) -> list[Path]:
     return [p for p in _files(package) if p.suffix == ".py"]
 
 
+@cache
+def _parsed(module: Path) -> ast.Module:
+    return ast.parse(module.read_text(encoding="utf-8"))
+
+
+MODULES = [module for package in PACKAGES for module in _modules(package)]
+FACES = [module for module in MODULES if module.name == "__init__.py"]
+
+
 def _files_but_data(package: Path) -> set[str]:
     files = (Path(_relative(path)) for path in _files(package))
     return {file.as_posix() for file in files if DATA_FOLDERS.isdisjoint(file.parts)}
@@ -107,7 +117,7 @@ def _classes(package: Path) -> list[tuple[str, ast.ClassDef]]:
     return [
         (_relative(path), node)
         for path in _modules(package)
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        for node in ast.walk(_parsed(path))
         if isinstance(node, ast.ClassDef)
     ]
 
@@ -190,48 +200,74 @@ def test_library_errors_share_the_base_class() -> None:
     assert unbased == []
 
 
-def _lists_only_submodules(init: Path, tree: ast.Module) -> bool:
-    for node in tree.body:
+def _names_of_parts(module: Path) -> list[str]:
+    return [part.removesuffix(".py") for part in Path(_relative(module)).parts]
+
+
+def _is_submodule(face: Path, name: str) -> bool:
+    return (face.parent / f"{name}.py").is_file() or (face.parent / name / "__init__.py").is_file()
+
+
+def _lists_only_submodules(face: Path) -> bool:
+    for node in _parsed(face).body:
         if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "__all__":
             names = ast.literal_eval(node.value)
-            return bool(names) and all(
-                (init.parent / f"{name}.py").is_file()
-                or (init.parent / name / "__init__.py").is_file()
-                for name in names
-            )
+            return bool(names) and all(_is_submodule(face, name) for name in names)
     return False
 
 
-@pytest.mark.parametrize(
-    "module", [module for package in PACKAGES for module in _modules(package)], ids=_from_root
-)
-def test_module_follows_the_rules(module: Path) -> None:
-    for part in Path(_relative(module)).parts:
-        name = part.removesuffix(".py")
-        assert name.strip("_") not in CATCH_ALLS, f"{part} is a catch-all name (rule 7)"
-        assert not name.startswith("_") or name.startswith("__"), f"{part} is underscored (rule 2)"
-    tree = ast.parse(module.read_text(encoding="utf-8"))
-    docstring = ast.get_docstring(tree)
-    assert docstring, "no module docstring (rule 8)"
-    assert not HISTORY.search(docstring), "the docstring cites history (rule 8)"
-    if module.name == "__init__.py":
-        assigned = {
-            target.id
-            for node in tree.body
-            if isinstance(node, ast.Assign | ast.AnnAssign)
-            for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
-            if isinstance(target, ast.Name)
-        }
-        imports = [n for n in tree.body if isinstance(n, ast.Import | ast.ImportFrom)]
-        assert "__all__" in assigned, "the package does not state its names (rule 5)"
-        assert imports or _lists_only_submodules(module, tree), (
-            "the package neither imports its names nor lists only submodules (rule 5)"
-        )
-        submodules = {p.stem for p in module.parent.iterdir() if p.name != "__init__.py"}
-        hidden = {
-            alias.asname or alias.name
-            for node in imports
-            if isinstance(node, ast.ImportFrom) and node.module
-            for alias in node.names
-        } & submodules
-        assert not hidden, f"the package hides its own modules {sorted(hidden)} (rule 5)"
+def _assigned_names(face: Path) -> set[str]:
+    return {
+        target.id
+        for node in _parsed(face).body
+        if isinstance(node, ast.Assign | ast.AnnAssign)
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(target, ast.Name)
+    }
+
+
+def _imports(face: Path) -> list[ast.Import | ast.ImportFrom]:
+    return [node for node in _parsed(face).body if isinstance(node, ast.Import | ast.ImportFrom)]
+
+
+@pytest.mark.parametrize("module", MODULES, ids=_from_root)
+def test_no_module_has_a_catch_all_name(module: Path) -> None:
+    assert [name for name in _names_of_parts(module) if name.strip("_") in CATCH_ALLS] == []
+
+
+@pytest.mark.parametrize("module", MODULES, ids=_from_root)
+def test_no_module_is_underscored(module: Path) -> None:
+    underscored = [name for name in _names_of_parts(module) if name.startswith("_")]
+    assert [name for name in underscored if not name.startswith("__")] == []
+
+
+@pytest.mark.parametrize("module", MODULES, ids=_from_root)
+def test_a_module_opens_with_a_description(module: Path) -> None:
+    assert ast.get_docstring(_parsed(module))
+
+
+@pytest.mark.parametrize("module", MODULES, ids=_from_root)
+def test_the_description_of_a_module_cites_no_history(module: Path) -> None:
+    assert HISTORY.findall(ast.get_docstring(_parsed(module)) or "") == []
+
+
+@pytest.mark.parametrize("face", FACES, ids=_from_root)
+def test_a_package_states_its_names(face: Path) -> None:
+    assert "__all__" in _assigned_names(face)
+
+
+@pytest.mark.parametrize("face", FACES, ids=_from_root)
+def test_a_package_imports_its_names_unless_each_is_a_module_of_its_own(face: Path) -> None:
+    assert _imports(face) or _lists_only_submodules(face)
+
+
+@pytest.mark.parametrize("face", FACES, ids=_from_root)
+def test_a_package_hides_none_of_its_modules(face: Path) -> None:
+    modules = {path.stem for path in face.parent.iterdir() if path != face}
+    imported = {
+        alias.asname or alias.name
+        for node in _imports(face)
+        if isinstance(node, ast.ImportFrom) and node.module
+        for alias in node.names
+    }
+    assert sorted(imported & modules) == []

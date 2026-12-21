@@ -4,26 +4,46 @@
 
 from enum import StrEnum
 
+import pytest
 from msgspec import Struct
 
-from substrate.producer.embedded import Embedded, EmbeddedSubstrate
+from substrate.event.kinds import (
+    PRODUCER_COMPLETED,
+    PRODUCER_EMITTED_INVALID,
+    PRODUCER_FAILED,
+    RUN_FINALISED,
+    RUN_STARTED,
+    TRIGGER_FIRED,
+)
+from substrate.producer.embedded import Embedded, EmbeddedInput, EmbeddedSubstrate
+from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
 from substrate.termination.recipes import threshold_count
-from substrate.termination.policy import quiescence
-from substrate.producer.definition import Producer
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.view.view import View, ViewName
+from substrate_testing.conformance.run_checks import BASIC, CountReached
 
 
 class _Kind(StrEnum):
     EMBEDDED = "embedded"
     EMBEDDED_INNER = "embedded_inner"
-    EMBEDDED_MID = "embedded_mid"
+    EMBEDDED_MIDDLE = "embedded_mid"
 
 
 class Tick(Struct, frozen=True):
     n: int
+
+
+class MiddleTick(Struct, frozen=True):
+    n: int
+
+
+class OuterTick(Struct, frozen=True):
+    n: int
+
+
+class RunDone(Struct, frozen=True):
+    pass
 
 
 async def ticker(_input):
@@ -31,349 +51,230 @@ async def ticker(_input):
         yield Tick(n=n)
 
 
-_ticker = Producer(ticker, (Tick,))
-
-_inner_topo = Topology(
-    producers=(_ticker,),
-    initial=(Initial(_ticker, input=None),),
-    termination=threshold_count("substrate.ProducerCompleted", 1),
-)
-
-
-class OuterTick(Struct, frozen=True):
-    n: int
-
-
-def _embedding(inner, emits, inner_root, name=_Kind.EMBEDDED, **embedded_kw):
-    emb = Embedded.of(inner, emits, name=name, **embedded_kw)
-    return Topology(
-        producers=(emb,),
-        initial=(Initial(emb, input={"inner_root": str(inner_root)}),),
-        termination=quiescence(),
-    )
-
-
-def _outer_topo(tmp_root):
-    inner_root = tmp_root / "inner"
-    topo = _embedding(_inner_topo, (OuterTick,), inner_root, exports={Tick: OuterTick})
-    return topo, inner_root
-
-
-async def test_only_mapped_kinds_cross_the_boundary(tmp_path):
-    topo, inner_root = _outer_topo(tmp_path)
-    result = await Runtime(tmp_path / "outer").run(topo)
-    assert result.status == "finalised"
-    outer = list(read_record(tmp_path / "outer"))
-    outer_kinds = [e["kind"] for e in outer]
-
-    outer_ticks = [e for e in outer if e["kind"] == "OuterTick"]
-    assert [e["payload"]["n"] for e in outer_ticks] == [0, 1, 2]
-
-    assert "Tick" not in outer_kinds
-
-    inner = list(read_record(inner_root))
-    inner_run_id = next(
-        e["payload"]["run_id"] for e in inner if e["kind"] == "substrate.RunStarted"
-    )
-    outer_run_id = next(
-        e["payload"]["run_id"] for e in outer if e["kind"] == "substrate.RunStarted"
-    )
-    assert inner_run_id != outer_run_id
-    assert inner[-1]["kind"] == "substrate.RunFinalised"
-    assert any(e["kind"] == "Tick" for e in inner)
-
-
-async def test_inner_record_is_complete_and_independent(tmp_path):
-    topo, inner_root = _outer_topo(tmp_path)
-    await Runtime(tmp_path / "outer").run(topo)
-    inner = list(read_record(inner_root))
-    assert inner[0]["kind"] == "substrate.RunStarted"
-    assert inner[-1]["kind"] == "substrate.RunFinalised"
-    assert [e["seq"] for e in inner] == list(range(len(inner)))
-
-
-async def test_outer_congestion_throttles_the_translator_inner_untouched(tmp_path):
-    topo, inner_root = _outer_topo(tmp_path)
-    result = await Runtime(tmp_path / "outer", admission=1).run(topo)
-    assert result.status == "finalised"
-    outer_ticks = [e for e in read_record(tmp_path / "outer") if e["kind"] == "OuterTick"]
-    assert [e["payload"]["n"] for e in outer_ticks] == [0, 1, 2]
-    inner = list(read_record(inner_root))
-    assert inner[-1]["kind"] == "substrate.RunFinalised"
-
-
-async def failing_inner(_input):
+async def failing(_input):
     raise RuntimeError("inner producer boom")
-    yield  # pragma: no cover - makes this an async generator
-
-
-_boomer = Producer(failing_inner, (Tick,))
-
-_failing_inner_topo = Topology(
-    producers=(_boomer,),
-    initial=(Initial(_boomer, input=None),),
-    termination=quiescence(),
-)
-
-
-async def test_inner_failure_surfaces_as_outer_producer_failed_with_run_id(tmp_path):
-    inner_root = tmp_path / "inner"
-    outer = _embedding(_failing_inner_topo, (OuterTick,), inner_root, exports={Tick: OuterTick})
-
-    await Runtime(tmp_path / "outer").run(outer)
-    outer_envs = list(read_record(tmp_path / "outer"))
-    inner = list(read_record(inner_root))
-    assert any(e["kind"] == "substrate.ProducerFailed" for e in inner)
-    assert any(e["kind"] == "substrate.ProducerCompleted" for e in outer_envs)
+    yield
 
 
 def _explode(_state, _event):
     raise RuntimeError("inner view exploded")
 
 
-_boom = View(ViewName("boom"), lambda: None, lambda state: state, on=Tick, fold=_explode)
-
-_inner_run_failure_topo = Topology(
-    producers=(_ticker,),
-    views=(_boom,),
-    initial=(Initial(_ticker, input=None),),
-    termination=quiescence(),
+_TICKER = Producer(ticker, (Tick,))
+_FAILING = Producer(failing, (Tick,))
+_CLOCK = Topology(
+    producers=(_TICKER,),
+    initial=(Initial(_TICKER, None),),
+    termination=threshold_count(PRODUCER_COMPLETED, 1),
+)
+_FAILING_PRODUCER = Topology(producers=(_FAILING,), initial=(Initial(_FAILING, None),))
+_FAILING_RUN = Topology(
+    producers=(_TICKER,),
+    views=(View(ViewName("boom"), lambda: None, lambda state: state, on=Tick, fold=_explode),),
+    initial=(Initial(_TICKER, None),),
 )
 
 
-async def test_inner_run_failure_surfaces_as_outer_producer_failed(tmp_path):
-    inner_root = tmp_path / "inner"
-    outer = _embedding(_inner_run_failure_topo, (OuterTick,), inner_root, exports={Tick: OuterTick})
-
-    await Runtime(tmp_path / "outer").run(outer)
-    outer_envs = list(read_record(tmp_path / "outer"))
-    failed = [e for e in outer_envs if e["kind"] == "substrate.ProducerFailed"]
-    assert len(failed) == 1
-    inner_run_id = next(
-        e["payload"]["run_id"]
-        for e in read_record(inner_root)
-        if e["kind"] == "substrate.RunStarted"
-    )
-    assert failed[0]["payload"].get("inner_run_id") == inner_run_id
+def _around(inner, given, *, emits=(OuterTick,), name=_Kind.EMBEDDED, **exported):
+    producer = Embedded.of(inner, emits, name=name, **(exported or {"exports": {Tick: OuterTick}}))
+    return Topology(producers=(producer,), initial=(Initial(producer, given),))
 
 
-async def test_nested_embedding_two_levels(tmp_path):
-    deep_root = tmp_path / "deep"
-    mid_root = tmp_path / "mid"
+def _at(root):
+    return {"inner_root": str(root)}
 
-    class MidTick(Struct, frozen=True):
-        n: int
 
-    _mid_topo = _embedding(
-        _inner_topo, (MidTick,), deep_root, _Kind.EMBEDDED_INNER, exports={Tick: MidTick}
-    )
-    _outer = _embedding(
-        _mid_topo, (OuterTick,), mid_root, _Kind.EMBEDDED_MID, exports={MidTick: OuterTick}
-    )
-
-    result = await Runtime(tmp_path / "outer").run(_outer)
+async def _outer_frames(topology, tmp_path, **options):
+    result = await topology.run(tmp_path / "outer", **options)
     assert result.status == "finalised"
-    outer_ticks = [e for e in read_record(tmp_path / "outer") if e["kind"] == "OuterTick"]
-    assert [e["payload"]["n"] for e in outer_ticks] == [0, 1, 2]
-    assert (deep_root / "manifest.json").exists()
-    assert (mid_root / "manifest.json").exists()
-    assert (tmp_path / "outer" / "manifest.json").exists()
+    return list(read_record(tmp_path / "outer"))
 
 
-class RunDone(Struct, frozen=True):
-    pass
+def _inner_frames(tmp_path):
+    return list(read_record(tmp_path / "inner"))
 
 
-async def test_default_export_surfaces_inner_run_finalised(tmp_path):
-    inner_root = tmp_path / "inner"
-    outer = _embedding(
-        _inner_topo,
-        (RunDone,),
-        inner_root,
-        default_export=RunDone,
+def _payloads(frames, kind):
+    return [frame["payload"] for frame in frames if frame["kind"] == kind]
+
+
+def _kinds(frames):
+    return [frame["kind"] for frame in frames]
+
+
+async def test_only_mapped_kinds_cross_the_boundary(tmp_path):
+    outer = await _outer_frames(_around(_CLOCK, _at(tmp_path / "inner")), tmp_path)
+
+    assert _payloads(outer, "OuterTick") == [{"n": 0}, {"n": 1}, {"n": 2}]
+    assert "Tick" not in _kinds(outer)
+
+
+async def test_the_inner_run_has_a_whole_record_of_its_own(tmp_path):
+    outer = await _outer_frames(_around(_CLOCK, _at(tmp_path / "inner")), tmp_path)
+
+    inner = _inner_frames(tmp_path)
+    assert (inner[0]["kind"], inner[-1]["kind"]) == (RUN_STARTED, RUN_FINALISED)
+    assert "Tick" in _kinds(inner)
+    assert [frame["seq"] for frame in inner] == list(range(len(inner)))
+    assert inner[0]["payload"]["run_id"] != outer[0]["payload"]["run_id"]
+
+
+async def test_a_full_outer_bus_slows_what_crosses_and_not_the_inner_run(tmp_path):
+    outer = await _outer_frames(_around(_CLOCK, _at(tmp_path / "inner")), tmp_path, admission=1)
+
+    assert _payloads(outer, "OuterTick") == [{"n": 0}, {"n": 1}, {"n": 2}]
+    assert _inner_frames(tmp_path)[-1]["kind"] == RUN_FINALISED
+
+
+async def test_an_inner_producer_that_fails_does_not_fail_the_outer_one(tmp_path):
+    outer = await _outer_frames(_around(_FAILING_PRODUCER, _at(tmp_path / "inner")), tmp_path)
+
+    assert PRODUCER_FAILED in _kinds(_inner_frames(tmp_path))
+    assert PRODUCER_COMPLETED in _kinds(outer)
+
+
+async def test_an_inner_run_that_fails_fails_the_outer_producer_and_is_named(tmp_path):
+    outer = await _outer_frames(_around(_FAILING_RUN, _at(tmp_path / "inner")), tmp_path)
+
+    (failed,) = _payloads(outer, PRODUCER_FAILED)
+    assert failed["inner_run_id"] == _inner_frames(tmp_path)[0]["payload"]["run_id"]
+
+
+async def test_an_embedded_topology_may_embed_another(tmp_path):
+    middle = _around(
+        _CLOCK,
+        _at(tmp_path / "deep"),
+        emits=(MiddleTick,),
+        name=_Kind.EMBEDDED_INNER,
+        exports={Tick: MiddleTick},
+    )
+    whole = _around(
+        middle, _at(tmp_path / "inner"), name=_Kind.EMBEDDED_MIDDLE, exports={MiddleTick: OuterTick}
     )
 
-    result = await Runtime(tmp_path / "outer").run(outer)
-    assert result.status == "finalised"
-    outer_envs = list(read_record(tmp_path / "outer"))
-    assert [e["kind"] for e in outer_envs].count("RunDone") == 1
-    assert "Tick" not in [e["kind"] for e in outer_envs]
+    outer = await _outer_frames(whole, tmp_path)
+
+    assert _payloads(outer, "OuterTick") == [{"n": 0}, {"n": 1}, {"n": 2}]
+    for name in ("deep", "inner", "outer"):
+        assert (tmp_path / name / "manifest.json").exists()
 
 
-async def test_export_map_in_manifest_derives_from_single_source(tmp_path):
-    outer = _embedding(_inner_topo, (OuterTick,), tmp_path / "inner", exports={Tick: OuterTick})
+async def test_the_default_export_tells_of_the_end_of_the_inner_run(tmp_path):
+    topology = _around(_CLOCK, _at(tmp_path / "inner"), emits=(RunDone,), default_export=RunDone)
 
-    await Runtime(tmp_path / "outer").run(outer)
-    rs = next(e for e in read_record(tmp_path / "outer") if e["kind"] == "substrate.RunStarted")
-    topo = rs["payload"]["topology"]
-    embedded_pk = next(pk for pk in topo["producer_kinds"] if pk["kind"] == "embedded")
-    assert embedded_pk["export_map"] == {"Tick": "OuterTick"}
-    assert topo["exports"] == {"Tick": "OuterTick"}
+    outer = await _outer_frames(topology, tmp_path)
+
+    assert _kinds(outer).count("RunDone") == 1
+    assert "Tick" not in _kinds(outer)
 
 
-class RunDone2(Struct, frozen=True):
-    pass
-
-
-_inner_view_failure_topo = Topology(
-    producers=(_ticker,),
-    views=(_boom,),
-    initial=(Initial(_ticker, input=None),),
-    termination=quiescence(),
-)
-
-
-async def test_default_export_plus_inner_failure_no_double_signal(tmp_path):
-    inner_root = tmp_path / "inner"
-    outer = _embedding(
-        _inner_view_failure_topo,
-        (RunDone2,),
-        inner_root,
-        default_export=RunDone2,
+async def test_the_default_export_says_nothing_of_a_run_that_failed(tmp_path):
+    topology = _around(
+        _FAILING_RUN, _at(tmp_path / "inner"), emits=(RunDone,), default_export=RunDone
     )
 
-    await Runtime(tmp_path / "outer").run(outer)
-    envs = list(read_record(tmp_path / "outer"))
-    failed = [e for e in envs if e["kind"] == "substrate.ProducerFailed"]
-    invalid = [e for e in envs if e["kind"] == "substrate.ProducerEmittedInvalidEvent"]
-    assert len(failed) == 1
-    assert invalid == []
-    assert not any(e["kind"] == "RunDone2" for e in envs)
+    outer = await _outer_frames(topology, tmp_path)
+
+    assert _kinds(outer).count(PRODUCER_FAILED) == 1
+    assert PRODUCER_EMITTED_INVALID not in _kinds(outer)
+    assert "RunDone" not in _kinds(outer)
 
 
-_inner_topo_named = Topology(
-    producers=(_ticker,),
-    initial=(Initial(_ticker, input=None),),
-    termination=threshold_count("substrate.ProducerCompleted", 1),
-)
+async def test_the_record_describes_the_exports_once(tmp_path):
+    outer = await _outer_frames(_around(_CLOCK, _at(tmp_path / "inner")), tmp_path)
+
+    described = outer[0]["payload"]["topology"]
+    (kind,) = described["producer_kinds"]
+    assert (kind["kind"], kind["export_map"]) == ("embedded", {"Tick": "OuterTick"})
+    assert described["exports"] == {"Tick": "OuterTick"}
 
 
-async def test_missing_inner_root_is_recorded_not_uncitable(tmp_path):
-    emb = Embedded.of(
-        _inner_topo_named, (OuterTick,), exports={Tick: OuterTick}, name=_Kind.EMBEDDED
-    )
-    outer = Topology(
-        producers=(emb,),
-        initial=(Initial(emb, input={}),),
-        termination=quiescence(),
-    )
+@pytest.mark.parametrize("given", [None, {}, {"inner_root": ""}, EmbeddedInput(inner_root="")])
+async def test_an_input_without_a_place_for_the_inner_record_fails_the_producer(tmp_path, given):
+    outer = await _outer_frames(_around(_CLOCK, given), tmp_path)
 
-    await Runtime(tmp_path / "outer").run(outer)
-    envs = list(read_record(tmp_path / "outer"))
-    failed = [e for e in envs if e["kind"] == "substrate.ProducerFailed"]
-    assert len(failed) == 1
-    assert "inner_root" in failed[0]["payload"]["error"]
+    (failed,) = _payloads(outer, PRODUCER_FAILED)
+    assert failed["error"].startswith("InnerRootRequiredError")
+    assert "inner_root" in failed["error"]
     assert list(tmp_path.glob("**/inner-*")) == []
 
 
-def test_producer_kind_reads_the_export_map_from_the_declaration_not_a_built_factory():
-    built: list[str] = []
+@pytest.mark.parametrize("typed", [EmbeddedInput, lambda inner_root: {"inner_root": inner_root}])
+async def test_a_typed_input_and_a_dict_are_recorded_and_read_alike(tmp_path, typed):
+    place = str(tmp_path / "inner")
 
-    class Spy:
-        export_map = {"Tick": "OuterTick"}
+    outer = await _outer_frames(_around(_CLOCK, typed(inner_root=place)), tmp_path)
 
-        def start(self):
-            built.append("start")
-
-            async def start_fn(_input):
-                yield OuterTick(n=0)
-
-            return start_fn
-
-    async def start_fn(_input):
-        yield OuterTick(n=0)
-
-    emb = Embedded(body=start_fn, emits=(OuterTick,), name=_Kind.EMBEDDED, substrate=Spy())
-    topology = Topology(producers=(emb,), initial=(Initial(emb, input=None),))
-    assert topology.producers[0].export_map == {"Tick": "OuterTick"}
-    assert built == []
-    bodies = topology.bodies_for_run()
-    assert built == ["start"]
-    assert topology.manifest(bodies).exports == {"Tick": "OuterTick"}
-    assert built == ["start"]
+    (fired,) = _payloads(outer, TRIGGER_FIRED)
+    assert fired["resolved_input"] == {"inner_root": place}
+    assert _kinds(outer).count("OuterTick") == 3
+    assert _inner_frames(tmp_path)
 
 
-def test_a_producer_carrying_the_old_attribute_is_not_read_for_a_map():
+async def test_a_topology_of_the_conformance_suite_can_be_embedded(tmp_path):
+    topology = _around(BASIC, _at(tmp_path / "inner"), exports={CountReached: OuterTick})
+
+    outer = await _outer_frames(topology, tmp_path)
+
+    assert outer[0]["payload"]["topology"]["exports"] == {"CountReached": "OuterTick"}
+    assert "OuterTick" in _kinds(outer)
+    assert "CountReached" not in _kinds(outer)
+
+
+async def _tick_outside(_input):
+    yield OuterTick(n=0)
+
+
+class _CountedStarts:
+    def __init__(self):
+        self.export_map = {"Tick": "OuterTick"}
+        self.starts = 0
+
+    def start(self):
+        self.starts += 1
+        return _tick_outside
+
+
+def test_the_exports_are_read_from_the_declaration_and_the_body_is_built_once():
+    inner = _CountedStarts()
+    producer = Embedded(
+        body=_tick_outside, emits=(OuterTick,), name=_Kind.EMBEDDED, substrate=inner
+    )
+    topology = Topology(producers=(producer,), initial=(Initial(producer, None),))
+
+    exports = topology.producers[0].export_map
+    starts_before_the_run = inner.starts
+    manifest = topology.manifest(topology.bodies_for_run())
+
+    assert exports == manifest.exports == {"Tick": "OuterTick"}
+    assert (starts_before_the_run, inner.starts) == (0, 1)
+
+
+def test_a_body_that_carries_the_old_attribute_exports_nothing():
     async def start(_input):
         yield OuterTick(n=0)
 
     start.__substrate_export_map__ = {"Tick": "OuterTick"}
-
     plain = Producer(start, (OuterTick,), name=_Kind.EMBEDDED)
-    topology = Topology(producers=(plain,), initial=(Initial(plain, input=None),))
+    topology = Topology(producers=(plain,), initial=(Initial(plain, None),))
+
     (described,) = topology.manifest(topology.bodies_for_run()).producer_kinds
+
     assert described.export_map is None
 
 
-def test_the_declaration_derives_the_wire_map_from_struct_class_keys():
-    decl = EmbeddedSubstrate(_inner_topo, exports={Tick: OuterTick})
-    assert decl.export_map == {"Tick": "OuterTick"}
-    assert list(decl.rules) == ["Tick"]
-    carried = EmbeddedSubstrate(
-        _inner_topo,
-        exports={Tick: (OuterTick, lambda p: OuterTick(n=p["n"]))},
+def test_a_declaration_names_its_exports_by_kind():
+    declaration = EmbeddedSubstrate(_CLOCK, exports={Tick: OuterTick})
+
+    assert declaration.export_map == {"Tick": "OuterTick"}
+    assert list(declaration.rules) == ["Tick"]
+
+
+def test_an_export_may_carry_its_own_transform_beside_the_default_one():
+    declaration = EmbeddedSubstrate(
+        _CLOCK,
+        exports={Tick: (OuterTick, lambda payload: OuterTick(n=payload["n"]))},
         default_export=RunDone,
     )
-    assert carried.export_map == {"Tick": "OuterTick", "substrate.RunFinalised": "RunDone"}
 
-
-async def test_conformance_basic_embedded_manifest_exports_and_crossing(tmp_path):
-    from substrate_testing.conformance.run_checks import BASIC, CountReached
-
-    emb = Embedded.of(BASIC, (OuterTick,), exports={CountReached: OuterTick})
-    outer = Topology(
-        producers=(emb,),
-        initial=(Initial(emb, {"inner_root": str(tmp_path / "inner")}),),
-        termination=quiescence(),
-    )
-    await Runtime(tmp_path / "outer").run(outer)
-    envs = list(read_record(tmp_path / "outer"))
-    rs = next(e for e in envs if e["kind"] == "substrate.RunStarted")
-    assert rs["payload"]["topology"]["exports"] == {"CountReached": "OuterTick"}
-    assert any(e["kind"] == "OuterTick" for e in envs)
-    assert not any(e["kind"] == "CountReached" for e in envs)
-
-
-async def _embedded_resolved_input_and_kinds(tmp_path, input_for):
-    emb = Embedded.of(_inner_topo, (OuterTick,), exports={Tick: OuterTick})
-    inner_root = str(tmp_path / "inner")
-    outer = Topology(
-        producers=(emb,),
-        initial=(Initial(emb, input_for(inner_root)),),
-        termination=quiescence(),
-    )
-    await Runtime(tmp_path / "outer").run(outer)
-    envs = list(read_record(tmp_path / "outer"))
-    fired = next(e for e in envs if e["kind"] == "substrate.TriggerFired")
-    return fired["payload"]["resolved_input"], [e["kind"] for e in envs if e["kind"] == "OuterTick"]
-
-
-async def test_embedded_input_records_the_same_resolved_input_as_the_dict(tmp_path):
-    from substrate.producer.embedded import EmbeddedInput
-
-    typed_dir, dict_dir = tmp_path / "typed", tmp_path / "dict"
-    typed_dir.mkdir()
-    dict_dir.mkdir()
-    typed_in, typed_kinds = await _embedded_resolved_input_and_kinds(
-        typed_dir, lambda root: EmbeddedInput(inner_root=root)
-    )
-    dict_in, dict_kinds = await _embedded_resolved_input_and_kinds(
-        dict_dir, lambda root: {"inner_root": root}
-    )
-    assert typed_in == {"inner_root": str(typed_dir / "inner")}
-    assert list(typed_in) == ["inner_root"]
-    assert typed_in == {"inner_root": dict_in["inner_root"].replace("dict", "typed")}
-    assert typed_kinds == dict_kinds == ["OuterTick"] * 3
-
-
-def test_inner_root_from_input_reads_the_typed_field_and_refuses_when_absent():
-    import pytest
-
-    from substrate.producer.embedded import EmbeddedInput, _inner_root_from_input
-    from substrate.producer.exceptions import InnerRootRequiredError
-
-    assert str(_inner_root_from_input(EmbeddedInput(inner_root="/x/y"))) == "/x/y"
-    assert str(_inner_root_from_input({"inner_root": "/x/y"})) == "/x/y"
-    for bad in (EmbeddedInput(inner_root=""), {}, {"inner_root": ""}, None):
-        with pytest.raises(InnerRootRequiredError):
-            _inner_root_from_input(bad)
+    assert declaration.export_map == {"Tick": "OuterTick", RUN_FINALISED: "RunDone"}

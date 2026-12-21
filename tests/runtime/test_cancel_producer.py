@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from collections.abc import AsyncIterator
+from functools import partial
 from typing import Any
 
 import pytest
@@ -50,9 +52,8 @@ def _slow_topo() -> Topology:
 
 def _park_on_cancel_topo() -> Topology:
 
-    async def _park(inp: Any) -> AsyncIterator[Park]:
-        reason = str(inp.get("reason", "unknown")) if hasattr(inp, "get") else "unknown"
-        yield Park(reason=reason)
+    async def _park(given: dict[str, str]) -> AsyncIterator[Park]:
+        yield Park(reason=given["reason"])
 
     slow = Producer(_slow, (Tick,))
     park = Producer(_park, (Park,))
@@ -112,9 +113,6 @@ async def test_cancel_producer_records_cause_and_caller(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_producer_cross_thread_via_call_soon_threadsafe(tmp_path):
-    import time
-    from functools import partial
-
     runtime = Runtime(tmp_path / "rec")
     loop = asyncio.get_running_loop()
     fired = threading.Event()

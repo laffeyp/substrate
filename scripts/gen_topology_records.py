@@ -16,16 +16,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 import shutil
-import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from importlib import import_module
 from pathlib import Path
 
+from research.swebench.solver.ci_configuration import swebench_repair_ci
 from substrate import RunResult, Topology
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO))
-
 SWEBENCH_REPAIR_RECORD = REPO / "research" / "swebench" / "solver" / "records" / "ci_mode.record"
 
 RecordedRun = Callable[[Path], Awaitable[RunResult]]
@@ -65,8 +63,6 @@ def example_sources(package: Path) -> dict[str, RecordSource]:
 
 
 def record_sources() -> dict[str, RecordSource]:
-    from research.swebench.solver.ci_configuration import swebench_repair_ci
-
     return {
         "swebench_repair": _topology_source(swebench_repair_ci, SWEBENCH_REPAIR_RECORD),
     } | example_sources(REPO / "example_topologies")

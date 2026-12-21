@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import asyncio
-import warnings
 
 from msgspec import Struct
 
@@ -35,13 +34,11 @@ async def _fast_tick(_inp):
 
 
 def _topology_with_wall_cap(cap_s: float, reason: str) -> Topology:
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", UserWarning)
-        sleeper = Producer(
-            _sleeper_1s,
-            (_Tick,),
-            budget=Budget(wall_seconds=Cap(limit=cap_s, reason=reason)),
-        )
+    sleeper = Producer(
+        _sleeper_1s,
+        (_Tick,),
+        budget=Budget(wall_seconds=Cap(limit=cap_s, reason=reason)),
+    )
     return Topology(
         producers=(sleeper,),
         initial=(Initial(sleeper, None),),
@@ -73,17 +70,14 @@ async def test_wall_seconds_cap_trips_and_emits_typed_producer_failed(tmp_path):
 
 async def test_producer_failed_without_budget_breach_has_no_budget_exceeded_block(tmp_path):
 
-    class _Boom(RuntimeError):
-        pass
-
-    async def _bugger(_inp):
-        raise _Boom("bug")
+    async def _raises(_input):
+        raise RuntimeError("bug")
         yield
 
-    bugger = Producer(_bugger, (_Tick,))
+    raising = Producer(_raises, (_Tick,))
     topo = Topology(
-        producers=(bugger,),
-        initial=(Initial(bugger, None),),
+        producers=(raising,),
+        initial=(Initial(raising, None),),
         termination=quiescence(),
     )
 
@@ -109,38 +103,6 @@ async def test_no_budget_declared_bypasses_wall_enforcement(tmp_path):
     assert result.status == "finalised"
     assert_event(tmp_path / "run", "substrate.ProducerCompleted")
     assert_no_event(tmp_path / "run", "substrate.ProducerFailed")
-
-
-def test_declaring_only_wall_seconds_no_longer_warns():
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        wall_only = Producer(
-            _fast_tick, (_Tick,), budget=Budget(wall_seconds=Cap(limit=30.0, reason="test"))
-        )
-        Topology(producers=(wall_only,), initial=(Initial(wall_only, None),)).validate()
-    budget_warnings = [
-        w for w in caught if "Budget" in str(w.message) and issubclass(w.category, UserWarning)
-    ]
-    assert not budget_warnings, (
-        f"wall_seconds-only Budget should not warn after Sprint 199; got {budget_warnings}"
-    )
-
-
-def test_declaring_event_counts_does_not_warn():
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        counted = Producer(
-            _fast_tick,
-            (_Tick,),
-            budget=Budget(event_counts={"_Tick": Cap(limit=10, reason="test")}),
-        )
-        Topology(producers=(counted,), initial=(Initial(counted, None),)).validate()
-    matching = [
-        w
-        for w in caught
-        if "event_counts" in str(w.message) and issubclass(w.category, UserWarning)
-    ]
-    assert not matching, [str(w.message) for w in matching]
 
 
 async def test_read_record_carries_typed_error(tmp_path):

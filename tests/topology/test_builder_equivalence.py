@@ -18,7 +18,6 @@ from substrate import (
     Once,
     Producer,
     Route,
-    Runtime,
     Slot,
     Topology,
     TopologyBuilder,
@@ -48,7 +47,7 @@ class OutsideLater(Struct, frozen=True):
     pass
 
 
-_TUPLE_FIELDS = ("producers", "views", "triggers", "routes", "initial", "external")
+_PARTS = ("producers", "views", "triggers", "routes", "initial", "external")
 
 
 @pytest.fixture
@@ -83,139 +82,210 @@ def direct() -> Topology:
     )
 
 
-def _builder(direct: Topology) -> TopologyBuilder:
+def _add_parts(builder: TopologyBuilder, topology: Topology) -> list[tuple[object, object]]:
+    adders = (
+        builder.add_producer,
+        builder.add_view,
+        builder.add_trigger,
+        builder.add_route,
+        builder.add_initial,
+        builder.add_external,
+    )
+    return [
+        (part, add(part))
+        for add, parts in zip(adders, _PARTS, strict=True)
+        for part in getattr(topology, parts)
+    ]
+
+
+@pytest.fixture
+def builder(direct: Topology) -> TopologyBuilder:
     builder = TopologyBuilder()
-    for producer in direct.producers:
-        assert builder.add_producer(producer) is producer
-    for view in direct.views:
-        assert builder.add_view(view) is view
-    for trigger in direct.triggers:
-        assert builder.add_trigger(trigger) is trigger
-    for route in direct.routes:
-        assert builder.add_route(route) is route
-    for initial in direct.initial:
-        assert builder.add_initial(initial) is initial
-    for event_type in direct.external:
-        assert builder.add_external(event_type) is event_type
-    assert builder.set_termination(quiescence()) is builder
-    assert builder.set_termination(direct.termination) is builder
-    assert builder.set_baseline(direct.baseline) is builder
+    _add_parts(builder, direct)
+    builder.set_termination(direct.termination)
+    builder.set_baseline(direct.baseline)
     return builder
 
 
-def test_repeated_builds_snapshot_pieces_and_baseline(direct: Topology) -> None:
+def test_the_package_offers_the_builder() -> None:
     assert TopologyBuilder is PackageTopologyBuilder
-    builder = _builder(direct)
+
+
+def test_the_builder_neither_runs_nor_validates(builder: TopologyBuilder) -> None:
     assert not hasattr(builder, "run")
     assert not hasattr(builder, "validate")
 
-    baseline = dict(direct.baseline)
-    assert builder.set_baseline(MappingProxyType(baseline)) is builder
-    baseline["seed"] = 99
-    first = builder.build()
-    repeated = builder.build()
+
+def test_adding_a_part_gives_the_part_back(direct: Topology) -> None:
+    given_and_returned = _add_parts(TopologyBuilder(), direct)
+
+    assert len(given_and_returned) == 7
+    assert all(given is returned for given, returned in given_and_returned)
+
+
+def test_setting_the_policy_or_the_baseline_gives_the_builder_back(
+    builder: TopologyBuilder,
+) -> None:
+    assert builder.set_termination(quiescence()) is builder
+    assert builder.set_baseline({"seed": 3}) is builder
+
+
+def test_a_built_topology_is_the_declaration_made_of_the_same_parts(
+    builder: TopologyBuilder, direct: Topology
+) -> None:
+    built = builder.build()
+
+    assert type(built) is Topology
+    assert built == direct
+    assert built.termination is direct.termination
+    for name in _PARTS:
+        parts = getattr(built, name)
+        assert isinstance(parts, tuple)
+        assert [id(part) for part in parts] == [id(part) for part in getattr(direct, name)]
+
+
+def test_two_builds_share_neither_their_tuples_nor_their_baseline(
+    builder: TopologyBuilder,
+    direct: Topology,
+) -> None:
+    first, second = builder.build(), builder.build()
+
     assert type(first) is Topology
-    assert first is not repeated
-    assert first == repeated == direct
-    assert first.termination is repeated.termination is direct.termination
-    assert first.baseline is not repeated.baseline
-
-    for field in _TUPLE_FIELDS:
-        expected = getattr(direct, field)
-        first_pieces = getattr(first, field)
-        repeated_pieces = getattr(repeated, field)
-        assert isinstance(first_pieces, tuple)
-        assert isinstance(repeated_pieces, tuple)
-        assert first_pieces is not repeated_pieces
-        for original, left, right in zip(expected, first_pieces, repeated_pieces, strict=True):
-            assert original is left is right
-
+    assert first is not second
+    assert first == second == direct
+    assert first.termination is second.termination is direct.termination
+    assert first.baseline is not second.baseline
+    for name in _PARTS:
+        expected = getattr(direct, name)
+        left, right = getattr(first, name), getattr(second, name)
+        assert isinstance(left, tuple) and isinstance(right, tuple)
+        assert left is not right
+        assert all(
+            original is one is two for original, one, two in zip(expected, left, right, strict=True)
+        )
     first.baseline["seed"] = 7
-    assert repeated.baseline == builder.build().baseline == {"seed": 3}
-    assert builder.set_baseline({"replacement": 11}) is builder
+    assert second.baseline == builder.build().baseline == {"seed": 3}
+
+
+def test_a_baseline_is_copied_when_it_is_set(builder: TopologyBuilder) -> None:
+    baseline = {"seed": 3}
+    assert builder.set_baseline(MappingProxyType(baseline)) is builder
+
+    baseline["seed"] = 99
+
+    assert builder.build().baseline == {"seed": 3}
+
+
+def test_the_last_policy_and_baseline_set_are_built(builder: TopologyBuilder) -> None:
+    policy = quiescence()
+    builder.set_termination(policy)
+    builder.set_baseline({"replacement": 11})
+
+    built = builder.build()
+
+    assert built.termination is policy
+    assert built.baseline == {"replacement": 11}
+
+
+def test_what_is_added_after_a_build_comes_last_in_the_next_and_leaves_it_alone(
+    builder: TopologyBuilder, direct: Topology
+) -> None:
+    earlier, repeated = builder.build(), builder.build()
+    earlier.baseline["seed"] = 7
+    producer = builder.add_producer(replace(direct.producers[0], key="later"))
+    later = {
+        "producers": producer,
+        "views": builder.add_view(kind_buffer(Doubled)),
+        "triggers": builder.add_trigger(replace(direct.triggers[0], namespace="later")),
+        "routes": builder.add_route(replace(direct.routes[0], name="later")),
+        "initial": builder.add_initial(Initial(producer, 5)),
+        "external": builder.add_external(OutsideLater),
+    }
     policy = quiescence()
     assert builder.set_termination(policy) is builder
+    assert builder.set_baseline({"replacement": 11}) is builder
 
-    producer = builder.add_producer(replace(direct.producers[0], key="later"))
-    view = builder.add_view(kind_buffer(Doubled))
-    trigger = builder.add_trigger(replace(direct.triggers[0], namespace="later"))
-    route = builder.add_route(replace(direct.routes[0], name="later"))
-    initial = builder.add_initial(Initial(producer, 5))
-    external = builder.add_external(OutsideLater)
     expanded = builder.build()
 
-    for field, added in zip(
-        _TUPLE_FIELDS, (producer, view, trigger, route, initial, external), strict=True
-    ):
-        expected = getattr(direct, field)
-        assert getattr(first, field) == getattr(repeated, field) == expected
-        expanded_pieces = getattr(expanded, field)
-        assert expanded_pieces == (*expected, added)
-        assert expanded_pieces[-1] is added
+    assert repeated == direct
+    assert earlier.termination is repeated.termination is direct.termination
     assert expanded.termination is policy
-    assert first.termination is repeated.termination is direct.termination
     assert expanded.baseline == {"replacement": 11}
-    assert first.baseline == {"seed": 7}
+    assert earlier.baseline == {"seed": 7}
     assert repeated.baseline == direct.baseline == {"seed": 3}
+    for name, added in later.items():
+        assert getattr(earlier, name) == getattr(repeated, name) == getattr(direct, name)
+        assert getattr(expanded, name) == (*getattr(direct, name), added)
+        assert getattr(expanded, name)[-1] is added
 
 
-def test_build_uses_topology_validation(direct: Topology) -> None:
-    source, echo = direct.producers
+def test_a_builder_refuses_what_the_topology_refuses(direct: Topology) -> None:
+    source, _ = direct.producers
     builder = TopologyBuilder()
     builder.add_producer(source)
     builder.add_trigger(direct.triggers[0])
     builder.add_initial(direct.initial[0])
 
-    with pytest.raises(ValueError, match="starts undeclared producer echo") as direct_error:
+    with pytest.raises(ValueError, match="starts undeclared producer echo") as refused_directly:
         Topology(producers=(source,), triggers=direct.triggers, initial=direct.initial)
-    with pytest.raises(ValueError) as builder_error:
+    with pytest.raises(ValueError, match="starts undeclared producer echo") as refused:
         builder.build()
-    assert builder_error.type is direct_error.type
-    assert builder_error.value.args == direct_error.value.args
 
-    assert builder.add_producer(echo) is echo
+    assert refused.type is refused_directly.type
+    assert refused.value.args == refused_directly.value.args
+
+
+def test_a_builder_that_refused_builds_once_the_missing_part_is_added(direct: Topology) -> None:
+    source, echo = direct.producers
+    builder = TopologyBuilder()
+    builder.add_producer(source)
+    builder.add_trigger(direct.triggers[0])
+    builder.add_initial(direct.initial[0])
+    with pytest.raises(ValueError, match="starts undeclared producer echo"):
+        builder.build()
+
+    builder.add_producer(echo)
+
     assert builder.build().producers == (source, echo)
 
 
-async def test_builder_records_match_direct_and_repeated_builds(
-    tmp_path: Path, direct: Topology
-) -> None:
-    builder = _builder(direct)
-    records = []
-    for name, declaration in (
-        ("direct", direct),
-        ("built", builder.build()),
-        ("repeated", builder.build()),
-    ):
-        root = tmp_path / name
-        result = await Runtime(root, budget_us=10_000).run(declaration)
-        assert result.status == "finalised"
-        frames = list(read_record(root))
-        assert frames[0]["kind"] == RUN_STARTED
-        assert frames[-1]["kind"] == RUN_FINALISED
-        number, doubled = [frame for frame in frames if frame["kind"] in {"Number", "Doubled"}]
-        (fired,) = [
-            frame
-            for frame in frames
-            if frame["kind"] == TRIGGER_FIRED and frame["payload"]["trigger_id"] != "__initial__"
-        ]
-        assert number["seq"] < fired["seq"] < doubled["seq"]
-        assert number["kind"] == "Number"
-        assert number["payload"] == {"value": 3}
-        assert number["producer"]["kind"] == "source"
-        assert fired["payload"]["trigger_id"] == "echo-on-number"
-        assert fired["payload"]["factory"] == "echo"
-        assert fired["payload"]["resolved_input"] == 6
-        assert doubled["kind"] == "Doubled"
-        assert doubled["payload"] == {"value": 6}
-        assert doubled["producer"]["kind"] == "echo"
-        assert doubled["producer"]["instance"] == fired["payload"]["instance"]
-        assert doubled["producer"]["parent"] == number["producer"]["instance"]
-        records.append(frames)
+async def _frames_of(topology: Topology, record_root: Path) -> list[dict[str, object]]:
+    result = await topology.run(record_root, budget_us=10_000)
+    assert result.status == "finalised"
+    return list(read_record(record_root))
 
-    original, *built_records = records
-    for built in built_records:
-        assert all_divergences(original, built, {}) == []
-        assert [(frame["seq"], frame["schema"]) for frame in original] == [
-            (frame["seq"], frame["schema"]) for frame in built
+
+async def test_a_built_topology_runs_as_it_was_declared(
+    tmp_path: Path, builder: TopologyBuilder
+) -> None:
+    frames = await _frames_of(builder.build(), tmp_path)
+
+    assert (frames[0]["kind"], frames[-1]["kind"]) == (RUN_STARTED, RUN_FINALISED)
+    number, fired, doubled = [
+        frame
+        for frame in frames
+        if frame["kind"] in {"Number", "Doubled"}
+        or (frame["kind"] == TRIGGER_FIRED and frame["payload"]["trigger_id"] != "__initial__")
+    ]
+    assert (number["kind"], number["payload"]) == ("Number", {"value": 3})
+    assert number["producer"]["kind"] == "source"
+    assert fired["payload"]["trigger_id"] == "echo-on-number"
+    assert fired["payload"]["factory"] == "echo"
+    assert fired["payload"]["resolved_input"] == 6
+    assert (doubled["kind"], doubled["payload"]) == ("Doubled", {"value": 6})
+    assert doubled["producer"]["kind"] == "echo"
+    assert doubled["producer"]["instance"] == fired["payload"]["instance"]
+    assert doubled["producer"]["parent"] == number["producer"]["instance"]
+
+
+async def test_the_records_of_the_declared_and_the_built_topologies_agree(
+    tmp_path: Path, direct: Topology, builder: TopologyBuilder
+) -> None:
+    declared = await _frames_of(direct, tmp_path / "declared")
+
+    for name in ("built", "built-again"):
+        built = await _frames_of(builder.build(), tmp_path / name)
+        assert all_divergences(declared, built, {}) == []
+        assert [(frame["seq"], frame["schema"]) for frame in built] == [
+            (frame["seq"], frame["schema"]) for frame in declared
         ]
