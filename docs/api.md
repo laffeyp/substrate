@@ -116,7 +116,7 @@ Runtime(record_root, *, persistent=False, fsync=Interval(100), admission=1024,
 
 The machinery under `Topology.run`: it executes one topology and writes one run record at `record_root`. A Runtime is single-use. Code makes one itself to reach a run while it goes on. `start_producer(initial)` starts a declared Producer from outside the run, such as one that `input_producer` makes, and returns its instance, which stands on its events in the record; an input that cannot be recorded raises `RegistrationError`. `cancel_producer(instance)` cancels one live Producer, `live_instances()` lists them, `is_running()` reports liveness and `loop` is the event loop the run drives. From another thread, call the first two through `loop.call_soon_threadsafe`.
 
-Deprecated: `await runtime.run(topology, name=None)` as the way to run a topology; use `Topology.run`. `await runtime.resume(topology, resume_event=...)`; use `Topology.resume`. `inject_event(event)`; use `start_producer`.
+`await runtime.run(topology, name=None)` on a `Runtime` the caller already holds starts that topology on the record root the instance was made for. `Topology.run` is the usual way to run a topology from outside: it makes a `Runtime`, calls `.run`, and returns the `RunResult`. Code that must keep the instance, such as the session dispatcher, constructs a `Runtime` and passes it `topology` on `.run` from its thread. `await runtime.resume_with(topology, initial)` continues a paused run by starting an input Producer; `Topology.resume` is the entry that takes a record folder and an `Initial`.
 
 ### `ExternalEvent`
 
