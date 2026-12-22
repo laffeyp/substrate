@@ -607,13 +607,16 @@ technical spec and the conformance suite. MUST/SHOULD per RFC 2119.
 
 ### 5.12 Library API
 
-- **F-API-1** The nine pieces, `Topology`, `Fragment`, `Initial`, the
-  runtime entry point (`Runtime`, `run(topology)`), standard Views,
-  standard policies, the typed `Record` read surface, and the
-  conformance helpers are the public API, exported from the package
-  root and from named public modules (`substrate.views`,
-  `substrate.termination`, `substrate.record`, and the like);
-  everything else is private. Public API is fully typed (`py.typed`).
+- **F-API-1** The nine pieces, `Topology` (with `includes` for
+  composition), `Initial`, `Runtime` (machinery under `Topology.run`;
+  code that holds a live run constructs one and awaits
+  `runtime.run(topology)` on that instance; `Topology.run` is the way
+  to start from a declaration), `input_producer`,
+  `topology_producer`, `append_input`, standard Views, standard
+  policies, the typed `Record` read surface, replay and inspection
+  helpers, and the conformance helpers are the public API, exported
+  from the package root and documented in `docs/api.md`; everything
+  else is private. Public API is fully typed (`py.typed`).
 - **F-API-2** A topology is a frozen, validated declaration built
   from typed parts — its Producers (with their schemas), Views,
   Triggers, Routes, TerminationPolicy, and initial Producers — and
