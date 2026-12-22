@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Topology and Initial: a run's declaration, its checks and its run. Fragment is deprecated."""
+"""Topology and Initial declare producers, views, triggers, and routes for one run."""
 
 from __future__ import annotations
 
@@ -45,23 +45,6 @@ class Initial[In]:
 
 
 @_dc(frozen=True)
-class Fragment:
-    producers: tuple[_Producer[Any, Any], ...] = ()
-    views: tuple[_View[Any], ...] = ()
-    triggers: tuple[_Trigger[Any, Any], ...] = ()
-    routes: tuple[_Route[Any, Any], ...] = ()
-
-    def namespaced(self, member: _Enum) -> Fragment:
-        ns = str(member.value)
-        return Fragment(
-            producers=tuple(_replace(p, namespace=ns) for p in self.producers),
-            views=tuple(_replace(v, namespace=ns) for v in self.views),
-            triggers=tuple(_replace(t, namespace=ns) for t in self.triggers),
-            routes=tuple(_replace(r, namespace=ns) for r in self.routes),
-        )
-
-
-@_dc(frozen=True)
 class Topology:
     producers: tuple[_Producer[Any, Any], ...] = ()
     views: tuple[_View[Any], ...] = ()
@@ -69,13 +52,11 @@ class Topology:
     routes: tuple[_Route[Any, Any], ...] = ()
     initial: tuple[Initial[Any], ...] = ()
     termination: TerminationPolicy | None = None
-    baseline: dict[str, Any] = _field(default_factory=dict)
-    external: tuple[type[Any], ...] = ()
     includes: InitVar[tuple[Topology, ...]] = ()
     bus: Bus = _field(init=False, repr=False, compare=False)
 
     def __post_init__(self, includes: tuple[Topology, ...]) -> None:
-        for parts in ("producers", "views", "triggers", "routes", "external"):
+        for parts in ("producers", "views", "triggers", "routes"):
             included = [part for topology in includes for part in getattr(topology, parts)]
             object.__setattr__(self, parts, (*getattr(self, parts), *included))
         kinds = [p.kind for p in self.producers]
@@ -105,7 +86,7 @@ class Topology:
 
     def _emitted_kinds(self) -> frozenset[str]:
         declared = [event_type for producer in self.producers for event_type in producer.emits]
-        return recorded_kinds((*declared, *self.external)).union(LIFECYCLE_KINDS)
+        return recorded_kinds(declared).union(LIFECYCLE_KINDS)
 
     async def run(
         self,
@@ -132,11 +113,7 @@ class Topology:
                 for t in self.triggers
             ),
             routes=tuple(_namespaced_route(r, ns) for r in self.routes),
-            external=self.external,
         )
-
-    def as_fragment(self) -> Fragment:
-        return Fragment(self.producers, self.views, self.triggers, self.routes)
 
     @property
     def termination_policy(self) -> TerminationPolicy:

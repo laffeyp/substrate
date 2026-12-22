@@ -66,6 +66,4 @@ class TopologyBuilder:
             routes=tuple(self._routes),
             initial=tuple(self._initial),
             termination=self._termination,
-            baseline=dict(self._baseline),
-            external=tuple(self._external),
         )
