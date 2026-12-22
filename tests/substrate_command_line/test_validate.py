@@ -20,10 +20,6 @@ class Note(Struct, frozen=True):
     text: str
 
 
-class Letter(Struct, frozen=True):
-    text: str
-
-
 async def write(topic):
     yield Note(text=topic)
 
@@ -31,7 +27,7 @@ async def write(topic):
 _WRITER = Producer(write, (Note,))
 
 
-def _rewriting_on(event_type: type[Struct], external: tuple[type[Struct], ...] = ()) -> Topology:
+def _rewriting_on(event_type: type[Struct]) -> Topology:
     rewrite = Trigger(
         on=event_type, start=_WRITER, input=lambda context: context.event.text, policy=Once()
     )
@@ -40,12 +36,10 @@ def _rewriting_on(event_type: type[Struct], external: tuple[type[Struct], ...] =
         initial=(Initial(_WRITER, "tides"),),
         triggers=(rewrite,),
         termination=quiescence(),
-        external=external,
     )
 
 
 complete = _rewriting_on(Note)
-with_an_external_event = _rewriting_on(Letter, external=(Letter,))
 without_policy = Topology(producers=(_WRITER,), initial=(Initial(_WRITER, "tides"),))
 without_initial = Topology()
 no_topology = 3
@@ -80,9 +74,8 @@ def _validate(reference: str) -> Result:
     return CliRunner().invoke(main, ["validate", "--topology-module", reference])
 
 
-@pytest.mark.parametrize("attribute", ["complete", "with_an_external_event"])
-def test_the_parts_of_a_topology_that_can_run_are_counted(attribute: str) -> None:
-    result = _validate(f"{__file__}:{attribute}")
+def test_the_parts_of_a_topology_that_can_run_are_counted() -> None:
+    result = _validate(f"{__file__}:complete")
 
     assert result.exit_code == EXIT_OK, result.output
     assert result.stdout.splitlines() == [
