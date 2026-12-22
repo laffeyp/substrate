@@ -14,7 +14,7 @@ from msgspec import Struct
 
 from substrate.event.kinds import PRODUCER_FAILED, PRODUCER_STARTED
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.bus.phase import RunPhase, RunStatus
 from substrate.exceptions import RegistrationError
 from substrate.trigger import PerEvent

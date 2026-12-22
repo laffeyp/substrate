@@ -15,7 +15,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, cancel_all_others, pause_await_input
 from substrate.termination.policy import quiescence

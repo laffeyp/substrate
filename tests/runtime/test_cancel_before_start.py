@@ -16,7 +16,7 @@ from msgspec import Struct
 from substrate.event.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.record.record_reader import read_record
 from substrate.producer.definition import Producer
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.topology.definition import Initial, Topology
 from substrate.termination.policy import quiescence
 

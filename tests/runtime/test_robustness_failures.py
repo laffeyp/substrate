@@ -6,7 +6,7 @@ import pytest
 
 from substrate.exceptions import RegistrationError
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.topology.definition import Initial, Topology
 from substrate.view.definition import View, ViewName
 from substrate_testing.assertions import assert_event
