@@ -15,7 +15,8 @@ import substrate.record.record_writer as record_writer
 from substrate.event import Event
 from substrate.exceptions import CRCMismatchError
 from substrate.record.exceptions import SegmentDamagedError
-from substrate.runtime.external_event import append_at_rest
+from substrate.producer.input_producer import input_producer
+from substrate.topology.at_rest import append_input
 from substrate.record import framing
 from substrate.record.live import LiveRecord
 from substrate.record.locking import acquire_lock, release_lock
@@ -26,8 +27,9 @@ from substrate.record.record_reader import (
     sealed_segments,
 )
 from substrate.record.record_writer import Always, RecordWriter
-from substrate.runtime.execution import Runtime
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
 HOT_NAME = "events-000001.open.jsonl"
 WHERE = ("first", "middle", "last_but_one")
@@ -35,6 +37,9 @@ WHERE = ("first", "middle", "last_but_one")
 
 class Note(Struct, frozen=True):
     text: str
+
+
+_NOTE = input_producer(Note)
 
 
 def _event(seq: int) -> Event:
@@ -103,8 +108,9 @@ async def test_a_resume_is_refused_for_damage_and_frees_the_lock(
     _flip_a_byte(hot, _line_of(where, count))
     before = hot.read_bytes()
     with pytest.raises(CRCMismatchError):
-        await Runtime(tmp_path / "rec", persistent=True).resume(
-            pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+        await Runtime(tmp_path / "rec", persistent=True).resume_with(
+            pause_resume_topology,
+            Initial(approver, ApprovalGranted(approved=True)),
         )
     assert hot.read_bytes() == before
     release_lock(acquire_lock(tmp_path / "rec", start_time=0.0))
@@ -116,7 +122,7 @@ async def test_an_event_appended_at_rest_is_refused_for_damage(tmp_path: Path, w
     _flip_a_byte(hot, _line_of(where, count))
     before = hot.read_bytes()
     with pytest.raises(CRCMismatchError):
-        append_at_rest(tmp_path / "rec", Note(text="saved"))
+        append_input(tmp_path / "rec", Initial(_NOTE, Note(text="saved")))
     assert hot.read_bytes() == before
     release_lock(acquire_lock(tmp_path / "rec", start_time=0.0))
 
