@@ -6,6 +6,7 @@ from enum import StrEnum
 
 from msgspec import Struct
 
+from substrate.producer.input_producer import input_producer
 from substrate.producer.producer import Producer
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import PerEvent, Trigger
@@ -46,6 +47,7 @@ stage2.__qualname__ = "pause_resume_topology.<locals>.<lambda>"
 
 stage1_producer = Producer(stage1, (Stage1Done,))
 stage2_producer = Producer(stage2, (Stage2Done,))
+approver = input_producer(ApprovalGranted)
 
 
 def on_approval_trigger() -> Trigger:
@@ -60,12 +62,11 @@ def on_approval_trigger() -> Trigger:
 
 
 pause_resume_topology = Topology(
-    producers=(stage1_producer, stage2_producer),
+    producers=(stage1_producer, stage2_producer, approver),
     initial=(Initial(stage1_producer, input=None),),
     triggers=(on_approval_trigger(),),
     termination=any_of(
         pause_await_input(paused_when, resume_condition="ApprovalGranted"),
         quiescence(),
     ),
-    external=(ApprovalGranted,),
 )
