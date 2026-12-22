@@ -7,11 +7,11 @@ from msgspec import Struct
 
 from substrate.termination.recipes import all_completed
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.record.projections.divergence import first_divergence
 from substrate_language_models.model_call import ModelRequest
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from substrate_language_models.ollama.responder import OllamaResponder
 from substrate_language_models.model_call import ModelUsage

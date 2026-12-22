@@ -10,10 +10,10 @@ from substrate.event import Event
 from substrate.record import framing, record_writer
 from substrate.record.live import LiveRecord, attach
 from substrate.record.record_reader import read_record, sealed_segments
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.termination.recipes import threshold_count
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from tests.record.opened_segments import keep_opened_segments
 
 

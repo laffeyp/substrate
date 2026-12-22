@@ -10,7 +10,7 @@ import msgspec
 import pytest
 
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.event.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.record.exceptions import RecordIncompleteError
 from substrate.event.lifecycle import INITIAL_TRIGGER_ID, TopologyManifest

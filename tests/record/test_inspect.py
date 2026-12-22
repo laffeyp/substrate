@@ -10,7 +10,7 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.record.projections.divergence import error_sentinel, first_divergence
 from substrate.record.projections.provenance import (
@@ -22,7 +22,7 @@ from substrate.record.projections.provenance import (
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import Decision, TerminationPolicy, quiescence
 from substrate.view.standard import KindCount, kind_count, producer_buffer
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 from substrate.exceptions import ProducerNotFoundError, SequenceOutOfRangeError

@@ -11,10 +11,10 @@ from msgspec import Struct
 
 from substrate.event import Event
 from substrate.record.record_reader import read_last_envelope, read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.termination.recipes import threshold_count
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.record import framing
 
 

@@ -8,10 +8,10 @@ from msgspec import Struct
 
 from substrate.event.kinds import RUN_STARTED
 from substrate.record.record_reader import read_first_envelope, read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 
 
 class Tick(Struct, frozen=True):

@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Producer
 from substrate.record.projections.summary import terminal_output
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 
 
 class Said(Struct, frozen=True):

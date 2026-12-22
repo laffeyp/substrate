@@ -8,14 +8,14 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.record.replay import assert_replayable, replay
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 from substrate.record.exceptions import ReplayError
 

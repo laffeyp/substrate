@@ -8,11 +8,11 @@ from msgspec import Struct
 
 from substrate.record.record_reader import read_record
 from substrate.record.sidecar import read_sidecar
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.record.projections.divergence import first_divergence
 from substrate.termination.recipes import threshold_count
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 from substrate.trigger import PerEvent
 
