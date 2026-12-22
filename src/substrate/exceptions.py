@@ -39,14 +39,8 @@ class ProducerNotFoundError(SubstrateError):
     pass
 
 
-ProducerNotFound = ProducerNotFoundError
-
-
 class SequenceOutOfRangeError(SubstrateError):
     pass
-
-
-SequenceOutOfRange = SequenceOutOfRangeError
 
 
 class NonCanonicalValueError(SubstrateError, ValueError):

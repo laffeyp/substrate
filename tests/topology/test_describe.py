@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated
 
 from msgspec import Meta, Struct
 
@@ -15,8 +15,8 @@ from substrate.event.lifecycle import (
     TopologyManifest,
     TriggerManifest,
 )
-from substrate.producer.embedded import Embedded
 from substrate.producer.producer import Body, Producer
+from substrate.producer.topology_producer import Export, topology_producer
 from substrate.route import Route, Slot
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Once, Trigger
@@ -103,8 +103,12 @@ def test_a_described_schema_leaves_out_descriptions() -> None:
 def test_an_embedded_topology_is_described_with_its_exports() -> None:
     server = Producer(serve, (Ping,))
     inner = Topology(producers=(server,), initial=(Initial(server, None),))
-    embedded: Embedded[Any, Any] = Embedded.of(inner, (Pong,), exports={Ping: Pong})
-    topology = Topology(producers=(embedded,), initial=(Initial(embedded, {}),))
+    composed = topology_producer(
+        inner,
+        (Export(Ping, Pong, lambda ping: Pong(n=ping.n)),),
+        record_root=lambda _: ".",
+    )
+    topology = Topology(producers=(composed,), initial=(Initial(composed, {}),))
 
     manifest = _describe(topology)
 

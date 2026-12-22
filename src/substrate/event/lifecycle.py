@@ -84,7 +84,6 @@ class RunStarted(Struct, frozen=True, omit_defaults=True):
 
     run_id: str
     topology: TopologyManifest
-    baseline: Any
     config: Any
     name: str | UnsetType = UNSET
     previous_run_id: str | UnsetType = UNSET

@@ -9,14 +9,8 @@ class IntrospectionUnavailableError(Exception):
     pass
 
 
-IntrospectionUnavailable = IntrospectionUnavailableError
-
-
 class ContextLengthUnknownError(Exception):
     pass
-
-
-ContextLengthUnknown = ContextLengthUnknownError
 
 
 class ProviderStatusError(RuntimeError):
@@ -33,6 +27,3 @@ class ProviderRateLimitedError(RuntimeError):
         self.key = key
         self.attempts = attempts
         self.detail = detail
-
-
-ProviderRateLimited = ProviderRateLimitedError

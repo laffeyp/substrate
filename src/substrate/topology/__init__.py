@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Topology, the arrangement of the parts, with its run, its Join and its deprecated forms."""
+"""Topology arranges producers, joins their routes, and runs them on one record."""
 
 from ..producer.producer import Budget, Cap
-from .builder import TopologyBuilder
 from .join import Join
 from .run_result import RunResult, current_record_root
 from .runtime import RunOptions
-from .topology import Fragment, Initial, Topology
+from .topology import Initial, Topology
 from .at_rest import append_input
 
 __all__ = [
@@ -20,6 +19,4 @@ __all__ = [
     "current_record_root",
     "Budget",
     "Cap",
-    "Fragment",
-    "TopologyBuilder",
 ]

@@ -1,14 +1,13 @@
 # Form of substrate
 
-*Where every module of substrate goes, under the rules of `standards/python-form.md`, as the code stands at the start of pass 6 (substrate `36196eba`). `tests/test_structure.py` reads the tree below. The supervisor of each pass brings this file up to that pass's target before its cards are written (checklist F4). How pass 1 reached this layout, name by name, is its record: `pass-1/FORM-pass-1.md`.*
+*Where every module of substrate goes, under the rules of `standards/python-form.md`, as the code stands at the close of pass 6 (substrate `23ae79eb`). `tests/test_structure.py` reads the tree below. The supervisor of each pass brings this file up to that pass's target before its cards are written (checklist F4). How pass 1 reached this layout, name by name, is its record: `pass-1/FORM-pass-1.md`.*
 
 ## The package
 
 - Import name `substrate`, at `src/substrate/`: one subpackage for each area (rule 4).
 - The areas are the parts and what arranges them: `producer/`, `event/`, `bus/`, `view/`, `predicate/`, `trigger/`, `route/`, `termination/`, `record/` (the run record) and `topology/` (with the run).
-- `runtime/` holds only deprecated forms and old paths. Pass 6 removes it.
 - Three modules the whole library shares, at the top: `exceptions.py`, `encoding.py`, `utils.py`.
-- A part's central module is named for what it holds: `bus/bus.py`, `view/view.py`. The `definition.py` beside it, where there is one, is the old path, and goes in pass 6.
+- Each part's central module is named for what it holds: `bus/bus.py`, `producer/producer.py`, `view/view.py`, `predicate/predicate.py`, `trigger/trigger.py`. Pass 6 removed the old `definition.py` paths and the `runtime/` package.
 - Not the library: the five packages beside it in `src/`, whose trees are under "The packages that leave", and `example_topologies/` at the root of the repository.
 
 ## The target tree
@@ -25,11 +24,8 @@ src/substrate/
   utils.py
   producer/
     __init__.py
-    definition.py
-    embedded.py
     error_to_event.py
     exceptions.py
-    failure.py
     input_producer.py
     producer.py
     start.py
@@ -50,17 +46,14 @@ src/substrate/
     resolution.py
   view/
     __init__.py
-    definition.py
     standard.py
     view.py
   predicate/
     __init__.py
-    definition.py
     predicate.py
   trigger/
     __init__.py
     context.py
-    definition.py
     firing.py
     trigger.py
   route/
@@ -74,8 +67,6 @@ src/substrate/
   topology/
     __init__.py
     at_rest.py
-    builder.py
-    definition.py
     join.py
     run_result.py
     run_start.py
@@ -102,38 +93,20 @@ src/substrate/
       narration.py
       provenance.py
       summary.py
-  runtime/
-    __init__.py
-    exceptions.py
-    execution.py
-    external_event.py
-    lifecycle_events.py
-    run_result.py
 ```
 
 The tree above changes only in the commit that changes the code.
 
 ## What pass 6 changes
 
-Each line of the tree is changed by the card that makes the change. Pass 6 removes the forms pass 3 marked deprecated. After the pass, `src/substrate/` holds the parts, `encoding.py`, `exceptions.py`, `utils.py`, `__init__.py`, `py.typed` and `__main__.py`, and nothing else (direction 26; rule 5; PEP 561). No module is added. `topology/runtime.py`, `topology/at_rest.py` and `producer/topology_producer.py` stay: they are the new forms.
+Each line of the tree is changed by the card that makes the change. The commits of pass 6 made these removals; the fenced tree under "The target tree" holds only modules that remain, each line changed by the src card that removed or finished the module (checklist F4). Pass 6 removes the forms pass 3 marked deprecated. After the pass, `src/substrate/` holds the parts, `encoding.py`, `exceptions.py`, `utils.py`, `__init__.py`, `py.typed` and `__main__.py`, and nothing else (direction 26; rule 5; PEP 561). No module is added. `topology/runtime.py`, `topology/at_rest.py` and `producer/topology_producer.py` stay: they are the new forms.
 
 ### Modules that leave the tree
 
 ```
-producer/definition.py
-producer/embedded.py
-producer/failure.py
 view/definition.py
 predicate/definition.py
 trigger/definition.py
-topology/builder.py
-topology/definition.py
-runtime/__init__.py
-runtime/exceptions.py
-runtime/execution.py
-runtime/external_event.py
-runtime/lifecycle_events.py
-runtime/run_result.py
 ```
 
 ### Names that leave modules that stay
@@ -603,7 +576,7 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 
 ## Layers
 
-The two `layers` contracts in `pyproject.toml` are the statement of them, and `lint-imports` checks them. Building blocks, from the top: `record.projections` | `record.replay`; then `producer.embedded` | `producer.topology_producer` | `topology.join` | `termination.recipes` | `view.standard` | `producer.error_to_event`; then the parts, the record and `substrate.runtime`; then `exceptions` : `encoding` : `utils`. The packages beside the core, from the top: `example_topologies` | `substrate_command_line`; then `substrate_testing`; then `substrate_tools`; then `substrate_assays` | `substrate_language_models`; then `substrate`, with `substrate.__main__` → `substrate_command_line` ignored. The `forbidden` contracts beside them keep adapters, topologies, examples and tests out of the library, and files, networks and clocks out of the parts that only declare.
+The two `layers` contracts in `pyproject.toml` are the statement of them, and `lint-imports` checks them. Building blocks, from the top: `record.projections` | `record.replay`; then `producer.topology_producer` | `topology.join` | `termination.recipes` | `view.standard` | `producer.error_to_event`; then the parts, the record and `topology.runtime`; then `exceptions` : `encoding` : `utils`. The packages beside the core, from the top: `example_topologies` | `substrate_command_line`; then `substrate_testing`; then `substrate_tools`; then `substrate_assays` | `substrate_language_models`; then `substrate`, with `substrate.__main__` → `substrate_command_line` ignored. The `forbidden` contracts beside them keep adapters, topologies, examples and tests out of the library, and files, networks and clocks out of the parts that only declare.
 
 ## Paths substrate-ui imports
 

@@ -4,7 +4,7 @@
 
 from substrate_tools.background_tasks import Task, TaskStatus, TaskTable
 from substrate_tools.calculator import CALCULATOR
-from substrate_tools.exceptions import ToolCancelled, ToolCancelledError
+from substrate_tools.exceptions import ToolCancelledError
 from substrate_tools.record_tools import make_inspect_record
 from substrate_tools.runner import ToolOutcome, ToolOutput, ToolRunner
 from substrate_tools.shell_tool import kill_process_group
@@ -46,7 +46,6 @@ __all__ = [
     "TaskStatus",
     "TaskTable",
     "Tool",
-    "ToolCancelled",
     "ToolCancelledError",
     "ToolContext",
     "ToolOutcome",
