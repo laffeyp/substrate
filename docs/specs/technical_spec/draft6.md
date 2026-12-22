@@ -631,6 +631,16 @@ not the schemas the current codebase has:
 }
 ```
 
+**Baseline metadata.** Frame 0 may still carry a `baseline` object on
+records written before pass 6; readers decode it through `RunStarted`
+unchanged. The `Topology` type no longer has a `baseline` field — the
+session topology records fixture and seed metadata once on
+`SessionStarted.baseline` (application layer) instead of duplicating it
+on `RunStarted` (plan pass 6, rule 16 one home). New kernel runs do not
+write `RunStarted.baseline`. A record that still has the key still
+decodes. The field is not part of the normative `Topology` authoring
+surface in §16.
+
 **Schema descriptors are full JSON Schema documents** (draft 2020-12,
 generated from registered msgspec Structs), embedded.
 
