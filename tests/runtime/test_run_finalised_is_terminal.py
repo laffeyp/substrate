@@ -11,26 +11,34 @@ from typing import Any
 import pytest
 from msgspec import Struct
 
-from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
+from substrate.event.kinds import RUN_FINALISED, RUN_STARTED, TRIGGER_FIRED, PRODUCER_STARTED
+from substrate.producer.input_producer import input_producer
 from substrate.record.record_reader import read_record
-from substrate.runtime.external_event import append_at_rest
 from substrate.producer.producer import Producer
+from substrate.topology.at_rest import append_input
 from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate.trigger import PerEvent, Trigger
 from substrate.termination.recipes import threshold_count
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
 
 class Note(Struct, frozen=True):
     text: str
 
 
+_NOTE_INPUTS = input_producer(Note)
+
+
+def _resumable_pause() -> Topology:
+    return pause_resume_topology
+
+
 async def _finalised(root: Path) -> list[dict[str, Any]]:
-    paused = await Runtime(root, persistent=True).run(pause_resume_topology)
+    paused = await Runtime(root, persistent=True).run(_resumable_pause())
     assert paused.status == "paused"
-    finished = await Runtime(root, persistent=True).resume(
-        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    finished = await Runtime(root, persistent=True).resume_with(
+        _resumable_pause(), Initial(approver, ApprovalGranted(approved=True))
     )
     assert finished.status == "finalised"
     envs = list(read_record(root))
@@ -40,8 +48,8 @@ async def _finalised(root: Path) -> list[dict[str, Any]]:
 
 async def _delivered_twice(root: Path) -> list[dict[str, Any]]:
     await _finalised(root)
-    again = await Runtime(root, persistent=True).resume(
-        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    again = await Runtime(root, persistent=True).resume_with(
+        _resumable_pause(), Initial(approver, ApprovalGranted(approved=True))
     )
     assert again.status == "finalised"
     return list(read_record(root))
@@ -86,14 +94,17 @@ async def test_an_append_to_a_finalised_record_writes_a_new_run_started_first(
     before = await _finalised(root)
     first_run = before[0]["payload"]["run_id"]
 
-    seq = append_at_rest(root, Note(text="after the end"))
-
+    seq = append_input(root, Initial(_NOTE_INPUTS, Note(text="after-end")))
     after = list(read_record(root))
-    assert after[: len(before)] == before
     added = after[len(before) :]
-    assert [e["kind"] for e in added][:2] == [RUN_STARTED, "Note"]
+    assert [e["kind"] for e in added][:4] == [
+        RUN_STARTED,
+        TRIGGER_FIRED,
+        PRODUCER_STARTED,
+        "Note",
+    ]
+    assert after[seq]["kind"] == "Note"
     assert added[0]["payload"]["run_id"] != first_run
-    assert added[1]["seq"] == seq
 
 
 class Asked(Struct, frozen=True):
@@ -104,25 +115,30 @@ class Answered(Struct, frozen=True):
     text: str
 
 
+_ASKED_INPUTS = input_producer(Asked)
+
+
 async def _answer(given: dict[str, str]) -> AsyncIterator[Answered]:
     yield Answered(text=given["text"])
 
 
 _answerer = Producer(_answer, (Answered,))
-_threshold_topology = Topology(
-    producers=(_answerer,),
-    initial=(Initial(_answerer, input={"text": "first"}),),
-    triggers=(
-        Trigger(
-            on=Asked,
-            start=_answerer,
-            input=lambda context: {"text": context.event.text},
-            policy=PerEvent(),
+
+
+def _threshold_topology() -> Topology:
+    return Topology(
+        producers=(_answerer, _ASKED_INPUTS),
+        initial=(Initial(_answerer, input={"text": "first"}),),
+        triggers=(
+            Trigger(
+                on=Asked,
+                start=_answerer,
+                input=lambda context: {"text": context.event.text},
+                policy=PerEvent(),
+            ),
         ),
-    ),
-    termination=threshold_count("Answered", 1),
-    external=(Asked,),
-)
+        termination=threshold_count("Answered", 1),
+    )
 
 
 @pytest.mark.asyncio
@@ -130,11 +146,12 @@ async def test_a_threshold_count_run_started_after_a_run_finalised_counts_from_z
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "rec"
-    first = await Runtime(root, persistent=True).run(_threshold_topology)
+    first = await Runtime(root, persistent=True).run(_threshold_topology())
     assert first.status == "finalised"
 
-    second = await Runtime(root, persistent=True).resume(
-        _threshold_topology, resume_event=Asked(text="second")
+    second = await Runtime(root, persistent=True).resume_with(
+        _threshold_topology(),
+        Initial(_ASKED_INPUTS, Asked(text="second")),
     )
 
     assert second.status == "finalised"
