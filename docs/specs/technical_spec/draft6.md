@@ -1058,22 +1058,27 @@ release tag, every release — conformance check 15).
 
 ## 20. Composition internals *(normative)*
 
-An embedded substrate is a Producer whose factory constructs an
-inner `Runtime` at its own record root (recorded in the outer
-`TriggerFired`'s resolved input). The boundary translator is an
-inner-side subscriber to exactly the export-mapped kinds; per
-matching inner event it builds the outer-schema event, stamps
-`{inner_run_id, inner_seq}` into producer metadata, and submits on
-the *outer* bus through ordinary admission — which is the entire
-backpressure story: outer congestion slows the translator's submits,
-the translator stops draining its inner subscription promptly, and
-the inner run proceeds untouched, throttled only at its exit.
+A nested topology is a `topology_producer`: it takes typed input, runs
+`await topology.run(record_root(input), …)` at an inner record root,
+tails the inner live record, and yields only kinds listed in its
+`exports: tuple[Export[Inner, Out], …]`. Each `Export` pairs an inner
+event Struct, an outer Struct, and `translate: Callable[[Inner], Out]`.
+The Producer's `export_map` property is `{recorded_kind(inner): outer.__name__}`
+for manifest projection. Unmapped kinds — including every inner
+`substrate.*` lifecycle event — stay on the inner record only.
 
-Unmapped kinds — including every inner `substrate.*` event — never
-cross; the inner record stays complete at its own root.
-`RunFinalised`-mapped exports carry the inner root path. Inner run
-failure surfaces as `substrate.ProducerFailed` on the outer bus with
-the inner `run_id` in the payload.
+The outer body polls the inner run with `asyncio.create_task` and
+`asyncio.wait` (not `TaskGroup`): an inner `topology.run` task runs
+while the body reads new frames from `LiveRecord.read_new`, translates
+mapped kinds, and yields outward.
+Backpressure is unchanged: outer admission blocks the body's yields,
+which stalls reading the inner tail; the inner run is not mutated,
+only throttled at the export edge. Inner failure becomes
+`EmbeddedRunFailedError` (raised from the body) with the inner `run_id`
+and root.
+
+Composition of topologies in one declaration uses `Topology.includes`
+(§16), not a separate fragment type.
 
 ---
 
