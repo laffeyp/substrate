@@ -21,16 +21,17 @@ from substrate.event.kinds import (
     TERMINATION_MATCHED,
 )
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
 from substrate.termination.policy import Decision
 from substrate.trigger import PerEvent
 from substrate.record.projections.graph import run_graph
 from substrate.record.projections.narration import narrate
 from substrate.termination.recipes import pause_await_input, threshold_count
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
-from substrate.runtime.run_result import RunStatus
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.bus.phase import RunStatus
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
+from substrate.producer.input_producer import input_producer
 from substrate.trigger import Trigger
 from substrate.record import framing
 from substrate.record.sidecar import read_sidecar
@@ -45,6 +46,9 @@ class Ask(Struct, frozen=True):
     text: str
 
 
+_ASK = input_producer(Ask)
+
+
 async def _note(given: dict[str, str]) -> AsyncIterator[Note]:
     yield Note(text=given["text"])
 
@@ -52,7 +56,7 @@ async def _note(given: dict[str, str]) -> AsyncIterator[Note]:
 _note_producer = Producer(_note, (Note,), deterministic=True)
 
 _paused_topology = Topology(
-    producers=(_note_producer,),
+    producers=(_note_producer, _ASK),
     initial=(Initial(_note_producer, input={"text": "first"}),),
     triggers=(
         Trigger(
@@ -66,7 +70,6 @@ _paused_topology = Topology(
         when=lambda tctx: tctx.event is not None and tctx.event.kind == "Note",
         resume_condition="Ask",
     ),
-    external=(Ask,),
 )
 
 
@@ -74,7 +77,10 @@ async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_p
     root = tmp_path / "run"
     await Runtime(root, persistent=True).run(_paused_topology)
     big = "y" * (2 * 1024 * 1024)
-    await Runtime(root, persistent=True).resume(_paused_topology, resume_event=Ask(text=big))
+    await Runtime(root, persistent=True).resume_with(
+        _paused_topology,
+        Initial(_ASK, Ask(text=big)),
+    )
     envs = list(read_record(root))
     raw_ask = [e for e in envs if e["kind"] == "Ask"][0]
     assert "$blob" in raw_ask["payload"], "the injected payload went inline"
