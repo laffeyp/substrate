@@ -9,37 +9,44 @@ from pathlib import Path
 import pytest
 from msgspec import Struct
 
-from substrate.runtime.external_event import append_at_rest
+from substrate.bus.phase import RunStatus
 from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
-from substrate.runtime.run_result import RunStatus
+from substrate.producer.input_producer import input_producer
 from substrate.record.read_model import Record
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
 from substrate.record.projections.graph import ProducerStatus, run_graph
 from substrate.record.projections.narration import narrate, narration_summary
 from substrate.record.replay import replay
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from substrate.topology.at_rest import append_input
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
 
 class Note(Struct, frozen=True):
     text: str
 
 
+_NOTE = input_producer(Note)
+
+
 async def _two_finalised_runs(root: Path) -> None:
     await Runtime(root, persistent=True).run(pause_resume_topology)
     for _ in range(2):
-        result = await Runtime(root, persistent=True).resume(
-            pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+        result = await Runtime(root, persistent=True).resume_with(
+            pause_resume_topology,
+            Initial(approver, ApprovalGranted(approved=True)),
         )
         assert result.status == "finalised"
 
 
 async def _finalised_then_at_rest(root: Path) -> None:
     await Runtime(root, persistent=True).run(pause_resume_topology)
-    await Runtime(root, persistent=True).resume(
-        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    await Runtime(root, persistent=True).resume_with(
+        pause_resume_topology,
+        Initial(approver, ApprovalGranted(approved=True)),
     )
-    append_at_rest(root, Note(text="between runs"))
+    append_input(root, Initial(_NOTE, Note(text="between runs")))
 
 
 @pytest.mark.asyncio
