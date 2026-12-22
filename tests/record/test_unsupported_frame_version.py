@@ -5,7 +5,6 @@
 import msgspec
 import pytest
 
-import substrate
 from substrate.event.kinds import LIFECYCLE_SCHEMA_VERSION, RUN_STARTED
 from substrate.exceptions import SubstrateError
 from substrate.record.exceptions import UnsupportedFrameVersionError
@@ -28,7 +27,6 @@ _RUN_STARTED = {
         "policies": [],
         "exports": {},
     },
-    "baseline": None,
     "config": {},
 }
 
@@ -50,11 +48,6 @@ def test_a_newer_frame_raises_even_when_its_payload_would_also_fail_validation()
         list(record.events())
 
 
-def test_the_old_name_is_public_and_is_the_same_error():
-    assert substrate.UnsupportedFrameVersion is UnsupportedFrameVersionError
-    assert "UnsupportedFrameVersion" in substrate.__all__
-
-
 def test_a_supported_version_frame_decodes_to_its_struct():
     record = Record.of(
         [_frame(RUN_STARTED, f"{RUN_STARTED}@{LIFECYCLE_SCHEMA_VERSION}", _RUN_STARTED)]
@@ -65,7 +58,6 @@ def test_a_supported_version_frame_decodes_to_its_struct():
         topology=TopologyManifest(
             producer_kinds=[], triggers=[], routes=[], views=[], policies=[], exports={}
         ),
-        baseline=None,
         config={},
     )
 
