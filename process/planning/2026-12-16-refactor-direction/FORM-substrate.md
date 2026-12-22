@@ -50,7 +50,6 @@ src/substrate/
     resolution.py
   view/
     __init__.py
-    definition.py
     standard.py
     view.py
   predicate/
