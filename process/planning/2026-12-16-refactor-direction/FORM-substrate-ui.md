@@ -315,7 +315,7 @@ Two things follow from an event that has a Producer:
 
 ## What pass 6 changes
 
-No folder of this tree moves. The app already uses no deprecated substrate form but `Runtime.run` on a Runtime it holds, which T0 keeps (`dispatcher.py`, `run_table.py`, `one_shot_runs.py`, and the tests that hold a Runtime the same way). `process/` and `_deprecated/` are history.
+No folder of this tree moves. Pass 6 is a substrate pass: the fourteen deprecated modules and the old public names go in `substrate` only. The app already calls `append_input`, `Runtime.resume_with`, and `Runtime.start_producer` for outside events (`FORM-substrate-ui.md`, "Input from outside"). It still calls `Runtime.run` on a `Runtime` it holds to reach a live first run (`dispatcher.py`, `run_table.py`, `one_shot_runs.py`; `pass-6/T0.md`). No card of pass 6 changes substrate-ui production code unless a parallel substrate change forces an import path update; none is listed in `pass-6/CHUNKS.md` for pass 6. `process/` and `_deprecated/` are history.
 
 ## What goes
 
