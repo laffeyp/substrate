@@ -59,7 +59,6 @@ src/substrate/
   trigger/
     __init__.py
     context.py
-    definition.py
     firing.py
     trigger.py
   route/
