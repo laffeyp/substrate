@@ -11,16 +11,22 @@ import pytest
 
 from substrate_testing import runtime_faults
 from substrate.topology.runtime import Runtime
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from substrate.topology.topology import Initial, Topology
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
 HOLD_SECONDS = 2.0
 
 
+def _resumable_pause() -> Topology:
+    return pause_resume_topology
+
+
 async def _paused_then_resumed(root: Path) -> float:
-    await Runtime(root, persistent=True).run(pause_resume_topology)
+    await Runtime(root, persistent=True).run(_resumable_pause())
     started = time.monotonic()
-    resumed = await Runtime(root, persistent=True).resume(
-        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+    resumed = await Runtime(root, persistent=True).resume_with(
+        _resumable_pause(),
+        Initial(approver, ApprovalGranted(approved=True)),
     )
     assert resumed.status == "finalised"
     return time.monotonic() - started
