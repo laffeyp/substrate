@@ -116,12 +116,11 @@ def test_a_namespaced_topology_is_a_part_without_a_start_or_an_end():
         producers=(_WRITER,),
         initial=(Initial(_WRITER, "alone"),),
         termination=finalise_on("Draft"),
-        baseline={"seed": 3},
     )
 
     left = running.namespaced(Side.LEFT)
 
-    assert (left.initial, left.termination, left.baseline) == ((), None, {})
+    assert (left.initial, left.termination) == ((), None)
 
 
 async def test_a_copy_reads_its_own_empty_slot_and_not_the_one_outside(tmp_path):
