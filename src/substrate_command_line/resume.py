@@ -13,7 +13,6 @@ from typing import Any
 import click
 
 from substrate.topology.run_result import RunResult
-from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
 
 from .utils import (
@@ -39,7 +38,7 @@ def _make_input(reference: str) -> object:
 def _resume(topology: Topology, record_root: Path, given: object) -> Coroutine[Any, Any, RunResult]:
     if isinstance(given, Initial):
         return topology.resume(record_root, given)
-    return Runtime(record_root, persistent=True).resume(topology, resume_event=given)
+    raise click.ClickException(f"{type(given).__qualname__} is not an Initial")
 
 
 @click.command()
@@ -49,8 +48,7 @@ def _resume(topology: Topology, record_root: Path, given: object) -> Coroutine[A
     "--input",
     "input_reference",
     required=True,
-    help="path/to/module.py:function, with no arguments: it returns the Initial to go on with, "
-    "or, in the deprecated form, an external event",
+    help="path/to/module.py:function, with no arguments: it returns the Initial to go on with",
 )
 @tail_option
 @verbose_option
