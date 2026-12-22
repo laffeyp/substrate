@@ -8,28 +8,21 @@ import pytest
 from click.testing import CliRunner, Result
 
 from substrate.event.kinds import RUN_FINALISED
-from substrate.producer.input_producer import input_producer
 from substrate.record.record_reader import read_record
-from substrate.topology.topology import Initial, Topology
+from substrate.topology.topology import Initial
 from substrate_command_line import main
 from substrate_command_line.utils import EXIT_CONFIG, EXIT_OK, EXIT_PAUSED
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
-_APPROVER = input_producer(ApprovalGranted)
-stages = Topology(
-    producers=(_APPROVER,),
-    initial=pause_resume_topology.initial,
-    termination=pause_resume_topology.termination,
-    includes=(pause_resume_topology,),
-)
+stages = pause_resume_topology
 no_function = "approval"
 
 
 def approval() -> Initial[ApprovalGranted]:
-    return Initial(_APPROVER, ApprovalGranted(approved=True))
+    return Initial(approver, ApprovalGranted(approved=True))
 
 
-def approval_event() -> ApprovalGranted:
+def not_an_initial() -> ApprovalGranted:
     return ApprovalGranted(approved=True)
 
 
@@ -54,9 +47,8 @@ def _application_events(root: Path) -> list[tuple[str, object]]:
     ]
 
 
-@pytest.mark.parametrize("given", ["approval", "approval_event"])
-def test_a_paused_run_goes_on_to_its_end_with_what_it_is_given(paused: Path, given: str) -> None:
-    result = _resume(paused, "--input", f"{__file__}:{given}")
+def test_a_paused_run_goes_on_to_its_end_with_what_it_is_given(paused: Path) -> None:
+    result = _resume(paused, "--input", f"{__file__}:approval")
 
     frames = list(read_record(paused))
     assert result.exit_code == EXIT_OK, result.output
@@ -83,6 +75,14 @@ def test_an_input_that_is_no_function_is_refused(paused: Path) -> None:
     assert result.exit_code == EXIT_CONFIG
     assert result.stdout == f"{paused}\n"
     assert "no_function is not a function" in result.stderr
+
+
+def test_an_input_that_is_not_an_initial_is_refused(paused: Path) -> None:
+    result = _resume(paused, "--input", f"{__file__}:not_an_initial")
+
+    assert result.exit_code == EXIT_CONFIG
+    assert result.stdout == f"{paused}\n"
+    assert "is not an Initial" in result.stderr
 
 
 def test_a_resume_without_an_input_is_refused(paused: Path) -> None:
