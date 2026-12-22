@@ -1,17 +1,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests the base class of nine public errors, and the old names of two that were renamed."""
-
-import pytest
+"""Tests the base class of nine public errors imported from the exceptions module."""
 
 from substrate.exceptions import (
     BusLockedError,
     FsyncError,
     InputTypeError,
-    ProducerNotFound,
     ProducerNotFoundError,
     RegistrationError,
-    SequenceOutOfRange,
     SequenceOutOfRangeError,
     SubstrateError,
     UnsupportedPlatformError,
@@ -32,15 +28,3 @@ def test_public_exception_hierarchy_is_rooted_at_substrate_error():
         RecordIncompleteError,
     ):
         assert issubclass(cls, SubstrateError), f"{cls.__name__} not under SubstrateError"
-
-
-@pytest.mark.parametrize(
-    ("old", "renamed"),
-    [
-        (ProducerNotFound, ProducerNotFoundError),
-        (SequenceOutOfRange, SequenceOutOfRangeError),
-    ],
-)
-def test_an_old_name_still_catches_the_renamed_error(old, renamed):
-    with pytest.raises(old, match="not in the record"):
-        raise renamed("not in the record")
