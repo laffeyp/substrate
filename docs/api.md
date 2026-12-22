@@ -693,14 +693,6 @@ The size above which a payload's canonical encoding is written to the blob store
 
 A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`). Defined in `substrate.view`.
 
-### `Fragment`
-
-```python
-Fragment(producers=(), views=(), triggers=(), routes=())
-```
-
-Deprecated: use a `Topology` without an initial Producer, and `Topology(includes=...)`. An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. Defined in `substrate.topology`.
-
 ## Errors
 
 Every error on this page derives from `SubstrateError`. `InnerRootRequiredError` is also a `ValueError`, and `RecordNotAtRestError` is also a `RuntimeError`.
