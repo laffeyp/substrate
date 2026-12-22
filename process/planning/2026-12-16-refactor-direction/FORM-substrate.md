@@ -97,8 +97,6 @@ src/substrate/
       summary.py
   runtime/
     __init__.py
-    exceptions.py
-    run_result.py
 ```
 
 The tree above changes only in the commit that changes the code.

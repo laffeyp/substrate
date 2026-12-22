@@ -2,7 +2,6 @@
 # Copyright (C) 2026 Peter Laffey
 """The deprecated runtime package; pass 6 removes its modules before the package itself."""
 
-__all__ = [
-    "exceptions",
-    "run_result",
-]
+from __future__ import annotations
+
+__all__: list[str] = []
