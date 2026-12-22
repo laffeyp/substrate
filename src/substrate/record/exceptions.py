@@ -55,8 +55,5 @@ class UnsupportedFrameVersionError(SubstrateError):
         )
 
 
-UnsupportedFrameVersion = UnsupportedFrameVersionError
-
-
 class ReplayError(SubstrateError):
     pass
