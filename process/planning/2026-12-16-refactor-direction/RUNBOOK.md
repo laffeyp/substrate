@@ -8,7 +8,7 @@
 
 ## Where it stands
 
-*2026-12-21.*
+*2026-12-22.*
 
 | Pass | What it does | State |
 | --- | --- | --- |
@@ -17,14 +17,12 @@
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
 | 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | closed, `pass-5/CLOSE.md` |
-| 6 | the old forms go; the specs are amended | started 2026-12-21; branch `pass6` from substrate `36196eba` and substrate-ui `f188eacc`; cards 001–024, 041–050, 081–095, 131–137, 161–165, 191–202, 221–228, 251–255, 261–266 written; `pass-6/BUILD-ORDER.md` is line F then G; P2 not given |
+| 6 | the old forms go; the specs are amended | closed, `pass-6/CLOSE.md` |
 | after 6 | the annotations come out of both repositories | not started |
 
-New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. Pass 5 moved the callers. The old forms remain until pass 6.
+New and old forms stood side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. Pass 5 moved the callers. Pass 6 deleted the old forms.
 
-Pass 5 began with 629 cards. Under E5, cards 116, 134, 180, 227, 238 and 401 were recut into one-file stages: 1124–1125 replace 116, 1126–1127 replace 134, 1141–1142 replace 180, 1143–1145 replace 401, 1146–1148 replace 227, and 1152–1154 replace 238. Those six originals were not built. Each record is in `pass-5/DECK-recut-NNN.md`. Additive 1151 owns the record follower found during 339; its review is in `pass-5/DECK-record-follower.md`. The active count was 639. Lines A–S of `pass-5/BUILD-ORDER.md` are built.
-
-G1 ran on substrate `86d787ef` and substrate-ui `f188eacc`. `pass-5/CLOSE.md` holds every command, its exit, the plan's gate and the extra searches. The named machine failures are cursor-agent not logged in, Claude's weekly limit (resets 2026-12-23 11:00 America/Los_Angeles), and Codex out of workspace credits. Conformance 06 A1.1 stays deferred.
+Pass 6 began with 92 cards on `pass-6/BUILD-ORDER.md` lines A–H. G1 ran on substrate `596a960a` and substrate-ui `ba5dc60e`. `pass-6/CLOSE.md` holds every command, its exit, the plan's gate and the extra searches. The named machine failures are cursor-agent not logged in, Claude's weekly limit (resets 2026-12-23 11:00 America/Los_Angeles), and Codex out of workspace credits. Conformance 06 A1.1 stays deferred.
 
 On GitHub each pass is the branch `refactor/pass-N` of both repositories. Commits of a live pass are pushed there as they land. Pass 5 is `main` in both: substrate `36196eba`, substrate-ui `f188eacc`. A merge of pass 6 to `main` needs the Architect's word.
 
