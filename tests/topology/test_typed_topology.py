@@ -20,9 +20,8 @@ from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
 from substrate.route import Route, Slot
 from substrate.termination.recipes import all_completed
-from substrate.topology.topology import Fragment, Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.trigger import Once, Trigger
-from substrate.view.standard import kind_buffer
 from substrate_language_models.deterministic_responder import DeterministicResponder
 from tests.support.typed_ensemble import (
     Candidate,
@@ -169,8 +168,6 @@ def test_a_topology_has_every_part_under_its_name(declared: Topology) -> None:
         "routes",
         "initial",
         "termination",
-        "baseline",
-        "external",
     }
 
 
@@ -180,14 +177,6 @@ def test_the_parts_of_a_declaration_have_the_names_they_derive(declared: Topolog
     assert [producer.kind for producer in declared.producers] == [*answering, "adjudicate"]
     assert [trigger.id for trigger in declared.triggers] == ["adjudicate-on-candidate"]
     assert [view.wire_name for view in declared.views] == ["kind-buffer-candidate"]
-
-
-def test_a_topology_gives_its_parts_as_a_fragment(declared: Topology) -> None:
-    fragment = declared.as_fragment()
-
-    assert isinstance(fragment, Fragment)
-    assert fragment.producers == declared.producers
-    assert fragment.triggers == declared.triggers
 
 
 def test_a_trigger_that_starts_an_undeclared_producer_is_refused(declared: Topology) -> None:
@@ -217,10 +206,6 @@ class Pong(Struct, frozen=True):
     n: int
 
 
-class Outside(Struct, frozen=True):
-    tag: str
-
-
 async def _ping(_: None, /) -> AsyncIterator[Ping]:
     yield Ping(1)
 
@@ -246,7 +231,6 @@ async def test_a_trigger_on_two_events_reads_the_slot_a_route_fills(tmp_path: Pa
             ),
         ),
         initial=(Initial(ping, None),),
-        external=(Outside,),
         termination=all_completed(),
     )
 
@@ -256,19 +240,6 @@ async def test_a_trigger_on_two_events_reads_the_slot_a_route_fills(tmp_path: Pa
     assert {"Ping", "Pong"} <= {frame["kind"] for frame in read_record(tmp_path)}
     assert [route.into.wire_name for route in topology.routes] == ["ping"]
     assert [trigger.id for trigger in topology.triggers] == ["pong-on-ping-pong"]
-
-
-class _Side(StrEnum):
-    LEFT = "left"
-
-
-def test_a_namespace_stands_before_the_names_of_a_fragment() -> None:
-    fragment = Fragment(producers=(Producer(_ping, (Ping,)),), views=(kind_buffer(Ping),))
-
-    left = fragment.namespaced(_Side.LEFT)
-
-    assert left.producers[0].kind == "left-ping"
-    assert left.views[0].wire_name == "left-kind-buffer-ping"
 
 
 class _Role(StrEnum):
