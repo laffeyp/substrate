@@ -337,31 +337,6 @@ Export(inner, outer, translate)
 
 One kind of event that crosses from an inner run: the Struct type `inner` on the inner Bus, the Struct type `outer` on the outer one, and the function `translate` from an event of the first to one of the second. `inner` may be a lifecycle event, such as `substrate.event.lifecycle.RunFinalised`.
 
-### `Embedded`
-
-```python
-Embedded.of(topology, emits, *, exports=None, default_export=None, inner_poll_ms=5, key=None, ...)
-```
-
-Deprecated: use `topology_producer`. A Producer whose body runs an inner Runtime at its own record root and exports only the mapped inner kinds onto the outer Bus. `Embedded.of` builds one from an inner topology. Inner `substrate.*` kinds never cross unless an export rule maps them, and unmapped application kinds never cross. The outer record keeps one `ProducerFailed` carrying the inner run id if the inner run does not finalise normally (`EmbeddedRunFailedError`), and the inner record stays complete at its own root.
-
-### `EmbeddedInput`
-
-```python
-EmbeddedInput(inner_root)
-```
-
-Deprecated: use `topology_producer`, whose `record_root` reads the place from any input. The typed input an Embedded Producer is fired with: the path of the inner record root. The outer `TriggerFired` records it, so the inner run is always citable from the outer record. Omitting it raises `InnerRootRequiredError`.
-
-### `embedded_substrate`
-
-```python
-embedded_substrate(topology, *, exports=None, default_export=None, inner_poll_ms=5)
-    -> Callable[[input], AsyncIterator[event]]
-```
-
-Deprecated: use `topology_producer`. The `start` callable `Embedded` wraps: it runs `topology` as an inner substrate and yields the translated outer events. `exports` maps an inner event Struct to an outer Struct type, or to an `(outer_type, transform)` pair. An outer Producer may not emit a `substrate.*` kind, so the inner `RunFinalised` crosses only through `default_export`, an author-named carrier Struct.
-
 ## Failure and home
 
 ### `on_failure`
