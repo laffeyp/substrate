@@ -5,6 +5,3 @@
 
 class ToolCancelledError(Exception):
     pass
-
-
-ToolCancelled = ToolCancelledError
