@@ -69,16 +69,13 @@ with:
 from substrate.producer.producer import Producer
 ```
 
-Files:
+Files (11). Not on this card: `test_append_at_rest.py` (044), `test_inject_event.py` (045), `test_external_event.py` (046) — those cards replace the whole file, including these imports.
 
-- `tests/runtime/test_append_at_rest.py` (both)
 - `tests/runtime/test_budget_wall_seconds.py` (topology)
 - `tests/runtime/test_cancel_before_start.py` (both)
 - `tests/runtime/test_cancel_others.py` (both)
 - `tests/runtime/test_cancel_producer.py` (topology only — `Producer` already from `producer.producer`)
 - `tests/runtime/test_errors_name_the_value.py` (both)
-- `tests/runtime/test_external_event.py` (both)
-- `tests/runtime/test_inject_event.py` (both)
 - `tests/runtime/test_liveness.py` (both)
 - `tests/runtime/test_producer_timeout_error.py` (topology)
 - `tests/runtime/test_resume.py` (both)
@@ -88,7 +85,7 @@ Files:
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "topology\\.definition|producer\\.definition" -- tests/runtime/'` exits 1.
+- `sh -c '! git grep -nE "topology\\.definition|producer\\.definition" -- tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py'` exits 1. The three files 044–046 own still name those paths until those cards.
 
 ### Command exit codes
 
@@ -97,7 +94,7 @@ Files:
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 lint-imports` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_append_at_rest.py tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_external_event.py tests/runtime/test_inject_event.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py` returns 0
 
 ## observation contract
 
@@ -109,7 +106,11 @@ None.
 
 ## done criteria
 
-No `tests/runtime/` file names `topology.definition` or `producer.definition`.
+No `tests/runtime/` file this card lists names `topology.definition` or `producer.definition`.
+
+## notes
+
+Coverage R3: 044–046 rewrite the three files dropped from this list, including these imports.
 
 ## self-review checklist
 

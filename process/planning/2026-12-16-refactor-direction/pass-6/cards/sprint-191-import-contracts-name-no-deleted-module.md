@@ -2,25 +2,25 @@
 id: 191
 status: pending
 phase: 6
-pass_kind: architecture
+pass_kind: docs
 ---
 
 # Sprint 191 — import contracts name no deleted module
 
 ## scope
 
-`pyproject.toml` import-linter contracts name only modules that still exist after pass 6: no `substrate.runtime` package, no `*.definition` modules, no `topology.builder`, no `producer.embedded` or `producer.failure`.
+After card 023 edits `pyproject.toml`, this card changes no file. It asserts that the import-linter contracts name no deleted module: no `substrate.runtime`, no `*.definition`, no `topology.builder`, no `producer.embedded` or `producer.failure`.
 
 ## prerequisites
 
-- 040 (`DECK-src.md`; the fourteen deprecated modules are gone)
+- 023 (`DECK-src.md`; `pyproject.toml` already dropped those tokens when `runtime/` left)
 
 ## context_files
 
-- `../standards/python-form.md`
-- `../sdd-kit-3/AGENTS.md`
-- `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`, "Layers"
-- `pyproject.toml`, as card 040 leaves it
+- `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/standards/python-form.md`
+- `/Users/peterlaffey/Documents/Claude/Projects/Agent Orchestration/sdd-kit-3/AGENTS.md`
+- `process/planning/2026-12-16-refactor-direction/pass-6/cards/sprint-023-remove-runtime-package-and-contracts.md`
+- `pyproject.toml` as card 023 leaves it
 
 ## signal contract
 
@@ -34,7 +34,8 @@ pass_kind: architecture
 
 ### Invariants
 
-- `lint-imports` passes on the finished tree; no deleted module path appears in any contract.
+- No line of `pyproject.toml` changes on this card.
+- Card 023 is the only card that edits the import-linter strings.
 
 ## artifact contract
 
@@ -44,85 +45,46 @@ pass_kind: architecture
 
 ### Files modified
 
-- `pyproject.toml`
-
-### Edits
-
-**`pyproject.toml`**, contract `building blocks: preserve the mapped dependency layers`, the `layers` list.
-
-1. Second layer. Old:
-
-```toml
-  "substrate.producer.embedded | substrate.producer.topology_producer | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.error_to_event",
-```
-
-New:
-
-```toml
-  "substrate.producer.topology_producer | substrate.topology.join | substrate.termination.recipes | substrate.view.standard | substrate.producer.error_to_event",
-```
-
-2. Third layer. Old (one line):
-
-```toml
-  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.definition : substrate.trigger.trigger : substrate.predicate.definition : substrate.predicate.predicate : substrate.producer.definition : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.definition : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.at_rest : substrate.topology.builder :substrate.topology.definition : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils : substrate.runtime",
-```
-
-New:
-
-```toml
-  "substrate.bus : substrate.event : substrate.route : substrate.trigger.context : substrate.trigger.trigger : substrate.predicate.predicate : substrate.producer.producer : substrate.producer.exceptions : substrate.producer.input_producer : substrate.producer.start : substrate.producer.supervisor : substrate.trigger.firing : substrate.view.view : substrate.termination.policy : substrate.termination.terminator : substrate.topology.at_rest : substrate.topology.run_result : substrate.topology.run_start : substrate.topology.runtime : substrate.topology.topology : substrate.record.exceptions : substrate.record.blobstore : substrate.record.framing : substrate.record.inputs : substrate.record.live : substrate.record.locking : substrate.record.read_model : substrate.record.record_reader : substrate.record.record_writer : substrate.record.sidecar : substrate.record.utils",
-```
-
-**`pyproject.toml`**, contract `core implementations remain closed to helpers and higher layers`, `source_modules`. Remove these entries wherever they appear as their own quoted string:
-
-- `substrate.runtime`
-- `substrate.topology.builder`
-- `substrate.topology.definition`
-- `substrate.view.definition`
-- `substrate.predicate.definition`
-- `substrate.producer.definition`
-- `substrate.trigger.definition`
-
-**`pyproject.toml`**, `forbidden_modules` of that same contract. Remove:
-
-- `substrate.producer.embedded`
-
-**`pyproject.toml`**, contracts `general computation imports no adapters…` and `production code imports no test support`, each `source_modules` list. Remove:
-
-- `substrate.runtime`
-- `substrate.trigger.definition`
-- `substrate.producer.embedded`
+- none
 
 ### Content assertions
+
+From the repository root, this command exits 1 (no matches):
 
 ```
 git grep -nP 'substrate\.(runtime|producer\.(definition|embedded|failure)|view\.definition|predicate\.definition|trigger\.definition|topology\.(builder|definition))' -- pyproject.toml
 ```
 
-returns exit 1 (no matches).
+C11a on today's tree (before 023): the same command exits 0 (lines 228–229, 246, 248, 264, 268, 269, 274, 277, 281, 334, 341). After 023 it exits 1; this card runs then.
 
 ### Command exit codes
 
 From the repository root:
 
-- `uv run --locked --extra dev --python 3.12 ruff check pyproject.toml` returns 0
-- `uv run --locked --extra dev --python 3.12 ruff format --check pyproject.toml` returns 0
+- The grep under **Content assertions** exits 1
 - `uv run --locked --extra dev --python 3.12 lint-imports` returns 0
+
+Do not edit `pyproject.toml`. Do not quote pre-023 layer strings as a replacement block.
+
+## observation contract
+
+None.
+
+## rules
+
+- R3: one instance, one card. Card 023 owns the edit; this card is the G0 check that the docs-api-forms inventory still has a card.
 
 ## done criteria
 
-Import contracts describe the pass-6 module graph only.
+`pyproject.toml` as 023 left it names no deleted module, and `lint-imports` passes.
 
 ## notes
 
-Card 192 updates the matching paragraph in `FORM-substrate.md`.
+Coverage R3: the original card quoted the pre-023 layers and named prereq 040, which does not exist (src ends at 024). The edit is 023's.
 
 ## self-review checklist
 
-- [x] Scope is concrete and bounded (one paragraph; one verifiable property of the artifact).
-- [x] `context_files` covers everything the Agent needs to read; design canon included if UI-touching; SDK bridge mappings referenced if LLM-integration.
-- [x] Signal contract's `Emits` list references only tags in `signals/0.1.json`.
-- [x] Artifact contract is gradable: content assertions are concrete, command exit codes are runnable.
-- [x] If `pass_kind: functional` or `observation`: observation contract is present.
-- [x] Sprint sweet spot honored: ≤2 files modified, one concept. (If not, split into a chain.)
+- [x] Scope is concrete and bounded.
+- [x] Signal contract: none — behavior-preserving.
+- [x] Artifact contract is gradable.
+- [x] No file edits; grep-only after 023.

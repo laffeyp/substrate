@@ -68,7 +68,7 @@ Remove `runtime/__init__.py` and the empty `runtime/` package. Update `FORM-subs
 
 ## notes
 
-Cross-package: `pyproject.toml` also appears in CHUNKS docs-api-forms; this card is the authoritative contract update for removals.
+Cross-package: `pyproject.toml` also appears in CHUNKS docs-api-forms; this card is the authoritative contract update for removals. Card 191 asserts after this card; it does not edit the file.
 
 ## self-review checklist
 

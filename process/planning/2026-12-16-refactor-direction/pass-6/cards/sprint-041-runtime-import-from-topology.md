@@ -13,7 +13,7 @@ Every file under `tests/runtime/` that still says `from substrate.runtime.execut
 
 ## prerequisites
 
-- Pass 6 src built through deletion of `src/substrate/runtime/` (cards 001–040), so nothing re-exports `substrate.runtime.execution`.
+- Pass 6 src built through deletion of `src/substrate/runtime/` (cards 001–024), so nothing re-exports `substrate.runtime.execution`.
 
 ## context_files
 
@@ -56,18 +56,15 @@ with:
 from substrate.topology.runtime import Runtime
 ```
 
-Files (20):
+Files (17). Not on this card: `test_append_at_rest.py` (044), `test_inject_event.py` (045), `test_external_event.py` (046) — those cards replace the whole file, including this import.
 
-- `tests/runtime/test_append_at_rest.py`
 - `tests/runtime/test_budget_wall_seconds.py`
 - `tests/runtime/test_cancel_before_start.py`
 - `tests/runtime/test_cancel_others.py`
 - `tests/runtime/test_cancel_producer.py`
 - `tests/runtime/test_errors_name_the_value.py`
-- `tests/runtime/test_external_event.py`
 - `tests/runtime/test_failure_frames.py`
 - `tests/runtime/test_hold_resumed_run_start.py`
-- `tests/runtime/test_inject_event.py`
 - `tests/runtime/test_input_isolation.py`
 - `tests/runtime/test_liveness.py`
 - `tests/runtime/test_producer_timeout_error.py`
@@ -81,16 +78,15 @@ Files (20):
 
 ### Content assertions
 
-- `sh -c '! git grep -n "substrate.runtime.execution" -- tests/runtime/'` exits 1 (no matches).
+- `sh -c '! git grep -n "substrate.runtime.execution" -- tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_failure_frames.py tests/runtime/test_hold_resumed_run_start.py tests/runtime/test_input_isolation.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_robustness_ingestion.py tests/runtime/test_robustness_storage_and_cooldown.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py tests/runtime/test_runtime_liveness.py'` exits 1 (no matches). The three files 044–046 own still name that path until those cards.
 
 ### Command exit codes
 
-- `uv run --locked --extra dev --python 3.12 ruff check tests/runtime/test_append_at_rest.py tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_external_event.py tests/runtime/test_failure_frames.py tests/runtime/test_hold_resumed_run_start.py tests/runtime/test_inject_event.py tests/runtime/test_input_isolation.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_robustness_ingestion.py tests/runtime/test_robustness_storage_and_cooldown.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py tests/runtime/test_runtime_liveness.py` returns 0
+- `uv run --locked --extra dev --python 3.12 ruff check tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_failure_frames.py tests/runtime/test_hold_resumed_run_start.py tests/runtime/test_input_isolation.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_robustness_ingestion.py tests/runtime/test_robustness_storage_and_cooldown.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py tests/runtime/test_runtime_liveness.py` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check` on those same paths returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
-- `uv run --locked --extra dev --python 3.12 lint-imports` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_failure_frames.py tests/runtime/test_hold_resumed_run_start.py tests/runtime/test_input_isolation.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_robustness_ingestion.py tests/runtime/test_robustness_storage_and_cooldown.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py tests/runtime/test_runtime_liveness.py` returns 0
 
 ## observation contract
 
@@ -103,11 +99,11 @@ None; pytest is the check.
 
 ## done criteria
 
-No file under `tests/runtime/` names `substrate.runtime.execution`.
+None of the 17 files this card lists names `substrate.runtime.execution`.
 
 ## notes
 
-Later cards retarget other deprecated paths and replace `resume_event` / `append_at_rest`; this card is import-only.
+Later cards retarget other deprecated paths and replace `resume_event` / `append_at_rest`; this card is import-only. Coverage R3: 044–046 rewrite the three files dropped from this list, including the `Runtime` import.
 
 ## self-review checklist
 

@@ -66,7 +66,7 @@ Cards here change these files outside the 30-file list; builders commit them in 
 | `process/planning/2026-12-16-refactor-direction/FORM-substrate.md` | 014–024 (tree lines per removed module); 023 removes entire `runtime/` block |
 | `pyproject.toml` | 023 (`import-linter` layers and `source_modules` drop `substrate.runtime`, `*.definition`, `topology.builder`, `producer.embedded`) |
 
-**Build order.** Finish src cards 001–024 before tests-runtime (041+) and tests-other (081+). `docs-api-forms` (191+) may align `FORM-substrate.md` / `pyproject.toml` if anything remains.
+**Build order.** Finish src cards 001–024 before tests-runtime (041+) and tests-other (081+). Card 023 is the only edit of `pyproject.toml` import-linter strings; card 191 asserts after 023 (no second edit).
 
 **Tests outside this deck.** `tests/runtime/test_append_at_rest.py`, `test_external_event.py`, `test_inject_event.py`, `test_resume.py`, and other CHUNKS tests-runtime/tests-other files retarget in decks 041–130.
 

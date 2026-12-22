@@ -175,3 +175,42 @@ git grep -n baseline -- tests/event/test_lifecycle_structs.py tests/record/test_
 | --- | --- |
 | G0 rows assumed import-path grep was enough | A full read (K4) shows alias-contract tests and `RunStarted.baseline` fixtures; pattern card 083 and remove card 082. |
 | Card 008 runs `test_lifecycle_structs.py` | Card 251 must build after 008 so that pytest line exits 0. |
+
+## S4 — overflow (cards 261–264), coverage R2
+
+Not on `CHUNKS.md`. Coverage found live callers after src 009, 010, and 020. Numbers 256–260 stay unused.
+
+### S4 inventory
+
+Tree: substrate `43060ff2` (source same as `28293b02`).
+
+| Path | Line | What | Card |
+| --- | --- | --- | --- |
+| `tests/topology/test_describe.py` | 18, 106 | `from substrate.producer.embedded import Embedded`; `Embedded.of(...)` | 261 |
+| `src/substrate_command_line/resume.py` | 16, 42, 52–53 | `Runtime`; `resume(topology, resume_event=given)`; deprecated-form help | 262 |
+| `tests/substrate_command_line/test_resume.py` | 32–33, 57 | `approval_event()`; parametrize includes that factory | 263 |
+| `tests/substrate_command_line/test_validate.py` | 34–48, 83 | `external=external`; `with_an_external_event` | 264 |
+
+Commands (all exit 0 today):
+
+```text
+git grep -n 'from substrate.producer.embedded import Embedded' -- tests/topology/test_describe.py
+git grep -n 'resume_event=' -- src/substrate_command_line/resume.py
+git grep -n approval_event -- tests/substrate_command_line/test_resume.py
+git grep -n 'external=external' -- tests/substrate_command_line/test_validate.py
+```
+
+### S4 card table
+
+| NNN | slug | kind | files | prerequisites |
+| --- | --- | --- | --- | --- |
+| 261 | describe-uses-topology-producer | fold | `tests/topology/test_describe.py` | src 020; pattern 091 |
+| 262 | resume-cli-takes-only-initial | finish | `src/substrate_command_line/resume.py` | src 010 |
+| 263 | resume-cli-tests-drop-approval-event | finish | `tests/substrate_command_line/test_resume.py` | 262 |
+| 264 | validate-tests-drop-external | finish | `tests/substrate_command_line/test_validate.py` | src 009 |
+
+### S4 gaps filled
+
+| Gap | Ground |
+| --- | --- |
+| Four files missed by S0 module-path greps over CHUNKS paths | Coverage R2 independent search; Fowler Remove Dead Code: search for callers, then delete. |

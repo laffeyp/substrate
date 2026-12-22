@@ -59,8 +59,8 @@ Output: 89 lines (2026-12-21).
 
 | Card | Slug | Kind | Files | Prerequisites |
 | --- | --- | --- | --- | --- |
-| 041 | runtime-import-from-topology | retarget | 18 test modules | src pass 6 removes `substrate.runtime.execution` re-export |
-| 042 | central-module-imports-in-runtime-tests | retarget | 12 test modules | 041 |
+| 041 | runtime-import-from-topology | retarget | 17 test modules (not `test_append_at_rest.py`, `test_inject_event.py`, `test_external_event.py`) | src pass 6 removes `substrate.runtime.execution` re-export |
+| 042 | central-module-imports-in-runtime-tests | retarget | 11 test modules (same three files left to 044–046) | 041 |
 | 043 | view-import-in-robustness-failures | retarget | `test_robustness_failures.py` | 041 |
 | 044 | append-at-rest-tests-use-append-input | finish | `test_append_at_rest.py` | 042; `pause_resume.py` without `external=` |
 | 045 | inject-event-tests-use-start-producer | finish | `test_inject_event.py` | 041 |
@@ -72,7 +72,7 @@ Output: 89 lines (2026-12-21).
 
 ## Coverage
 
-Every inventory line maps to 041–049. `test_budget.py` and `robustness_topologies.py` are covered by 050 (no instances).
+Every inventory line maps to 041–049. `test_budget.py` and `robustness_topologies.py` are covered by 050 (no instances). Import lines in `test_append_at_rest.py`, `test_inject_event.py`, and `test_external_event.py` belong to 044–046 only (coverage R3).
 
 ## Gaps filled (B5)
 
@@ -80,6 +80,7 @@ Every inventory line maps to 041–049. `test_budget.py` and `robustness_topolog
 | --- | --- |
 | `pause_resume.py` not on CHUNKS | Parallel change: tests-runtime cannot import a topology that still passes `external=` once pass 6 src drops the parameter; recorded under Cross-package. |
 | `resume.frames.json` not on CHUNKS | Same characterization pin pattern as pass 5 card 127; fixture update is part of the pin test’s concept (card 048). |
+| 041/042 also listed files 044–046 replace whole | Coverage R3: one instance, one card. Those three files stay on 044–046. |
 
 ## Probes (K3)
 

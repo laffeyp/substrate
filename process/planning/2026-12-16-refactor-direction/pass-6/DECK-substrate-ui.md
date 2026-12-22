@@ -80,6 +80,28 @@ Cards 229–250: unused (S2).
 
 None. T0, the plan pass-6 bullet on `Runtime.run`, and `FORM-substrate-ui.md` fix the held-`Runtime` exception; no writer choice.
 
+## S4 — overflow card 265, coverage R2
+
+`.importlinter` is not on `CHUNKS.md` and not among the eight held-`Runtime.run` files. Coverage found four lines that name modules src 017 and 023 delete. Cards 221–228 do not stop; the names would remain in the app contracts.
+
+### S4 inventory
+
+Tree: substrate-ui `f188eacc`.
+
+```text
+git grep -nE 'substrate\.(runtime|topology\.definition)' -- .importlinter
+```
+
+Lines 56–57 (`public-names-only`) and 75, 77 (`session-below-daemon`).
+
+### S4 card table
+
+| # | slug | kind | file | prereq |
+| --- | --- | --- | --- | --- |
+| 265 | ui-importlinter-drops-deleted-modules | finish | `.importlinter` | substrate 023; install script |
+
+`substrate.topology.runtime` and `substrate.topology.topology` stay forbidden.
+
 ## Probes (K3)
 
 None.
