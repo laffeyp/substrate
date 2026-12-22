@@ -158,7 +158,7 @@ async def test_a_threshold_count_run_started_after_a_run_finalised_counts_from_z
     assert second.run_id != first.run_id
     kinds = [e["kind"] for e in read_record(root)]
     second_run = kinds[kinds.index(RUN_FINALISED) + 1 :]
-    assert second_run[0] == RUN_STARTED and second_run[1] == "Asked"
+    assert second_run[:4] == [RUN_STARTED, TRIGGER_FIRED, PRODUCER_STARTED, "Asked"]
     assert second_run.index("Answered") < second_run.index(RUN_FINALISED), (
         "the new run finalised before its own threshold of one Answered"
     )

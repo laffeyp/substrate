@@ -23,12 +23,14 @@ from ..record.record_reader import hot_segment, recover_and_read, resolve_blob_p
 from ..record.record_writer import RecordWriter
 from ..termination.policy import Decision
 from .run_start import prepare_outside_start
+from .topology import refuse_reserved_input
 
 if TYPE_CHECKING:
     from .topology import Initial
 
 
 def append_input(record_root: Path | str, initial: Initial[Any]) -> int:
+    refuse_reserved_input(initial)
     root = Path(record_root)
     if not root.exists() or hot_segment(root) is None:
         raise RecordNotAtRestError(f"no record at {root}")

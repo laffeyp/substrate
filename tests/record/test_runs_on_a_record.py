@@ -110,7 +110,7 @@ async def test_narration_summary_on_two_runs_reports_the_latest_run(tmp_path: Pa
     await _two_finalised_runs(root)
     finalised = narration_summary(root)
     assert finalised.finalised is True
-    assert finalised.producers_started == 3
+    assert finalised.producers_started == 5
 
     at_rest = tmp_path / "rest"
     await _finalised_then_at_rest(at_rest)

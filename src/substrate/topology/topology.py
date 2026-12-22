@@ -44,6 +44,18 @@ class Initial[In]:
     input: In
 
 
+def refuse_reserved_input(initial: Initial[Any]) -> None:
+    given = initial.input
+    if given is None:
+        return
+    kind = recorded_kind(type(given))
+    if _is_reserved(kind):
+        raise RegistrationError(
+            f"input kind {kind!r} uses the reserved {RESERVED_PREFIX!r} namespace; "
+            "an input event must be an application event, never a lifecycle frame."
+        )
+
+
 @_dc(frozen=True)
 class Topology:
     producers: tuple[_Producer[Any, Any], ...] = ()
@@ -148,6 +160,7 @@ class Topology:
             self.refuse_undeclared(initial)
 
     def refuse_undeclared(self, initial: Initial[Any]) -> None:
+        refuse_reserved_input(initial)
         if initial.producer.kind not in {producer.kind for producer in self.producers}:
             raise RegistrationError(f'initial "{initial.producer.kind}" — unknown Producer kind.')
 
