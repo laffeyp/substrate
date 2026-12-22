@@ -98,7 +98,6 @@ src/substrate/
   runtime/
     __init__.py
     exceptions.py
-    external_event.py
     run_result.py
 ```
 
