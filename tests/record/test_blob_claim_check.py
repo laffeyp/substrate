@@ -7,14 +7,15 @@ from msgspec import Struct
 from substrate.record.live import attach
 from substrate.record.projections.provenance import view_at
 from substrate.record.record_reader import read_record, resolve_blob_payload
-from substrate.runtime.execution import Runtime
+from substrate.topology.runtime import Runtime
+from substrate.producer.input_producer import input_producer
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import any_of, pause_await_input
 from substrate.termination.policy import quiescence
 from substrate.view.standard import kind_latest
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.trigger import Ctx, Trigger
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
 
 BLOB_LEN = BLOB_THRESHOLD_BYTES + 1
@@ -34,6 +35,9 @@ class ResumedSaw(Struct, frozen=True):
 
 class Go(Struct, frozen=True):
     ok: bool
+
+
+_GO = input_producer(Go)
 
 
 async def emit_big(_input):
@@ -60,7 +64,7 @@ _live = Producer(live_saw, (LiveSaw,))
 _resumed = Producer(resumed_saw, (ResumedSaw,))
 
 topo = Topology(
-    producers=(_emit, _live, _resumed),
+    producers=(_emit, _live, _resumed, _GO),
     views=(_latest_big,),
     initial=(Initial(_emit, input=None),),
     triggers=(
@@ -86,7 +90,6 @@ topo = Topology(
         ),
         quiescence(),
     ),
-    external=(Go,),
 )
 
 
@@ -100,7 +103,10 @@ async def test_view_sees_full_payload_live_and_after_resume(tmp_path):
     assert paused.status == "paused"
     assert "LiveSaw" in _kinds(root), "live View must see the inline payload"
 
-    resumed = await Runtime(root, persistent=True).resume(topo, resume_event=Go(ok=True))
+    resumed = await Runtime(root, persistent=True).resume_with(
+        topo,
+        Initial(_GO, Go(ok=True)),
+    )
     kinds = _kinds(root)
     assert "substrate.PredicateQuarantined" not in kinds, "resumed View held a blob stub"
     assert "substrate.InputBuildFailed" not in kinds
