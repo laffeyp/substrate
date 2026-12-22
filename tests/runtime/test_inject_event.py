@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests `Runtime.inject_event`: an external event lands with no producer and fires its Trigger."""
+"""Tests `Runtime.start_producer`: an outside Producer starts mid-run and fires its Trigger."""
 
 from __future__ import annotations
 
@@ -11,14 +11,13 @@ from collections.abc import AsyncIterator
 import pytest
 from msgspec import Struct
 
+from substrate.producer.input_producer import input_producer
+from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
-from substrate.trigger import Trigger
-from substrate.exceptions import RegistrationError
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial, Topology
+from substrate.trigger import PerEvent, Trigger
 
 
 class Beat(Struct, frozen=True):
@@ -44,11 +43,14 @@ async def _respond(given: dict[str, str]) -> AsyncIterator[MarkResponse]:
     yield MarkResponse(saw=given["label"])
 
 
+_MARK_INPUTS = input_producer(ExternalMark)
+
+
 def _inject_topo() -> Topology:
     pulse = Producer(_pulse, (Beat,))
     responder = Producer(_respond, (MarkResponse,))
     return Topology(
-        producers=(pulse, responder),
+        producers=(pulse, responder, _MARK_INPUTS),
         initial=(Initial(pulse, input=None),),
         triggers=(
             Trigger(
@@ -59,7 +61,6 @@ def _inject_topo() -> Topology:
             ),
         ),
         termination=quiescence(),
-        external=(ExternalMark,),
     )
 
 
@@ -68,8 +69,9 @@ async def test_inject_event_lands_on_record_with_producer_null_and_fires_trigger
     runtime = Runtime(tmp_path / "rec")
 
     async def _fire():
-        await asyncio.sleep(0.2)
-        runtime.inject_event(ExternalMark(label="hello", tier="soft"))
+        while not runtime.is_running():
+            await asyncio.sleep(0.01)
+        runtime.start_producer(Initial(_MARK_INPUTS, ExternalMark(label="hello", tier="soft")))
 
     await asyncio.gather(runtime.run(_inject_topo()), _fire())
 
@@ -77,38 +79,26 @@ async def test_inject_event_lands_on_record_with_producer_null_and_fires_trigger
     marks = [e for e in envs if e["kind"] == "ExternalMark"]
     assert len(marks) == 1
     assert marks[0]["payload"] == {"label": "hello", "tier": "soft"}
-    assert marks[0].get("producer") is None
+    assert marks[0]["producer"]["kind"] == _MARK_INPUTS.kind
     responses = [e for e in envs if e["kind"] == "MarkResponse"]
     assert len(responses) == 1
     assert responses[0]["payload"]["saw"] == "hello"
-
-
-def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
-
-    class _ForgedLifecycle(Struct, frozen=True):
-        pass
-
-    _ForgedLifecycle.__name__ = "substrate.ProducerStarted"
-
-    runtime = Runtime(tmp_path / "rec")
-    with pytest.raises(RegistrationError, match="reserved"):
-        runtime.inject_event(_ForgedLifecycle())
 
 
 @pytest.mark.asyncio
 async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
     runtime = Runtime(tmp_path / "rec")
 
-    async def _await_live() -> None:
+    async def _fire_from_worker():
         while not runtime.is_running():
             await asyncio.sleep(0.01)
-
-    async def _fire_from_worker():
-        await _await_live()
         loop = asyncio.get_running_loop()
 
         def _worker():
-            loop.call_soon_threadsafe(runtime.inject_event, ExternalMark(label="from-thread"))
+            loop.call_soon_threadsafe(
+                runtime.start_producer,
+                Initial(_MARK_INPUTS, ExternalMark(label="from-thread")),
+            )
 
         t = threading.Thread(target=_worker, daemon=True)
         t.start()
@@ -125,4 +115,4 @@ async def test_inject_event_cross_thread_via_call_soon_threadsafe(tmp_path):
 def test_inject_event_before_run_raises_runtimeerror(tmp_path):
     runtime = Runtime(tmp_path / "rec")
     with pytest.raises(RuntimeError, match="no live state"):
-        runtime.inject_event(ExternalMark(label="early"))
+        runtime.start_producer(Initial(_MARK_INPUTS, ExternalMark(label="early")))
