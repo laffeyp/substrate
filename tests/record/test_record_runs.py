@@ -13,8 +13,9 @@ from pathlib import Path
 import pytest
 
 from substrate.record.record_reader import read_record
-from substrate.runtime.execution import Runtime
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from substrate.topology.runtime import Runtime
+from substrate.topology.topology import Initial
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
 
 FOLLOW_RECORD = """
@@ -62,12 +63,14 @@ async def test_a_follower_started_before_the_first_run_receives_every_frame_of_b
     async with following_record(root) as process:
         paused = await Runtime(root, persistent=True).run(pause_resume_topology)
         assert paused.status == "paused"
-        finished = await Runtime(root, persistent=True).resume(
-            pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+        finished = await Runtime(root, persistent=True).resume_with(
+            pause_resume_topology,
+            Initial(approver, ApprovalGranted(approved=True)),
         )
         assert finished.status == "finalised"
-        again = await Runtime(root, persistent=True).resume(
-            pause_resume_topology, resume_event=ApprovalGranted(approved=True)
+        again = await Runtime(root, persistent=True).resume_with(
+            pause_resume_topology,
+            Initial(approver, ApprovalGranted(approved=True)),
         )
         assert again.status == "finalised"
 
