@@ -98,9 +98,7 @@ src/substrate/
   runtime/
     __init__.py
     exceptions.py
-    execution.py
     external_event.py
-    lifecycle_events.py
     run_result.py
 ```
 
