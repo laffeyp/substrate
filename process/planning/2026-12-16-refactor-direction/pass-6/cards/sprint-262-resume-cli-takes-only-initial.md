@@ -13,7 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- Pass 6 src card 010 removes `Runtime.resume(..., resume_event=)` (`DECK-src.md`).
+- none
+
+This card lands before src 010. `Runtime.resume(..., resume_event=)` still exists; this file stops calling it so whole-tree mypy (which includes `src/substrate_command_line`) stays green when 010 deletes the method.
 
 ## context_files
 

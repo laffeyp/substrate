@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 042
-- `tests/support/pause_resume.py` without `external=` (deck Cross-package).
+- 081 (`tests.support.pause_resume` exports `approver`; no `external=`)
 
 ## context_files
 
@@ -49,29 +49,17 @@ pass_kind: architecture
 - `tests/runtime/test_resume.py`
 - `tests/fixtures/characterization/resume.frames.json`
 
-**Imports.** After the existing imports from `tests.support.pause_resume`, add:
-
-```python
-from substrate.producer.input_producer import input_producer
-```
+**Imports.** Add `approver` to the existing import from `tests.support.pause_resume`. Do not add a second `input_producer(ApprovalGranted)`.
 
 **Module helpers** (after imports, before `_FIXTURE_DIR`):
 
 ```python
-_APPROVAL_INPUTS = input_producer(ApprovalGranted)
-
-
 def _resumable_pause() -> Topology:
-    return Topology(
-        producers=(_APPROVAL_INPUTS,),
-        initial=pause_resume_topology.initial,
-        termination=pause_resume_topology.termination,
-        includes=(pause_resume_topology,),
-    )
+    return pause_resume_topology
 
 
 def _approval() -> Initial:
-    return Initial(_APPROVAL_INPUTS, ApprovalGranted(approved=True))
+    return Initial(approver, ApprovalGranted(approved=True))
 ```
 
 **`test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq`.** Replace every `pause_resume_topology` argument to `run` / `resume` with `_resumable_pause()`. Replace:
@@ -99,7 +87,7 @@ Old:
 New:
 
 ```python
-    assert approval["producer"]["kind"] == _APPROVAL_INPUTS.kind
+    assert approval["producer"]["kind"] == approver.kind
 ```
 
 **`_run_pause_resume`.** Use `_resumable_pause()` and:
@@ -118,21 +106,15 @@ New:
 
 ```python
         await Runtime(root, persistent=True).resume_with(
-            _resumable_pause(), Initial(_APPROVAL_INPUTS, Reserved())
+            _resumable_pause(), Initial(approver, Reserved())
         )
 ```
 
-**`_all_completed_pause_topology`.** Remove `external=(ApprovalGranted,)`. Add at the top of the topology definition:
-
-```python
-    producers=(_APPROVAL_INPUTS, stage1_producer, stage2_producer),
-```
-
-and wrap with `includes` if needed, or define:
+**`_all_completed_pause_topology`.** Remove `external=(ApprovalGranted,)`. Do not add a second approval producer. Define:
 
 ```python
 _all_completed_pause_topology = Topology(
-    producers=(_APPROVAL_INPUTS,),
+    producers=(),
     initial=pause_resume_topology.initial,
     termination=any_of(
         pause_await_input(paused_when, resume_condition="ApprovalGranted"),
@@ -142,7 +124,7 @@ _all_completed_pause_topology = Topology(
 )
 ```
 
-Remove the old block that listed `stage1_producer`, `stage2_producer`, `triggers`, and `external=` separately (the included topology already holds those parts).
+Remove the old block that listed `stage1_producer`, `stage2_producer`, `triggers`, and `external=` separately (the included topology already holds those parts, including `approver`).
 
 **`test_resume_on_all_completed_fails_loud_instead_of_hanging`.** Use `_all_completed_pause_topology` as revised and `resume_with(..., _approval())`.
 
@@ -156,7 +138,7 @@ If the pin fails, replace `tests/fixtures/characterization/resume.frames.json` w
 
 ### Content assertions
 
-- `sh -c '! grep -nE "resume_event=|external=" tests/runtime/test_resume.py'` exits 1.
+- `sh -c '! grep -nE "resume_event=|external=" tests/runtime/test_resume.py'` exits 0.
 
 ### Command exit codes
 

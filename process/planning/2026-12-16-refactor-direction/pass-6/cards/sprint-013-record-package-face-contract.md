@@ -13,7 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 002, 011
+- 011
+
+The alias still exists in `record/exceptions.py` until card 002. This card only stops re-exporting it.
 
 ## artifact contract
 
@@ -35,7 +37,7 @@ Remove `UnsupportedFrameVersion` from import and `__all__`; keep `UnsupportedFra
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/record/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/record/test_unsupported_frame_version.py` returns 0
+Do not pytest `tests/record/test_unsupported_frame_version.py` on this card: it still asserts the alias and `baseline=None` until card 253.
 
 ## signal contract
 

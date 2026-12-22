@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 042
-- A pass-6 card has removed `external=` from `tests/support/pause_resume.py` (see deck Cross-package).
+- 081 (`tests.support.pause_resume` exports `approver`; no `external=`)
 
 ## context_files
 
@@ -88,6 +88,7 @@ from substrate.topology.topology import Initial, Topology
 from tests.support.pause_resume import (
     ApprovalGranted,
     Stage1Done,
+    approver,
     pause_resume_topology,
     paused_when,
 )
@@ -98,7 +99,6 @@ class Note(Struct, frozen=True):
 
 
 _NOTE_INPUTS = input_producer(Note)
-_APPROVAL_INPUTS = input_producer(ApprovalGranted)
 
 
 def _pausing() -> Topology:
@@ -112,7 +112,7 @@ def _pausing() -> Topology:
 
 def _resumable_with_notes() -> Topology:
     return Topology(
-        producers=(_NOTE_INPUTS, _APPROVAL_INPUTS),
+        producers=(_NOTE_INPUTS,),
         initial=pause_resume_topology.initial,
         termination=any_of(
             pause_await_input(paused_when, resume_condition="ApprovalGranted"),
@@ -160,7 +160,7 @@ async def test_a_record_appended_at_rest_still_resumes(tmp_path: Path) -> None:
 
     result = await Runtime(root, persistent=True).resume_with(
         _resumable_with_notes(),
-        Initial(_APPROVAL_INPUTS, ApprovalGranted(approved=True)),
+        Initial(approver, ApprovalGranted(approved=True)),
     )
     assert result.status == "finalised"
     envs = list(read_record(root))
@@ -221,6 +221,12 @@ async def test_an_append_to_a_finalised_record_starts_the_next_run_and_ends_at_r
     assert "Note" in [e["kind"] for e in added]
     assert added[-1]["kind"] == TERMINATION_MATCHED
     assert after[seq]["kind"] == "Note"
+    assert [e["seq"] for e in after] == list(range(len(after)))
+    assert added[-1]["payload"] == {
+        "policy": before[0]["payload"]["topology"]["policies"][0],
+        "decision": Decision.PAUSE_AWAIT_INPUT.value,
+    }
+    assert "previous_run_id" not in before[0]["payload"]
     started = added[0]["payload"]
     assert started["run_id"] != result.run_id
     assert started["previous_run_id"] == result.run_id
@@ -236,15 +242,16 @@ async def test_a_record_appended_at_rest_after_its_end_resumes_the_run_it_starte
     topo = _resumable_with_notes()
     await Runtime(root, persistent=True).run(topo)
     await Runtime(root, persistent=True).resume_with(
-        topo, Initial(_APPROVAL_INPUTS, ApprovalGranted(approved=True))
+        topo, Initial(approver, ApprovalGranted(approved=True))
     )
     append_input(root, Initial(_NOTE_INPUTS, Note(text="between runs")))
     at_rest = list(read_record(root))
     second_run = [e for e in at_rest if e["kind"] == RUN_STARTED][1]["payload"]["run_id"]
     assert at_rest[-1]["kind"] == TERMINATION_MATCHED
+    assert at_rest[-1]["payload"]["resume_condition"] == "ApprovalGranted"
 
     result = await Runtime(root, persistent=True).resume_with(
-        topo, Initial(_APPROVAL_INPUTS, ApprovalGranted(approved=True))
+        topo, Initial(approver, ApprovalGranted(approved=True))
     )
 
     assert result.status == "finalised"
@@ -283,7 +290,7 @@ async def test_a_live_run_holds_the_lock(tmp_path: Path) -> None:
 
 ### Content assertions
 
-- `sh -c '! grep -nE "append_at_rest|substrate\\.runtime" tests/runtime/test_append_at_rest.py'` exits 1.
+- `sh -c '! grep -nE "append_at_rest|substrate\\.runtime" tests/runtime/test_append_at_rest.py'` exits 0.
 - `grep -n append_input tests/runtime/test_append_at_rest.py` exits 0.
 
 ### Command exit codes

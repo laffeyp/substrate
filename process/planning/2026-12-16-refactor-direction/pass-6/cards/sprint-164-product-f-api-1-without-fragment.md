@@ -9,11 +9,11 @@ pass_kind: docs
 
 ## scope
 
-In `docs/specs/product_spec/draft8.md`, replace **F-API-1** (lines 606–612) so the public API lists `Topology.run` as the way to run a topology, `Runtime` only for code that constructs a Runtime to reach a live run (`await runtime.run()` on that instance, not `run(topology)`), drops `Fragment`, and names composition and outside-input surfaces — matching `docs/api.md` and `pass-6/T0.md`.
+In `docs/specs/product_spec/draft8.md`, replace **F-API-1** (lines 606–612) so the public API lists `Topology.run` as the way to run a topology, `Runtime` only for code that constructs a Runtime to reach a live run (`await runtime.run(topology)` on that instance; `Topology.run` is the way to start from a declaration), drops `Fragment`, and names composition and outside-input surfaces — matching `docs/api.md` and `pass-6/T0.md`.
 
 ## prerequisites
 
-- none
+- 163 (same file; quote F-API-1 by id, not by inventory line number)
 
 ## context_files
 
@@ -55,8 +55,9 @@ Replace lines 606–612 (the full `- **F-API-1**` bullet) with:
 ```markdown
 - **F-API-1** The nine pieces, `Topology` (with `includes` for
   composition), `Initial`, `Runtime` (machinery under `Topology.run`;
-  code that holds a live run constructs one and awaits `runtime.run()`
-  on that instance — not `run(topology)`), `input_producer`,
+  code that holds a live run constructs one and awaits
+  `runtime.run(topology)` on that instance; `Topology.run` is the way
+  to start from a declaration), `input_producer`,
   `topology_producer`, `append_input`, standard Views, standard
   policies, the typed `Record` read surface, replay and inspection
   helpers, and the conformance helpers are the public API, exported
@@ -66,7 +67,7 @@ Replace lines 606–612 (the full `- **F-API-1**` bullet) with:
 
 ### Content assertions
 
-- `sh -c "grep -A8 '^- \*\*F-API-1\*\*' docs/specs/product_spec/draft8.md | grep -q 'not \\\`run(topology)\\\`'"` returns 0.
+- `sh -c "grep -A8 '^- \*\*F-API-1\*\*' docs/specs/product_spec/draft8.md | grep -q 'runtime.run(topology)'"` returns 0.
 - `sh -c "grep -A8 '^- \*\*F-API-1\*\*' docs/specs/product_spec/draft8.md | grep -q input_producer"` returns 0.
 - `sh -c "grep -A8 '^- \*\*F-API-1\*\*' docs/specs/product_spec/draft8.md | grep -qv Fragment"` returns 0.
 - `sh -c "test \$(grep -c '^- \*\*F-API-1\*\*' docs/specs/product_spec/draft8.md) -eq 1"` returns 0.

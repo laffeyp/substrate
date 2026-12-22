@@ -13,7 +13,7 @@ pass_kind: docs
 
 ## prerequisites
 
-- 040
+- 024 (src block ends at 024)
 
 ## context_files
 
@@ -65,10 +65,10 @@ git grep -n 'Runtime.run.*hold' process/planning/2026-12-16-refactor-direction/F
 returns exit 0.
 
 ```
-sh -c 'git grep -n append_at_rest process/planning/2026-12-16-refactor-direction/FORM-substrate-ui.md | git grep -v "What pass 5"'
+sh -c 'git grep -n append_at_rest -- process/planning/2026-12-16-refactor-direction/FORM-substrate-ui.md | grep -v "What pass 5" | grep -v append_input'
 ```
 
-returns exit 1 (no `append_at_rest` outside the pass-5 historical table).
+returns exit 1 (`grep -v` on the pipe, not a second `git grep`). The "Input from outside" table may still name `append_at_rest` on the same line as `append_input`; that line is dropped by `grep -v append_input`.
 
 ### Command exit codes
 

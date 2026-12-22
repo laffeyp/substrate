@@ -50,24 +50,7 @@ pass_kind: docs
 
 ### Edits
 
-1. **"Changes from DRAFT 5"** (lines 17–33). Replace the sentence that begins `a topology is a frozen` through `not a factory function executed against a TopologyBuilder (§2, §16)` with:
-
-```markdown
-**Changes from DRAFT 5** (design-amendment pass, boundary refactor
-sequence stage 2, 2026-11-24): a topology is a frozen, validated
-`Topology` declaration run by `await topology.run(record_root, …)`,
-not a factory function executed against a `TopologyBuilder` (§2, §16); a Producer is declared from a
-typed `Body[In, Out]` with a typed input, not `start(input: Any)`
-(§16); a Trigger is a frozen typed `Trigger[E, In]` referencing its
-Producer by object, not the tuple with a `producer_factory` (§16); a
-View names what it listens to with `on`, not a separate `Subscription`
-value (§16); the typed `Record` read surface returns and the
-inspection queries become methods on it, not free `load_record` /
-`RunRecord` functions (§14, §16); the import contract lets the CLI
-import the named public modules, not only `substrate.api` (§16, §22.5),
-because `api.py` retires. The append cycle, record format, replay
-levels, constants, and conformance mapping are unchanged.
-```
+1. **"Changes from DRAFT 5"** (lines 17–33, the whole paragraph). Replace that range. Old block is the paragraph as it stands, from `**Changes from DRAFT 5` through `vocabulary v0.5.`. In the replacement, change only the topology sentence: `run by Runtime.run(topology: Topology)` becomes `run by await topology.run(record_root, …)`. Leave the Producer, Trigger, subscription, Record, import-contract, grounds, and companion sentences as they are. Do not paste those later sentences a second time.
 
 2. **§2 System overview** (line 188). Old:
 

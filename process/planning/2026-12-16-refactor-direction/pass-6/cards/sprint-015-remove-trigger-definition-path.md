@@ -14,6 +14,7 @@ Remove the deprecated re-export; use `trigger/trigger.py`.
 ## prerequisites
 
 - 011
+- 266 (`pyproject.toml` no longer names `substrate.trigger.definition`; the commit hook runs `lint-imports`)
 
 ## artifact contract
 

@@ -47,12 +47,12 @@ pass_kind: docs
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "substrate\\.runtime\\.|topology\\.definition|producer\\.definition|view\\.definition|external_event|append_at_rest|resume_event=|inject_event" -- tests/runtime/test_budget.py tests/runtime/robustness_topologies.py'` exits 1 (no matches).
+- `sh -c '! git grep -nE "substrate\\.runtime\\.|topology\\.definition|producer\\.definition|view\\.definition|external_event|append_at_rest|resume_event=|inject_event" -- tests/runtime/test_budget.py tests/runtime/robustness_topologies.py'` exits 0 (no matches). `git grep` exits 1 when it finds nothing; `!` flips that to 0.
 
 ### Command exit codes
 
 - `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_budget.py tests/runtime/robustness_topologies.py` returns 0
-- The grep under **Content assertions** exits 1
+- The grep under **Content assertions** exits 0
 
 ## observation contract
 

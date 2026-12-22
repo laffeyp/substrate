@@ -52,9 +52,9 @@ None — documentation. Signal contract: none — behavior-preserving.
 
 ### Steps
 
-Replace lines 1085–1127 (from `### 6.5 Halt-with-resume UX` through the paragraph ending "documents why.") with:
+Replace lines 1085–1127 (from `### 6.5 Halt-with-resume UX` through the paragraph ending "documents why.") with the block below. The inner CLI sample is a four-backtick fence so it does not close this card fence:
 
-```markdown
+````markdown
 ### 6.5 Halt-with-resume UX
 
 A run that pauses on `pause-await-input`:
@@ -100,16 +100,19 @@ policy still returns CONTINUE is recorded as a `RunFinalised` with reason
 `"stuck_quiescent"` and FAILS loudly rather than hanging — but the correct
 fix is to choose a process-local terminal. (The reference R-2 pipeline does
 this and documents why.)
-```
+````
 
-(Keep the fenced CLI example as markdown code fence with four-space indent inside the spec file as the surrounding sections do.)
+The inner ` ``` ` fence is the CLI sample. The outer ` ```` ` fence is this card. Copy into the spec so the sample stays a closed code fence and the Live writer / Record at rest / resumable-terminal paragraphs remain.
 
 ### Content assertions
 
-- `sh -c "grep -A40 '### 6.5 Halt-with-resume' docs/specs/design_spec/draft2.md | grep -q append_input"` returns 0.
-- `sh -c "grep -A40 '### 6.5 Halt-with-resume' docs/specs/design_spec/draft2.md | grep -q input_producer"` returns 0.
-- `sh -c "! grep -n 'external injection' docs/specs/design_spec/draft2.md"` returns 0 (C11a: must fail on `28293b02` while line 1112 still holds the phrase).
+- `sh -c "grep -A80 '### 6.5 Halt-with-resume' docs/specs/design_spec/draft2.md | grep -q append_input"` returns 0.
+- `sh -c "grep -A80 '### 6.5 Halt-with-resume' docs/specs/design_spec/draft2.md | grep -q input_producer"` returns 0.
+- `sh -c "grep -A80 '### 6.5 Halt-with-resume' docs/specs/design_spec/draft2.md | grep -q Topology.resume"` returns 0.
 - `sh -c "! grep -n 'decision.json' docs/specs/design_spec/draft2.md"` returns 0 (C11a: must fail on `28293b02` while lines 1093 and 1102 still cite that path).
+- `sh -c "! grep -n '/tmp/decision' docs/specs/design_spec/draft2.md"` returns 0.
+
+Do not grep the words `external injection`: the new paragraph still uses that phrase to name the form it is not.
 
 ### Command exit codes
 

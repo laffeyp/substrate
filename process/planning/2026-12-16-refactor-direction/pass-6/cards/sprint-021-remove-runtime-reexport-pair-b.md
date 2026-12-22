@@ -38,7 +38,7 @@ Remove the last re-export modules under `runtime/` before `external_event.py` an
 ### Command exit codes
 
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/event/test_lifecycle_structs.py` returns 0
+Do not pytest `tests/event/test_lifecycle_structs.py` on this card: `_manifest()` still has `"baseline": None` until card 251.
 
 ## signal contract
 

@@ -62,16 +62,18 @@ Replace it with:
 ### Content assertions
 
 ```
-git grep -n 'inject_event\|resume_event' docs/api.md
-```
-
-returns exit 1.
-
-```
-git grep -n 'Code that must hold a live first run' docs/api.md
+git grep -n 'await runtime.run(topology, name=None)' docs/api.md
 ```
 
 returns exit 0.
+
+```
+git grep -n 'Code that must keep the instance' docs/api.md
+```
+
+returns exit 0.
+
+`inject_event` / `resume_event` on the remaining `ExternalEvent` paragraph are card 196.
 
 ### Command exit codes
 

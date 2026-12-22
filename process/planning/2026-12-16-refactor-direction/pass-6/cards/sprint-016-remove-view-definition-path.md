@@ -14,6 +14,7 @@ Remove the deprecated re-export; use `view/view.py`.
 ## prerequisites
 
 - 011
+- 266 (`pyproject.toml` no longer names `substrate.view.definition`; the commit hook runs `lint-imports`)
 
 ## artifact contract
 

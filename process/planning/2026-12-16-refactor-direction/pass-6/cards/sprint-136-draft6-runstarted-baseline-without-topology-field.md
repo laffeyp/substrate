@@ -58,9 +58,9 @@ records written before pass 6; readers decode it through `RunStarted`
 unchanged. The `Topology` type no longer has a `baseline` field — the
 session topology records fixture and seed metadata once on
 `SessionStarted.baseline` (application layer) instead of duplicating it
-on `RunStarted` (plan pass 6, rule 16 one home). New kernel runs omit
-`RunStarted.baseline` unless a topology layer still supplies it during a
-transition; the field is not part of the normative `Topology` authoring
+on `RunStarted` (plan pass 6, rule 16 one home). New kernel runs do not
+write `RunStarted.baseline`. A record that still has the key still
+decodes. The field is not part of the normative `Topology` authoring
 surface in §16.
 ```
 

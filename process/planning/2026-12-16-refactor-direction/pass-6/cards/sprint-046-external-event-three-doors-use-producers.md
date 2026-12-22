@@ -9,12 +9,13 @@ pass_kind: architecture
 
 ## scope
 
-`tests/runtime/test_external_event.py` checks that `ApprovalGranted` is recorded the same way whether it enters through `resume_with`, `append_input`, or `start_producer`. Tests of `ExternalEvent.validate` go; refusal of bad payloads is covered in `tests/topology/test_run_start.py` and `tests/runtime/test_input_isolation.py`.
+`tests/runtime/test_external_event.py` checks that `ApprovalGranted` is recorded the same way whether it enters through `resume_with`, `append_input`, or `start_producer`. Tests of `ExternalEvent.validate` go (C12: they construct only `ExternalEvent.validate`; `tests/topology/test_run_start.py` and `tests/runtime/test_input_isolation.py` do not contain `reserved` or `not canonical`).
 
 ## prerequisites
 
 - 042
 - 045
+- 081 (`tests.support.pause_resume` exports `approver`; no `external=`)
 
 ## context_files
 
@@ -35,7 +36,7 @@ pass_kind: architecture
 ### Invariants
 
 - `test_the_three_doors_write_byte_identical_frames` remains; it compares `ApprovalGranted` payloads excluding seq/time/crc.
-- Parametrized refusal tests for `ExternalEvent` are removed (C12: they name only `substrate.runtime.external_event`).
+- Parametrized refusal tests for `ExternalEvent` are removed (C12: they construct only `ExternalEvent.validate`; no remaining test file covers the three-door `reserved` / `not canonical` checks).
 
 ## artifact contract
 
@@ -69,19 +70,14 @@ from substrate.termination.policy import quiescence
 from substrate.topology.at_rest import append_input
 from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
-from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
 
 
 _APPROVAL_INPUTS = input_producer(ApprovalGranted)
 
 
 def _resumable_pause() -> Topology:
-    return Topology(
-        producers=(_APPROVAL_INPUTS,),
-        initial=pause_resume_topology.initial,
-        termination=pause_resume_topology.termination,
-        includes=(pause_resume_topology,),
-    )
+    return pause_resume_topology
 
 
 class Beat(Struct, frozen=True):
@@ -119,13 +115,13 @@ async def test_the_three_doors_write_byte_identical_frames(tmp_path: Path) -> No
     paused = await Runtime(resumed_root, persistent=True).run(_resumable_pause())
     assert paused.status == "paused"
     await Runtime(resumed_root, persistent=True).resume_with(
-        _resumable_pause(), Initial(_APPROVAL_INPUTS, event)
+        _resumable_pause(), Initial(approver, event)
     )
 
     at_rest_root = tmp_path / "at_rest"
     paused = await Runtime(at_rest_root, persistent=True).run(_resumable_pause())
     assert paused.status == "paused"
-    append_input(at_rest_root, Initial(_APPROVAL_INPUTS, event))
+    append_input(at_rest_root, Initial(approver, event))
 
     injected_root = tmp_path / "inject"
     runtime = Runtime(injected_root)
@@ -143,7 +139,7 @@ async def test_the_three_doors_write_byte_identical_frames(tmp_path: Path) -> No
 
 ### Content assertions
 
-- `sh -c '! grep -nE "ExternalEvent|append_at_rest|inject_event|resume_event|external_event|external=" tests/runtime/test_external_event.py'` exits 1.
+- `sh -c '! grep -nE "ExternalEvent|append_at_rest|inject_event|resume_event|external_event|external=" tests/runtime/test_external_event.py'` exits 0.
 
 ### Command exit codes
 

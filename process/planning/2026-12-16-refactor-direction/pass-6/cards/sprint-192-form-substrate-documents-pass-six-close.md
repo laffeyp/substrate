@@ -14,6 +14,7 @@ pass_kind: docs
 ## prerequisites
 
 - 191
+- 024 (`FORM-substrate.md` target tree matches disk; this card amends package and layers prose, not the tree)
 
 ## context_files
 

@@ -13,7 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 011 (`src/substrate/__init__.py` no longer imports `Fragment`)
+- 012 (`topology/__init__.py` no longer imports `Fragment`)
+- 017 (`topology/definition.py` is gone, so it no longer imports `Fragment`)
 
 ## context_files
 
@@ -60,7 +62,7 @@ pass_kind: architecture
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topology/topology.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/topology/test_composition.py tests/topology/test_typed_topology.py` returns 0
+Do not pytest `tests/topology/test_composition.py` or `tests/topology/test_typed_topology.py` on this card: they still import `Fragment` and assert `baseline` / `external=` until cards 093–095.
 
 ## rules
 

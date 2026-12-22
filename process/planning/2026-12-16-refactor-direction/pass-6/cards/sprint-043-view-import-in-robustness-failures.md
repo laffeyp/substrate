@@ -58,7 +58,7 @@ from substrate.view.view import View, ViewName
 
 ### Content assertions
 
-- `grep -n 'view.definition' tests/runtime/test_robustness_failures.py` exits 1.
+- `sh -c '! grep -n view.definition tests/runtime/test_robustness_failures.py'` exits 0.
 
 ### Command exit codes
 

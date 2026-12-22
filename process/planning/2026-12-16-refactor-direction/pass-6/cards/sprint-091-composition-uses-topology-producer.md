@@ -101,7 +101,10 @@ Do not edit the synchronous tests at the bottom of the file in this card (card 0
 
 ### Content assertions
 
-- `sh -c '! git grep -n embedded tests/producer/test_composition.py'`
+- `sh -c '! git grep -n "from substrate.producer.embedded" -- tests/producer/test_composition.py'`
+- `sh -c '! git grep -nE "\\bEmbedded\\b|\\bEmbeddedInput\\b|\\bEmbeddedSubstrate\\b" -- tests/producer/test_composition.py'`
+
+Do not grep the substring `embedded`: the file keeps the docstring, `_Kind.EMBEDDED = "embedded"`, and `test_an_embedded_topology_may_embed_another`.
 - `grep -q topology_producer tests/producer/test_composition.py`
 - `grep -q async def test_only_mapped_kinds_cross_the_boundary tests/producer/test_composition.py`
 

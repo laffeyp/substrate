@@ -13,11 +13,13 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 001, 003, 009, 010
+- none
+
+The deprecated names still exist in their modules. This card only stops re-exporting them from the package face.
 
 ## context_files
 
-- `src/substrate/__init__.py` as cards 001, 003, 009, 010 leave the tree
+- `src/substrate/__init__.py` as of the parent commit (deprecated modules still exist; this card drops their re-exports)
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md` (package faces)
 
 ## signal contract
@@ -67,5 +69,4 @@ pass_kind: architecture
 
 ## self-review checklist
 
-- [x] Prerequisites named.
-- [x] Quotes tree after 001, 003, 009, 010.
+- [x] Runs before alias and Fragment deletions so whole-tree mypy stays green.

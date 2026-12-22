@@ -56,6 +56,7 @@ Run from repository root `worktrees/pass6/substrate` at commit above.
 | module `runtime/external_event.py` | 022 |
 | module `runtime/__init__.py`; `runtime/` leaves tree | 023 |
 | module `topology/builder.py` | 024 |
+| `pyproject.toml` import-linter tokens for those modules | 266 |
 
 ## Cross-package (A6)
 
@@ -64,9 +65,9 @@ Cards here change these files outside the 30-file list; builders commit them in 
 | File | Cards |
 | --- | --- |
 | `process/planning/2026-12-16-refactor-direction/FORM-substrate.md` | 014–024 (tree lines per removed module); 023 removes entire `runtime/` block |
-| `pyproject.toml` | 023 (`import-linter` layers and `source_modules` drop `substrate.runtime`, `*.definition`, `topology.builder`, `producer.embedded`) |
+| `pyproject.toml` | 266 (`import-linter` layers and `source_modules` drop `substrate.runtime`, `*.definition`, `topology.builder`, `producer.embedded`) |
 
-**Build order.** Finish src cards 001–024 before tests-runtime (041+) and tests-other (081+). Card 023 is the only edit of `pyproject.toml` import-linter strings; card 191 asserts after 023 (no second edit).
+**Build order.** `pass-6/BUILD-ORDER.md` line F. Card 266 is the only edit of `pyproject.toml` import-linter strings; card 191 asserts after 266 (no second edit). Card 023 deletes `runtime/__init__.py` and the FORM tree block only.
 
 **Tests outside this deck.** `tests/runtime/test_append_at_rest.py`, `test_external_event.py`, `test_inject_event.py`, `test_resume.py`, and other CHUNKS tests-runtime/tests-other files retarget in decks 041–130.
 
@@ -74,29 +75,30 @@ Cards here change these files outside the 30-file list; builders commit them in 
 
 | # | slug | kind | files (code) | prereq |
 | --- | --- | --- | --- | --- |
-| 001 | drop-core-error-aliases | finish | `exceptions.py` | — |
-| 002 | drop-record-frame-version-alias | finish | `record/exceptions.py` | — |
-| 003 | drop-producer-error-aliases | finish | `producer/exceptions.py`, `producer/__init__.py` | — |
-| 004 | drop-language-model-error-aliases | finish | `substrate_language_models/exceptions.py` | — |
-| 005 | language-models-face-without-aliases | finish | `substrate_language_models/__init__.py` | 004 |
-| 006 | language-models-modules-without-aliases | finish | `model_capabilities.py`, `rate_limit.py` | 004 |
+| 011 | substrate-init-without-deprecated-forms | finish | `__init__.py` | — |
+| 012 | topology-package-face-contract | finish | `topology/__init__.py` | 011 |
+| 013 | record-package-face-contract | finish | `record/__init__.py` | 011 |
+| 005 | language-models-face-without-aliases | finish | `substrate_language_models/__init__.py` | — |
+| 006 | language-models-modules-without-aliases | finish | `model_capabilities.py`, `rate_limit.py` | — |
 | 007 | tools-face-without-tool-cancelled-alias | finish | `substrate_tools/exceptions.py`, `substrate_tools/__init__.py` | — |
-| 008 | run-started-without-baseline | fold | `event/lifecycle.py` | — |
-| 009 | topology-without-fragment-external-baseline | finish | `topology/topology.py` | — |
-| 010 | runtime-without-external-event-path | finish | `topology/runtime.py` | 009 |
-| 011 | substrate-init-without-deprecated-forms | finish | `__init__.py` | 001–010, 003 |
-| 012 | topology-package-face-contract | finish | `topology/__init__.py` | 009, 011 |
-| 013 | record-package-face-contract | finish | `record/__init__.py` | 002, 011 |
-| 014 | remove-predicate-definition-path | remove | `predicate/definition.py` | 011 |
-| 015 | remove-trigger-definition-path | remove | `trigger/definition.py` | 011 |
-| 016 | remove-view-definition-path | remove | `view/definition.py` | 011 |
-| 017 | remove-topology-definition-path | remove | `topology/definition.py` | 011 |
-| 018 | remove-producer-old-paths | remove | `producer/definition.py`, `producer/failure.py` | 011 |
-| 019 | remove-runtime-reexport-pair-a | remove | `runtime/exceptions.py`, `runtime/run_result.py` | 010, 011 |
-| 020 | remove-producer-embedded-module | remove | `producer/embedded.py` | 011, 019 |
+| 001 | drop-core-error-aliases | finish | `exceptions.py` | 011 |
+| 003 | drop-producer-error-aliases | finish | `producer/exceptions.py`, `producer/__init__.py` | 011 |
+| 002 | drop-record-frame-version-alias | finish | `record/exceptions.py` | 013 |
+| 004 | drop-language-model-error-aliases | finish | `substrate_language_models/exceptions.py` | 005, 006 |
+| 008 | run-started-without-baseline | fold | `event/lifecycle.py`, `topology/runtime.py` | — |
+| 266 | import-contracts-drop-deleted-modules | finish | `pyproject.toml` | — |
+| 014 | remove-predicate-definition-path | remove | `predicate/definition.py` | 011, 266 |
+| 015 | remove-trigger-definition-path | remove | `trigger/definition.py` | 011, 266 |
+| 016 | remove-view-definition-path | remove | `view/definition.py` | 011, 266 |
+| 018 | remove-producer-old-paths | remove | `producer/definition.py`, `producer/failure.py` | 011, 266 |
+| 017 | remove-topology-definition-path | remove | `topology/definition.py` | 011, 266 |
+| 009 | topology-without-fragment-external-baseline | finish | `topology/topology.py` | 011, 012, 017 |
+| 010 | runtime-without-external-event-path | finish | `topology/runtime.py` | 008, 009, 262 |
+| 020 | remove-producer-embedded-module | remove | `producer/embedded.py` | 011, 266, 261 |
 | 021 | remove-runtime-reexport-pair-b | remove | `runtime/execution.py`, `runtime/lifecycle_events.py` | 020 |
-| 022 | remove-runtime-external-event-module | remove | `runtime/external_event.py` | 021 |
-| 023 | remove-runtime-package-and-contracts | remove | `runtime/__init__.py` + FORM + pyproject | 022 |
+| 022 | remove-runtime-external-event-module | remove | `runtime/external_event.py`, `runtime/__init__.py` | 010, 021, 266 |
+| 019 | remove-runtime-reexport-pair-a | remove | `runtime/exceptions.py`, `runtime/run_result.py` | 010, 011, 020, 022 |
+| 023 | remove-runtime-package-and-contracts | remove | `runtime/__init__.py` + FORM | 019, 021, 022 |
 | 024 | remove-topology-builder-module | remove | `topology/builder.py` | 011, 012, 023 |
 
 ## Gaps recorded

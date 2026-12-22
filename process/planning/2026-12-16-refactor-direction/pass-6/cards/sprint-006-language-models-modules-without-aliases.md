@@ -13,7 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 004
+- none
+
+The aliases still exist in `exceptions.py` until card 004. This card only stops importing them.
 
 ## context_files
 

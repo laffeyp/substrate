@@ -13,7 +13,7 @@ pass_kind: docs
 
 ## prerequisites
 
-- none
+- 132 (§16 rewrite moves §20; identify the section by the heading `## 20. Composition internals`, not by inventory line numbers)
 
 ## context_files
 
@@ -49,7 +49,7 @@ pass_kind: docs
 
 ### Edits
 
-Replace **## 20. Composition internals** body (lines 1031–1048) with:
+Replace the body under the heading **## 20. Composition internals** (today lines 1033–1048; after card 132 the line numbers move) with:
 
 ```markdown
 ## 20. Composition internals *(normative)*
@@ -63,9 +63,10 @@ The Producer's `export_map` property is `{recorded_kind(inner): outer.__name__}`
 for manifest projection. Unmapped kinds — including every inner
 `substrate.*` lifecycle event — stay on the inner record only.
 
-The outer body polls the inner run with `asyncio` structured concurrency:
-an inner `topology.run` task runs while the body reads new frames from
-`LiveRecord.read_new`, translates mapped kinds, and yields outward.
+The outer body polls the inner run with `asyncio.create_task` and
+`asyncio.wait` (not `TaskGroup`): an inner `topology.run` task runs
+while the body reads new frames from `LiveRecord.read_new`, translates
+mapped kinds, and yields outward.
 Backpressure is unchanged: outer admission blocks the body's yields,
 which stalls reading the inner tail; the inner run is not mutated,
 only throttled at the export edge. Inner failure becomes

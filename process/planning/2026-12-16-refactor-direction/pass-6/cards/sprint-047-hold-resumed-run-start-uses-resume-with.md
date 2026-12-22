@@ -14,7 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 041
-- `tests/support/pause_resume.py` without `external=` (deck Cross-package).
+- 081 (`tests.support.pause_resume` exports `approver`; no `external=`)
 
 ## context_files
 
@@ -45,26 +45,21 @@ pass_kind: architecture
 
 - `tests/runtime/test_hold_resumed_run_start.py`
 
-After the imports from `tests.support.pause_resume`, add:
+After the imports from `tests.support.pause_resume`, add `approver` to that import (card 081 exports it). Add:
 
 ```python
-from substrate.producer.input_producer import input_producer
-from substrate.topology.topology import Initial, Topology
+from substrate.topology.topology import Initial
 ```
 
-Add module-level helpers (after `HOLD_SECONDS`):
+Keep `Topology` only if a type annotation on `_resumable_pause` needs it; otherwise drop it (F401).
+
+Do not add a second `input_producer(ApprovalGranted)`: after 081, `pause_resume_topology` already holds `approver` of that kind.
+
+Add module-level helper (after `HOLD_SECONDS`):
 
 ```python
-_APPROVAL_INPUTS = input_producer(ApprovalGranted)
-
-
 def _resumable_pause() -> Topology:
-    return Topology(
-        producers=(_APPROVAL_INPUTS,),
-        initial=pause_resume_topology.initial,
-        termination=pause_resume_topology.termination,
-        includes=(pause_resume_topology,),
-    )
+    return pause_resume_topology
 ```
 
 In `_paused_then_resumed`, replace the `resume` call:
@@ -82,7 +77,7 @@ New:
 ```python
     resumed = await Runtime(root, persistent=True).resume_with(
         _resumable_pause(),
-        Initial(_APPROVAL_INPUTS, ApprovalGranted(approved=True)),
+        Initial(approver, ApprovalGranted(approved=True)),
     )
 ```
 
@@ -90,7 +85,7 @@ Replace `run(pause_resume_topology)` with `run(_resumable_pause())` in the same 
 
 ### Content assertions
 
-- `sh -c '! grep -n resume_event tests/runtime/test_hold_resumed_run_start.py'` exits 1.
+- `sh -c '! grep -n resume_event tests/runtime/test_hold_resumed_run_start.py'` exits 0.
 
 ### Command exit codes
 
@@ -107,7 +102,7 @@ None.
 
 ## rules
 
-- 12: same `includes=` pattern as card 046.
+- 12: same `approver` from `tests.support.pause_resume` as card 046; no second `input_producer(ApprovalGranted)`.
 
 ## done criteria
 

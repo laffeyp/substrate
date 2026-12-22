@@ -17,7 +17,7 @@ Repository: substrate-ui. Every path and command is from its root.
 
 ## prerequisites
 
-- Substrate pass 6 card 023 has removed `src/substrate/runtime/` and the `*.definition` tokens from substrate `pyproject.toml` (`DECK-src.md`).
+- Substrate pass 6 card 266 has dropped the `*.definition` and `substrate.runtime` tokens from substrate `pyproject.toml`; card 023 has removed `src/substrate/runtime/` (`DECK-src.md`).
 - `bash scripts/release/install-local-substrate.sh` returns 0 before this card's `lint-imports` run.
 
 ## context_files

@@ -14,6 +14,7 @@ Remove the deprecated re-exports; use `producer/producer.py` and `producer/error
 ## prerequisites
 
 - 011
+- 266 (`pyproject.toml` no longer names `substrate.producer.definition`; the commit hook runs `lint-imports`)
 
 ## artifact contract
 
@@ -41,7 +42,9 @@ Remove the deprecated re-exports; use `producer/producer.py` and `producer/error
 - `uv run --locked --extra dev --python 3.12 ruff check src/substrate/producer` returns 0
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/producer` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py tests/producer/test_producer_runs_from_declaration.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/test_structure.py` returns 0
+
+Do not pytest `tests/producer/test_producer_runs_from_declaration.py` on this card: it still imports `ProducerFactory` from the deleted module until card 084.
 
 ## signal contract
 

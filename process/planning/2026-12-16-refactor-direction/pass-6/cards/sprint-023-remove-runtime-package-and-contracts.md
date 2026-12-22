@@ -5,20 +5,20 @@ phase: 6
 pass_kind: architecture
 ---
 
-# Sprint 023 — the `runtime/` package goes; import contracts match
+# Sprint 023 — the `runtime/` package goes
 
 ## scope
 
-Remove `runtime/__init__.py` and the empty `runtime/` package. Update `FORM-substrate.md` and `pyproject.toml` so `import-linter` no longer names `substrate.runtime`, old `*.definition` paths, `topology.builder`, or `producer.embedded`.
+Remove `runtime/__init__.py` and the empty `runtime/` package. Update `FORM-substrate.md`. Card 266 already dropped the import-linter tokens; this card does not edit `pyproject.toml`.
 
 ## prerequisites
 
-- 022
+- 019, 021, 022
 
 ## context_files
 
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`
-- `pyproject.toml` (layers and forbidden `source_modules` as of parent commit)
+- `src/substrate/runtime/__init__.py` as card 022 leaves it
 - `../standards/python-form.md` (layers)
 
 ## artifact contract
@@ -30,7 +30,6 @@ Remove `runtime/__init__.py` and the empty `runtime/` package. Update `FORM-subs
 ### Files modified
 
 - `process/planning/2026-12-16-refactor-direction/FORM-substrate.md`
-- `pyproject.toml`
 
 ### Edits
 
@@ -38,17 +37,12 @@ Remove `runtime/__init__.py` and the empty `runtime/` package. Update `FORM-subs
 
 **`FORM-substrate.md`:** delete the entire `runtime/` block from the target tree and every line under "### Modules that leave" that names a `runtime/` module. In "The package", keep the sentence that pass 6 removes `runtime/`.
 
-**`pyproject.toml`:** in `tool.importlinter.contracts`:
-
-1. **layers** — from the long layer string, remove tokens: `substrate.trigger.definition`, `substrate.predicate.definition`, `substrate.producer.definition`, `substrate.view.definition`, `substrate.topology.builder`, `substrate.topology.definition`, `substrate.runtime`, and the building-block segment `substrate.producer.embedded | ` (keep `substrate.producer.topology_producer`).
-
-2. **forbidden `source_modules`** — remove `substrate.runtime`, `substrate.predicate.definition`, `substrate.producer.definition`, `substrate.topology.builder`, `substrate.topology.definition`, `substrate.trigger.definition`, `substrate.view.definition`, and from both `source_modules` lists that include `substrate.producer.embedded`.
+Do not edit `pyproject.toml`. Card 266 already dropped those tokens.
 
 ### Content assertions
 
 - `sh -c '! test -d src/substrate/runtime'`
-- `sh -c '! git grep -n substrate.runtime -- pyproject.toml'`
-- `sh -c '! git grep -n substrate.producer.embedded -- pyproject.toml'`
+- `sh -c '! git grep -n substrate.runtime -- src/substrate'`
 
 ### Command exit codes
 
@@ -68,8 +62,8 @@ Remove `runtime/__init__.py` and the empty `runtime/` package. Update `FORM-subs
 
 ## notes
 
-Cross-package: `pyproject.toml` also appears in CHUNKS docs-api-forms; this card is the authoritative contract update for removals. Card 191 asserts after this card; it does not edit the file.
+Cross-package: `pyproject.toml` is card 266. Card 191 asserts after 266; it does not edit the file.
 
 ## self-review checklist
 
-- [x] Three paths in one remove step (init + FORM + pyproject); one concept (runtime package gone).
+- [x] Two paths (init + FORM); one concept (runtime package gone). Pyproject is 266.

@@ -78,8 +78,8 @@ Views, Routes, and firing Triggers. Each `Dispatch` holds
 built from every part's declared `kinds` and `producers` frozensets
 (immutable for the run). Lookup per event is two dict gets plus
 iteration over actual matches — O(matches), not O(registered).
-Every View, Trigger, and Route must listen to at least one kind or
-Producer; an empty listener is a registration error.
+`validate` refuses a View with neither `kinds` nor `producers`, and a
+Trigger or Route with empty `kinds`.
 ```
 
 ### Content assertions

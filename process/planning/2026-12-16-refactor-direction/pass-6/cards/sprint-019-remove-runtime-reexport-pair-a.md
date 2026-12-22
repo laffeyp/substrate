@@ -14,6 +14,8 @@ Remove `runtime/exceptions.py` and `runtime/run_result.py`; callers use `record/
 ## prerequisites
 
 - 010, 011
+- 020 (`producer/embedded.py` no longer imports `runtime.run_result`)
+- 022 (`runtime/external_event.py` is gone; `runtime/__init__.py` no longer imports `exceptions` or `run_result`)
 
 ## artifact contract
 
@@ -48,7 +50,7 @@ Remove `runtime/exceptions.py` and `runtime/run_result.py`; callers use `record/
 
 ## notes
 
-Card 020 removes `producer/embedded.py` before card 021 removes `runtime/execution.py`.
+Card 020 has already removed `producer/embedded.py`. Card 022 has already rewritten `runtime/__init__.py` so it does not import these two modules.
 
 ## self-review checklist
 

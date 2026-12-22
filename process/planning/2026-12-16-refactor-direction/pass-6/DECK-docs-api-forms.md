@@ -50,8 +50,8 @@ None.
 
 | Path | Line(s) | What is there | Card |
 | --- | --- | --- | --- |
-| `pyproject.toml` | 228–229 | layers name `producer.embedded`, `*.definition`, `topology.builder`, `substrate.runtime` | 023 edits; 191 asserts after 023 |
-| `pyproject.toml` | 246–278, 281, 334, 341 | forbidden / production `source_modules` name deleted packages | 023 edits; 191 asserts after 023 |
+| `pyproject.toml` | 228–229 | layers name `producer.embedded`, `*.definition`, `topology.builder`, `substrate.runtime` | 266 edits; 191 asserts after 266 |
+| `pyproject.toml` | 246–278, 281, 334, 341 | forbidden / production `source_modules` name deleted packages | 266 edits; 191 asserts after 266 |
 | `FORM-substrate.md` | 7–11, 606 | package text and layers paragraph name old paths | 192 |
 | `FORM-substrate.md` | 116–165 | "What pass 6 changes" still written as before the build | 192 |
 | `FORM-substrate-ui.md` | 316–318 | "What pass 6 changes" before pass-6 close | 193 |
@@ -79,7 +79,7 @@ This deck does not edit the target tree block except in narrative under "What pa
 
 | NNN | slug | kind | files | prerequisites |
 | --- | --- | --- | --- | --- |
-| 191 | import-contracts-name-no-deleted-module | docstring | none (grep after 023) | 023 |
+| 191 | import-contracts-name-no-deleted-module | docstring | none (grep after 266) | 266 |
 | 192 | form-substrate-documents-pass-six-close | docstring | `FORM-substrate.md` | 040 |
 | 193 | form-substrate-ui-documents-pass-six-close | docstring | `FORM-substrate-ui.md` | 040 |
 | 194 | api-topology-matches-the-class | finish | `docs/api.md` | 040 |
@@ -94,10 +94,10 @@ This deck does not edit the target tree block except in narrative under "What pa
 
 ## Coverage
 
-Every inventory instance maps to one card. `pyproject.toml` contract strings: 023 owns the edit; 191 is the grep after 023 (coverage R3). No instance has two edits.
+Every inventory instance maps to one card. `pyproject.toml` contract strings: 266 owns the edit; 191 is the grep after 266 (coverage R3). No instance has two edits. Card 023 no longer edits `pyproject.toml`.
 
 ## Gaps filled
 
 | Gap | Ground |
 | --- | --- |
-| 191 quoted pre-023 layers and named prereq 040 | Src block ends at 024; 023 already edits those strings. R3: one instance, one edit. |
+| 191 quoted pre-pass-6 layers and named prereq 040 | Src block ends at 024; 266 edits those strings before the first module deletion. R3: one instance, one edit. |

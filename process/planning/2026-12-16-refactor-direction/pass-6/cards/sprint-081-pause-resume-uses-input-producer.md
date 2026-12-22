@@ -104,7 +104,7 @@ pause_resume_topology = Topology(
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 lint-imports` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/substrate_command_line/test_resume.py tests/record/test_record_runs.py -q` returns 0 (run after cards 086 if that file still fails on `resume_event=`; otherwise run `test_resume.py` alone)
+Do not pytest `tests/substrate_command_line/test_resume.py` or `tests/record/test_record_runs.py` on this card. The CLI file still declares a second `input_producer(ApprovalGranted)` until card 263; the record file still calls `resume_event=` until card 086. This card's checks are ruff, format, mypy, lint-imports, and strip-comments on `tests/support/pause_resume.py` only.
 
 ## observation contract
 

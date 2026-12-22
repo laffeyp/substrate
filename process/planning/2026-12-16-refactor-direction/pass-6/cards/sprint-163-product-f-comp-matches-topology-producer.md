@@ -13,7 +13,7 @@ In `docs/specs/product_spec/draft8.md`, replace **F-COMP-1**, **F-COMP-2**, and 
 
 ## prerequisites
 
-- none
+- 162 (same file; find F-COMP-1 by the requirement id, not by inventory line numbers)
 
 ## context_files
 

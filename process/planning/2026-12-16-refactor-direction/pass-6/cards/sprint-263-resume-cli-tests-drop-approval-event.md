@@ -14,6 +14,7 @@ pass_kind: architecture
 ## prerequisites
 
 - 262 (`resume.py` raises `ClickException` when the factory return is not an `Initial`).
+- 081 (`tests.support.pause_resume` exports `approver`; `pause_resume_topology` already holds it).
 
 ## context_files
 
@@ -48,6 +49,46 @@ pass_kind: architecture
 - `tests/substrate_command_line/test_resume.py`
 
 ### Edits
+
+**Use `approver` from 081.** After 081, a second `input_producer(ApprovalGranted)` plus `includes=(pause_resume_topology,)` raises `ValueError` (two Producers, one kind). Replace the module-level topology:
+
+Old:
+
+```python
+from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
+
+_APPROVER = input_producer(ApprovalGranted)
+stages = Topology(
+    producers=(_APPROVER,),
+    initial=pause_resume_topology.initial,
+    termination=pause_resume_topology.termination,
+    includes=(pause_resume_topology,),
+)
+```
+
+New:
+
+```python
+from tests.support.pause_resume import ApprovalGranted, approver, pause_resume_topology
+
+stages = pause_resume_topology
+```
+
+Drop the unused `input_producer` and `Topology` imports if ruff reports them unused. Replace `approval()`:
+
+Old:
+
+```python
+def approval() -> Initial[ApprovalGranted]:
+    return Initial(_APPROVER, ApprovalGranted(approved=True))
+```
+
+New:
+
+```python
+def approval() -> Initial[ApprovalGranted]:
+    return Initial(approver, ApprovalGranted(approved=True))
+```
 
 **Drop the success parametrize.** Replace:
 

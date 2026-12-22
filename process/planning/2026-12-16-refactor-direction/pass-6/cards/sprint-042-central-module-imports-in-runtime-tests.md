@@ -85,7 +85,7 @@ Files (11). Not on this card: `test_append_at_rest.py` (044), `test_inject_event
 
 ### Content assertions
 
-- `sh -c '! git grep -nE "topology\\.definition|producer\\.definition" -- tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py'` exits 1. The three files 044–046 own still name those paths until those cards.
+- `sh -c '! git grep -nE "topology\\.definition|producer\\.definition" -- tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py'` exits 0. `git grep` exits 1 when it finds nothing; `!` flips that to 0. The three files 044–046 own still name those paths until those cards.
 
 ### Command exit codes
 
@@ -94,7 +94,9 @@ Files (11). Not on this card: `test_append_at_rest.py` (044), `test_inject_event
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 lint-imports` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_resume.py tests/runtime/test_robustness_failures.py tests/runtime/test_run_finalised_is_terminal.py tests/runtime/test_runtime.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_budget_wall_seconds.py tests/runtime/test_cancel_before_start.py tests/runtime/test_cancel_others.py tests/runtime/test_cancel_producer.py tests/runtime/test_errors_name_the_value.py tests/runtime/test_liveness.py tests/runtime/test_producer_timeout_error.py tests/runtime/test_robustness_failures.py tests/runtime/test_runtime.py` returns 0
+
+Do not pytest `test_resume.py` or `test_run_finalised_is_terminal.py` on this card: they still call `resume_event=` / `append_at_rest` until 048–049.
 
 ## observation contract
 

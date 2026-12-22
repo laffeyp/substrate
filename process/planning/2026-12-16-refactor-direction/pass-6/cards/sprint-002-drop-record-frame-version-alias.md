@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 013 (`record/__init__.py` no longer imports the alias)
 
 ## context_files
 
@@ -50,7 +50,9 @@ Delete line `UnsupportedFrameVersion = UnsupportedFrameVersionError`.
 
 ### Content assertions
 
-- `sh -c '! git grep -n UnsupportedFrameVersion -- src/substrate/record/exceptions.py | grep -v UnsupportedFrameVersionError'`
+- `sh -c '! git grep -nP "\\bUnsupportedFrameVersion\\b" -- src/substrate/record/exceptions.py'`
+
+C11a: `git grep -nP '\\bUnsupportedFrameVersion\\b' -- src/substrate/record/exceptions.py` matches the alias line today (exit 0); after the deletion it matches nothing (exit 1) and `!` flips that to 0. Do not pipe through `grep -v UnsupportedFrameVersionError`: that drops the alias line because the line contains both names.
 
 ### Command exit codes
 
@@ -58,7 +60,7 @@ Delete line `UnsupportedFrameVersion = UnsupportedFrameVersionError`.
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/record/exceptions.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/record/test_unsupported_frame_version.py` returns 0
+Do not pytest `tests/record/test_unsupported_frame_version.py` on this card: it still asserts the alias and `baseline=None` until card 253.
 
 ## observation contract
 
@@ -74,7 +76,7 @@ No bare `UnsupportedFrameVersion` remains in `record/exceptions.py`.
 
 ## notes
 
-Card 013 cleans `record/__init__.py`.
+Card 013 has already dropped the alias from `record/__init__.py`. Card 253 rewrites the test.
 
 ## self-review checklist
 

@@ -55,15 +55,15 @@ pass_kind: docs
 
 4. **`### \`view_at\``** — delete the sentence `` A projection of the old form is folded into as it is. ``
 
-5. **`### \`narrate\``** — if the lifecycle list still names `InjectionApplied`, remove that name from the parenthetical; keep `ProducerStarted`, `ProducerCompleted`, and the other lifecycle kinds that still exist.
+5. **`### \`narrate\``** — leave `InjectionApplied` in the parenthetical. `record/projections/narration.py` still elides it; `event/lifecycle.py` still defines the Struct. Pass 6 does not remove this kind.
 
 ### Content assertions
 
 ```
-git grep -n 'append_at_rest\|door above\|Embedded Producer\|projection of the old form\|InjectionApplied' docs/api.md
+git grep -n 'append_at_rest\|door above\|Embedded Producer\|projection of the old form' docs/api.md
 ```
 
-returns exit 1.
+returns exit 1. `InjectionApplied` remains.
 
 ### Command exit codes
 

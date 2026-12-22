@@ -13,8 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 008 (no `baseline` on `RunStarted`)
+- 008 (no `baseline` on `RunStarted`; `runtime.py` no longer passes `baseline=`)
 - 009 (no `topology.baseline`)
+- 262 (`src/substrate_command_line/resume.py` no longer calls `Runtime.resume(..., resume_event=)`; that file is in the mypy set)
 
 ## context_files
 
@@ -44,9 +45,9 @@ pass_kind: architecture
 1. Delete `from ..runtime.external_event import ExternalEvent`.
 2. Delete methods `inject_event` and `async def resume(self, topology, *, resume_event: object)`.
 3. Change `_drive` parameter `resumed_by` to `Initial[Any] | None` only.
-4. Change `_resume_bootstrap` to take `resumed_by: Initial[Any]`; call `initial_start(live.record, resumed_by)` (or `prepare_outside_start` when that is what live injection needs — same as today for `Initial`) and `live.bus.process(message)` without `_message_from_outside` branching on `ExternalEvent`.
+4. Change `_resume_bootstrap` to take `resumed_by: Initial[Any]`; call `initial_start(live.record, resumed_by)` only, then `live.bus.process(message)`. Do not call `prepare_outside_start`: that is `start_producer` (`runtime.py:150`), not resume. Today's `Initial` resume path is `initial_start` only (`runtime.py:367`).
 5. Delete `_message_from_outside` or reduce it to wrapping `initial_start` only.
-6. In `_run_started`, remove the `baseline=` argument (card 008 removed the struct field).
+6. `_run_started` already has no `baseline=` argument (card 008). Do not re-edit that call.
 7. Remove unused imports (`ExternalEmission` if nothing in this file still needs it).
 
 ### Content assertions
@@ -62,7 +63,7 @@ pass_kind: architecture
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topology/runtime.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/runtime/test_runtime.py tests/runtime/test_cancel_producer.py tests/runtime/test_input_isolation.py` returns 0
+Do not pytest `tests/runtime/test_runtime.py`, `tests/runtime/test_cancel_producer.py`, or `tests/runtime/test_input_isolation.py` on this card: they import `substrate.topology.definition`, which card 017 has already removed. Those files retarget in cards 041–042.
 
 ## notes
 

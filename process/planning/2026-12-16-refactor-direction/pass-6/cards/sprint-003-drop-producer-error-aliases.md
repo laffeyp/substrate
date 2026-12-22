@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 011 (`src/substrate/__init__.py` no longer imports `EmbeddedRunFailed` or `InnerRootRequired`)
 
 ## context_files
 
@@ -55,7 +55,7 @@ pass_kind: architecture
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/producer/exceptions.py src/substrate/producer/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/producer/test_exceptions.py` returns 0
+Do not pytest `tests/producer/test_exceptions.py` on this card: it still imports the aliases until card 252.
 
 ## rules
 

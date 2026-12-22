@@ -15,6 +15,7 @@ pass_kind: architecture
 
 - 042
 - 044
+- 081 (`tests.support.pause_resume` exports `approver`; no `external=`)
 
 ## context_files
 
@@ -52,30 +53,37 @@ from substrate.producer.input_producer import input_producer
 from substrate.topology.at_rest import append_input
 ```
 
-Import `Initial`, `Topology`, `Runtime` from their pass-6 homes (card 042 already did).
+Import `Initial`, `Topology`, `Runtime` from their pass-6 homes (card 042 already did). Add `approver` to the import from `tests.support.pause_resume`. Do not add a second `input_producer(ApprovalGranted)`.
 
 Add after `Note` struct:
 
 ```python
 _NOTE_INPUTS = input_producer(Note)
-_APPROVAL_INPUTS = input_producer(ApprovalGranted)
 _ASKED_INPUTS = input_producer(Asked)
 
 
 def _resumable_pause() -> Topology:
-    return Topology(
-        producers=(_APPROVAL_INPUTS,),
-        initial=pause_resume_topology.initial,
-        termination=pause_resume_topology.termination,
-        includes=(pause_resume_topology,),
-    )
+    return pause_resume_topology
 ```
 
 (Move `Asked` / `Answered` class definitions above `_ASKED_INPUTS` if needed.)
 
-**`_finalised` and `_delivered_twice`.** Use `_resumable_pause()` and `resume_with(..., Initial(_APPROVAL_INPUTS, ApprovalGranted(approved=True)))` instead of `resume_event=`.
+**`_finalised` and `_delivered_twice`.** Use `_resumable_pause()` and `resume_with(..., Initial(approver, ApprovalGranted(approved=True)))` instead of `resume_event=`.
 
-**`test_an_append_to_a_finalised_record_writes_a_new_run_started_first`.** Replace `append_at_rest(root, Note(...))` with `append_input(root, Initial(_NOTE_INPUTS, Note(...)))`. Adjust expected `added` kinds to include `TRIGGER_FIRED` and `PRODUCER_STARTED` before `Note`, as in card 044.
+**`test_an_append_to_a_finalised_record_writes_a_new_run_started_first`.** Replace `append_at_rest(root, Note(...))` with `append_input(root, Initial(_NOTE_INPUTS, Note(...)))`. Quote the new checks (do not keep `added[1]["seq"] == seq`; that index is no longer the Note):
+
+```python
+    seq = append_input(root, Initial(_NOTE_INPUTS, Note(text="after-end")))
+    after = list(read_record(root))
+    added = after[len(before) :]
+    assert [e["kind"] for e in added][:4] == [
+        RUN_STARTED,
+        TRIGGER_FIRED,
+        PRODUCER_STARTED,
+        "Note",
+    ]
+    assert after[seq]["kind"] == "Note"
+```
 
 **`_threshold_topology`.** Remove `external=(Asked,)`. Add `_ASKED_INPUTS` to `producers` and declare a Trigger on `Asked` unchanged. Initial input stays on `_answerer`.
 
@@ -92,7 +100,7 @@ where `_threshold_topology()` is the topology without `external=`.
 
 ### Content assertions
 
-- `sh -c '! grep -nE "append_at_rest|resume_event|external=|substrate\\.runtime" tests/runtime/test_run_finalised_is_terminal.py'` exits 1.
+- `sh -c '! grep -nE "append_at_rest|resume_event|external=|substrate\\.runtime" tests/runtime/test_run_finalised_is_terminal.py'` exits 0.
 
 ### Command exit codes
 

@@ -134,21 +134,12 @@ async def test_inject_event_lands_on_record_with_producer_null_and_fires_trigger
     assert responses[0]["payload"]["saw"] == "hello"
 
 
-@pytest.mark.asyncio
-async def test_inject_event_refuses_a_reserved_substrate_kind(tmp_path):
-    class _ForgedLifecycle(Struct, frozen=True):
-        pass
-
-    _ForgedLifecycle.__name__ = "substrate.ProducerStarted"
-    runtime = Runtime(tmp_path / "rec")
-
-    async def _try_reserved():
-        while not runtime.is_running():
-            await asyncio.sleep(0.01)
-        with pytest.raises(RegistrationError, match="reserved"):
-            runtime.start_producer(Initial(_MARK_INPUTS, _ForgedLifecycle()))
-
-    await asyncio.gather(runtime.run(_inject_topo()), _try_reserved())
+# C12: drop `test_inject_event_refuses_a_reserved_substrate_kind`.
+# `ExternalEvent.refuse_reserved` is the only check that raised
+# RegistrationError match "reserved" on a forged lifecycle name.
+# `start_producer` → `prepare_outside_start` raises `cannot be recorded`
+# for a value `check_input` rejects, not `reserved`. Pass 6 deletes
+# `ExternalEvent`. Do not keep a test that expects `match="reserved"`.
 
 
 @pytest.mark.asyncio
@@ -186,7 +177,7 @@ def test_inject_event_before_run_raises_runtimeerror(tmp_path):
 
 ### Content assertions
 
-- `sh -c '! grep -nE "inject_event|external=|substrate\\.runtime" tests/runtime/test_inject_event.py'` exits 1.
+- `sh -c '! grep -nE "inject_event|external=|substrate\\.runtime" tests/runtime/test_inject_event.py'` exits 0.
 
 ### Command exit codes
 

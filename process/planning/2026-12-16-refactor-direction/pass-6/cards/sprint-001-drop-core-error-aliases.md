@@ -13,7 +13,7 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 011 (`src/substrate/__init__.py` no longer imports the aliases)
 
 ## context_files
 
@@ -62,7 +62,7 @@ Delete lines assigning `ProducerNotFound = ProducerNotFoundError` and `SequenceO
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/exceptions.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/test_exceptions.py` returns 0
+Do not pytest `tests/test_exceptions.py` on this card: it still imports the aliases until card 083.
 
 ## observation contract
 
@@ -79,7 +79,7 @@ None; names only.
 
 ## notes
 
-Card 011 retargets `substrate/__init__.py` off the aliases. Until then, importing `ProducerNotFound` from the package face still works.
+Card 011 has already dropped the aliases from `substrate/__init__.py`. Card 083 rewrites `tests/test_exceptions.py`.
 
 ## self-review checklist
 

@@ -17,7 +17,7 @@
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
 | 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | closed, `pass-5/CLOSE.md` |
-| 6 | the old forms go; the specs are amended | started 2026-12-21; branch `pass6` from substrate `36196eba` and substrate-ui `f188eacc`; S1 seven groups; not yet carded |
+| 6 | the old forms go; the specs are amended | started 2026-12-21; branch `pass6` from substrate `36196eba` and substrate-ui `f188eacc`; cards 001–024, 041–050, 081–095, 131–137, 161–165, 191–202, 221–228, 251–255, 261–266 written; `pass-6/BUILD-ORDER.md` is line F then G; P2 not given |
 | after 6 | the annotations come out of both repositories | not started |
 
 New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. Pass 5 moved the callers. The old forms remain until pass 6.

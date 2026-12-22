@@ -48,7 +48,7 @@ Delete `ToolCancelled = ToolCancelledError` and remove `ToolCancelled` from `__i
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate_tools/exceptions.py src/substrate_tools/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/substrate_tools/test_exceptions.py` returns 0
+Do not pytest `tests/substrate_tools/test_exceptions.py` on this card: it still imports `ToolCancelled` until card 255.
 
 ## self-review checklist
 

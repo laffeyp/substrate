@@ -98,7 +98,7 @@ Lines 56–57 (`public-names-only`) and 75, 77 (`session-below-daemon`).
 
 | # | slug | kind | file | prereq |
 | --- | --- | --- | --- | --- |
-| 265 | ui-importlinter-drops-deleted-modules | finish | `.importlinter` | substrate 023; install script |
+| 265 | ui-importlinter-drops-deleted-modules | finish | `.importlinter` | substrate 266 and 023; install script |
 
 `substrate.topology.runtime` and `substrate.topology.topology` stay forbidden.
 

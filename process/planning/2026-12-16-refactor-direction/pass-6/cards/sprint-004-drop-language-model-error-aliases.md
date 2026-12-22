@@ -13,7 +13,8 @@ pass_kind: architecture
 
 ## prerequisites
 
-- none
+- 005 (`substrate_language_models/__init__.py` no longer imports the aliases)
+- 006 (`model_capabilities.py` and `rate_limit.py` no longer import the aliases)
 
 ## context_files
 
@@ -45,7 +46,7 @@ Delete the three lines assigning `IntrospectionUnavailable`, `ContextLengthUnkno
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate_language_models/exceptions.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/substrate_language_models/test_exceptions.py` returns 0
+Do not pytest `tests/substrate_language_models/test_exceptions.py` on this card: it still imports the aliases until card 254.
 
 ## done criteria
 

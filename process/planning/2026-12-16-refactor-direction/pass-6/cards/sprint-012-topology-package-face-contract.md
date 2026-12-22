@@ -13,7 +13,9 @@ pass_kind: architecture
 
 ## prerequisites
 
-- 009, 011
+- 011
+
+`Fragment` and `TopologyBuilder` still exist in their modules. This card only stops re-exporting them from `topology/__init__.py`.
 
 ## context_files
 
@@ -42,7 +44,9 @@ Keep: `append_input`, `Topology`, `Initial`, `Join`, `RunOptions`, `RunResult`, 
 - `uv run --locked --extra dev --python 3.12 ruff format --check src/substrate/topology/__init__.py` returns 0
 - `uv run --locked --extra dev --python 3.12 mypy` returns 0
 - `uv run --locked --extra dev --python 3.12 python scripts/strip_comments.py --check` returns 0
-- `uv run --locked --extra dev --python 3.12 pytest tests/topology/test_typed_topology.py tests/test_public_api.py` returns 0
+- `uv run --locked --extra dev --python 3.12 pytest tests/test_public_api.py` returns 0
+
+Do not pytest `tests/topology/test_typed_topology.py` on this card: it still imports `Fragment` from `topology.topology` until cards 093–094.
 
 ## signal contract
 
