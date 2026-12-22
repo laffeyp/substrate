@@ -23,24 +23,18 @@ The sections follow the README's nouns: the nine ideas a topology is built from,
 
 ```python
 Topology(producers=(), views=(), triggers=(), routes=(), initial=(), termination=None,
-         baseline={}, external=(), includes=())
+         includes=())
 ```
 
 A frozen arrangement of the parts: which Producers run, the Views, Triggers and Routes that connect them, the initial Producers and the TerminationPolicy. Its `bus` is the `Bus` that joins them. A topology of one's own is a class that extends `Topology` and gives its parts to `super().__init__`.
 
 `await topology.run(record_root, name=None, persistent=False, **options)` runs it into a fresh record at `record_root` and returns a `RunResult`. One Topology can be run many times. `await topology.resume(record_root, initial)` goes on with a run that a `pause_await_input` policy paused, by starting the Producer of `initial`, such as one that `input_producer` makes; the policy is first asked when that Producer has emitted an event or ended. A run to be resumed is started with `persistent=True`. The options of both are those of `Runtime`: `fsync`, `admission`, `budget_us`, `hysteresis_k`, `writer_stats` and `diagnostics`.
 
-`includes` takes other Topologies and adds their Producers, Views, Triggers, Routes and external types to this one; their initial Producers, policy and baseline are left out. `namespaced(member)` returns a copy to include, with the enum member's value before the name of every Producer, View, Trigger, Route and Slot and with the same three left out, so that two copies can be included in one.
+`includes` takes other Topologies and adds their Producers, Views, Triggers and Routes to this one; their initial Producers and policy are left out. `namespaced(member)` returns a copy to include, with the enum member's value before the name of every Producer, View, Trigger, Route and Slot and with the same two left out, so that two copies can be included in one.
 
 The constructor refuses two Producers that derive one kind, and two Triggers or Routes that derive one id. A Topology with an initial Producer is refused also for a Trigger that starts an undeclared Producer, and for a Trigger or Route on an event no Producer emits. The run itself emits the lifecycle events, such as `ProducerFailed`, so a Trigger or Route may be on one of those in any Topology. One without an initial Producer is a part for another to include; `validate()`, which every run calls, refuses it with a `RegistrationError`.
 
 `bodies_for_run()` gives the body of each Producer by its kind, and `manifest(bodies)` the `TopologyManifest` that a run records in `RunStarted`. A test reads the parts themselves: `topology.producers`, `topology.triggers` and the rest, and fires a Trigger with its own `when` and `input`.
-
-Deprecated: `external`, for which `input_producer` declares a Producer; `as_fragment()`, for which `includes` takes the Topology itself.
-
-### `TopologyBuilder`
-
-Deprecated: extend `Topology`, or call it with its parts. Collects the parts one at a time; `build()` creates the `Topology`.
 
 ### `Producer`
 
@@ -746,7 +740,7 @@ A `NewType` over `str` for the derived name of a View (`kind-buffer-candidate`).
 Fragment(producers=(), views=(), triggers=(), routes=())
 ```
 
-Deprecated: use a `Topology` without an initial Producer, and `Topology(includes=...)`. An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. `Topology.as_fragment()` returns one. Defined in `substrate.topology`.
+Deprecated: use a `Topology` without an initial Producer, and `Topology(includes=...)`. An arrangement without initial Producers or a termination policy, for composing into a `Topology`. `namespaced(member)` returns it with every Producer, View, Trigger and Route given the enum member's value as its namespace. Defined in `substrate.topology`.
 
 ## Errors
 
