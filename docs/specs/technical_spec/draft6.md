@@ -17,7 +17,7 @@ defaults are named constants collected in §19.
 **Changes from DRAFT 5 (design-amendment pass, boundary refactor
 sequence stage 2, 2026-11-24):** a topology is a frozen, validated
 `Topology` declaration built from typed parts, run by
-`Runtime.run(topology: Topology)`, not a factory function executed
+`await topology.run(record_root, …)`, not a factory function executed
 against a `TopologyBuilder` (§2, §16); a Producer is declared from a
 typed `Body[In, Out]` with a typed input, not `start(input: Any)`
 (§16); a Trigger is a frozen typed `Trigger[E, In]` referencing its
@@ -185,7 +185,7 @@ tempted to smuggle it in.
                           other processes, read-only: tail, UI, replay ┘
 ```
 
-A run begins when `Runtime.run(topology)` takes a frozen, validated
+A run begins when `await topology.run(record_root, …)` takes a frozen, validated
 `Topology` declaration (Producer kinds with schemas, Views, Triggers,
 Routes, policies, and initial Producers, validated in the `Topology`
 constructor). The writer appends `substrate.RunStarted` carrying the
@@ -253,22 +253,22 @@ segment.
 
 One event = one frame = one line. Construction:
 
-1. Build the envelope (§3.4) without the `crc` field.
+1. Build the event (§3.4) without the `crc` field.
 2. Serialize to canonical bytes `B_hash` per §4.
 3. Compute `c = crc32(B_hash)` (zlib polynomial), rendered as exactly
    8 lowercase hex digits.
-4. The frame on disk is the canonical serialization of the envelope
+4. The frame on disk is the canonical serialization of the event
    *with* `crc: c` added (= `B_disk`), followed by `\n` (0x0A). Under
    JCS key ordering, `crc` lands at a deterministic position.
 
 **Two canonical forms exist per event, and the implementation MUST
 keep them distinct:**
 
-- `B_hash` — canonical bytes of the envelope **without** `crc`. This
+- `B_hash` — canonical bytes of the event **without** `crc`. This
   is what content hashes (sha256) are computed over, everywhere a
   hash appears: blob ids, `input_sha256`, manifest segment hashes,
   D-8 comparison.
-- `B_disk` — canonical bytes of the envelope **with** `crc`. This is
+- `B_disk` — canonical bytes of the event **with** `crc`. This is
   what the disk frame is, what readers see, what `tail` displays.
 
 A verifier re-hashing on read MUST strip the `crc` field before
@@ -302,9 +302,10 @@ MUST be rejected at validation — payloads that large belong in the
 blob store (§3.7). CRC32 is an integrity check against torn writes,
 not authenticity; content hashes (sha256) do identity work.
 
-### 3.4 The envelope
+### 3.4 The event on disk
 
-Every bus event is persisted as this envelope; field order on disk
+Every bus event is persisted as these fields — the same shape as the
+public `Event` Struct (§16); field order on disk
 is JCS order, shown here in logical order:
 
 | Field | Type | Semantics |
@@ -317,10 +318,10 @@ is JCS order, shown here in logical order:
 | `payload` | object | Inline payload, or a blob reference `{"$blob": "sha256:<hex>", "bytes": n}` (§3.7). |
 | `crc` | str | §3.3. |
 
-Application events are envelopes with a non-null `producer` field
+Application events are `Event` values with a non-null `producer` field
 and a user-declared `kind`. The v14 `ProducerEvent` wrapper is gone
-(v15 change); the envelope itself carries everything the wrapper used
-to.
+(v15 change); the `Event` itself carries everything the wrapper used
+to. There is no separate envelope type in the library API.
 
 ### 3.5 The manifest
 
@@ -517,9 +518,10 @@ For event `e` (admitted or control):
    `substrate.ProducerEmittedInvalidEvent` wrapper and the cycle
    continues with the wrapper.
 2. **Assign `seq`,** frame (§3.3), append to the hot segment buffer.
-3. **Update Views.** Look up `by_kind[e.kind]` and
-   `by_producer[e.producer]` in the subscription index; call
-   `view.update(e)` on each match. Synchronous.
+3. **Update Views.** Ask the view `Dispatch` which Views `e` reaches
+   (`by_kind` and `by_producer` tables built from each View's `kinds`
+   and `producers` at Bus open); call `view.update(e)` on each match.
+   Synchronous.
 4. **Stage Routes.** Matching Routes compute `transform(e)` and
    append to their slot's staging list. Staged before Predicates run.
 5. **Evaluate Predicates and fire Triggers.** For each subscribed,
@@ -585,14 +587,16 @@ Frequency and field set are configurable; defaults at §19. The
 sidecar file is read-only-safe for any consumer; a dashboard, a
 log shipper, or `tail` can monitor it without touching the writer.
 
-### 6.5 The subscription index
+### 6.5 Dispatch tables *(normative)*
 
-Built once at registration freeze, immutable for the run: `by_kind:
-dict[kind, list[subscriber]]` and `by_producer: dict[producer_key,
-list[subscriber]]`. Lookup per event is two dict gets plus iteration
-over actual matches — O(matches), not O(registered). Subscriptions
-are mandatory at registration; "subscribe to everything" is spellable
-(`kinds=ALL`) but must be spelled.
+At Bus open the runtime builds one `Dispatch` per listener family:
+Views, Routes, and firing Triggers. Each `Dispatch` holds
+`by_kind: dict[str, list[index]]` and `by_producer: dict[str, list[index]]`
+built from every part's declared `kinds` and `producers` frozensets
+(immutable for the run). Lookup per event is two dict gets plus
+iteration over actual matches — O(matches), not O(registered).
+`validate` refuses a View with neither `kinds` nor `producers`, and a
+Trigger or Route with empty `kinds`.
 
 ---
 
@@ -626,6 +630,16 @@ not the schemas the current codebase has:
   }
 }
 ```
+
+**Baseline metadata.** Frame 0 may still carry a `baseline` object on
+records written before pass 6; readers decode it through `RunStarted`
+unchanged. The `Topology` type no longer has a `baseline` field — the
+session topology records fixture and seed metadata once on
+`SessionStarted.baseline` (application layer) instead of duplicating it
+on `RunStarted` (plan pass 6, rule 16 one home). New kernel runs do not
+write `RunStarted.baseline`. A record that still has the key still
+decodes. The field is not part of the normative `Topology` authoring
+surface in §16.
 
 **Schema descriptors are full JSON Schema documents** (draft 2020-12,
 generated from registered msgspec Structs), embedded.
@@ -847,107 +861,131 @@ no further test framework is provided.
 
 ```python
 # ── data ────────────────────────────────────────────────────────────────────
+class ProducerRef(Struct, frozen=True):
+    kind: str
+    instance: str
+    parent: str | None = None
+
 class Event(Struct, frozen=True):
-    seq: int; kind: str; schema: str
+    seq: int
+    kind: str
+    schema: str
     producer: ProducerRef | None
-    t: float; payload: Any
+    t: float
+    payload: Any
 
 class BlobRef(Struct, frozen=True):
-    sha256: str; bytes: int
+    sha256: str
+    bytes: int
 
-# A Subscription in a declaration references event kinds by Struct class and
-# Producers by object; the serialized RunStarted manifest projects both to names.
-class Subscription(Struct, frozen=True):
-    kinds: frozenset[type[Struct]] = frozenset()
-    producers: tuple[Producer, ...] = ()          # by object, not a string id; both empty is an error
-
-# ── topology authoring: frozen typed declarations, not a builder ─────────────
-# A Producer is declared from a typed body. The old `start(input: Any)` Protocol
-# and the per-instance factory are gone; a stateless Producer is the generator itself.
+# ── topology authoring ───────────────────────────────────────────────────────
 class Body[In, Out](Protocol):
     def __call__(self, input: In, /) -> AsyncIterator[Out]: ...
 
-class ContextBody[In, Out](Protocol):             # a body that needs the run itself
-    def __call__(self, input: In, run: RunContext, /) -> AsyncIterator[Out]: ...
-
-class Producer[In, Out]:                           # Producer(body, emits=(...), name=/key=)
-    body: Body[In, Out] | ContextBody[In, Out]
+class Producer[In, Out]:
+    body: Body[In, Out]
     emits: tuple[type[Struct], ...]
-    # name derived from `body` (leading underscore dropped) or pinned by a closed enum
+    key: object = None
+    deterministic: bool = False
+    name: StrEnum | None = None
+    namespace: str | None = None
+    state: Callable[[], Body[In, Out]] | None = None
+    budget: Budget | None = None
+    author_version: str | None = None
+    schema_version: int = 1
+    # kind derives from body / name / key / namespace
 
 class View[T]:
-    subscription: Subscription
-    deterministic: bool                           # participates in N-DET-1?
+    name: ViewName
+    make: Callable[[], Any]
+    decode: Callable[[Any], T]
+    namespace: str | None = None
+    on: type[Struct] | Producer[..., ...] | tuple[Source, ...] = ()
+    fold: Callable[[Any, Event], Any] | None = None
+    deterministic: bool = True
+  # kinds and producers are derived from on (or from an inner projection when on is empty)
     def update(self, event: Event) -> None: ...
     def value(self) -> T: ...
+    def for_new_run(self) -> View[T]: ...
 
-class Trigger[E, In](Struct, frozen=True):        # references its Producer by object
-    on: type[Struct] | tuple[type[Struct], ...]   # event kind(s), by class
-    start: Producer[In, Any]                       # the Producer, by object (not a producer_factory string)
-    when: Callable[[TriggerContext[E]], bool]      # the predicate
-    input: Callable[[TriggerContext[E]], In]       # the input mapping -> the started Producer's input
-    policy: FiringPolicy = PerEvent()
-    cooldown: Cooldown = Logical(0)
+class Predicate[C]:
+    rule: Callable[[C], bool]
+    def __call__(self, context: C) -> bool: ...
 
-class Route[E, S](Struct, frozen=True):
-    on: type[Struct] | tuple[type[Struct], ...]
-    into: "Slot[S]"                                # a typed slot, by object
+class Trigger[E, In]:
+    on: type[E] | tuple[type[Any], ...]
+    start: Producer[In, Any]
+    input: Callable[[Ctx[E]], In]
+    when: Callable[[Ctx[E]], bool] = always
+    policy: FiringPolicy | None = None
+    cooldown: Cooldown | None = None
+
+class Route[E, S]:
+    on: type[E] | tuple[type[Any], ...]
+    into: Slot[S]
     transform: Callable[[E], S]
 
-class Initial(Struct, frozen=True):               # a run's root Producer + its input
-    producer: Producer
-    input: Any
+class Initial[In]:
+    producer: Producer[In, Any]
+    input: In
 
-class Fragment(Struct, frozen=True):              # Producers/Views/Triggers; no termination, no initials
-    producers: tuple[Producer, ...] = ()
-    views: tuple[View, ...] = ()
-    triggers: tuple[Trigger, ...] = ()
-    routes: tuple[Route, ...] = ()
-    def namespaced(self, member: Enum) -> "Fragment": ...   # prefix kinds/View names by a closed-enum value
+class Topology:
+    producers: tuple[Producer[Any, Any], ...] = ()
+    views: tuple[View[Any], ...] = ()
+    triggers: tuple[Trigger[Any, Any], ...] = ()
+    routes: tuple[Route[Any, Any], ...] = ()
+    initial: tuple[Initial[Any], ...] = ()
+    termination: TerminationPolicy | None = None
+    includes: tuple[Topology, ...] = ()   # merges parts from included topologies; not their initial / termination
+    bus: Bus                             # built in __init__; never passed in
+    async def run(self, record_root: Path | str, *, name: str | None = None,
+                  persistent: bool = False, **options: Unpack[RunOptions]) -> RunResult: ...
+    async def resume(self, record_root: Path | str, initial: Initial[Any],
+                     **options: Unpack[RunOptions]) -> RunResult: ...
+    def namespaced(self, member: Enum) -> Topology: ...
+    def validate(self) -> None: ...
+    def bodies_for_run(self) -> dict[str, Body[Any, Any]]: ...
+    def manifest(self, bodies: Mapping[str, Body[Any, Any]]) -> TopologyManifest: ...
 
-class Topology(Struct, frozen=True):              # a Fragment + initials + termination, validated in __post_init__
-    producers: tuple[Producer, ...] = ()
-    views: tuple[View, ...] = ()
-    triggers: tuple[Trigger, ...] = ()
-    routes: tuple[Route, ...] = ()
-    initial: tuple[Initial, ...] = ()
-    termination: TerminationPolicy | None = None  # a note + quiescence default if absent
-    baseline: Any | None = None
-    external: tuple[type[Struct], ...] = ()        # kinds that arrive from outside the run
-    def as_fragment(self) -> Fragment: ...         # drop initials + termination for a caller to set
-    # __post_init__ refuses: a subscription naming a kind nobody emits; two
-    # declarations that derive one name; a Trigger starting an undeclared Producer.
+def input_producer[Out: Struct](*emits: type[Out], name: StrEnum | None = None) -> Producer[Out, Out]: ...
+def topology_producer[In, Out](topology: Topology, exports: tuple[Export[Any, Out], ...], *,
+    record_root: Callable[[In], Path | str], ...) -> TopologyProducer[In, Out]: ...
 
 # ── execution ───────────────────────────────────────────────────────────────
 class RunResult(Struct, frozen=True):
-    """Outcome of a single `Runtime.run` call. The record-root path is the
-    durable artifact; everything else is convenience for the caller."""
     run_id: str
-    record_root: Path                              # the on-disk record
-    status: Literal["finalised", "paused", "failed"]
-    final_event: Event                             # RunFinalised, TerminationMatched(pause-await-input), or terminal failure
+    record_root: str
+    status: RunStatus
+    final_event: Event | None
     elapsed_seconds: float
-    finalisation_payload: Any | None               # whatever the topology's RunFinalised carries
+    finalisation_payload: Any | None
 
 class Runtime:
     def __init__(self, record_root: Path, *, persistent: bool = False,
                  fsync: FsyncPolicy = Interval(100), admission: int = 1024,
                  budget_us: int = 100, hysteresis_k: int = 3,
-                 writer_stats: bool = False): ...
-    async def run(self, topology: Topology) -> RunResult: ...
+                 writer_stats: bool = False, diagnostics: bool = False): ...
+    async def run(self, topology: Topology, *, name: str | None = None) -> RunResult:
+        """Starts a run on this already-constructed Runtime. `Topology.run` is the usual entry."""
+    async def resume_with(self, topology: Topology, initial: Initial[Any]) -> RunResult: ...
+    def start_producer(self, initial: Initial[Any]) -> str: ...
+    def cancel_producer(self, instance: str, *, cause: str = "external", caller: str | None = None) -> dict[str, Any] | None: ...
 
-# ── records: one typed read model; inspection queries are its methods ────────
-class Record:                                      # Record.open(root); owns the loaded frames + blob resolver
+def append_input(record_root: Path | str, initial: Initial[Any]) -> int: ...
+def current_record_root() -> Path | None: ...
+
+# ── records ─────────────────────────────────────────────────────────────────
+class Record:
     @classmethod
-    def open(cls, root: Path) -> "Record": ...
-    def topology(self) -> "TopologyManifest": ...  # the same type the writer serialized
-    def events(self) -> Iterator[Event]: ...       # typed Events, lifecycle payloads as Structs, blobs resolved by default
+    def open(cls, root: Path) -> Record: ...
+    def topology(self) -> TopologyManifest: ...
+    def events(self) -> Iterator[Event]: ...
     def explain(self, producer: str) -> Explanation: ...
     def trace_ancestry(self, producer: str) -> tuple[Explanation, ...]: ...
-    def view_at(self, seq: int, view: View) -> Any: ...     # a View instance (amendment A1.c)
+    def view_at(self, seq: int, view: View) -> Any: ...
     def decisions_between(self, a: int, b: int) -> tuple[Event, ...]: ...
-    def first_divergence(self, other: "Record") -> Divergence | None: ...
-    def raw(self) -> Iterator[dict[str, Any]]: ... # the bytes as written, for integrity/tooling
+    def first_divergence(self, other: Record) -> Divergence | None: ...
+    def raw(self) -> Iterator[dict[str, Any]]: ...
 
 def attach(root: Path, *, poll_ms: int = 100) -> LiveRecord: ...
 def replay(record: Record, level: Literal["1","2","3a","3b"]) -> ReplayResult: ...
@@ -1030,22 +1068,27 @@ release tag, every release — conformance check 15).
 
 ## 20. Composition internals *(normative)*
 
-An embedded substrate is a Producer whose factory constructs an
-inner `Runtime` at its own record root (recorded in the outer
-`TriggerFired`'s resolved input). The boundary translator is an
-inner-side subscriber to exactly the export-mapped kinds; per
-matching inner event it builds the outer-schema event, stamps
-`{inner_run_id, inner_seq}` into producer metadata, and submits on
-the *outer* bus through ordinary admission — which is the entire
-backpressure story: outer congestion slows the translator's submits,
-the translator stops draining its inner subscription promptly, and
-the inner run proceeds untouched, throttled only at its exit.
+A nested topology is a `topology_producer`: it takes typed input, runs
+`await topology.run(record_root(input), …)` at an inner record root,
+tails the inner live record, and yields only kinds listed in its
+`exports: tuple[Export[Inner, Out], …]`. Each `Export` pairs an inner
+event Struct, an outer Struct, and `translate: Callable[[Inner], Out]`.
+The Producer's `export_map` property is `{recorded_kind(inner): outer.__name__}`
+for manifest projection. Unmapped kinds — including every inner
+`substrate.*` lifecycle event — stay on the inner record only.
 
-Unmapped kinds — including every inner `substrate.*` event — never
-cross; the inner record stays complete at its own root.
-`RunFinalised`-mapped exports carry the inner root path. Inner run
-failure surfaces as `substrate.ProducerFailed` on the outer bus with
-the inner `run_id` in the payload.
+The outer body polls the inner run with `asyncio.create_task` and
+`asyncio.wait` (not `TaskGroup`): an inner `topology.run` task runs
+while the body reads new frames from `LiveRecord.read_new`, translates
+mapped kinds, and yields outward.
+Backpressure is unchanged: outer admission blocks the body's yields,
+which stalls reading the inner tail; the inner run is not mutated,
+only throttled at the export edge. Inner failure becomes
+`EmbeddedRunFailedError` (raised from the body) with the inner `run_id`
+and root.
+
+Composition of topologies in one declaration uses `Topology.includes`
+(§16), not a separate fragment type.
 
 ---
 
@@ -1198,14 +1241,15 @@ file is correct and sufficient at v1.0).
   over the D-9 prototype (was 160×).
 - **DRAFT 6** — design-amendment pass for the boundary refactor
   (sequence stage 2, 2026-11-24). §2 and §16: a topology is a frozen,
-  validated `Topology` declaration run by `Runtime.run(topology:
-  Topology)`, not a factory against a `TopologyBuilder`; a Producer is
+  validated `Topology` declaration run by `topology.run`, not a factory against a `TopologyBuilder`; a Producer is
   declared from a typed `Body[In, Out]`; a Trigger is a frozen typed
   `Trigger[E, In]` referencing its Producer by object; a subscription
   names Producers by object. §14 and §16: the typed `Record` read
   model returns and the inspection queries are its methods, retiring
   the free `load_record` / `RunRecord` functions. §16 and §22.5: the
   import contract works on named public modules, not only
-  `substrate.api`, which retires with `api.py`. Companion to product
+  `substrate.api`, which retires with `api.py`.
+- **Pass 6 alignment (2026-12-21).** §2 and §16: Topology.run is the way to run a topology; `Runtime.run` on a constructed `Runtime` starts a run the caller already holds (Parallel Change: callers that need a live first run keep the method until they migrate). `TopologyBuilder`, `Fragment`, and `Subscription` drop from the normative API text.
+  Companion to product
   DRAFT 8 and design DRAFT 2; vocabulary v0.5. Grounds:
   `process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md`.
