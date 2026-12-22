@@ -68,7 +68,6 @@ src/substrate/
   topology/
     __init__.py
     at_rest.py
-    builder.py
     join.py
     run_result.py
     run_start.py
@@ -109,7 +108,6 @@ Each line of the tree is changed by the card that makes the change. Pass 6 remov
 view/definition.py
 predicate/definition.py
 trigger/definition.py
-topology/builder.py
 ```
 
 ### Names that leave modules that stay
