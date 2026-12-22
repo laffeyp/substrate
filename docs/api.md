@@ -69,8 +69,6 @@ View(name, make, decode, namespace=None, on=(), fold=None, deterministic=True)
 
 A deterministic fold of events into one typed value. `on` says what the View listens to: event Struct types, Producers, or a tuple of either. `make()` gives the empty state, `fold(state, event)` the next state, and `decode(state)` the typed value. `update(event)` folds one event, `value()` gives the value, and `for_new_run()` gives the same View with nothing folded, which is how each run starts. A Predicate reads a View with `ctx[view]`. The functions under "Views" below make the common ones.
 
-Deprecated: a View without `on` and `fold`, whose `make` returns a separate object, a projection, with `kinds`, `producers`, `update` and `value`. `kinds` holds the event kinds the projection listens to and `producers` the Producer kinds or instances.
-
 ### `Predicate`
 
 ```python
@@ -207,26 +205,6 @@ InstanceCounts(started, ended)
 ```
 
 The value of `started_completed_counts`: two `Counter`s by Producer kind. An instance has ended when it completed, failed or was cancelled.
-
-### `BufferView`
-
-Deprecated: use `producer_buffer`. The projection class of the old `View` form that holds the payloads one Producer kind emitted.
-
-### `KindBuffer`
-
-Deprecated: use `kind_buffer`. The projection class of the old `View` form that holds the payloads of one kind.
-
-### `KindCount`
-
-Deprecated: use `kind_count`. The projection class of the old `View` form that counts the events of one kind.
-
-### `PerKindLatest`
-
-Deprecated: use `kind_latest`. The projection class of the old `View` form that holds the latest payload of one kind.
-
-### `StartedCompletedCounts`
-
-Deprecated: use `started_completed_counts`. The projection class of the old `View` form whose value is the mapping `{"started": {kind: n}, "ended": {kind: n}}`.
 
 ### `Join`
 
