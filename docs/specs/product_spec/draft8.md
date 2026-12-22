@@ -349,13 +349,14 @@ technical spec and the conformance suite. MUST/SHOULD per RFC 2119.
 ### 5.2 Producers
 
 - **F-PROD-1** A Producer is declared from a typed async-generator
-  body — `Body[In, Out]` (`(input: In, /) -> AsyncIterator[Out]`), or
-  `ContextBody` when the body needs the run itself — together with the
-  event kinds it may emit; its input is a typed Struct `In`, not
-  `Any`, and a stateless Producer is the async generator itself, with
-  no per-instance factory. The runtime MUST consume until completion,
-  failure, or cancellation, emitting the corresponding lifecycle
-  events.
+  body — `Body[In, Out]` (`(input: In, /) -> AsyncIterator[Out]`) —
+  together with the event kinds it may emit (`emits`); its input is a
+  typed Struct `In`, not `Any`. A body that needs the run's record
+  root reads `current_record_root()` while the Producer runs. A
+  stateless Producer is the body function itself; when each run needs a
+  fresh body, the declaration's optional `state` callable supplies one.
+  The runtime MUST consume until completion, failure, or cancellation,
+  emitting the corresponding lifecycle events.
 - **F-PROD-2** Producer kinds MUST declare their emittable event
   schemas at registration, as msgspec Structs (D-3) or schemas
   convertible to them. Emission of an undeclared kind triggers
