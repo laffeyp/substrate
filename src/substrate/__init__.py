@@ -2,11 +2,8 @@
 # Copyright (C) 2026 Peter Laffey
 """Substrate runs Producers concurrently on one ordered, append-only Bus and records the run."""
 
-from .producer.embedded import Embedded, EmbeddedInput, embedded_substrate
 from .producer.exceptions import (
-    EmbeddedRunFailed,
     EmbeddedRunFailedError,
-    InnerRootRequired,
     InnerRootRequiredError,
 )
 from .producer.error_to_event import on_failure
@@ -23,11 +20,9 @@ from .exceptions import (
     CRCMismatchError,
     FsyncError,
     InputTypeError,
-    ProducerNotFound,
     ProducerNotFoundError,
     RecordGapError,
     RegistrationError,
-    SequenceOutOfRange,
     SequenceOutOfRangeError,
     SubstrateError,
     UnsupportedPlatformError,
@@ -39,11 +34,9 @@ from .record.exceptions import (
     ReplayError,
     SegmentDamagedError,
     TornFrameError,
-    UnsupportedFrameVersion,
     UnsupportedFrameVersionError,
 )
 from .utils import describe_error, substrate_home
-from .runtime.external_event import ExternalEvent, append_at_rest
 from .event.kinds import (
     LIFECYCLE_KINDS,
     PRODUCER_CANCELLED,
@@ -77,10 +70,9 @@ from .route import Route, Slot
 from .bus.phase import RunStatus
 from .termination.policy import Decision, TerminationPolicy, quiescence
 from .topology.at_rest import append_input
-from .topology.builder import TopologyBuilder
 from .topology.run_result import RunResult, current_record_root
 from .topology.runtime import Runtime
-from .topology.topology import Fragment, Initial, Topology
+from .topology.topology import Initial, Topology
 from .trigger import Once, PerEvent, PerKey, Trigger, WhileTrue
 from .view.view import View, ViewName
 from .predicate.predicate import Predicate, completed
@@ -136,7 +128,6 @@ del _dist_version, PackageNotFoundError
 
 __all__ = [
     "Topology",
-    "TopologyBuilder",
     "Producer",
     "Event",
     "Bus",
@@ -154,7 +145,6 @@ __all__ = [
     "PerEvent",
     "PerKey",
     "WhileTrue",
-    "ExternalEvent",
     "Runtime",
     "RunResult",
     "RunStatus",
@@ -183,9 +173,6 @@ __all__ = [
     "Export",
     "input_producer",
     "topology_producer",
-    "Embedded",
-    "EmbeddedInput",
-    "embedded_substrate",
     "on_failure",
     "substrate_home",
     "replay",
@@ -225,9 +212,7 @@ __all__ = [
     "BlobRef",
     "BlobStore",
     "ViewName",
-    "Fragment",
     "describe_error",
-    "append_at_rest",
     "append_input",
     "current_record_root",
     "has_torn_tail",
@@ -242,14 +227,11 @@ __all__ = [
     "SubstrateError",
     "BusLockedError",
     "CRCMismatchError",
-    "EmbeddedRunFailed",
     "EmbeddedRunFailedError",
     "FrameTooLargeError",
     "FsyncError",
-    "InnerRootRequired",
     "InnerRootRequiredError",
     "InputTypeError",
-    "ProducerNotFound",
     "ProducerNotFoundError",
     "RecordGapError",
     "RecordIncompleteError",
@@ -258,10 +240,8 @@ __all__ = [
     "RegistrationError",
     "ReplayError",
     "SegmentDamagedError",
-    "SequenceOutOfRange",
     "SequenceOutOfRangeError",
     "TornFrameError",
-    "UnsupportedFrameVersion",
     "UnsupportedFrameVersionError",
     "UnsupportedPlatformError",
 ]
