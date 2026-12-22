@@ -77,8 +77,6 @@ Predicate(rule)
 
 A rule over a context that answers yes or no. `rule` is a function of that context: for a Trigger's `when` a `Ctx` (the event that fired the Trigger as `ctx.event`, its `seq` and `producer`, and View values through `ctx[view]`), for a TerminationPolicy the term context. Predicates combine with `&` (and), `|` (or) and `~` (not). A Predicate takes its name from its rule, and the name goes into the id of the Trigger that uses it; a `lambda` and a combination have none. `completed` returns one.
 
-Deprecated: a bare function as a Trigger's `when`.
-
 ### `Trigger`
 
 ```python
@@ -552,10 +550,10 @@ The `kind` of each lifecycle frame the runtime writes, beside `RUN_FINALISED`. A
 ### `RunStarted`
 
 ```python
-RunStarted(run_id, topology, baseline, config, name=UNSET, previous_run_id=UNSET)
+RunStarted(run_id, topology, config, name=UNSET, previous_run_id=UNSET)
 ```
 
-The payload of the first frame of a run: its id, the recorded topology manifest, the baseline and config, the name it was started under and, for a run that follows another on the same record, `previous_run_id`.
+The payload of the first frame of a run: its id, the recorded topology manifest, config, the name it was started under and, for a run that follows another on the same record, `previous_run_id`. Older records may still carry `baseline`; readers accept it and session code may read it from `SessionStarted` or a legacy `RunStarted`.
 
 ### `ProducerCompleted`
 
