@@ -14,14 +14,8 @@ class EmbeddedRunFailedError(SubstrateError):
         self.inner_root = inner_root
 
 
-EmbeddedRunFailed = EmbeddedRunFailedError
-
-
 class InnerRootRequiredError(SubstrateError, ValueError):
     pass
-
-
-InnerRootRequired = InnerRootRequiredError
 
 
 class EventCapExceededError(SubstrateError):

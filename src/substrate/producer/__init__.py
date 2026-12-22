@@ -3,9 +3,7 @@
 """The Producer part: the declaration, its body, its Budget, and its errors."""
 
 from .exceptions import (
-    EmbeddedRunFailed,
     EmbeddedRunFailedError,
-    InnerRootRequired,
     InnerRootRequiredError,
 )
 from .producer import Body, Budget, Cap, Producer, ProducerKind
@@ -16,8 +14,6 @@ __all__ = [
     "Budget",
     "Cap",
     "ProducerKind",
-    "EmbeddedRunFailed",
     "EmbeddedRunFailedError",
-    "InnerRootRequired",
     "InnerRootRequiredError",
 ]
