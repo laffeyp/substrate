@@ -253,22 +253,22 @@ segment.
 
 One event = one frame = one line. Construction:
 
-1. Build the envelope (§3.4) without the `crc` field.
+1. Build the event (§3.4) without the `crc` field.
 2. Serialize to canonical bytes `B_hash` per §4.
 3. Compute `c = crc32(B_hash)` (zlib polynomial), rendered as exactly
    8 lowercase hex digits.
-4. The frame on disk is the canonical serialization of the envelope
+4. The frame on disk is the canonical serialization of the event
    *with* `crc: c` added (= `B_disk`), followed by `\n` (0x0A). Under
    JCS key ordering, `crc` lands at a deterministic position.
 
 **Two canonical forms exist per event, and the implementation MUST
 keep them distinct:**
 
-- `B_hash` — canonical bytes of the envelope **without** `crc`. This
+- `B_hash` — canonical bytes of the event **without** `crc`. This
   is what content hashes (sha256) are computed over, everywhere a
   hash appears: blob ids, `input_sha256`, manifest segment hashes,
   D-8 comparison.
-- `B_disk` — canonical bytes of the envelope **with** `crc`. This is
+- `B_disk` — canonical bytes of the event **with** `crc`. This is
   what the disk frame is, what readers see, what `tail` displays.
 
 A verifier re-hashing on read MUST strip the `crc` field before
@@ -302,9 +302,10 @@ MUST be rejected at validation — payloads that large belong in the
 blob store (§3.7). CRC32 is an integrity check against torn writes,
 not authenticity; content hashes (sha256) do identity work.
 
-### 3.4 The envelope
+### 3.4 The event on disk
 
-Every bus event is persisted as this envelope; field order on disk
+Every bus event is persisted as these fields — the same shape as the
+public `Event` Struct (§16); field order on disk
 is JCS order, shown here in logical order:
 
 | Field | Type | Semantics |
@@ -317,10 +318,10 @@ is JCS order, shown here in logical order:
 | `payload` | object | Inline payload, or a blob reference `{"$blob": "sha256:<hex>", "bytes": n}` (§3.7). |
 | `crc` | str | §3.3. |
 
-Application events are envelopes with a non-null `producer` field
+Application events are `Event` values with a non-null `producer` field
 and a user-declared `kind`. The v14 `ProducerEvent` wrapper is gone
-(v15 change); the envelope itself carries everything the wrapper used
-to.
+(v15 change); the `Event` itself carries everything the wrapper used
+to. There is no separate envelope type in the library API.
 
 ### 3.5 The manifest
 
