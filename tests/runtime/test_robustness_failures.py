@@ -8,7 +8,7 @@ from substrate.exceptions import RegistrationError
 from substrate.record.record_reader import read_record
 from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
-from substrate.view.definition import View, ViewName
+from substrate.view.view import View, ViewName
 from substrate_testing.assertions import assert_event
 from tests.runtime.robustness_topologies import (
     bad_final_payload_topo,
