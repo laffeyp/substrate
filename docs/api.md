@@ -118,14 +118,6 @@ The machinery under `Topology.run`: it executes one topology and writes one run 
 
 `await runtime.run(topology, name=None)` on a `Runtime` the caller already holds starts that topology on the record root the instance was made for. `Topology.run` is the usual way to run a topology from outside: it makes a `Runtime`, calls `.run`, and returns the `RunResult`. Code that must keep the instance, such as the session dispatcher, constructs a `Runtime` and passes it `topology` on `.run` from its thread. `await runtime.resume_with(topology, initial)` continues a paused run by starting an input Producer; `Topology.resume` is the entry that takes a record folder and an `Initial`.
 
-### `ExternalEvent`
-
-```python
-ExternalEvent(event, entry)
-```
-
-Deprecated: use `input_producer`. An application event arriving from outside the topology, and the one check it must pass. `entry` names the door it used: `"resume"` (`Runtime.resume`), `"inject"` (`Runtime.inject_event`) or `"at_rest"` (appending to a record whose run is paused and has no live writer). All three refuse an event whose kind is in the reserved `substrate.` namespace and a payload outside the canonical type whitelist, each by raising `RegistrationError`. The frame on disk is the same whichever door was used: `producer` null, schema `<kind>@<lifecycle version>`.
-
 ### `append_input`
 
 ```python
@@ -133,14 +125,6 @@ append_input(record_root, initial) -> int
 ```
 
 Append an event from outside to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event. `initial` is an `Initial` of an `input_producer`: `append_input(record_root, Initial(messages, Message(...)))`. The record gets what a live run would write for it: the `TriggerFired` and `ProducerStarted` of that Producer, its event and its `ProducerCompleted`. After a pause the pause is stated again; after a `RunFinalised` the next run's `RunStarted` comes first, and a pause last. It takes the record's lock first, so it never overlaps a Runtime. Raises `RecordNotAtRestError` when there is no record, or its last event is neither a pause nor `RunFinalised`, and `RegistrationError` for an input that cannot be recorded. `Topology.resume` goes on with the run.
-
-### `append_at_rest`
-
-```python
-append_at_rest(record_root, event) -> int
-```
-
-Deprecated: use `append_input`. Append an application event to a record whose run is paused or finalised and that has no live writer, and return the `seq` of the event's frame. The event passes the `ExternalEvent` check (`entry="at_rest"`). It takes the record's lock first, so it never overlaps a Runtime. After a pause it writes the event and restates the pause. After a `RunFinalised` it writes the next run's `RunStarted`, the event and a pause. Raises `RecordNotAtRestError` when there is no record, the record has no frames, or its last frame is neither a pause nor `RunFinalised`.
 
 ### `RunResult`
 
