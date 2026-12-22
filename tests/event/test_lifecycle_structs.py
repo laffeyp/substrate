@@ -44,7 +44,6 @@ def _manifest() -> dict[str, object]:
             "policies": ["quiescence"],
             "exports": {},
         },
-        "baseline": None,
         "config": {
             "fsync": "Batched",
             "admission": 1024,
