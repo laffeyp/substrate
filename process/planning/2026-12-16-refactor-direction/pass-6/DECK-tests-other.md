@@ -116,3 +116,62 @@ git grep -n 'external=' -- <27 paths>
 ## Probe
 
 None.
+
+## S5 — overflow G0 rows (cards 251–260), read at `db1892db1f76cb397cc3a97f2e3fb6ec9765bb17`
+
+The first inventory listed five files as G0 because deprecated *module-path* greps found nothing. A full read found parallel-change *alias* tests and `RunStarted.baseline` fixtures the greps did not cover. None of the five stay observation-only; cards 251–255 carry the changes. Numbers 256–260 stay unused in this overflow.
+
+### S5 inventory (A)
+
+**A2 — at commit `db1892db1f76cb397cc3a97f2e3fb6ec9765bb17`**
+
+```bash
+git grep -nE 'substrate\.(runtime|predicate\.definition|producer\.(definition|embedded|failure)|topology\.(builder|definition)|trigger\.definition|view\.definition)' -- tests/event/test_lifecycle_structs.py tests/producer/test_exceptions.py tests/record/test_unsupported_frame_version.py tests/substrate_language_models/test_exceptions.py tests/substrate_tools/test_exceptions.py
+git grep -nE 'TopologyBuilder|append_at_rest|resume_event=|from substrate import.*Fragment' -- tests/event/test_lifecycle_structs.py tests/producer/test_exceptions.py tests/record/test_unsupported_frame_version.py tests/substrate_language_models/test_exceptions.py tests/substrate_tools/test_exceptions.py
+git grep -n 'external=' -- tests/event/test_lifecycle_structs.py tests/producer/test_exceptions.py tests/record/test_unsupported_frame_version.py tests/substrate_language_models/test_exceptions.py tests/substrate_tools/test_exceptions.py
+git grep -nE 'EmbeddedRunFailed[^E]|InnerRootRequired[^E]|UnsupportedFrameVersion[^E]|ToolCancelled[^E]|IntrospectionUnavailable[^E]|ContextLengthUnknown[^E]|ProviderRateLimited[^E]' -- tests/event/test_lifecycle_structs.py tests/producer/test_exceptions.py tests/record/test_unsupported_frame_version.py tests/substrate_language_models/test_exceptions.py tests/substrate_tools/test_exceptions.py
+git grep -n baseline -- tests/event/test_lifecycle_structs.py tests/record/test_unsupported_frame_version.py
+```
+
+**A3 — instances (alias and baseline, not module-path)**
+
+| Path | Line / scope | What |
+| --- | --- | --- |
+| `tests/event/test_lifecycle_structs.py` | `_manifest()` | `"baseline": None` on `RunStarted` fixtures |
+| `tests/producer/test_exceptions.py` | whole file | `pytest.raises(EmbeddedRunFailed)` and `InnerRootRequired` |
+| `tests/record/test_unsupported_frame_version.py` | 8, 53–55, 31, 68 | `import substrate`; `UnsupportedFrameVersion` alias test; `baseline` in fixtures |
+| `tests/substrate_language_models/test_exceptions.py` | whole file | parametrized old names without `Error` |
+| `tests/substrate_tools/test_exceptions.py` | whole file | `pytest.raises(ToolCancelled)` |
+
+**A4 — how found:** full file read after G0 row; not found by module-path greps alone.
+
+**A5 — order:** cards 251 and 253 after src 008; 252 after 003; 253 after 002/011/013; 254 after 004–005; 255 after 007.
+
+**A6 — Cross-package:** none for these five files.
+
+### S5 coverage
+
+| File / instance | Card |
+| --- | --- |
+| `test_lifecycle_structs.py` `RunStarted.baseline` | 251 |
+| `test_producer/test_exceptions.py` | 252 |
+| `test_unsupported_frame_version.py` alias + baseline | 253 |
+| `test_substrate_language_models/test_exceptions.py` | 254 |
+| `test_substrate_tools/test_exceptions.py` | 255 |
+
+### S5 card table
+
+| NNN | slug | kind | files | prerequisites |
+| --- | --- | --- | --- | --- |
+| 251 | lifecycle-structs-without-baseline | finish | `tests/event/test_lifecycle_structs.py` | src 008 |
+| 252 | producer-exception-alias-tests-go | remove | `tests/producer/test_exceptions.py` | src 003 |
+| 253 | unsupported-frame-version-without-alias | finish | `tests/record/test_unsupported_frame_version.py` | src 002, 008, 011, 013 |
+| 254 | language-models-exception-alias-tests-go | remove | `tests/substrate_language_models/test_exceptions.py` | src 004, 005 |
+| 255 | tools-exception-alias-tests-go | remove | `tests/substrate_tools/test_exceptions.py` | src 007 |
+
+### S5 gaps filled
+
+| Gap | Ground |
+| --- | --- |
+| G0 rows assumed import-path grep was enough | A full read (K4) shows alias-contract tests and `RunStarted.baseline` fixtures; pattern card 083 and remove card 082. |
+| Card 008 runs `test_lifecycle_structs.py` | Card 251 must build after 008 so that pytest line exits 0. |
