@@ -305,7 +305,6 @@ class Runtime:
             name=name if name is not None else UNSET,
             previous_run_id=previous_run_id if previous_run_id is not None else UNSET,
             topology=live.topology.manifest(live.bodies),
-            baseline=live.topology.baseline,
             config={
                 "fsync": type(self._fsync).__name__,
                 "admission": self._admission,
