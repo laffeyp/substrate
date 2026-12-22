@@ -387,18 +387,21 @@ technical spec and the conformance suite. MUST/SHOULD per RFC 2119.
 
 ### 5.4 Predicates and Triggers
 
-- **F-PRED-1** Predicates are host-language callables over (event,
-  views) — v15 Decision #5. Every Predicate MUST declare a
-  **subscription** (event kinds named by Struct class, and/or
-  Producers named by object — not a string id); the writer
-  consults only subscribed Predicates on each append. Subscription
-  filtering is what makes N-PERF-1's stated shape achievable, and it
-  is a requirement, not an optimization. Budget enforcement (D-9):
-  the writer measures each call by wall-time; a Predicate exceeding
-  the budget accumulates violations, and at k consecutive violations
-  (default k=3) it is quarantined via a sequenced
-  `substrate.PredicateQuarantined` event. Silent disablement is
-  prohibited; enforcement MUST NOT corrupt writer state. The
+- **F-PRED-1** A Predicate is a Predicate rule object: a function of
+  context that answers yes or no and combines with `&`, `|`, and `~`
+  (kernel spec, "Predicate"). A Trigger's `when` holds a `Predicate`
+  over `Ctx` — the firing event as `ctx.event`, its sequence and
+  producer, View values through `ctx[view]`, and staged Route values
+  through `ctx[slot]`. A TerminationPolicy uses a `Predicate` over
+  `TermContext`. The Trigger's `on` field names the event Struct
+  type(s) that may fire it; the Bus consults only Triggers whose `on`
+  matches each append. That filtering is what makes N-PERF-1's stated
+  shape achievable, and it is a requirement, not an optimization.
+  Budget enforcement (D-9): the writer measures each Predicate call by
+  wall-time; a Predicate exceeding the budget accumulates violations,
+  and at k consecutive violations (default k=3) it is quarantined via a
+  sequenced `substrate.PredicateQuarantined` event. Silent disablement
+  is prohibited; enforcement MUST NOT corrupt writer state. The
   accepted, documented limitation: a first stall cannot be aborted —
   a runaway Predicate holds the writer for its own duration, bounded
   thereafter by hysteresis.
