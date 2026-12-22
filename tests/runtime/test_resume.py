@@ -23,20 +23,27 @@ from substrate_testing.assertions import normalize
 from substrate_testing.assertions import pin_frames
 from tests.support.pause_resume import (
     ApprovalGranted,
-    on_approval_trigger,
+    approver,
     pause_resume_topology,
     paused_when,
     stage1_producer,
-    stage2_producer,
 )
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "characterization"
 
 
+def _resumable_pause() -> Topology:
+    return pause_resume_topology
+
+
+def _approval() -> Initial:
+    return Initial(approver, ApprovalGranted(approved=True))
+
+
 async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(tmp_path):
     root = tmp_path / "run"
 
-    paused = await Runtime(root, persistent=True).run(pause_resume_topology)
+    paused = await Runtime(root, persistent=True).run(_resumable_pause())
     assert paused.status == "paused"
 
     envs_at_pause = list(read_record(root))
@@ -50,9 +57,7 @@ async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(
     last_seq_at_pause = seqs_at_pause[-1]
     run_id_at_pause = envs_at_pause[0]["payload"]["run_id"]
 
-    resumed = await Runtime(root, persistent=True).resume(
-        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
-    )
+    resumed = await Runtime(root, persistent=True).resume_with(_resumable_pause(), _approval())
     assert resumed.status == "finalised"
     assert resumed.run_id == run_id_at_pause
 
@@ -69,17 +74,15 @@ async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(
         range(last_seq_at_pause + 1, last_seq_at_pause + 1 + len(new_envs))
     )
     approval = next(e for e in new_envs if e["kind"] == "ApprovalGranted")
-    assert approval["producer"] is None
+    assert approval["producer"]["kind"] == approver.kind
 
     stage2 = next(e for e in envs_after if e["kind"] == "Stage2Done")
     assert stage2["payload"]["value"] == 2
 
 
 async def _run_pause_resume(root) -> None:
-    await Runtime(root, persistent=True).run(pause_resume_topology)
-    await Runtime(root, persistent=True).resume(
-        pause_resume_topology, resume_event=ApprovalGranted(approved=True)
-    )
+    await Runtime(root, persistent=True).run(_resumable_pause())
+    await Runtime(root, persistent=True).resume_with(_resumable_pause(), _approval())
 
 
 async def test_resume_frame_stream_is_pinned(tmp_path):
@@ -153,12 +156,12 @@ async def test_f_schema_2_each_run_interprets_via_its_own_manifest(tmp_path):
 async def test_resume_requires_persistent_mode(tmp_path):
     rt = Runtime(tmp_path / "run", persistent=False)
     with pytest.raises(RegistrationError, match="resume requires persistent"):
-        await rt.resume(pause_resume_topology, resume_event=ApprovalGranted(approved=True))
+        await rt.resume_with(_resumable_pause(), _approval())
 
 
 async def test_resume_rejects_reserved_kind_event(tmp_path):
     root = tmp_path / "run"
-    await Runtime(root, persistent=True).run(pause_resume_topology)
+    await Runtime(root, persistent=True).run(_resumable_pause())
 
     class Reserved(Struct, frozen=True):
         pass
@@ -166,18 +169,19 @@ async def test_resume_rejects_reserved_kind_event(tmp_path):
     Reserved.__name__ = "substrate.Injected"
 
     with pytest.raises(RegistrationError, match="reserved"):
-        await Runtime(root, persistent=True).resume(pause_resume_topology, resume_event=Reserved())
+        await Runtime(root, persistent=True).resume_with(
+            _resumable_pause(), Initial(approver, Reserved())
+        )
 
 
 _all_completed_pause_topology = Topology(
-    producers=(stage1_producer, stage2_producer),
-    initial=(Initial(stage1_producer, input=None),),
-    triggers=(on_approval_trigger(),),
+    producers=(),
+    initial=pause_resume_topology.initial,
     termination=any_of(
         pause_await_input(paused_when, resume_condition="ApprovalGranted"),
         all_completed(),
     ),
-    external=(ApprovalGranted,),
+    includes=(pause_resume_topology,),
 )
 
 
@@ -187,8 +191,8 @@ async def test_resume_on_all_completed_fails_loud_instead_of_hanging(tmp_path):
     paused = await Runtime(root, persistent=True).run(_all_completed_pause_topology)
     assert paused.status == "paused"
 
-    resumed = await Runtime(root, persistent=True).resume(
-        _all_completed_pause_topology, resume_event=ApprovalGranted(approved=True)
+    resumed = await Runtime(root, persistent=True).resume_with(
+        _all_completed_pause_topology, _approval()
     )
     assert resumed.status == "failed"
     finals = [e for e in read_record(root) if e["kind"] == "substrate.RunFinalised"]
