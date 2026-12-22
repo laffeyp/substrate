@@ -4,11 +4,8 @@
 
 from .deterministic_responder import DeterministicResponder
 from .exceptions import (
-    ContextLengthUnknown,
     ContextLengthUnknownError,
-    IntrospectionUnavailable,
     IntrospectionUnavailableError,
-    ProviderRateLimited,
     ProviderRateLimitedError,
     ProviderStatusError,
 )
@@ -26,10 +23,8 @@ from .token_count import CLAUDE_FACTOR, count_tokens
 __all__ = [
     "CLAUDE_FACTOR",
     "CommandMetadata",
-    "ContextLengthUnknown",
     "ContextLengthUnknownError",
     "DeterministicResponder",
-    "IntrospectionUnavailable",
     "IntrospectionUnavailableError",
     "ModelIntrospection",
     "ModelRequest",
@@ -37,7 +32,6 @@ __all__ = [
     "ModelUsage",
     "OllamaQuota",
     "ProviderQuota",
-    "ProviderRateLimited",
     "ProviderRateLimitedError",
     "ProviderStatusError",
     "RateLimitedResponder",
