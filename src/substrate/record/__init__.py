@@ -10,7 +10,6 @@ from .exceptions import (
     ReplayError,
     SegmentDamagedError,
     TornFrameError,
-    UnsupportedFrameVersion,
     UnsupportedFrameVersionError,
 )
 from .framing import frame
@@ -63,7 +62,6 @@ __all__ = [
     "RunSpan",
     "SegmentDamagedError",
     "TornFrameError",
-    "UnsupportedFrameVersion",
     "UnsupportedFrameVersionError",
     "WriterStatsSidecar",
     "acquire_lock",
