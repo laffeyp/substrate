@@ -689,10 +689,6 @@ A frame's recomputed crc32 does not match the stored one: a torn write.
 
 A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_input` and `append_at_rest` for the open segment.
 
-### `EmbeddedRunFailed`
-
-A deprecated alias of `EmbeddedRunFailedError`.
-
 ### `EmbeddedRunFailedError`
 
 An embedded substrate's inner run did not finalise normally. Carries `inner_run_id` and `inner_root`. The outer runtime records one `ProducerFailed` for it.
@@ -705,10 +701,6 @@ A framed event exceeds the frame limit. A payload that large belongs in the blob
 
 `fsync` failed and the medium cannot be trusted. The writer does not write `RunFinalised` on it; recovery reports the truncated tail.
 
-### `InnerRootRequired`
-
-A deprecated alias of `InnerRootRequiredError`.
-
 ### `InnerRootRequiredError`
 
 An embedded substrate's resolved input did not carry `inner_root`. Raised inside the Embedded Producer, so it surfaces as a recorded outer failure.
@@ -716,10 +708,6 @@ An embedded substrate's resolved input did not carry `inner_root`. Raised inside
 ### `InputTypeError`
 
 A resolved Producer input contains a type outside the accepted set: raw bytes, handles, datetimes, arbitrary objects, mutable Structs or non-string mapping keys.
-
-### `ProducerNotFound`
-
-A deprecated alias of `ProducerNotFoundError`.
 
 ### `ProducerNotFoundError`
 
@@ -749,10 +737,6 @@ A topology is malformed, raised at build time before any run; also raised by `Ru
 
 A replay precondition failed, or the requested level is unsupported for the record.
 
-### `SequenceOutOfRange`
-
-A deprecated alias of `SequenceOutOfRangeError`.
-
 ### `SequenceOutOfRangeError`
 
 A `view_at` or `decisions_between` query named a sequence number outside the record.
@@ -760,10 +744,6 @@ A `view_at` or `decisions_between` query named a sequence number outside the rec
 ### `TornFrameError`
 
 A frame line is unparseable, is missing its crc or has no canonical encoding: the cut point of recovery.
-
-### `UnsupportedFrameVersion`
-
-A deprecated alias of `UnsupportedFrameVersionError`.
 
 ### `UnsupportedFrameVersionError`
 
