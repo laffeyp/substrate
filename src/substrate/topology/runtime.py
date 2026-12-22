@@ -19,11 +19,10 @@ from msgspec import UNSET
 from ulid import ULID
 
 from ..bus.phase import RunPhase, RunStatus
-from ..bus.resolution import Emission, ExternalEmission
+from ..bus.resolution import Emission
 from ..event import Event
 from ..event.kinds import VOCAB_VERSION
 from ..event.lifecycle import (
-    InputBuildFailed,
     ProducerCancelled,
     ProducerCompleted,
     ProducerFailed,
@@ -38,7 +37,6 @@ from ..record import locking
 from ..record.record_reader import hot_segment, recover_and_read, recover_open_segment
 from ..record.record_writer import FsyncPolicy, Interval, RecordWriter
 from ..record.sidecar import DiagnosticSidecar, WriterStatsSidecar
-from ..runtime.external_event import ExternalEvent
 from ..termination.terminator import Terminator
 from ..utils import describe_error
 from .run_result import CURRENT_RUNTIME, RunResult
@@ -117,12 +115,6 @@ class Runtime:
     async def run(self, topology: Topology, *, name: str | None = None) -> RunResult:
         return await self._drive(topology, name=name)
 
-    async def resume(self, topology: Topology, *, resume_event: object) -> RunResult:
-        self._refuse_unless_persistent()
-        outside = ExternalEvent(resume_event, "resume")
-        outside.refuse_reserved()
-        return await self._drive(topology, resumed_by=outside)
-
     async def resume_with(self, topology: Topology, initial: Initial[Any]) -> RunResult:
         self._refuse_unless_persistent()
         topology.refuse_undeclared(initial)
@@ -151,11 +143,6 @@ class Runtime:
         live.bus.put(start)
         return start.producer.instance
 
-    def inject_event(self, event: object) -> None:
-        outside = ExternalEvent(event, "inject")
-        emission = ExternalEmission(outside.kind, outside.validate())
-        self._live_run("inject_event").bus.put(emission)
-
     def _live_run(self, caller: str) -> _LiveRun:
         if self._live is None:
             raise RuntimeError(f"{caller} called before Runtime.run/.resume; no live state")
@@ -173,7 +160,7 @@ class Runtime:
         topology: Topology,
         *,
         name: str | None = None,
-        resumed_by: ExternalEvent | Initial[Any] | None = None,
+        resumed_by: Initial[Any] | None = None,
     ) -> RunResult:
         if self._used:
             raise RuntimeError("RuntimeAlreadyUsedError: a Runtime is single-use")
@@ -280,7 +267,7 @@ class Runtime:
         self,
         live: _LiveRun,
         frames: list[dict[str, Any]],
-        resumed_by: ExternalEvent | Initial[Any],
+        resumed_by: Initial[Any],
     ) -> None:
         restored = restore_run(frames)
         recorded = msgspec.convert(frames, list[Event])
@@ -292,7 +279,7 @@ class Runtime:
         else:
             live.bus.restore(recorded, restored.counts)
             self._run_id = restored.run_id or self._run_id
-        message = _message_from_outside(live.record, resumed_by)
+        message = initial_start(live.record, resumed_by)
         if isinstance(message, ProducerStart):
             self._awaited_instance = message.producer.instance
         live.bus.process(message)
@@ -356,14 +343,6 @@ class Runtime:
             live.record.close()
         except FsyncError:
             live.bus.mark_failed()
-
-
-def _message_from_outside(
-    record: RecordWriter, outside: ExternalEvent | Initial[Any]
-) -> ExternalEmission | ProducerStart | InputBuildFailed:
-    if isinstance(outside, ExternalEvent):
-        return ExternalEmission(outside.kind, outside.canonicalise())
-    return initial_start(record, outside)
 
 
 def _is_emission_or_end_of(instance: str, message: Message) -> bool:
