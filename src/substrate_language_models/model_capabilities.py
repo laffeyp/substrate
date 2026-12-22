@@ -8,8 +8,6 @@ from collections.abc import AsyncIterator
 from typing import Protocol, runtime_checkable
 
 from .command_line.stream_parsers import StreamItem
-from .exceptions import ContextLengthUnknown as ContextLengthUnknown
-from .exceptions import IntrospectionUnavailable as IntrospectionUnavailable
 from .model_call import ModelUsage
 
 

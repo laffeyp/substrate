@@ -8,7 +8,7 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .exceptions import ProviderRateLimited, ProviderRateLimitedError, ProviderStatusError
+from .exceptions import ProviderRateLimitedError, ProviderStatusError
 
 if TYPE_CHECKING:
     from .model_call import ModelRequest, ModelResponse, Responder
@@ -87,7 +87,6 @@ class RateLimitedResponder:
 __all__ = [
     "OllamaQuota",
     "ProviderQuota",
-    "ProviderRateLimited",
     "ProviderRateLimitedError",
     "RateLimitedResponder",
     "SemaphorePool",
