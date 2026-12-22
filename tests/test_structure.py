@@ -24,7 +24,7 @@ BESIDE_THE_CORE = [path for path in IN_SOURCE if path != PACKAGE_DIR]
 PACKAGES = (PACKAGE_DIR, *BESIDE_THE_CORE, EXAMPLES_DIR)
 TESTS_DIR = ROOT / "tests"
 DATA_FOLDERS = {"records", "templates", "tokenizers", "harness_streams"}
-OTHER_TEST_FOLDERS = {"support", "scripts"}
+OTHER_TEST_FOLDERS = {"support", "scripts", "runtime"}
 CATCH_ALLS = {"names", "limits", "constants", "common", "misc", "support"}
 ERROR_MODULES = {"exceptions.py", "exc.py"}
 EMPTY_BY_STANDARD = {"py.typed"}

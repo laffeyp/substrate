@@ -95,8 +95,6 @@ src/substrate/
       narration.py
       provenance.py
       summary.py
-  runtime/
-    __init__.py
 ```
 
 The tree above changes only in the commit that changes the code.
@@ -112,12 +110,6 @@ view/definition.py
 predicate/definition.py
 trigger/definition.py
 topology/builder.py
-runtime/__init__.py
-runtime/exceptions.py
-runtime/execution.py
-runtime/external_event.py
-runtime/lifecycle_events.py
-runtime/run_result.py
 ```
 
 ### Names that leave modules that stay
