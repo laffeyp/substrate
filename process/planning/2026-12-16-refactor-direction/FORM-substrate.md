@@ -70,7 +70,6 @@ src/substrate/
     __init__.py
     at_rest.py
     builder.py
-    definition.py
     join.py
     run_result.py
     run_start.py
@@ -120,7 +119,6 @@ view/definition.py
 predicate/definition.py
 trigger/definition.py
 topology/builder.py
-topology/definition.py
 runtime/__init__.py
 runtime/exceptions.py
 runtime/execution.py
