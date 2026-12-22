@@ -517,9 +517,10 @@ For event `e` (admitted or control):
    `substrate.ProducerEmittedInvalidEvent` wrapper and the cycle
    continues with the wrapper.
 2. **Assign `seq`,** frame (§3.3), append to the hot segment buffer.
-3. **Update Views.** Look up `by_kind[e.kind]` and
-   `by_producer[e.producer]` in the subscription index; call
-   `view.update(e)` on each match. Synchronous.
+3. **Update Views.** Ask the view `Dispatch` which Views `e` reaches
+   (`by_kind` and `by_producer` tables built from each View's `kinds`
+   and `producers` at Bus open); call `view.update(e)` on each match.
+   Synchronous.
 4. **Stage Routes.** Matching Routes compute `transform(e)` and
    append to their slot's staging list. Staged before Predicates run.
 5. **Evaluate Predicates and fire Triggers.** For each subscribed,
@@ -585,14 +586,16 @@ Frequency and field set are configurable; defaults at §19. The
 sidecar file is read-only-safe for any consumer; a dashboard, a
 log shipper, or `tail` can monitor it without touching the writer.
 
-### 6.5 The subscription index
+### 6.5 Dispatch tables *(normative)*
 
-Built once at registration freeze, immutable for the run: `by_kind:
-dict[kind, list[subscriber]]` and `by_producer: dict[producer_key,
-list[subscriber]]`. Lookup per event is two dict gets plus iteration
-over actual matches — O(matches), not O(registered). Subscriptions
-are mandatory at registration; "subscribe to everything" is spellable
-(`kinds=ALL`) but must be spelled.
+At Bus open the runtime builds one `Dispatch` per listener family:
+Views, Routes, and firing Triggers. Each `Dispatch` holds
+`by_kind: dict[str, list[index]]` and `by_producer: dict[str, list[index]]`
+built from every part's declared `kinds` and `producers` frozensets
+(immutable for the run). Lookup per event is two dict gets plus
+iteration over actual matches — O(matches), not O(registered).
+`validate` refuses a View with neither `kinds` nor `producers`, and a
+Trigger or Route with empty `kinds`.
 
 ---
 
