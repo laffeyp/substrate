@@ -17,7 +17,7 @@ defaults are named constants collected in §19.
 **Changes from DRAFT 5 (design-amendment pass, boundary refactor
 sequence stage 2, 2026-11-24):** a topology is a frozen, validated
 `Topology` declaration built from typed parts, run by
-`Runtime.run(topology: Topology)`, not a factory function executed
+`await topology.run(record_root, …)`, not a factory function executed
 against a `TopologyBuilder` (§2, §16); a Producer is declared from a
 typed `Body[In, Out]` with a typed input, not `start(input: Any)`
 (§16); a Trigger is a frozen typed `Trigger[E, In]` referencing its
@@ -185,7 +185,7 @@ tempted to smuggle it in.
                           other processes, read-only: tail, UI, replay ┘
 ```
 
-A run begins when `Runtime.run(topology)` takes a frozen, validated
+A run begins when `await topology.run(record_root, …)` takes a frozen, validated
 `Topology` declaration (Producer kinds with schemas, Views, Triggers,
 Routes, policies, and initial Producers, validated in the `Topology`
 constructor). The writer appends `substrate.RunStarted` carrying the
@@ -1198,14 +1198,15 @@ file is correct and sufficient at v1.0).
   over the D-9 prototype (was 160×).
 - **DRAFT 6** — design-amendment pass for the boundary refactor
   (sequence stage 2, 2026-11-24). §2 and §16: a topology is a frozen,
-  validated `Topology` declaration run by `Runtime.run(topology:
-  Topology)`, not a factory against a `TopologyBuilder`; a Producer is
+  validated `Topology` declaration run by `topology.run`, not a factory against a `TopologyBuilder`; a Producer is
   declared from a typed `Body[In, Out]`; a Trigger is a frozen typed
   `Trigger[E, In]` referencing its Producer by object; a subscription
   names Producers by object. §14 and §16: the typed `Record` read
   model returns and the inspection queries are its methods, retiring
   the free `load_record` / `RunRecord` functions. §16 and §22.5: the
   import contract works on named public modules, not only
-  `substrate.api`, which retires with `api.py`. Companion to product
+  `substrate.api`, which retires with `api.py`.
+- **Pass 6 alignment (2026-12-21).** §2 and §16: Topology.run is the way to run a topology; `Runtime.run` on a constructed `Runtime` starts a run the caller already holds (Parallel Change: callers that need a live first run keep the method until they migrate). `TopologyBuilder`, `Fragment`, `Subscription`, and `ContextBody` drop from the normative API text.
+  Companion to product
   DRAFT 8 and design DRAFT 2; vocabulary v0.5. Grounds:
   `process/planning/substrate-boundary-and-runbook-2026-11-09/RESEARCH-2026-11-09-substrate-design-and-boundary-r3.md`.
