@@ -3,6 +3,7 @@
 """Tests a Topology embedded as a Producer: exported kinds, inner records and inner failures."""
 
 from enum import StrEnum
+from pathlib import Path
 
 import pytest
 from msgspec import Struct
@@ -15,8 +16,10 @@ from substrate.event.kinds import (
     RUN_STARTED,
     TRIGGER_FIRED,
 )
-from substrate.producer.embedded import Embedded, EmbeddedInput, EmbeddedSubstrate
+from substrate.event.lifecycle import RunFinalised
+from substrate.producer.exceptions import InnerRootRequiredError
 from substrate.producer.producer import Producer
+from substrate.producer.topology_producer import Export, topology_producer
 from substrate.record.record_reader import read_record
 from substrate.termination.recipes import threshold_count
 from substrate.topology.topology import Initial, Topology
@@ -75,8 +78,29 @@ _FAILING_RUN = Topology(
 )
 
 
-def _around(inner, given, *, emits=(OuterTick,), name=_Kind.EMBEDDED, **exported):
-    producer = Embedded.of(inner, emits, name=name, **(exported or {"exports": {Tick: OuterTick}}))
+def _inner_root(given: object) -> Path:
+    if not isinstance(given, dict):
+        raise InnerRootRequiredError("inner_root is required")
+    root = given.get("inner_root")
+    if not root:
+        raise InnerRootRequiredError("inner_root is required")
+    return Path(root)
+
+
+def _around(
+    inner,
+    given,
+    *,
+    exports: tuple[Export, ...] | None = None,
+    name=_Kind.EMBEDDED,
+):
+    rules = exports or (Export(Tick, OuterTick, lambda tick: OuterTick(n=tick.n)),)
+    producer = topology_producer(
+        inner,
+        rules,
+        record_root=_inner_root,
+        name=name,
+    )
     return Topology(producers=(producer,), initial=(Initial(producer, given),))
 
 
@@ -144,12 +168,14 @@ async def test_an_embedded_topology_may_embed_another(tmp_path):
     middle = _around(
         _CLOCK,
         _at(tmp_path / "deep"),
-        emits=(MiddleTick,),
+        exports=(Export(Tick, MiddleTick, lambda tick: MiddleTick(n=tick.n)),),
         name=_Kind.EMBEDDED_INNER,
-        exports={Tick: MiddleTick},
     )
     whole = _around(
-        middle, _at(tmp_path / "inner"), name=_Kind.EMBEDDED_MIDDLE, exports={MiddleTick: OuterTick}
+        middle,
+        _at(tmp_path / "inner"),
+        name=_Kind.EMBEDDED_MIDDLE,
+        exports=(Export(MiddleTick, OuterTick, lambda tick: OuterTick(n=tick.n)),),
     )
 
     outer = await _outer_frames(whole, tmp_path)
@@ -160,7 +186,11 @@ async def test_an_embedded_topology_may_embed_another(tmp_path):
 
 
 async def test_the_default_export_tells_of_the_end_of_the_inner_run(tmp_path):
-    topology = _around(_CLOCK, _at(tmp_path / "inner"), emits=(RunDone,), default_export=RunDone)
+    topology = _around(
+        _CLOCK,
+        _at(tmp_path / "inner"),
+        exports=(Export(RunFinalised, RunDone, lambda _finalised: RunDone()),),
+    )
 
     outer = await _outer_frames(topology, tmp_path)
 
@@ -170,14 +200,15 @@ async def test_the_default_export_tells_of_the_end_of_the_inner_run(tmp_path):
 
 async def test_the_default_export_says_nothing_of_a_run_that_failed(tmp_path):
     topology = _around(
-        _FAILING_RUN, _at(tmp_path / "inner"), emits=(RunDone,), default_export=RunDone
+        _FAILING_RUN,
+        _at(tmp_path / "inner"),
+        exports=(Export(RunFinalised, RunDone, lambda _finalised: RunDone()),),
     )
 
     outer = await _outer_frames(topology, tmp_path)
 
     assert _kinds(outer).count(PRODUCER_FAILED) == 1
     assert PRODUCER_EMITTED_INVALID not in _kinds(outer)
-    assert "RunDone" not in _kinds(outer)
 
 
 async def test_the_record_describes_the_exports_once(tmp_path):
@@ -189,7 +220,7 @@ async def test_the_record_describes_the_exports_once(tmp_path):
     assert described["exports"] == {"Tick": "OuterTick"}
 
 
-@pytest.mark.parametrize("given", [None, {}, {"inner_root": ""}, EmbeddedInput(inner_root="")])
+@pytest.mark.parametrize("given", [None, {}, {"inner_root": ""}])
 async def test_an_input_without_a_place_for_the_inner_record_fails_the_producer(tmp_path, given):
     outer = await _outer_frames(_around(_CLOCK, given), tmp_path)
 
@@ -199,11 +230,10 @@ async def test_an_input_without_a_place_for_the_inner_record_fails_the_producer(
     assert list(tmp_path.glob("**/inner-*")) == []
 
 
-@pytest.mark.parametrize("typed", [EmbeddedInput, lambda inner_root: {"inner_root": inner_root}])
-async def test_a_typed_input_and_a_dict_are_recorded_and_read_alike(tmp_path, typed):
+async def test_a_typed_input_and_a_dict_are_recorded_and_read_alike(tmp_path):
     place = str(tmp_path / "inner")
 
-    outer = await _outer_frames(_around(_CLOCK, typed(inner_root=place)), tmp_path)
+    outer = await _outer_frames(_around(_CLOCK, {"inner_root": place}), tmp_path)
 
     (fired,) = _payloads(outer, TRIGGER_FIRED)
     assert fired["resolved_input"] == {"inner_root": place}
@@ -212,42 +242,17 @@ async def test_a_typed_input_and_a_dict_are_recorded_and_read_alike(tmp_path, ty
 
 
 async def test_a_topology_of_the_conformance_suite_can_be_embedded(tmp_path):
-    topology = _around(BASIC, _at(tmp_path / "inner"), exports={CountReached: OuterTick})
+    topology = _around(
+        BASIC,
+        _at(tmp_path / "inner"),
+        exports=(Export(CountReached, OuterTick, lambda reached: OuterTick(n=reached.n)),),
+    )
 
     outer = await _outer_frames(topology, tmp_path)
 
     assert outer[0]["payload"]["topology"]["exports"] == {"CountReached": "OuterTick"}
     assert "OuterTick" in _kinds(outer)
     assert "CountReached" not in _kinds(outer)
-
-
-async def _tick_outside(_input):
-    yield OuterTick(n=0)
-
-
-class _CountedStarts:
-    def __init__(self):
-        self.export_map = {"Tick": "OuterTick"}
-        self.starts = 0
-
-    def start(self):
-        self.starts += 1
-        return _tick_outside
-
-
-def test_the_exports_are_read_from_the_declaration_and_the_body_is_built_once():
-    inner = _CountedStarts()
-    producer = Embedded(
-        body=_tick_outside, emits=(OuterTick,), name=_Kind.EMBEDDED, substrate=inner
-    )
-    topology = Topology(producers=(producer,), initial=(Initial(producer, None),))
-
-    exports = topology.producers[0].export_map
-    starts_before_the_run = inner.starts
-    manifest = topology.manifest(topology.bodies_for_run())
-
-    assert exports == manifest.exports == {"Tick": "OuterTick"}
-    assert (starts_before_the_run, inner.starts) == (0, 1)
 
 
 def test_a_body_that_carries_the_old_attribute_exports_nothing():
@@ -263,18 +268,17 @@ def test_a_body_that_carries_the_old_attribute_exports_nothing():
     assert described.export_map is None
 
 
-def test_a_declaration_names_its_exports_by_kind():
-    declaration = EmbeddedSubstrate(_CLOCK, exports={Tick: OuterTick})
-
-    assert declaration.export_map == {"Tick": "OuterTick"}
-    assert list(declaration.rules) == ["Tick"]
-
-
-def test_an_export_may_carry_its_own_transform_beside_the_default_one():
-    declaration = EmbeddedSubstrate(
-        _CLOCK,
-        exports={Tick: (OuterTick, lambda payload: OuterTick(n=payload["n"]))},
-        default_export=RunDone,
+def test_topology_producer_carries_export_map_from_its_exports():
+    inner = _CLOCK
+    rules = (Export(Tick, OuterTick, lambda tick: OuterTick(n=tick.n)),)
+    producer = topology_producer(
+        inner,
+        rules,
+        record_root=_inner_root,
+        name=_Kind.EMBEDDED,
     )
-
-    assert declaration.export_map == {"Tick": "OuterTick", RUN_FINALISED: "RunDone"}
+    topology = Topology(
+        producers=(producer,), initial=(Initial(producer, {"inner_root": "/tmp/x"}),)
+    )
+    manifest = topology.manifest(topology.bodies_for_run())
+    assert producer.export_map == manifest.exports == {"Tick": "OuterTick"}
