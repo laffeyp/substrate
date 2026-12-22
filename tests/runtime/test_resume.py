@@ -17,8 +17,8 @@ from substrate.termination.recipes import (
     pause_await_input,
     threshold_count,
 )
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate_testing.assertions import normalize
 from substrate_testing.assertions import pin_frames
 from tests.support.pause_resume import (

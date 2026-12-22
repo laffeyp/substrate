@@ -14,8 +14,8 @@ from substrate.event.kinds import PRODUCER_FAILED
 from substrate.record.record_reader import read_record
 from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.utils import describe_error
 from substrate.record.projections.divergence import error_sentinel
 from substrate_testing.exception_repr_sites import sites_writing_a_repr

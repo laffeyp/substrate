@@ -14,7 +14,7 @@ from substrate.event.kinds import PRODUCER_FAILED
 from substrate.record.record_reader import read_record
 from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Budget, Cap, Producer
 
 

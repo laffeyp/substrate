@@ -11,8 +11,8 @@ from substrate.record.record_reader import read_record
 from substrate.topology.runtime import Runtime
 from substrate.trigger import Once, PerEvent, PerKey
 from substrate.termination.policy import quiescence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 from substrate.trigger import Logical
 

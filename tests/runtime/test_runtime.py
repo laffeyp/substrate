@@ -10,8 +10,8 @@ from substrate.trigger import PerEvent
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
 from substrate_testing.assertions import assert_event, assert_no_event, assert_sequence
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 
 

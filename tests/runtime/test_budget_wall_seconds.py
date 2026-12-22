@@ -12,7 +12,7 @@ from substrate.record.record_reader import read_record
 from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
 from substrate_testing.assertions import assert_event, assert_no_event
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Budget, Cap, Producer
 from substrate.producer.supervisor import (
     BUDGET_EXCEEDED_AXIS_WALL_SECONDS,

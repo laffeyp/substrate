@@ -12,8 +12,8 @@ from substrate.record.record_reader import read_record
 from substrate.topology.runtime import Runtime
 from substrate.trigger import Once
 from substrate.termination.recipes import all_completed, any_of, cancel_all_others
-from substrate.topology.definition import Initial, Topology
-from substrate.producer.definition import Producer
+from substrate.topology.topology import Initial, Topology
+from substrate.producer.producer import Producer
 from substrate.trigger import Trigger
 
 

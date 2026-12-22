@@ -14,9 +14,9 @@ from msgspec import Struct
 from substrate.event.kinds import RUN_FINALISED, RUN_STARTED
 from substrate.record.record_reader import read_record
 from substrate.runtime.external_event import append_at_rest
-from substrate.producer.definition import Producer
+from substrate.producer.producer import Producer
 from substrate.topology.runtime import Runtime
-from substrate.topology.definition import Initial, Topology
+from substrate.topology.topology import Initial, Topology
 from substrate.trigger import PerEvent, Trigger
 from substrate.termination.recipes import threshold_count
 from tests.support.pause_resume import ApprovalGranted, pause_resume_topology
