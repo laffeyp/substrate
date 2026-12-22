@@ -17,7 +17,7 @@
 | 3 | the concepts: the parts, the Bus, the run (substrate) | closed, `pass-3/CLOSE.md` |
 | 4 | the examples and the command line (substrate) | closed, `pass-4/CLOSE.md`; what it dropped is back, `pass-4/PASS-4.1.md` |
 | 5 | the example topologies come into one folder, and the tools and the session's code out of the tool loop; substrate-ui adapts; the packages that are not the library leave it | closed, `pass-5/CLOSE.md` |
-| 6 | the old forms go; the specs are amended | not started |
+| 6 | the old forms go; the specs are amended | started 2026-12-21; branch `pass6` from substrate `36196eba` and substrate-ui `f188eacc`; not yet carded |
 | after 6 | the annotations come out of both repositories | not started |
 
 New and old forms stand side by side from pass 3 to pass 6, on purpose: a new form is added, its callers move to it, and the old form is deleted in pass 6. Pass 5 moved the callers. The old forms remain until pass 6.
@@ -26,7 +26,7 @@ Pass 5 began with 629 cards. Under E5, cards 116, 134, 180, 227, 238 and 401 wer
 
 G1 ran on substrate `86d787ef` and substrate-ui `f188eacc`. `pass-5/CLOSE.md` holds every command, its exit, the plan's gate and the extra searches. The named machine failures are cursor-agent not logged in, Claude's weekly limit (resets 2026-12-23 11:00 America/Los_Angeles), and Codex out of workspace credits. Conformance 06 A1.1 stays deferred.
 
-On GitHub each pass is the branch `refactor/pass-N` of both repositories. Nothing is merged to `main`. A push needs the Architect's word.
+On GitHub each pass is the branch `refactor/pass-N` of both repositories. Commits of a live pass are pushed there as they land. Pass 5 is `main` in both: substrate `36196eba`, substrate-ui `f188eacc`. A merge of pass 6 to `main` needs the Architect's word.
 
 ## What to read, in order, each in full
 
@@ -75,11 +75,13 @@ A named class that holds its parts. Its `__init__` takes the topology's own para
 
 | Folder | Branch | Use |
 | --- | --- | --- |
-| `<root>/substrate`, `<root>/substrate-ui` | `pass1-before-build`, `main` | the working copies from before the refactor; **never touched** |
+| `<root>/substrate` | `pass1-before-build` | the substrate working copy from before the refactor; **not touched** |
+| `<root>/substrate-ui` | `main` (`f188eacc`, pass 5) | fast-forwarded to pass 5; the pre-refactor tip is `pre-refactor-main` |
 | `<root>/worktrees/pass1`, `pass2`, `pass2-readers` | `pass1-run2`, `pass2`, `pass2-readers` | closed passes |
 | `<root>/worktrees/pass3/substrate`, `.../substrate-ui` | `pass3-run2` in both | closed pass |
 | `<root>/worktrees/pass4/substrate`, `.../substrate-ui` | `pass4` in both | closed pass |
 | `<root>/worktrees/pass5/substrate`, `.../substrate-ui` | `pass5` in both | closed pass, cut from the end of pass 4 |
+| `<root>/worktrees/pass6/substrate`, `.../substrate-ui` | `pass6` in both | this pass, cut from the end of pass 5 |
 
 Each pass works in its own folder beside these:
 

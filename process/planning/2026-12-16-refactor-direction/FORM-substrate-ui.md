@@ -1,6 +1,6 @@
 # Form of substrate-ui
 
-*Where everything in substrate-ui goes, under the rules of `standards/python-form.md` for its Python and the established Electron and React layout for its TypeScript. Written for pass 5. The structure test of substrate-ui reads the Python tree below, and the cards change the code to it. Paths are from the root of substrate-ui.*
+*Where everything in substrate-ui goes, under the rules of `standards/python-form.md` for its Python and the established Electron and React layout for its TypeScript. Written for pass 5; pass 6 adds the heading below. The structure test of substrate-ui reads the Python tree below, and the cards change the code to it. Paths are from the root of substrate-ui.*
 
 ## What it is
 
@@ -312,6 +312,10 @@ Two things follow from an event that has a Producer:
 - **Events.** `events.py` declares every event of the session, `ToolCall`, `ToolResult`, `ToolProgress`, `FinalAnswer` and `ToolCallOrigin` among them, with the names and fields they have, so that old records read. The session's `tool` Producer yields `ToolProgress` itself, as the tool loop's does. `scripts/gen_kinds.py` no longer adds `INJECTED_EVENT_KINDS`, `FILE_WRITTEN` and `TOPOLOGY_RUN_STARTED`, which Producers now declare; it still adds the kinds of old records.
 - **The baseline.** `session_records/views.py` reads it from `SessionStarted`, and from `RunStarted` in a record whose `SessionStarted` has none, so the Structure page keeps its rows.
 - **Faces.** No `__init__.py` is empty. The face of `topologies/session/` names `SessionTopology`, its configuration and its events (comments 28 and 29). A folder whose modules stand in more than one layer of the contract `session-layers` is a collection: its `__all__` lists its modules and it imports none (rule 5), because a full face there makes the imports circular. `tests/orchestration/test_modules_import_alone.py` proves each one. The line of `WORKING_AGREEMENT.md` that asks for empty files goes.
+
+## What pass 6 changes
+
+No folder of this tree moves. The app already uses no deprecated substrate form but `Runtime.run` on a Runtime it holds, which T0 keeps (`dispatcher.py`, `run_table.py`, `one_shot_runs.py`, and the tests that hold a Runtime the same way). `process/` and `_deprecated/` are history.
 
 ## What goes
 

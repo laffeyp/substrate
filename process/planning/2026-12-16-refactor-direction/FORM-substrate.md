@@ -1,6 +1,6 @@
 # Form of substrate
 
-*Where every module of substrate goes, under the rules of `standards/python-form.md`, as the code stands after pass 4. `tests/test_structure.py` reads the tree below. The supervisor of each pass brings this file up to that pass's target before its cards are written (checklist F4). How pass 1 reached this layout, name by name, is its record: `pass-1/FORM-pass-1.md`.*
+*Where every module of substrate goes, under the rules of `standards/python-form.md`, as the code stands at the start of pass 6 (substrate `36196eba`). `tests/test_structure.py` reads the tree below. The supervisor of each pass brings this file up to that pass's target before its cards are written (checklist F4). How pass 1 reached this layout, name by name, is its record: `pass-1/FORM-pass-1.md`.*
 
 ## The package
 
@@ -113,9 +113,60 @@ src/substrate/
 
 The tree above changes only in the commit that changes the code.
 
+## What pass 6 changes
+
+Each line of the tree is changed by the card that makes the change. Pass 6 removes the forms pass 3 marked deprecated. After the pass, `src/substrate/` holds the parts, `encoding.py`, `exceptions.py`, `utils.py`, `__init__.py`, `py.typed` and `__main__.py`, and nothing else (direction 26; rule 5; PEP 561). No module is added. `topology/runtime.py`, `topology/at_rest.py` and `producer/topology_producer.py` stay: they are the new forms.
+
+### Modules that leave the tree
+
+```
+producer/definition.py
+producer/embedded.py
+producer/failure.py
+view/definition.py
+predicate/definition.py
+trigger/definition.py
+topology/builder.py
+topology/definition.py
+runtime/__init__.py
+runtime/exceptions.py
+runtime/execution.py
+runtime/external_event.py
+runtime/lifecycle_events.py
+runtime/run_result.py
+```
+
+### Names that leave modules that stay
+
+From the plan's pass-6 list, and from the code at `36196eba`:
+
+- `Fragment`, `Topology.as_fragment`
+- `Topology.external`
+- `Topology.baseline`, and `RunStarted.baseline`; the committed records are regenerated for it, and a record that still holds the field reads
+- `ExternalEvent`, `append_at_rest`, `Runtime.inject_event`, `Runtime.resume(..., resume_event=)`
+- `Embedded`, `EmbeddedInput`, `embedded_substrate`
+- `TopologyBuilder`
+- the nine names without `Error`: `ProducerNotFound`, `SequenceOutOfRange`, `UnsupportedFrameVersion`, `EmbeddedRunFailed`, `InnerRootRequired`, `ToolCancelled`, `IntrospectionUnavailable`, `ContextLengthUnknown`, `ProviderRateLimited`
+- every remaining import of the modules above
+
+`type Predicate = Callable[[Ctx], bool]` is already gone from `src/` (pass 3, card 074). The specs still describe it.
+
+`Runtime.run` as the way to run a topology is already `Topology.run`. A caller that constructs a Runtime to reach a live first run still calls `Runtime.run` on that instance (`docs/api.md`; `dispatcher.py`, `run_table.py`, `one_shot_runs.py`). Parallel Change contracts a method only after every usage has a new form (Sato, [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)). That method stays.
+
+### Specs
+
+The current drafts, not `history/`:
+
+- technical draft6 §16, §6.5, §3.4, §20; `Topology.run` is the way to run a topology, and `Runtime.run` is the start of a Runtime constructed to reach a live run
+- product draft8 F-API-1, F-COMP-1 to F-COMP-3, F-PRED-1
+- design draft2 §6.5
+- kernel v17 decision 5
+- the vocabulary's Body / `ContextBody` in those drafts
+- `docs/api.md`
+
 ## What pass 5 changes
 
-Each line of the trees is changed by the card that makes the change. After the pass `src/substrate/` holds the core pieces and `__main__.py`, and nothing else: from `cli/` to `topologies/` every folder of the tree above is gone.
+Each line of the trees is changed by the card that makes the change. After the pass the packages below have left `src/substrate/`. The tree above is that core: `runtime/` and the old `definition.py` paths still in it, until pass 6.
 
 ### The packages that leave
 
@@ -134,7 +185,7 @@ src/
 | Leaves | To | Note |
 | --- | --- | --- |
 | `models/` | `substrate_language_models` | the name says what it holds (comment 20) |
-| `tools/` | `substrate_tools` | `runner.py` holds class `ToolRunner(tools)`, one for each run, as `tool_runner` makes one state for each today. Its `run(tool, arguments, call_id)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. It imports no topology and knows no event |
+| `tools/` | `substrate_tools` | `runner.py` holds class `ToolRunner(tools)`, one for each run, as `tool_runner` makes one state for each today. Its `run(tool, arguments, call_id)` yields a `ToolOutput(chunk, offset, eof)` for each piece a running tool reports, and last one `ToolOutcome(output, ok, error)`. `runner.py` imports `substrate.topology.run_result`; `tool.py` imports `substrate.topology.runtime` |
 | `testing_support/`, `conformance/` | `substrate_testing` | its face lists its modules and imports none, so nothing loads pytest; `calculator.py` only re-exports the calculator of the tools, and goes |
 | `cli/` | `substrate_command_line` | the console script `substrate` is its entry point |
 | `evaluation/assay_format.py` | `substrate_assays` | the app's assay page and `research/` both read it, so it stays installed |
@@ -523,7 +574,7 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 `conversation/` is the engine that `debate/`, `intel_asymmetry/`, `natural_conversation/` and `prisoners_dilemma/` configure. It is not run, but for the score of a record, `score.py`. Its `events.py` holds `Turn`, `Converged` and the View of every Turn, which the instruments also read, its `responders.py` the two sides' Responders, the stand-ins or one model for both, and its `templates/` the turn templates the four share.
 
 - `command_line.py`, at the top, holds the parent parser of the flags every example shares and the run of a Topology into a record. `responders.py` turns the name given to `--model` into a Responder. `prompts.py` makes the Jinja2 environment of one example's `templates/`; for the four conversation examples it reads `conversation/templates/` as well. `ci_configurations.py` names the runs that `substrate run --topology-module` takes. `recorded_events.py` reads the events of one type back for a report.
-- An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate.cli`.
+- An example imports `substrate` and the modules above. It imports no other example, but for `conversation/`, and no `substrate_command_line`.
 - Files, programs and the choice of a model stay at the edge (rule 18): in `command_line.py`, `ci_configuration.py`, `responders.py`, `prompts.py`, `conversation/responders.py` and `conversation/score.py`. A `topology.py` is handed what it needs. One Producer runs a program, because that is its work: the evaluator of `code_evolution/`, which runs the gate.
 - Jinja2 is in the optional extra `examples`, as the plan says, and in `dev`, which every check installs.
 - `example_topologies/` is checked as the library is: ruff, mypy, the import contracts, the structure test and the commit hook all read it, and the source distribution holds it.
@@ -532,8 +583,8 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 ## Package faces (rule 5)
 
 - Every `__init__.py` imports its package's public names and lists them in `__all__`. It names what code outside the package imports, the types those names take or return, and the package's own errors. What only the package or its tests use is left out (rule 11).
-- `example_topologies/` and `testing_support/` are collections of independent modules: `__all__` lists the modules, and none is imported.
-- A face leaves out a name that one of its own modules bears: `replay` in `record/`, `model_step` and `tool_runner` in `topologies/tool_loop/`.
+- `example_topologies/` and `substrate_testing/` are collections of independent modules: `__all__` lists the modules, and none is imported.
+- A face leaves out a name that one of its own modules bears: `replay` in `record/`; `example_topologies/tool_loop/` imports `ModelStep` from `model_step.py` and does not export the name `model_step`.
 - `producer/__init__.py` does not name `embedded`, `topology_producer`, `error_to_event` or `input_producer`. The first three stand above the parts in the layers, and the first two would load the record for every module that needs only `Producer`. All four are reached by their module paths, and the public names among them from `substrate`.
 - A module that is only run with `python -m` is a command, and no face names it.
 - No `__init__.py` defines a topology.
@@ -552,7 +603,7 @@ A `topology.py` that holds more than one decision is cut into modules named for 
 
 ## Layers
 
-The `layers` contract in `pyproject.toml` is the statement of them, and `lint-imports` checks it. From the top: the command line; the conformance suite; the record's projections and replay; the helpers built on the parts (`embedded`, `topology_producer`, `error_to_event`, `join`, `recipes`, `standard`) with `installation.home` and `evaluation.assay_format`; the parts, the record and the run; and the three shared modules. The `forbidden` contracts beside it keep adapters, topologies, examples and tests out of the library, and files, networks and clocks out of the parts that only declare.
+The two `layers` contracts in `pyproject.toml` are the statement of them, and `lint-imports` checks them. Building blocks, from the top: `record.projections` | `record.replay`; then `producer.embedded` | `producer.topology_producer` | `topology.join` | `termination.recipes` | `view.standard` | `producer.error_to_event`; then the parts, the record and `substrate.runtime`; then `exceptions` : `encoding` : `utils`. The packages beside the core, from the top: `example_topologies` | `substrate_command_line`; then `substrate_testing`; then `substrate_tools`; then `substrate_assays` | `substrate_language_models`; then `substrate`, with `substrate.__main__` → `substrate_command_line` ignored. The `forbidden` contracts beside them keep adapters, topologies, examples and tests out of the library, and files, networks and clocks out of the parts that only declare.
 
 ## Paths substrate-ui imports
 
@@ -564,11 +615,11 @@ git grep -hoP '^\s*(from|import) \Ksubstrate\b[\w.]*' -- '*.py' ':(exclude)_depr
 
 ## Tests (rule 10)
 
-`tests/<area>/` mirrors the package, `tests/support/` holds helpers that several folders share, `tests/scripts/` tests the repository's `scripts/`, and `fixtures/` and `golden/` hold data. `pyproject.toml` sets aside, for `tests/`, the codes that pass 5 turns on there.
+`tests/<area>/` mirrors the package, `tests/support/` holds helpers that several folders share, `tests/scripts/` tests the repository's `scripts/`, and `fixtures/` and `golden/` hold data. `pyproject.toml` sets aside, for `tests/`, `S101`, `S102`, `S108`, `S310` and `INP001`.
 
 ## Tooling, as installed
 
 - The codes of the standard are in `pyproject.toml` and run in the commit hook and CI. `[tool.ruff.lint.per-file-ignores]` names each folder where a code is still off. The pass that mends a folder takes its ignore out: `cli/` in pass 4, every other in pass 5.
 - `tests/test_structure.py` runs in the commit hook.
 - `py.typed` is empty by PEP 561, in each import package the distribution installs, and is the one file allowed to be.
-- `PLC0415` has one lasting ignore, `models/ollama/connection.py`: `httpx` is an optional extra.
+- `PLC0415` is ignored on `src/substrate_language_models/ollama/connection.py` (`httpx` is an optional extra) and on `research/swebench/confirmatory.py`, `harness.py`, `predictions.py` and `solver/docker_test_runner.py`.

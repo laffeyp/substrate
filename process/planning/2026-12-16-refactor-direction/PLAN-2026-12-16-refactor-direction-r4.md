@@ -278,7 +278,7 @@ Comments 21–32. First substrate's non-library packages leave the `substrate` p
 ## Pass 6 — Remove the old forms; amend the specs
 
 Remove every form deprecated in pass 3:
-- `Runtime.run` as a public entry
+- `Runtime.run` as the way to run a topology (`Topology.run` already is). The method on a Runtime constructed to reach a live run stays: Parallel Change does not delete a method that still has callers and no replacement (Sato, [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html); Fowler, *Remove Dead Code*, search for callers first). `docs/api.md` already draws this line.
 - `Fragment` and `Topology.as_fragment`
 - the external-event path and `Topology.external`
 - `Topology.baseline`, and the `baseline` field of `RunStarted` that repeats it; the committed records are regenerated for it, and a record that holds the field still reads
@@ -289,7 +289,7 @@ Remove every form deprecated in pass 3:
 - any remaining compatibility re-export, so that `src/substrate/` holds exactly the pass-1 root list
 
 Then amend the specs under `substrate/docs/specs/` to match:
-- **technical §16:** `Subscription`, `Fragment`, `Topology.as_fragment`, `Topology.external`, `Runtime.run`
+- **technical §16:** `Subscription`, `Fragment`, `Topology.as_fragment`, `Topology.external`; `Topology.run` is the way to run a topology, and `Runtime.run` is the start of a Runtime constructed to reach a live run
 - **product F-API-1:** `Fragment`, `Runtime`
 - **technical §6.5:** the subscription index as a separate structure
 - **design §6.5:** external events without a Producer
