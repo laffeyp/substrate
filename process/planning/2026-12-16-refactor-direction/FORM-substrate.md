@@ -25,11 +25,9 @@ src/substrate/
   utils.py
   producer/
     __init__.py
-    definition.py
     embedded.py
     error_to_event.py
     exceptions.py
-    failure.py
     input_producer.py
     producer.py
     start.py
@@ -117,9 +115,7 @@ Each line of the tree is changed by the card that makes the change. Pass 6 remov
 ### Modules that leave the tree
 
 ```
-producer/definition.py
 producer/embedded.py
-producer/failure.py
 view/definition.py
 predicate/definition.py
 trigger/definition.py
