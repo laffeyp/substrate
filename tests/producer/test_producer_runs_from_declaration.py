@@ -8,7 +8,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.event.kinds import RUN_STARTED
-from substrate.producer.definition import ProducerFactory
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
 from substrate.topology.topology import Initial, Topology
@@ -28,15 +27,6 @@ async def frames(tmp_path):
     ticker = Producer(_ticker, (Tick,))
     await Topology(producers=(ticker,), initial=(Initial(ticker, None),)).run(tmp_path)
     return list(read_record(tmp_path))
-
-
-def test_the_old_name_of_a_factory_of_bodies_is_public():
-    def make() -> object:
-        return _ticker
-
-    factory: ProducerFactory = make
-
-    assert factory() is _ticker
 
 
 async def test_a_declared_producer_records_the_events_of_its_body(frames):
