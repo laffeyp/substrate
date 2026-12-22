@@ -1090,28 +1090,30 @@ A run that pauses on `pause-await-input`:
 $ rostrum run --topology with_human_review
 Run paused awaiting input.
 record_root: ./runs/01JFAB...
-pause_condition: architect provides DecisionMade event at /tmp/decision.json
+pause_condition: architect provides a DecisionMade event (topology-defined)
 exit code: 2
 ```
 
-The exit code 2 indicates pause (not failure). The user provides the
-expected event (mechanism is topology-defined — could be a file, a
-webhook, a CLI command). To resume:
+The exit code 2 indicates pause (not failure). To continue:
 
-```
-$ rostrum resume ./runs/01JFAB.../ --input /tmp/decision.json
-```
+- **Live writer.** `Topology.resume` — `await topology.resume(record_root, Initial(input_producer(...), input))`
+  on the same topology the paused run used, with the first run started
+  `persistent=True`.
+- **Record at rest.** `append_input(record_root, Initial(input_producer(...), input))`
+  when no `Runtime` holds the record — the same frames a live run
+  writes: `TriggerFired`, `ProducerStarted`, the application event,
+  `ProducerCompleted`, then pause restated or the next run's
+  `RunStarted` per `docs/api.md`.
 
-Resume reattaches to the persistent bus, appends the resume event,
-the resume Trigger fires, and the run continues.
+The CLI may expose this as `rostrum resume <root> --topology-module … --input path:factory`,
+where `factory()` returns an `Initial`; that is not a raw JSON line on
+the lifecycle path.
 
-The appended resume event is an application event the resume Trigger
-subscribes to. It is **canonical-checked** (§4.2 whitelist) and
-**reserved-kind-refused** (a `substrate.*` kind is rejected so it cannot
-forge a lifecycle frame) — but it is NOT schema-typed-validated the way a
-Producer *emission* is, because an external injection has no registered
-producer_kind to validate against (it routes through the lifecycle-append
-path with a `<kind>@1` schema string).
+The outside event is declared through `input_producer` and validated
+like any Producer emission (payload Struct types in `emits`);
+reserved `substrate.*` kinds are refused. It is not a special
+"external injection" with only canonical whitelist and no
+`producer_kind`.
 
 **Resumable-terminal constraint.** A pausable topology MUST finalise on a
 **process-local** condition — quiescence (`quiescence_with_watchdog`) or a
