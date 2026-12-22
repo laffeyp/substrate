@@ -51,7 +51,7 @@ A computation declared from its typed body: an async generator function that tak
 Event(seq, kind, schema, producer, t, payload)
 ```
 
-One typed, immutable record of the Bus, persisted as one frame. `seq` is its place in the total order, `kind` the name of its payload Struct, `producer` the `ProducerRef` of the Producer that emitted it (`None` for a runtime-emitted event, and for an external event appended through a door above), `t` the wall-clock time. Kinds that start with `substrate.` are the runtime's own lifecycle events (`RunStarted`, `ProducerStarted`, `ProducerCompleted`, `TriggerFired`, `RunFinalised` and the rest); a Producer may not emit one.
+One typed, immutable record of the Bus, persisted as one frame. `seq` is its place in the total order, `kind` the name of its payload Struct, `producer` the `ProducerRef` of the Producer that emitted it (`None` for a runtime-emitted event, and for an event an input Producer records from outside the topology), `t` the wall-clock time. Kinds that start with `substrate.` are the runtime's own lifecycle events (`RunStarted`, `ProducerStarted`, `ProducerCompleted`, `TriggerFired`, `RunFinalised` and the rest); a Producer may not emit one.
 
 ### `Bus`
 
@@ -494,7 +494,7 @@ The spawn chain from `producer` up to the root, root last: index 0 is the Produc
 view_at(record, seq, view) -> object
 ```
 
-A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into a fresh copy of the given View (Level-1 replay, truncated), and its `value()` returned. A projection of the old form is folded into as it is. Raises `SequenceOutOfRangeError` for a `seq` outside the record.
+A View's value as observed at sequence `seq`: every matching event up to and including `seq` is folded into a fresh copy of the given View (Level-1 replay, truncated), and its `value()` returned. Raises `SequenceOutOfRangeError` for a `seq` outside the record.
 
 ### `decisions_between`
 
@@ -569,7 +569,7 @@ The payload that says one Producer instance ended normally; `producer` is its `P
 ProducerFailed(producer, error, inner_run_id=UNSET, budget_exceeded=UNSET)
 ```
 
-The payload that says one Producer instance raised: `error` holds the exception as `describe_error` writes it, `inner_run_id` the failed inner run of an Embedded Producer, and `budget_exceeded` the cap that was breached when a budget ended it.
+The payload that says one Producer instance raised: `error` holds the exception as `describe_error` writes it, `inner_run_id` the failed inner run of a `topology_producer`, and `budget_exceeded` the cap that was breached when a budget ended it.
 
 ### `ProducerCancelled`
 
@@ -687,7 +687,7 @@ A frame's recomputed crc32 does not match the stored one: a torn write.
 
 ### `SegmentDamagedError`
 
-A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_input` and `append_at_rest` for the open segment.
+A `CRCMismatchError` for a line that fails its checksum with a good line after it in a segment: damage, not a torn tail. Carries `segment`, `line` (zero-based, or `None` when the read began mid-file), `expected_seq`, and `frames` and `cut`, the frames before the damage and the byte offset where they end. The file is not changed. Raised by `read_record`, `Runtime.run` and `Runtime.resume` on an existing record, and `append_input` for the open segment.
 
 ### `EmbeddedRunFailedError`
 
@@ -703,7 +703,7 @@ A framed event exceeds the frame limit. A payload that large belongs in the blob
 
 ### `InnerRootRequiredError`
 
-An embedded substrate's resolved input did not carry `inner_root`. Raised inside the Embedded Producer, so it surfaces as a recorded outer failure.
+An embedded substrate's resolved input did not carry `inner_root`. Raised inside a `topology_producer` body, so it surfaces as a recorded outer failure.
 
 ### `InputTypeError`
 
