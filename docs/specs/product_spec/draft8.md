@@ -571,19 +571,19 @@ technical spec and the conformance suite. MUST/SHOULD per RFC 2119.
 
 ### 5.10 Composition
 
-- **F-COMP-1** An embedded substrate instance is a Producer. Its kind
-  declaration MUST include an export map `{inner kind → outer
-  schema}`; only mapped kinds cross, translated and validated at the
-  outer boundary. Default export: inner `RunFinalised` only. The
-  inner run's chatter stays inner; the outer bus sees only what the
-  boundary declares.
-- **F-COMP-2** Outer-bus congestion blocks the embedded Producer's
-  exports at its boundary; the inner run is not throttled
-  internally.
-- **F-COMP-3** Nesting depth is unbounded; each embedded instance
-  has its own writer, admission queue, and log — which is a real
-  per-level RAM and task cost. Unbounded depth is a semantic
-  guarantee, not a claim that depth is free.
+- **F-COMP-1** A nested Topology runs as a Producer declared with
+  `topology_producer`: the inner Topology runs into its own record,
+  and each `Export` maps an inner event kind to an outer Struct,
+  translated at the boundary. Only exported kinds cross; the inner
+  record holds the rest. The Producer's `export_map` records the
+  mapping for the run manifest.
+- **F-COMP-2** Outer-bus congestion blocks the nested Producer's
+  yields at the outer boundary; the inner `Topology.run` is not
+  throttled internally.
+- **F-COMP-3** Nesting depth is unbounded; each inner run has its own
+  writer, admission queue, and record — which is a real per-level RAM
+  and task cost. Unbounded depth is a semantic guarantee, not a claim
+  that depth is free.
 
 ### 5.11 CLI
 
