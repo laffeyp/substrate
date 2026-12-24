@@ -43,7 +43,7 @@ def _approval() -> Initial:
 async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(tmp_path):
     root = tmp_path / "run"
 
-    paused = await Runtime(root, persistent=True).run(_resumable_pause())
+    paused = await _resumable_pause().run(root, persistent=True)
     assert paused.status == "paused"
 
     envs_at_pause = list(read_record(root))
@@ -81,7 +81,7 @@ async def test_pause_then_resume_in_fresh_runtime_continues_with_continuous_seq(
 
 
 async def _run_pause_resume(root) -> None:
-    await Runtime(root, persistent=True).run(_resumable_pause())
+    await _resumable_pause().run(root, persistent=True)
     await Runtime(root, persistent=True).resume_with(_resumable_pause(), _approval())
 
 
@@ -103,7 +103,7 @@ async def test_a_pause_with_no_resume_condition_records_it_as_null(tmp_path):
         termination=TerminationPolicy("pause-when-quiescent", _pause_when_quiescent),
     )
 
-    result = await Runtime(tmp_path / "run", persistent=True).run(topology)
+    result = await topology.run(tmp_path / "run", persistent=True)
 
     assert result.status == "paused"
     assert list(read_record(tmp_path / "run"))[-1]["payload"] == {
@@ -135,8 +135,8 @@ async def test_f_schema_2_each_run_interprets_via_its_own_manifest(tmp_path):
     run_v1 = persistent_bus / "run-v1"
     run_v2 = persistent_bus / "run-v2"
 
-    r1 = await Runtime(run_v1, persistent=True).run(_versioned_topology(1))
-    r2 = await Runtime(run_v2, persistent=True).run(_versioned_topology(2))
+    r1 = await _versioned_topology(1).run(run_v1, persistent=True)
+    r2 = await _versioned_topology(2).run(run_v2, persistent=True)
     assert r1.status == "finalised" and r2.status == "finalised"
 
     def _manifest_version(root):
@@ -161,7 +161,7 @@ async def test_resume_requires_persistent_mode(tmp_path):
 
 async def test_resume_rejects_reserved_kind_event(tmp_path):
     root = tmp_path / "run"
-    await Runtime(root, persistent=True).run(_resumable_pause())
+    await _resumable_pause().run(root, persistent=True)
 
     class Reserved(Struct, frozen=True):
         pass
@@ -188,7 +188,7 @@ _all_completed_pause_topology = Topology(
 @pytest.mark.timeout(10)
 async def test_resume_on_all_completed_fails_loud_instead_of_hanging(tmp_path):
     root = tmp_path / "run"
-    paused = await Runtime(root, persistent=True).run(_all_completed_pause_topology)
+    paused = await _all_completed_pause_topology.run(root, persistent=True)
     assert paused.status == "paused"
 
     resumed = await Runtime(root, persistent=True).resume_with(

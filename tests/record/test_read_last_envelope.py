@@ -11,7 +11,6 @@ from msgspec import Struct
 
 from substrate.event import Event
 from substrate.record.record_reader import read_last_envelope, read_record
-from substrate.topology.runtime import Runtime
 from substrate.termination.recipes import threshold_count
 from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
@@ -38,13 +37,13 @@ _topo = Topology(
 
 async def test_the_last_envelope_is_read_records_last(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_topo)
+    await _topo.run(root)
     assert read_last_envelope(root) == list(read_record(root))[-1]
 
 
 async def test_a_cut_final_frame_is_skipped(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_topo)
+    await _topo.run(root)
     hot = sorted(root.glob("events-*.open.jsonl"))[-1]
     with hot.open("ab") as f:
         f.write(b'{"crc":"0000')

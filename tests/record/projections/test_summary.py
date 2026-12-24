@@ -9,7 +9,6 @@ from msgspec import Struct
 
 from substrate.producer.producer import Producer
 from substrate.record.projections.summary import terminal_output
-from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
 
@@ -33,7 +32,7 @@ _speaking = Topology(
 
 async def test_terminal_output_is_the_last_application_payload(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_speaking)
+    await _speaking.run(root)
 
     output = terminal_output(str(root))
 
@@ -53,7 +52,7 @@ async def test_terminal_output_of_a_damaged_record_is_none(
     tmp_path: Path, written: bytes, damaged: bytes
 ) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_speaking)
+    await _speaking.run(root)
     (segment,) = root.glob("events-*.jsonl")
     segment.write_bytes(segment.read_bytes().replace(written, damaged))
 

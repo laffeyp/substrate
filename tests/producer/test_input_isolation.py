@@ -13,7 +13,6 @@ from msgspec import Struct
 
 from substrate.view.standard import kind_buffer
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
@@ -61,7 +60,7 @@ async def test_each_producer_gets_a_private_plain_copy_equal_to_the_record(tmp_p
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "run").run(topology)
+    await topology.run(tmp_path / "run")
 
     first, second = sorted(received, key=lambda given: given["mutated_by"])
     assert type(first) is dict
@@ -106,7 +105,7 @@ async def test_a_producer_changing_its_input_cannot_change_a_view(tmp_path: Path
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "run").run(topology)
+    await topology.run(tmp_path / "run")
 
     assert sorted(sizes) == [1, 2]
 
@@ -120,7 +119,7 @@ async def test_a_frozen_struct_input_arrives_as_a_fresh_struct_of_its_type(tmp_p
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "run").run(topology)
+    await topology.run(tmp_path / "run")
 
     (got,) = received
     assert isinstance(got, Order) and got == Order(item="tea", qty=2)
@@ -142,7 +141,7 @@ async def test_values_with_no_canonical_form_never_start_a_producer(
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "run").run(topology)
+    await topology.run(tmp_path / "run")
 
     kinds = [e["kind"] for e in read_record(tmp_path / "run")]
     assert "substrate.InputBuildFailed" in kinds

@@ -95,7 +95,7 @@ async def test_event_counts_stops_a_producer_at_its_cap(tmp_path: Path) -> None:
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "rec").run(topo)
+    await topo.run(tmp_path / "rec")
     envs = list(read_record(tmp_path / "rec"))
     assert [e["payload"]["n"] for e in envs if e["kind"] == "Tick"] == [0, 1]
     failed = [e["payload"] for e in envs if e["kind"] == PRODUCER_FAILED]

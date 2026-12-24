@@ -8,7 +8,6 @@ from msgspec import Struct
 
 from substrate.record.record_reader import read_record
 from substrate.record.sidecar import read_sidecar
-from substrate.topology.runtime import Runtime
 from substrate.record.projections.divergence import first_divergence
 from substrate.termination.recipes import threshold_count
 from substrate.topology.topology import Initial, Topology
@@ -60,8 +59,8 @@ def _kinds_and_payloads(root):
 
 
 async def test_diagnostic_invariance_bus_bit_identical_on_off(tmp_path):
-    await Runtime(tmp_path / "off").run(_topo)
-    await Runtime(tmp_path / "on", diagnostics=True).run(_topo)
+    await _topo.run(tmp_path / "off")
+    await _topo.run(tmp_path / "on", diagnostics=True)
     assert first_divergence(tmp_path / "off", tmp_path / "on") is None
     off = _kinds_and_payloads(tmp_path / "off")
     on = _kinds_and_payloads(tmp_path / "on")
@@ -69,12 +68,12 @@ async def test_diagnostic_invariance_bus_bit_identical_on_off(tmp_path):
 
 
 async def test_diagnostics_off_writes_no_sidecar(tmp_path):
-    await Runtime(tmp_path / "off").run(_topo)
+    await _topo.run(tmp_path / "off")
     assert not (tmp_path / "off" / "sidecar" / "diagnostics.jsonl").exists()
 
 
 async def test_diagnostics_on_records_non_firing_evals_off_bus(tmp_path):
-    await Runtime(tmp_path / "on", diagnostics=True).run(_topo)
+    await _topo.run(tmp_path / "on", diagnostics=True)
     diag = read_sidecar(tmp_path / "on" / "sidecar" / "diagnostics.jsonl")
     evals = [d for d in diag if d.get("predicate_id") == "never"]
     assert len(evals) == 5
@@ -87,8 +86,8 @@ async def test_diagnostics_on_records_non_firing_evals_off_bus(tmp_path):
 
 
 async def test_writer_stats_on_off_bus_bit_identical_and_samples(tmp_path):
-    await Runtime(tmp_path / "off").run(_topo)
-    await Runtime(tmp_path / "on", writer_stats=True).run(_topo)
+    await _topo.run(tmp_path / "off")
+    await _topo.run(tmp_path / "on", writer_stats=True)
     assert first_divergence(tmp_path / "off", tmp_path / "on") is None
     assert not (tmp_path / "off" / "sidecar" / "writer_stats.jsonl").exists()
     stats = read_sidecar(tmp_path / "on" / "sidecar" / "writer_stats.jsonl")

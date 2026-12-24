@@ -59,7 +59,7 @@ def _flip_a_byte(path: Path, index: int) -> None:
 
 
 async def _paused_record(root: Path) -> tuple[Path, int]:
-    result = await Runtime(root, persistent=True).run(pause_resume_topology)
+    result = await pause_resume_topology.run(root, persistent=True)
     assert result.status == "paused"
     hot = root / HOT_NAME
     return hot, hot.read_bytes().count(b"\n")

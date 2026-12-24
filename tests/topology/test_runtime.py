@@ -179,7 +179,7 @@ def test_a_producer_cannot_be_started_before_the_run(tmp_path):
 async def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path):
     topology = _publishing(any_of(pause_await_input(_is_waiting, "Approved"), quiescence()))
 
-    paused = await Runtime(tmp_path, persistent=True).run(topology)
+    paused = await topology.run(tmp_path, persistent=True)
     resumed = await Runtime(tmp_path, persistent=True).resume_with(
         topology, Initial(_APPROVER, Approved(by="ada"))
     )
@@ -193,7 +193,7 @@ async def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path):
 
 async def test_a_run_resumed_with_an_input_it_cannot_record_is_paused_again(tmp_path):
     topology = _publishing(any_of(pause_await_input(_is_waiting, "Approved"), quiescence()))
-    await Runtime(tmp_path, persistent=True).run(topology)
+    await topology.run(tmp_path, persistent=True)
 
     resumed = await Runtime(tmp_path, persistent=True).resume_with(
         topology, Initial(_APPROVER, object())

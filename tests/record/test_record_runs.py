@@ -61,7 +61,7 @@ async def test_a_follower_started_before_the_first_run_receives_every_frame_of_b
     root = tmp_path / "rec"
     received: list[int] = []
     async with following_record(root) as process:
-        paused = await Runtime(root, persistent=True).run(pause_resume_topology)
+        paused = await pause_resume_topology.run(root, persistent=True)
         assert paused.status == "paused"
         finished = await Runtime(root, persistent=True).resume_with(
             pause_resume_topology,

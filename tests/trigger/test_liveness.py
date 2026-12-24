@@ -8,7 +8,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import Once, PerEvent, PerKey
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
@@ -49,7 +48,7 @@ _self_feed_once_topo = Topology(
 
 @pytest.mark.timeout(10)
 async def test_self_feeding_trigger_bounded_by_once_terminates(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_self_feed_once_topo)
+    result = await _self_feed_once_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     fired = [
         e
@@ -85,7 +84,7 @@ _self_feed_cooldown_topo = Topology(
 
 @pytest.mark.timeout(10)
 async def test_self_feeding_trigger_bounded_by_cooldown_terminates(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_self_feed_cooldown_topo)
+    result = await _self_feed_cooldown_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     fired = [
         e
@@ -115,7 +114,7 @@ _self_feed_perkey_topo = Topology(
 
 @pytest.mark.timeout(10)
 async def test_self_feeding_trigger_bounded_by_perkey_terminates(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_self_feed_perkey_topo)
+    result = await _self_feed_perkey_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     fired = [
         e

@@ -6,7 +6,6 @@ import pytest
 
 from substrate.exceptions import RegistrationError
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate.view.view import View, ViewName
 from substrate_testing.assertions import assert_event
@@ -22,7 +21,7 @@ from tests.topology.robustness_topologies import (
 
 
 async def test_view_failure_finalises_and_reports_failed(tmp_path):
-    result = await Runtime(tmp_path / "run").run(view_failure_topo)
+    result = await view_failure_topo.run(tmp_path / "run")
     assert result.status == "failed"
     fin = assert_event(tmp_path / "run", "substrate.RunFinalised", reason="view_failure")
     assert fin["payload"]["view"] == "boom"
@@ -34,7 +33,7 @@ async def test_view_failure_finalises_and_reports_failed(tmp_path):
 
 
 async def test_view_failure_midcascade_appends_nothing_after_terminal(tmp_path):
-    result = await Runtime(tmp_path / "run").run(view_failure_midcascade_topo)
+    result = await view_failure_midcascade_topo.run(tmp_path / "run")
     assert result.status == "failed"
     envs = list(read_record(tmp_path / "run"))
     finals = [i for i, e in enumerate(envs) if e["kind"] == "substrate.RunFinalised"]
@@ -65,7 +64,7 @@ def test_a_view_that_listens_to_nothing_is_refused():
 
 
 async def test_finalisation_payload_flows_to_record_and_result(tmp_path):
-    result = await Runtime(tmp_path / "run").run(final_payload_topo)
+    result = await final_payload_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     assert result.finalisation_payload == {"summary": "done", "ticks": 3}
     fin = assert_event(tmp_path / "run", "substrate.RunFinalised")
@@ -73,14 +72,14 @@ async def test_finalisation_payload_flows_to_record_and_result(tmp_path):
 
 
 async def test_no_finalisation_payload_is_none_not_empty_promise(tmp_path):
-    result = await Runtime(tmp_path / "run").run(no_payload_topo)
+    result = await no_payload_topo.run(tmp_path / "run")
     assert result.finalisation_payload is None
     fin = assert_event(tmp_path / "run", "substrate.RunFinalised")
     assert "finalisation_payload" not in fin["payload"]
 
 
 async def test_non_canonical_finalisation_payload_drop_is_recorded_not_silent(tmp_path):
-    result = await Runtime(tmp_path / "run").run(bad_final_payload_topo)
+    result = await bad_final_payload_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     assert result.finalisation_payload is None
     fin = assert_event(tmp_path / "run", "substrate.RunFinalised")
@@ -90,7 +89,7 @@ async def test_non_canonical_finalisation_payload_drop_is_recorded_not_silent(tm
 
 
 async def test_kernel_error_is_recorded_not_silent(tmp_path):
-    result = await Runtime(tmp_path / "run").run(kernel_error_topo)
+    result = await kernel_error_topo.run(tmp_path / "run")
     assert result.status == "failed"
     fin = assert_event(tmp_path / "run", "substrate.RunFinalised", reason="kernel_error")
     assert "policy exploded" in fin["payload"]["error"]

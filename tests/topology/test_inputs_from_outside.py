@@ -65,14 +65,14 @@ async def test_the_three_ways_in_write_the_same_frame(tmp_path: Path) -> None:
     event = ApprovalGranted(approved=True)
 
     resumed_root = tmp_path / "resume"
-    paused = await Runtime(resumed_root, persistent=True).run(_resumable_pause())
+    paused = await _resumable_pause().run(resumed_root, persistent=True)
     assert paused.status == "paused"
     await Runtime(resumed_root, persistent=True).resume_with(
         _resumable_pause(), Initial(approver, event)
     )
 
     at_rest_root = tmp_path / "at_rest"
-    paused = await Runtime(at_rest_root, persistent=True).run(_resumable_pause())
+    paused = await _resumable_pause().run(at_rest_root, persistent=True)
     assert paused.status == "paused"
     append_input(at_rest_root, Initial(approver, event))
 

@@ -7,7 +7,6 @@ from msgspec import Struct
 
 from substrate.termination.recipes import all_completed
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.record.projections.divergence import first_divergence
 from substrate_language_models.model_call import ModelRequest
 from substrate.topology.topology import Initial, Topology
@@ -41,7 +40,7 @@ def _metered_topology(seed: int = 0):
 
 
 async def test_model_usage_lands_on_the_record(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_metered_topology())
+    result = await _metered_topology().run(tmp_path / "run")
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     usage = [e for e in envs if e["kind"] == "ModelUsage"]
@@ -57,8 +56,8 @@ async def test_model_usage_lands_on_the_record(tmp_path):
 
 
 async def test_metered_topology_is_deterministic(tmp_path):
-    await Runtime(tmp_path / "a").run(_metered_topology())
-    await Runtime(tmp_path / "b").run(_metered_topology())
+    await _metered_topology().run(tmp_path / "a")
+    await _metered_topology().run(tmp_path / "b")
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
 
 

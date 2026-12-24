@@ -12,7 +12,6 @@ from msgspec import Struct
 
 from substrate.event.kinds import PRODUCER_FAILED
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
@@ -68,7 +67,7 @@ async def test_producer_failed_names_the_path(tmp_path: Path) -> None:
         producers=(reader,), initial=(Initial(reader, input=None),), termination=quiescence()
     )
 
-    await Runtime(tmp_path / "rec").run(topo)
+    await topo.run(tmp_path / "rec")
     failed = [e["payload"] for e in read_record(tmp_path / "rec") if e["kind"] == PRODUCER_FAILED]
     assert len(failed) == 1
     assert str(missing) in failed[0]["error"], failed[0]["error"]

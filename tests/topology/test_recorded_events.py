@@ -5,7 +5,6 @@
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.termination.recipes import threshold_count
 from substrate.termination.policy import quiescence
@@ -44,7 +43,7 @@ _count_to_three = Topology(
 
 
 async def test_count_to_three_exact_sequence(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_count_to_three)
+    result = await _count_to_three.run(tmp_path / "run")
     assert result.status == "finalised"
     assert_sequence(
         tmp_path / "run",
@@ -82,7 +81,7 @@ _doubler_topo = Topology(
 
 
 async def test_trigger_fires_a_producer_per_event(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_doubler_topo)
+    result = await _doubler_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     doubled = [e for e in envs if e["kind"] == "Doubled"]
@@ -112,7 +111,7 @@ _invalid_topo = Topology(
 
 
 async def test_invalid_emission_becomes_logged_event(tmp_path):
-    await Runtime(tmp_path / "run").run(_invalid_topo)
+    await _invalid_topo.run(tmp_path / "run")
     inv = assert_event(
         tmp_path / "run", "substrate.ProducerEmittedInvalidEvent", reason="unknown_kind"
     )
@@ -121,7 +120,7 @@ async def test_invalid_emission_becomes_logged_event(tmp_path):
 
 
 async def test_backpressure_liveness_with_bound_one(tmp_path):
-    result = await Runtime(tmp_path / "run", admission=1).run(_count_to_three)
+    result = await _count_to_three.run(tmp_path / "run", admission=1)
     assert result.status == "finalised"
     counted = [e for e in read_record(tmp_path / "run") if e["kind"] == "CountReached"]
     assert [e["payload"]["n"] for e in counted] == [1, 2, 3]

@@ -10,7 +10,6 @@ from substrate.event import Event
 from substrate.record import framing, record_writer
 from substrate.record.live import LiveRecord, attach
 from substrate.record.record_reader import read_record, sealed_segments
-from substrate.topology.runtime import Runtime
 from substrate.termination.recipes import threshold_count
 from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
@@ -35,7 +34,7 @@ _topo = Topology(
 
 
 async def test_attach_reads_a_closed_record_in_seq_order(tmp_path):
-    await Runtime(tmp_path / "run").run(_topo)
+    await _topo.run(tmp_path / "run")
     live = attach(tmp_path / "run")
     got = live.read_new()
     expected = list(read_record(tmp_path / "run"))
@@ -46,7 +45,7 @@ async def test_attach_reads_a_closed_record_in_seq_order(tmp_path):
 
 
 async def test_follow_stops_at_run_finalised(tmp_path):
-    await Runtime(tmp_path / "run").run(_topo)
+    await _topo.run(tmp_path / "run")
     live = attach(tmp_path / "run", poll_ms=1)
     frames = list(live.follow(until=lambda env: env["kind"] == "substrate.RunFinalised"))
     assert frames[-1]["kind"] == "substrate.RunFinalised"
@@ -90,7 +89,7 @@ async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_p
     )
 
     root = tmp_path / "run"
-    await Runtime(root).run(big_topo)
+    await big_topo.run(root)
     assert sealed_segments(root), "test did not produce a segment roll"
 
     recorded = [e["seq"] for e in read_record(root)]
@@ -100,7 +99,7 @@ async def test_follow_across_a_segment_roll_no_duplicate_or_skipped_frames(tmp_p
 
 
 async def test_follower_is_read_only_no_lock_no_mutation(tmp_path):
-    await Runtime(tmp_path / "run").run(_topo)
+    await _topo.run(tmp_path / "run")
     root = tmp_path / "run"
     hot = next(root.glob("events-*.jsonl"))
     before_bytes = hot.read_bytes()
@@ -117,7 +116,7 @@ async def test_follower_is_read_only_no_lock_no_mutation(tmp_path):
 
 
 async def test_follower_opens_files_read_only(tmp_path, monkeypatch):
-    await Runtime(tmp_path / "run").run(_topo)
+    await _topo.run(tmp_path / "run")
     opened = keep_opened_segments(monkeypatch)
 
     attach(tmp_path / "run").read_new()

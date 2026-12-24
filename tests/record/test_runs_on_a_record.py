@@ -31,7 +31,7 @@ _NOTE = input_producer(Note)
 
 
 async def _two_finalised_runs(root: Path) -> None:
-    await Runtime(root, persistent=True).run(pause_resume_topology)
+    await pause_resume_topology.run(root, persistent=True)
     for _ in range(2):
         result = await Runtime(root, persistent=True).resume_with(
             pause_resume_topology,
@@ -41,7 +41,7 @@ async def _two_finalised_runs(root: Path) -> None:
 
 
 async def _finalised_then_at_rest(root: Path) -> None:
-    await Runtime(root, persistent=True).run(pause_resume_topology)
+    await pause_resume_topology.run(root, persistent=True)
     await Runtime(root, persistent=True).resume_with(
         pause_resume_topology,
         Initial(approver, ApprovalGranted(approved=True)),

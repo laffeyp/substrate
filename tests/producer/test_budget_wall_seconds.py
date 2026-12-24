@@ -9,7 +9,6 @@ import asyncio
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
 from substrate_testing.assertions import assert_event, assert_no_event
 from substrate.topology.topology import Initial, Topology
@@ -57,7 +56,7 @@ def _topology_no_budget() -> Topology:
 
 async def test_wall_seconds_cap_trips_and_emits_typed_producer_failed(tmp_path):
     topo = _topology_with_wall_cap(0.1, "test-cap")
-    result = await Runtime(tmp_path / "run").run(topo)
+    result = await topo.run(tmp_path / "run")
     assert result.status == "finalised"
     failed = assert_event(tmp_path / "run", "substrate.ProducerFailed")
     assert failed["payload"]["error"] == BUDGET_EXCEEDED_ERROR_TAG
@@ -81,7 +80,7 @@ async def test_producer_failed_without_budget_breach_has_no_budget_exceeded_bloc
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "run").run(topo)
+    await topo.run(tmp_path / "run")
     failed = assert_event(tmp_path / "run", "substrate.ProducerFailed")
     assert "budget_exceeded" not in failed["payload"], (
         "producer bug must not carry the budget_exceeded block"
@@ -91,7 +90,7 @@ async def test_producer_failed_without_budget_breach_has_no_budget_exceeded_bloc
 
 async def test_wall_seconds_cap_below_producer_runtime_does_not_trip(tmp_path):
     topo = _topology_with_wall_cap(10.0, "generous")
-    result = await Runtime(tmp_path / "run").run(topo)
+    result = await topo.run(tmp_path / "run")
     assert result.status == "finalised"
     assert_event(tmp_path / "run", "substrate.ProducerCompleted")
     assert_no_event(tmp_path / "run", "substrate.ProducerFailed")
@@ -99,7 +98,7 @@ async def test_wall_seconds_cap_below_producer_runtime_does_not_trip(tmp_path):
 
 async def test_no_budget_declared_bypasses_wall_enforcement(tmp_path):
     topo = _topology_no_budget()
-    result = await Runtime(tmp_path / "run").run(topo)
+    result = await topo.run(tmp_path / "run")
     assert result.status == "finalised"
     assert_event(tmp_path / "run", "substrate.ProducerCompleted")
     assert_no_event(tmp_path / "run", "substrate.ProducerFailed")
@@ -107,7 +106,7 @@ async def test_no_budget_declared_bypasses_wall_enforcement(tmp_path):
 
 async def test_read_record_carries_typed_error(tmp_path):
     topo = _topology_with_wall_cap(0.1, "record-check")
-    await Runtime(tmp_path / "run").run(topo)
+    await topo.run(tmp_path / "run")
     failed = [e for e in read_record(tmp_path / "run") if e["kind"] == "substrate.ProducerFailed"]
     assert len(failed) == 1
     assert failed[0]["payload"]["error"] == BUDGET_EXCEEDED_ERROR_TAG

@@ -12,7 +12,6 @@ from msgspec import Struct
 
 from substrate.event.kinds import PRODUCER_FAILED
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Budget, Cap, Producer
@@ -42,7 +41,7 @@ def _failed(root: Path) -> list[dict]:
 
 async def test_a_timeout_without_a_budget_is_an_ordinary_failure(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await asyncio.wait_for(Runtime(root).run(_topology(None)), timeout=10)
+    await asyncio.wait_for(_topology(None).run(root), timeout=10)
     failed = _failed(root)
     assert len(failed) == 1
     assert "read timed out" in failed[0]["payload"]["error"]
@@ -52,7 +51,7 @@ async def test_a_timeout_without_a_budget_is_an_ordinary_failure(tmp_path: Path)
 async def test_a_timeout_inside_a_budget_is_not_a_budget_breach(tmp_path: Path) -> None:
     root = tmp_path / "run"
     budget = Budget(wall_seconds=Cap(limit=30.0, reason="wall cap"))
-    await asyncio.wait_for(Runtime(root).run(_topology(budget)), timeout=10)
+    await asyncio.wait_for(_topology(budget).run(root), timeout=10)
     failed = _failed(root)
     assert len(failed) == 1
     assert "read timed out" in failed[0]["payload"]["error"]

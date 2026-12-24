@@ -8,7 +8,6 @@ from msgspec import Struct
 
 from substrate.event.kinds import RUN_STARTED
 from substrate.record.record_reader import read_first_envelope, read_record
-from substrate.topology.runtime import Runtime
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
 from substrate.producer.producer import Producer
@@ -31,7 +30,7 @@ _topo = Topology(
 
 async def test_read_first_envelope_reads_only_the_first_frame(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_topo)
+    await _topo.run(root)
 
     first = read_first_envelope(root)
 

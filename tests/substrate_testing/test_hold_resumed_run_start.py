@@ -22,7 +22,7 @@ def _resumable_pause() -> Topology:
 
 
 async def _paused_then_resumed(root: Path) -> float:
-    await Runtime(root, persistent=True).run(_resumable_pause())
+    await _resumable_pause().run(root, persistent=True)
     started = time.monotonic()
     resumed = await Runtime(root, persistent=True).resume_with(
         _resumable_pause(),

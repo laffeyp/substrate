@@ -35,7 +35,7 @@ def _resumable_pause() -> Topology:
 
 
 async def _finalised(root: Path) -> list[dict[str, Any]]:
-    paused = await Runtime(root, persistent=True).run(_resumable_pause())
+    paused = await _resumable_pause().run(root, persistent=True)
     assert paused.status == "paused"
     finished = await Runtime(root, persistent=True).resume_with(
         _resumable_pause(), Initial(approver, ApprovalGranted(approved=True))
@@ -146,7 +146,7 @@ async def test_a_threshold_count_run_started_after_a_run_finalised_counts_from_z
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "rec"
-    first = await Runtime(root, persistent=True).run(_threshold_topology())
+    first = await _threshold_topology().run(root, persistent=True)
     assert first.status == "finalised"
 
     second = await Runtime(root, persistent=True).resume_with(

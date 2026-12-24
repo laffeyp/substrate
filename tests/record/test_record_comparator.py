@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.record.projections.divergence import all_divergences, first_divergence, load_name_map
 from tests.record.record_topologies import TOPOLOGIES, committed_record
 
@@ -37,7 +36,7 @@ def _with_a_changed_line(envs: list[dict[str, Any]], addition: str) -> list[dict
 
 async def _fresh_round_robin_root(tmp_path: Path) -> Path:
     root = tmp_path / "round-robin-fresh"
-    await Runtime(root).run(TOPOLOGIES["round_robin"]())
+    await TOPOLOGIES["round_robin"]().run(root)
     return root
 
 

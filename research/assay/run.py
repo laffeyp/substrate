@@ -14,7 +14,7 @@ from msgspec import Struct
 
 from research.assay.oracle import Envelope, Oracle, Result
 from research.assay.suite import Arm, Case, Suite
-from substrate import Runtime, read_record
+from substrate import read_record
 from substrate_assays.assay_format import CellSource, Verdict
 
 
@@ -119,7 +119,7 @@ async def run_arm_on_case(
 ) -> CaseResult:
     topology = arm.build(case)
     started = time.monotonic()
-    await Runtime(root).run(topology)
+    await topology.run(root)
     elapsed_ms = int((time.monotonic() - started) * 1000)
     record, result = await asyncio.to_thread(_graded_record, root, case, oracle)
     return CaseResult(

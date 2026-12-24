@@ -11,7 +11,6 @@ from substrate.encoding import EncodingFailure, safe_raw, try_canonical
 from substrate.producer.producer import Producer
 from substrate.record.record_reader import read_record
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
-from substrate.topology.runtime import Runtime
 from substrate_testing.assertions import assert_event, assert_no_event
 from substrate.topology.topology import Initial, Topology
 from tests.topology.robustness_topologies import (
@@ -65,7 +64,7 @@ def test_safe_raw_never_reintroduces_a_crashing_value():
 
 
 async def test_emission_non_canonical_value_is_logged_not_crashed(tmp_path):
-    result = await Runtime(tmp_path / "run").run(bad_int_topo)
+    result = await bad_int_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     inv = assert_event(
         tmp_path / "run", "substrate.ProducerEmittedInvalidEvent", reason="non_canonical_value"
@@ -103,7 +102,7 @@ async def test_a_lone_surrogate_is_refused_and_the_run_goes_on(tmp_path, content
 
 
 async def test_non_canonical_resolved_input_becomes_input_build_failed(tmp_path):
-    await Runtime(tmp_path / "run").run(bad_resolved_input_topo)
+    await bad_resolved_input_topo.run(tmp_path / "run")
     assert_event(tmp_path / "run", "substrate.InputBuildFailed", trigger_id="t")
     starts = [
         e
@@ -114,20 +113,20 @@ async def test_non_canonical_resolved_input_becomes_input_build_failed(tmp_path)
 
 
 async def test_non_canonical_initial_input_becomes_input_build_failed(tmp_path):
-    result = await Runtime(tmp_path / "run").run(bad_initial_input_topo)
+    result = await bad_initial_input_topo.run(tmp_path / "run")
     assert_event(tmp_path / "run", "substrate.InputBuildFailed", trigger_id="__initial__")
     assert_no_event(tmp_path / "run", "substrate.ProducerStarted")
     assert result.status in ("finalised", "failed")
 
 
 async def test_non_canonical_perkey_firing_key_does_not_crash(tmp_path):
-    result = await Runtime(tmp_path / "run").run(bad_perkey_topo)
+    result = await bad_perkey_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     assert_event(tmp_path / "run", "substrate.InputBuildFailed", trigger_id="t")
 
 
 async def test_oversized_payload_is_blob_offloaded(tmp_path):
-    result = await Runtime(tmp_path / "run").run(big_topo)
+    result = await big_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     big = next(e for e in read_record(tmp_path / "run") if e["kind"] == "Big")
     assert set(big["payload"].keys()) == {"$blob", "bytes"}

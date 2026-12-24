@@ -10,7 +10,6 @@ import msgspec
 import pytest
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.event.kinds import RUN_STARTED, TRIGGER_FIRED, VOCAB_VERSION
 from substrate.record.exceptions import RecordIncompleteError
 from substrate.event.lifecycle import INITIAL_TRIGGER_ID, TopologyManifest
@@ -34,7 +33,7 @@ async def test_fresh_run_manifest_initial_producers_equal_topology_initial(
     name: str, tmp_path: Path
 ) -> None:
     topology = TOPOLOGIES[name]()
-    await Runtime(tmp_path / "rec").run(topology)
+    await topology.run(tmp_path / "rec")
     manifest = Record.open(tmp_path / "rec").topology()
     assert isinstance(manifest, TopologyManifest)
     assert manifest.initial_producers == [i.producer.kind for i in topology.initial]

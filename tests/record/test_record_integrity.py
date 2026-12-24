@@ -75,7 +75,7 @@ _paused_topology = Topology(
 
 async def test_an_oversized_resume_event_is_offloaded_and_the_record_reads(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root, persistent=True).run(_paused_topology)
+    await _paused_topology.run(root, persistent=True)
     big = "y" * (2 * 1024 * 1024)
     await Runtime(root, persistent=True).resume_with(
         _paused_topology,
@@ -103,7 +103,7 @@ async def test_a_failed_append_consumes_no_seq(
     monkeypatch.setattr(os, "write", refuse_the_first_note)
     root = tmp_path / "run"
 
-    await Runtime(root, persistent=True).run(_paused_topology)
+    await _paused_topology.run(root, persistent=True)
 
     seqs = [int(e["seq"]) for e in read_record(root)]
     assert len(refused) == 1
@@ -112,7 +112,7 @@ async def test_a_failed_append_consumes_no_seq(
 
 async def test_a_closed_run_keeps_its_run_id_and_ceiling(tmp_path: Path) -> None:
     root = tmp_path / "run"
-    await Runtime(root).run(_paused_topology)
+    await _paused_topology.run(root)
     manifest = json.loads((root / "manifest.json").read_text())
     started = [e for e in read_record(root) if e["kind"] == RUN_STARTED][0]
     assert manifest.get("run_id"), manifest
@@ -184,6 +184,6 @@ async def test_narration_reads_an_offloaded_payloads_fields(tmp_path: Path) -> N
         termination=threshold_count("Note", 1),
     )
 
-    await Runtime(root).run(topo)
+    await topo.run(root)
     text = "\n".join(line.text for line in narrate(root))
     assert "$blob" not in text, text

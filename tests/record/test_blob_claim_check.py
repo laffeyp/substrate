@@ -99,7 +99,7 @@ def _kinds(root):
 
 async def test_view_sees_full_payload_live_and_after_resume(tmp_path):
     root = tmp_path / "run"
-    paused = await Runtime(root, persistent=True).run(topo)
+    paused = await topo.run(root, persistent=True)
     assert paused.status == "paused"
     assert "LiveSaw" in _kinds(root), "live View must see the inline payload"
 
@@ -117,7 +117,7 @@ async def test_view_sees_full_payload_live_and_after_resume(tmp_path):
 
 async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
     root = tmp_path / "run"
-    await Runtime(root, persistent=True).run(topo)
+    await topo.run(root, persistent=True)
     raw = next(e for e in read_record(root) if e["kind"] == "Big")
     assert set(raw["payload"]) == {"$blob", "bytes"}, "record bytes unchanged: stub on disk"
     assert resolve_blob_payload(raw["payload"], root) == {"blob": "x" * BLOB_LEN}
@@ -128,7 +128,7 @@ async def test_record_keeps_the_stub_and_resolve_redeems_it(tmp_path):
 
 async def test_follower_and_view_at_redeem_the_claim_check(tmp_path):
     root = tmp_path / "run"
-    await Runtime(root, persistent=True).run(topo)
+    await topo.run(root, persistent=True)
     raw = attach(root).read_new()
     assert set(next(e for e in raw if e["kind"] == "Big")["payload"]) == {"$blob", "bytes"}
     live = attach(root, resolve_blobs=True).read_new()

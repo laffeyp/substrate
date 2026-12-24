@@ -9,7 +9,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import Once
 from substrate.termination.recipes import all_completed, any_of, cancel_all_others
 from substrate.topology.topology import Initial, Topology
@@ -81,7 +80,7 @@ _ensemble_topo = _ensemble_topo_value()
 
 @pytest.mark.timeout(15)
 async def test_cancel_all_others_cancels_candidates_spares_adjudicator(tmp_path):
-    result = await Runtime(tmp_path / "run").run(_ensemble_topo)
+    result = await _ensemble_topo.run(tmp_path / "run")
     assert result.status == "finalised"
     envs = list(read_record(tmp_path / "run"))
     cancelled = [e for e in envs if e["kind"] == "substrate.ProducerCancelled"]
@@ -101,7 +100,7 @@ async def test_cancel_all_others_cancels_candidates_spares_adjudicator(tmp_path)
 
 @pytest.mark.timeout(15)
 async def test_cancel_others_idempotent_no_vacuous_match(tmp_path):
-    await Runtime(tmp_path / "run").run(_ensemble_topo)
+    await _ensemble_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     co = [
         e

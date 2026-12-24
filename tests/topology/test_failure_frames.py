@@ -12,7 +12,6 @@ from pathlib import Path
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.record.projections.divergence import all_divergences
 from substrate.termination.policy import quiescence
 from substrate.topology.topology import Initial, Topology
@@ -86,7 +85,7 @@ def _never_finalises_topo() -> Topology:
 
 async def test_view_failure_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "view_failure"
-    result = await Runtime(root).run(_view_failure_topo())
+    result = await _view_failure_topo().run(root)
     assert result.status == "failed"
     diffs = pin_frames(
         normalize(list(read_record(root))), _FIXTURE_DIR / "view_failure.frames.json"
@@ -98,7 +97,7 @@ async def test_view_failure_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 async def test_kernel_error_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "kernel_error"
-    result = await Runtime(root).run(_kernel_error_topo())
+    result = await _kernel_error_topo().run(root)
     assert result.status == "failed"
     diffs = pin_frames(
         normalize(list(read_record(root))), _FIXTURE_DIR / "kernel_error.frames.json"
@@ -110,7 +109,7 @@ async def test_kernel_error_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 async def test_stuck_quiescent_frame_stream_is_pinned(tmp_path: Path) -> None:
     root = tmp_path / "stuck_quiescent"
-    result = await Runtime(root).run(_never_finalises_topo())
+    result = await _never_finalises_topo().run(root)
     assert result.status == "failed"
     diffs = pin_frames(
         normalize(list(read_record(root))), _FIXTURE_DIR / "stuck_quiescent.frames.json"
@@ -122,7 +121,7 @@ async def test_stuck_quiescent_frame_stream_is_pinned(tmp_path: Path) -> None:
 
 async def test_planted_change_to_a_failure_frame_is_caught(tmp_path: Path) -> None:
     root = tmp_path / "planted"
-    await Runtime(root).run(_view_failure_topo())
+    await _view_failure_topo().run(root)
     envs = normalize(list(read_record(root)))
     for env in envs:
         if env["kind"] == "substrate.RunFinalised":

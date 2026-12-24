@@ -16,7 +16,6 @@ from msgspec import Struct
 from substrate.event.kinds import PRODUCER_CANCELLED, PRODUCER_STARTED, RUN_FINALISED
 from substrate.record.record_reader import read_record
 from substrate.producer.producer import Producer
-from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate.termination.policy import quiescence
 
@@ -47,7 +46,7 @@ def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
 ) -> None:
     cancel_on_creation.add(_tick.kind)
 
-    result = asyncio.run(asyncio.wait_for(Runtime(tmp_path / "rec").run(_tick_topo), timeout=10))
+    result = asyncio.run(asyncio.wait_for(_tick_topo.run(tmp_path / "rec"), timeout=10))
     assert result.status == "finalised"
     events = list(read_record(tmp_path / "rec"))
     kinds = [e["kind"] for e in events]
@@ -62,7 +61,7 @@ def test_a_run_whose_producer_is_cancelled_before_it_starts_ends(
 
 
 def test_a_producer_that_ran_records_what_it_did_before(tmp_path: Path) -> None:
-    asyncio.run(Runtime(tmp_path / "rec").run(_tick_topo))
+    asyncio.run(_tick_topo.run(tmp_path / "rec"))
     kinds = [e["kind"] for e in read_record(tmp_path / "rec")]
     assert kinds.count(PRODUCER_STARTED) == 1 and "Tick" in kinds
     assert PRODUCER_CANCELLED not in kinds

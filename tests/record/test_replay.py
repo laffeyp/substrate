@@ -8,7 +8,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.record.replay import assert_replayable, replay
 from substrate.termination.recipes import threshold_count
@@ -71,7 +70,7 @@ _nondet_topo = Topology(
 
 
 async def test_level1_reconstructs_stream_and_counts(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     r = replay(tmp_path / "run", level="1")
     assert r.level == "1"
     assert r.complete is True
@@ -82,7 +81,7 @@ async def test_level1_reconstructs_stream_and_counts(tmp_path):
 
 
 async def test_level2_verifies_every_trigger_fired_input_hash(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     r = replay(tmp_path / "run", level="2")
     assert r.level == "2"
     assert r.decisions_verified == 4
@@ -90,7 +89,7 @@ async def test_level2_verifies_every_trigger_fired_input_hash(tmp_path):
 
 
 async def test_level2_detects_a_tampered_input_hash(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     for e in envs:
         if (
@@ -105,7 +104,7 @@ async def test_level2_detects_a_tampered_input_hash(tmp_path):
 
 
 async def test_level2_flags_a_malformed_firing_missing_both_input_fields(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     for e in envs:
         if e["kind"] == "substrate.TriggerFired":
@@ -134,7 +133,7 @@ async def test_level2_handles_blob_offloaded_input(tmp_path):
         termination=quiescence(),
     )
 
-    await Runtime(tmp_path / "run").run(_big_topo)
+    await _big_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     assert any(e["kind"] == "substrate.TriggerFired" and "input_blob" in e["payload"] for e in envs)
     r = replay(tmp_path / "run", level="2")
@@ -142,7 +141,7 @@ async def test_level2_handles_blob_offloaded_input(tmp_path):
 
 
 async def test_level3a_preconditions_ok_for_deterministic_3a_ceiling(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     r = replay(tmp_path / "run", level="3a")
     assert r.preconditions_ok is True
     assert r.refusal_reason is None
@@ -150,7 +149,7 @@ async def test_level3a_preconditions_ok_for_deterministic_3a_ceiling(tmp_path):
 
 
 async def test_level3a_refuses_nondeterministic_producer(tmp_path):
-    await Runtime(tmp_path / "run").run(_nondet_topo)
+    await _nondet_topo.run(tmp_path / "run")
     r = replay(tmp_path / "run", level="3a")
     assert r.preconditions_ok is False
     assert "non-deterministic" in r.refusal_reason
@@ -159,12 +158,12 @@ async def test_level3a_refuses_nondeterministic_producer(tmp_path):
 
 
 async def test_level3b_is_deferred_not_faked(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     with pytest.raises(NotImplementedError):
         replay(tmp_path / "run", level="3b")
 
 
 async def test_unknown_level_raises(tmp_path):
-    await Runtime(tmp_path / "run").run(_det_topo)
+    await _det_topo.run(tmp_path / "run")
     with pytest.raises(ReplayError):
         replay(tmp_path / "run", level="9")  # type: ignore[arg-type]

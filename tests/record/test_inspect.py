@@ -10,7 +10,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.record.projections.divergence import error_sentinel, first_divergence
 from substrate.record.projections.provenance import (
@@ -72,7 +71,7 @@ _doubler_topo = Topology(
 
 
 async def test_provenance_closure_no_dangling_producer_ids(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     started = [e for e in envs if e["kind"] == "substrate.ProducerStarted"]
     for st in started:
@@ -85,7 +84,7 @@ async def test_provenance_closure_no_dangling_producer_ids(tmp_path):
 
 
 async def test_explain_producer_links_via_trigger_fired_instance(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     a_doubler = next(
         e
@@ -103,7 +102,7 @@ async def test_explain_producer_links_via_trigger_fired_instance(tmp_path):
 
 
 async def test_trace_ancestry_doubler_to_counter_to_run(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     inst = next(
         e["payload"]["producer"]["instance"]
@@ -119,7 +118,7 @@ async def test_trace_ancestry_doubler_to_counter_to_run(tmp_path):
 
 
 async def test_explain_producer_accepts_kind_bracket_instance_form(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     inst = next(
         e["payload"]["producer"]["instance"]
@@ -131,14 +130,14 @@ async def test_explain_producer_accepts_kind_bracket_instance_form(tmp_path):
 
 
 async def test_explain_producer_unknown_raises(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
 
     with pytest.raises(ProducerNotFoundError):
         explain_producer(tmp_path / "run", "definitely-not-a-real-instance")
 
 
 async def test_view_at_matches_state_observed_during_run(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     cr_seqs = [e["seq"] for e in envs if e["kind"] == "CountReached"]
     assert len(cr_seqs) == 3
@@ -150,7 +149,7 @@ async def test_view_at_matches_state_observed_during_run(tmp_path):
 
 async def test_view_at_gives_one_view_the_same_answer_twice(tmp_path):
     counts = kind_count(CountReached)
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     last = max(e["seq"] for e in read_record(tmp_path / "run"))
 
     answers = [view_at(tmp_path / "run", last, counts) for _ in range(2)]
@@ -159,7 +158,7 @@ async def test_view_at_gives_one_view_the_same_answer_twice(tmp_path):
 
 
 async def test_view_at_folds_every_event_a_producer_emitted(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     last = max(e["seq"] for e in read_record(tmp_path / "run"))
 
     emitted = view_at(tmp_path / "run", last, producer_buffer(_doubler))
@@ -168,7 +167,7 @@ async def test_view_at_folds_every_event_a_producer_emitted(tmp_path):
 
 
 async def test_view_at_out_of_range_raises(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     last = max(e["seq"] for e in read_record(tmp_path / "run"))
 
     with pytest.raises(SequenceOutOfRangeError):
@@ -176,7 +175,7 @@ async def test_view_at_out_of_range_raises(tmp_path):
 
 
 async def test_decisions_between_filters_substrate_frames(tmp_path):
-    await Runtime(tmp_path / "run").run(_doubler_topo)
+    await _doubler_topo.run(tmp_path / "run")
     envs = list(read_record(tmp_path / "run"))
     last = max(e["seq"] for e in envs)
     decisions = decisions_between(tmp_path / "run", 0, last)
@@ -201,8 +200,8 @@ def _perturb_topo(values):
 
 
 async def test_first_divergence_localizes_the_perturbed_decision(tmp_path):
-    await Runtime(tmp_path / "a").run(_perturb_topo([1, 2, 3]))
-    await Runtime(tmp_path / "b").run(_perturb_topo([1, 2, 99]))
+    await _perturb_topo([1, 2, 3]).run(tmp_path / "a")
+    await _perturb_topo([1, 2, 99]).run(tmp_path / "b")
     div = first_divergence(tmp_path / "a", tmp_path / "b")
     assert div is not None
     assert div.kind_a == div.kind_b
@@ -228,27 +227,27 @@ async def test_first_divergence_localizes_emission_when_inputs_match(tmp_path):
             termination=threshold_count("substrate.ProducerCompleted", 1),
         )
 
-    await Runtime(tmp_path / "a").run(topo(emit_123))
-    await Runtime(tmp_path / "b").run(topo(emit_129))
+    await topo(emit_123).run(tmp_path / "a")
+    await topo(emit_129).run(tmp_path / "b")
     div = first_divergence(tmp_path / "a", tmp_path / "b")
     assert div is not None
     assert div.hash_a != div.hash_b
 
 
 async def test_first_divergence_none_for_identical_records(tmp_path):
-    await Runtime(tmp_path / "a").run(_perturb_topo([1, 2, 3]))
+    await _perturb_topo([1, 2, 3]).run(tmp_path / "a")
     envs = list(read_record(tmp_path / "a"))
     assert first_divergence(envs, envs) is None
 
 
 async def test_first_divergence_none_across_distinct_runs(tmp_path):
-    await Runtime(tmp_path / "a").run(_perturb_topo([1, 2, 3]))
-    await Runtime(tmp_path / "b").run(_perturb_topo([1, 2, 3]))
+    await _perturb_topo([1, 2, 3]).run(tmp_path / "a")
+    await _perturb_topo([1, 2, 3]).run(tmp_path / "b")
     assert first_divergence(tmp_path / "a", tmp_path / "b") is None
 
 
 async def test_first_divergence_prefix_is_localized(tmp_path):
-    await Runtime(tmp_path / "a").run(_perturb_topo([1, 2, 3]))
+    await _perturb_topo([1, 2, 3]).run(tmp_path / "a")
     envs = list(read_record(tmp_path / "a"))
     prefix = envs[:-2]
     div = first_divergence(prefix, envs)
@@ -281,8 +280,8 @@ _quarantine_topo = Topology(
 
 
 async def test_first_divergence_excludes_measured_us_on_quarantine(tmp_path):
-    await Runtime(tmp_path / "a").run(_quarantine_topo)
-    await Runtime(tmp_path / "b").run(_quarantine_topo)
+    await _quarantine_topo.run(tmp_path / "a")
+    await _quarantine_topo.run(tmp_path / "b")
     qa = [e for e in read_record(tmp_path / "a") if e["kind"] == "substrate.PredicateQuarantined"]
     qb = [e for e in read_record(tmp_path / "b") if e["kind"] == "substrate.PredicateQuarantined"]
     assert qa and qb and qa[0]["payload"]["reason"] == "budget"
@@ -311,8 +310,8 @@ def _raising_finalisation_topo():
 
 
 async def test_first_divergence_normalizes_finalisation_payload_dropped(tmp_path):
-    await Runtime(tmp_path / "a").run(_raising_finalisation_topo())
-    await Runtime(tmp_path / "b").run(_raising_finalisation_topo())
+    await _raising_finalisation_topo().run(tmp_path / "a")
+    await _raising_finalisation_topo().run(tmp_path / "b")
     fa = [e for e in read_record(tmp_path / "a") if e["kind"] == "substrate.RunFinalised"][-1]
     fb = [e for e in read_record(tmp_path / "b") if e["kind"] == "substrate.RunFinalised"][-1]
     assert "finalisation_payload_dropped" in fa["payload"]

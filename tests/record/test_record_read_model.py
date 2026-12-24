@@ -7,7 +7,6 @@ import pytest
 from msgspec import Struct
 
 from substrate.record.record_reader import read_record
-from substrate.topology.runtime import Runtime
 from substrate.trigger import PerEvent
 from substrate.record.projections.provenance import explain_producer
 from substrate.termination.recipes import any_of
@@ -132,7 +131,7 @@ _topo = Topology(
 
 async def test_blob_stub_resolves_by_default_and_is_raw_through_the_raw_path(tmp_path):
     root = tmp_path / "run"
-    await Runtime(root, persistent=True).run(_topo)
+    await _topo.run(root, persistent=True)
     record = Record.open(root)
 
     raw = next(e for e in record.events_raw() if e["kind"] == "Big")

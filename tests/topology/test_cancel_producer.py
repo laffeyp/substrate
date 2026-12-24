@@ -216,7 +216,6 @@ async def test_cancel_producer_composes_with_wait_for_budget(tmp_path):
 
 @pytest.mark.asyncio
 async def test_cancel_others_policy_writes_cause_policy(tmp_path):
-    runtime = Runtime(tmp_path / "rec")
 
     class Winner(Struct, frozen=True):
         pass
@@ -243,7 +242,7 @@ async def test_cancel_others_policy_writes_cause_policy(tmp_path):
         ),
     )
 
-    await runtime.run(topo)
+    await topo.run(tmp_path / "rec")
 
     envs = list(read_record(tmp_path / "rec"))
     cancelled_envs = [e for e in envs if e["kind"] == PRODUCER_CANCELLED]
