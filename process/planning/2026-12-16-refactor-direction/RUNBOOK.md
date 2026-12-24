@@ -144,7 +144,7 @@ UV_PYTHON=3.14.4 UV_PROJECT_ENVIRONMENT=/tmp/python314 npx tsx harness/run_gates
 With a real model. `claude`, `codex` and Ollama must be logged in; the cases of `cursor-agent` are left out:
 
 ```
-SUBSTRATE_LIVE_DRIVER_TESTS=1 uv run --project . python -m pytest tests/orchestration/drivers/test_harness_driver_profiles.py tests/orchestration/prompts/test_length_tone_real_model.py tests/orchestration/prompts/test_compaction_real_drivers.py -k "not cursor-agent" -q -p no:cacheprovider
+SUBSTRATE_LIVE_DRIVER_TESTS=1 uv run --project . python -m pytest tests/topologies/session/model_drivers/test_harness_driver_profiles.py tests/topologies/session/prompt_assembly/test_length_tone_real_model.py tests/topologies/session/prompt_assembly/test_compaction_real_drivers.py -k "not cursor-agent" -q -p no:cacheprovider
 ```
 
 The built app, signed but not installed:
