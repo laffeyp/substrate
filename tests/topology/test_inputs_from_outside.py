@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that an outside ApprovalGranted is recorded the same way from each entry."""
+"""Tests that an input from outside is recorded alike on resume, at rest and in a live run."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def _frame_bytes(record_root: Path, kind: str) -> bytes:
 
 
 @pytest.mark.asyncio
-async def test_the_three_doors_write_byte_identical_frames(tmp_path: Path) -> None:
+async def test_the_three_ways_in_write_the_same_frame(tmp_path: Path) -> None:
     event = ApprovalGranted(approved=True)
 
     resumed_root = tmp_path / "resume"

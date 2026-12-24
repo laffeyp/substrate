@@ -3,6 +3,7 @@
 """Tests what reaches a run from outside: a Producer, a resumption, and an interrupt."""
 
 import asyncio
+import threading
 
 import pytest
 from msgspec import Struct
@@ -127,6 +128,52 @@ async def test_an_outside_input_that_cannot_be_recorded_is_refused_to_the_caller
     await _call_while_it_runs(runtime, start_with_an_object)
 
     assert INPUT_BUILD_FAILED not in [frame["kind"] for frame in read_record(tmp_path)]
+
+
+async def test_an_outside_input_of_a_reserved_kind_is_refused_to_the_caller(tmp_path):
+    runtime = Runtime(tmp_path)
+
+    class Forged(Struct, frozen=True):
+        by: str
+
+    Forged.__name__ = "substrate.Forged"
+
+    def start_with_a_reserved_kind():
+        with pytest.raises(RegistrationError, match="reserved"):
+            runtime.start_producer(Initial(_APPROVER, Forged(by="eve")))
+
+    await _call_while_it_runs(runtime, start_with_a_reserved_kind)
+
+    assert "substrate.Forged" not in [frame["kind"] for frame in read_record(tmp_path)]
+
+
+async def test_a_producer_can_be_started_from_another_thread(tmp_path):
+    runtime = Runtime(tmp_path)
+
+    async def approve_from_a_thread():
+        while not runtime.is_running():
+            await asyncio.sleep(0)
+        loop = asyncio.get_running_loop()
+        worker = threading.Thread(
+            target=lambda: loop.call_soon_threadsafe(
+                runtime.start_producer, Initial(_APPROVER, Approved(by="ada"))
+            )
+        )
+        worker.start()
+        worker.join()
+
+    await asyncio.gather(runtime.run(_publishing()), approve_from_a_thread())
+
+    assert {"by": "ada"} in [
+        frame["payload"] for frame in _events(tmp_path) if frame["kind"] == "Published"
+    ]
+
+
+def test_a_producer_cannot_be_started_before_the_run(tmp_path):
+    runtime = Runtime(tmp_path)
+
+    with pytest.raises(RuntimeError, match="no live state"):
+        runtime.start_producer(Initial(_APPROVER, Approved(by="ada")))
 
 
 async def test_a_paused_run_goes_on_with_the_producer_it_is_given(tmp_path):

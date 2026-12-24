@@ -158,3 +158,44 @@ line = "The function knew its own stand-ins; the caller hands the Responders in 
 "parameter intel_asymmetry.IntelAsymmetry.deterministic" = "False"
 "parameter natural_conversation.NaturalConversation.deterministic" = "False"
 "parameter prisoners_dilemma.PrisonersDilemma.deterministic" = "False"
+
+[[ruling]]
+line = "`Fragment` and `Topology.as_fragment`"
+[ruling.now]
+"name Fragment" = []
+
+[[ruling]]
+line = "the external-event path and `Topology.external`"
+[ruling.now]
+"name ExternalEvent" = []
+"name append_at_rest" = []
+
+[[ruling]]
+line = "the embedded inner/outer machinery"
+[ruling.now]
+"name Embedded" = []
+"name EmbeddedInput" = []
+"name EmbeddedRunFailed" = []
+"name InnerRootRequired" = []
+"name embedded_substrate" = []
+
+[[ruling]]
+line = "`TopologyBuilder`"
+[ruling.now]
+"name TopologyBuilder" = []
+
+[[ruling]]
+line = "the nine error names without `Error`, and the old module paths of the parts' central modules"
+[ruling.now]
+"name ProducerNotFound" = []
+"name SequenceOutOfRange" = []
+"name UnsupportedFrameVersion" = []
+
+[[ruling]]
+line = "the `View(name, make, decode)` declaration and the separate instance `make()` returns"
+[ruling.now]
+"name BufferView" = []
+"name KindBuffer" = []
+"name KindCount" = []
+"name PerKindLatest" = []
+"name StartedCompletedCounts" = []

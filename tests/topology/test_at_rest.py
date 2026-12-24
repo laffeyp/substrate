@@ -174,6 +174,20 @@ async def test_an_input_that_cannot_be_recorded_leaves_the_record_as_it_was(tmp_
     assert _frames(tmp_path) == before
 
 
+async def test_an_input_of_a_reserved_kind_leaves_the_record_as_it_was(tmp_path):
+    before = await _recorded(_PAUSING, tmp_path)
+
+    class Forged(Struct, frozen=True):
+        text: str
+
+    Forged.__name__ = "substrate.Forged"
+
+    with pytest.raises(RegistrationError, match="reserved"):
+        append_input(tmp_path, Initial(_INPUTS, Forged(text="x")))
+
+    assert _frames(tmp_path) == before
+
+
 async def test_the_record_of_a_live_run_is_locked(tmp_path):
     has_begun, may_end = asyncio.Event(), asyncio.Event()
 
