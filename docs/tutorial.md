@@ -169,7 +169,7 @@ The record is the product. Read it with the CLI or the API.
 
 ```
 $ substrate tail ./runs/first
-seq=0   substrate.RunStarted        (topology=..., baseline=...)
+seq=0   substrate.RunStarted        config={...}  run_id=01J...
 seq=1   substrate.TriggerFired      trigger=__initial__  factory=counter
 seq=2   substrate.ProducerStarted   producer=counter[01J...]
 seq=3   CountReached                producer=counter[01J...]  n=1

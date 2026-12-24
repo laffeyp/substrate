@@ -131,14 +131,14 @@ scripts/ci_local.sh
 
 ## Layout
 
-The distribution installs seven packages. `src/substrate/` is the core: the parts, the topology that arranges them, and the run record; its `runtime/` holds deprecated paths. Beside it in `src/` stand `substrate_language_models/`, the adapters for models; `substrate_tools/`, the tools a model may call; `substrate_testing/`, helpers for tests, with the conformance suite; `substrate_command_line/`, the command `substrate`; and `substrate_assays/`, the format of an assay's results. The core imports none of them. `example_topologies/` holds the example topologies. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-20-substrate-r8.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
+The distribution installs seven packages. `src/substrate/` is the core: the parts, the topology that arranges them, and the run record. Beside it in `src/` stand `substrate_language_models/`, the adapters for models; `substrate_tools/`, the tools a model may call; `substrate_testing/`, helpers for tests, with the conformance suite; `substrate_command_line/`, the command `substrate`; and `substrate_assays/`, the format of an assay's results. The core imports none of them. `example_topologies/` holds the example topologies. `docs/` explains how to use it. `CONTRIBUTING.md` is how to develop it. `RUNBOOK-2026-12-24-substrate-r9.md` is how to build, test, release and recover it. Four specs govern the code; the latest of each:
 
 | Spec | Path |
 |---|---|
 | Kernel semantics | `docs/specs/kernel_spec/v17.md` (changes v15's piece count only; read `v15.md` and `v16_reconciliation_note.md` with it) |
-| Product | `docs/specs/product_spec/draft8.md` |
-| Technical | `docs/specs/technical_spec/draft6.md` |
-| Design | `docs/specs/design_spec/draft2.md` |
+| Product | `docs/specs/product_spec/draft9.md` |
+| Technical | `docs/specs/technical_spec/draft7.md` |
+| Design | `docs/specs/design_spec/draft3.md` |
 
 Earlier drafts and their amendments stay beside the latest in each folder.
 
