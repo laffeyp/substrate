@@ -10,7 +10,7 @@ from substrate.topology.runtime import Runtime
 from substrate.topology.topology import Initial, Topology
 from substrate.view.view import View, ViewName
 from substrate_testing.assertions import assert_event
-from tests.runtime.robustness_topologies import (
+from tests.topology.robustness_topologies import (
     bad_final_payload_topo,
     count_three_producer,
     final_payload_topo,

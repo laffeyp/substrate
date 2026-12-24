@@ -11,7 +11,7 @@ from substrate.record import locking
 from substrate.record.record_reader import read_record
 from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.topology.runtime import Runtime
-from tests.runtime.robustness_topologies import (
+from tests.topology.robustness_topologies import (
     big_resolved_topo,
     cooldown_topo,
     cooldown_two_topo,

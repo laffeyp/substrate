@@ -14,7 +14,7 @@ from substrate.record.record_writer import BLOB_THRESHOLD_BYTES
 from substrate.topology.runtime import Runtime
 from substrate_testing.assertions import assert_event, assert_no_event
 from substrate.topology.topology import Initial, Topology
-from tests.runtime.robustness_topologies import (
+from tests.topology.robustness_topologies import (
     bad_initial_input_topo,
     bad_int_topo,
     bad_perkey_topo,
