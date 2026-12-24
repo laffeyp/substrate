@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Copyright (C) 2026 Peter Laffey
-"""Tests that the confirmatory runner's source names its three image-pull events."""
+"""Tests that the image pulls of a SWE-bench run name their three events."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 
 @pytest.fixture
 def runner(research_root: Path) -> Path:
-    return research_root / "scripts" / "assay_swebench_confirmatory.py"
+    return research_root / "swebench" / "images.py"
 
 
 def test_runner_emits_three_image_pull_event_kinds(runner: Path) -> None:

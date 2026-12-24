@@ -102,11 +102,11 @@ def test_the_gate_does_not_ask_tools_for_color(monkeypatch):
     monkeypatch.setenv("FORCE_COLOR", "1")
     monkeypatch.setenv("CLICOLOR_FORCE", "1")
 
-    env = gate_environment()
+    environment = gate_environment()
 
-    assert env["NO_COLOR"] == "1"
-    assert "FORCE_COLOR" not in env
-    assert "CLICOLOR_FORCE" not in env
+    assert environment["NO_COLOR"] == "1"
+    assert "FORCE_COLOR" not in environment
+    assert "CLICOLOR_FORCE" not in environment
 
 
 @pytest.mark.parametrize("gate", ["sleep 8.{tag}; echo done", "sleep 8.{tag} & wait"])
