@@ -1,6 +1,6 @@
 # Substrate
 
-![Substrate — a Python runtime that coordinates models and anything else you want through a single append-only log](.github/assets/substrate-banner-1600x400.png)
+![It pays to have an abstract computational orchestrator. substrate](.github/assets/substrate-banner.png)
 
 [![PyPI](https://img.shields.io/pypi/v/substrate-kernel)](https://pypi.org/project/substrate-kernel/)
 [![License](https://img.shields.io/badge/license-PolyForm--NC--1.0.0-blue)](LICENSE)
