@@ -14,69 +14,57 @@ python3 -m substrate install
 substrate conformance
 ```
 
-## An elementary model of computation
+A computation proceeds by changing its state and emitting information. A computational system emerges when those emissions participate in determining the subsequent states of other computations.
 
-A computation proceeds by changing its state and emitting information. A computational system emerges when those emissions take part in determining the later states of other computations.
+Consider one Producer that emits an Event. The Event enters a shared history called the Bus. A View selects entries from that history. A Predicate asks a question about the selection. When the answer is yes, a Route can supply the selection to an existing computation, a Trigger can start a new computation, or both can occur.
 
-Consider one Producer that emits an Event. The Event enters a shared history called the Bus. A View selects entries from that history. A Predicate asks a question about the selection. When the answer is yes, a Route can supply the selection to an existing computation, a Trigger can start a new computation, or both.
+The arrangement of these parts is a **topology**. The following topology contains a feedback loop and a branch.
 
-The arrangement of these parts is a **topology**. This one contains a feedback loop and a branch.
-
-```mermaid
-flowchart TD
-    Pk["<b>Producer P<sub>k</sub></b>"]
-    Pl["<b>Producer P<sub>ℓ</sub></b>"]
-    Ek["Event E<sub>k,j</sub>"]
-    El["Event E<sub>ℓ,1</sub>"]
-    Bus[("<b>Bus B</b><br/>b<sub>1</sub>, b<sub>2</sub>, … b<sub>n</sub>")]
-    V["<b>View V<sub>k</sub></b><br/>entries 3 to 6"]
-    Q{"<b>Predicate Q<sub>k</sub></b>"}
-    R["<b>Route R<sub>k</sub></b>"]
-    T["<b>Trigger T<sub>k</sub></b>"]
-
-    Pk -- "emits" --> Ek
-    Pl -- "emits" --> El
-    Ek -- "append" --> Bus
-    El -- "append" --> Bus
-    Bus -- "select" --> V
-    V -- "selection v<sub>k</sub>" --> Q
-    Q -- "true" --> R
-    Q -- "true" --> T
-    R -. "deliver v<sub>k</sub> to input slot" .-> Pk
-    T -. "start" .-> Pl
-```
-
-The Route returns the selection to the Producer that made it: a feedback loop. The Trigger starts a fresh Producer with its own identity: a branch. Both can follow from the same true Predicate. The Producer's inner workings stay private; the arrows say how the parts relate.
+![A topology with a feedback loop and a branch: Producer P_k emits an Event onto the Bus; View V_k selects entries 3 to 6; Predicate Q_k; Route R_k delivers the selection to P_k; Trigger T_k starts Producer P_ℓ](.github/assets/opening-topology.svg)
 
 ## All the parts
 
-A **topology** is a typed declaration of which computations run and what connects them. It is a class that extends `Topology`, or a `Topology` called with its parts. It holds every part, the Bus included, and runs itself: `await topology.run(record_root)`.
+### 1. The Producer and the Event
 
-A **Producer** takes typed input and emits typed output. The runtime treats it as opaque: it sees the input, the output, and nothing between. A model, a tool, a checker and a person at a keyboard are all Producers.
+A Producer can emit many Events. In $E_{k,j}$, the first subscript identifies the emitting Producer and the second counts its emissions. Two emissions of the same value are distinct occurrences.
 
-An **Event** is an immutable envelope around a typed payload. Two emissions of the same value are distinct Events, so they can be counted, ordered and collected.
+The arrow means *emits*: $P_k\xrightarrow{\text{emits}}E_{k,j}$. The arrows tell us how the parts relate even when the internal operation of each Producer remains private.
 
-The **Bus** is the ordered history. Its one operation is append: each entry records its position, the Producer that emitted it and the Event, and leaves everything before it intact. Each append updates Views, stages Routes, evaluates Triggers and schedules more work.
+### 2. The Bus
 
-A **View** selects entries from the Bus: a window around a position, the latest entry, everything of one kind, or a running count.
+A Bus is an ordered sequence of entries, $B_n=(b_1,b_2,\ldots,b_n)$, where $b_i=(i,P_k,E_{k,j})$: the position on the Bus, the Producer responsible for the emission, and the particular Event, including its value.
 
-A **Predicate** answers a yes-or-no question about a View's selection.
+The fundamental operation is Append, $B_{n+1}=\operatorname{Append}(B_n,b_{n+1})$. Append places the new entry after the last entry and leaves the preceding sequence intact.
 
-A **Route** supplies a selection to the input slot of a Producer.
+### 3. The View
 
-A **Trigger** starts a new Producer each time its Predicate is true on an evaluation. It keeps no memory of earlier evaluations, and every start is recorded with the exact input it was given.
+The View selects. A window from two positions before a reference position through one position after it:
 
-A **TerminationPolicy** decides when a run ends: a count of events, a pause for outside input, or quiescence, when no Producer is running and no Trigger can fire.
+$$V_k(B_n,i)=\lbrace b_m\mid 1\leq m\leq n,\ i-2\leq m\leq i+1\rbrace$$
 
-The **run record** is the Bus written to disk, checksummed and replayable. Its first entry holds the topology that ran.
+At $i=5$, $v_k=V_k(B_8,5)=\lbrace b_3,b_4,b_5,b_6\rbrace$. Substitute any other four values at the same positions and this View makes exactly the same selection.
 
-## The same pattern at every scale
+### 4. The Predicate
 
-The research note *Substrate: an elementary model of computation* (20 December 2026) works the model by hand: an accumulator, windows over a history, a fish approaching a worm, five musicians keeping time, a river cutting its channel. The parts and arrows stay the same at each scale.
+A Predicate answers a question about the selected entries. Here: are there four entries, and does every one contain either *Oak* or *Elm*?
 
-A topology can be a Producer, and a Producer can contain a topology. A set of Producers can be enclosed and presented as one, and one Producer can be expanded into a whole topology. A delegation, a fan-out with a judge and a single tool call are all drawn the same way.
+$$Q_k(v_k)=\bigl[\,|v_k|=4\ \text{and}\ \forall b\in v_k,\ \operatorname{value}(b)\in D_k\,\bigr],\qquad D_k=\lbrace\text{Oak},\text{Elm}\rbrace$$
 
-So a computation can change its own organization. A Producer proposes a program, a grammar change or a new topology; a checker Producer tests it against earlier results; a Trigger starts the next invocation from the accepted definition. The note ends: **"A computational system becomes self-organizing when its computations participate in determining the relationships through which subsequent computation proceeds."**
+Replace the second *Oak* with *Birch* and the Predicate becomes false. The View still selects positions three through six.
+
+### 5. The Route
+
+The View has already selected the information. The Route specifies where it goes: $R_k=(P_k,\operatorname{Slot}_1)$, and $\operatorname{Deliver}(R_k,v_k)$ supplies the data to that destination.
+
+### 6. The Trigger
+
+A Trigger starts a computation whenever its Predicate is satisfied on an incoming evaluation. The Trigger has no memory of earlier evaluations.
+
+$$T_k(v_k)=\begin{cases}\lbrace F_\ell\rbrace & \text{if }Q_k(v_k)\text{ is true},\\ \varnothing & \text{otherwise.}\end{cases}$$
+
+Each start creates a fresh running instance with its own identity. If two consecutive selections satisfy the Predicate, the Trigger fires twice.
+
+As you can see here, it's possible to get a precise yet legible implementation of whatever you want to happen. Then once you set a topology up, you can run multiple at the same time, compare them, make a different one and then chain them together, or whatever you want. Then observe the bus at all times and replay the entire topology at any time. It gets more interesting when you consider that with a capable LLM, a topology can be made to modify itself by giving the LLM the proper interface to the topology, in essence a self modifying harness.
 
 ## What else you can build with this
 
