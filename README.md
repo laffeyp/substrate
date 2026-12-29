@@ -22,21 +22,19 @@ The arrangement of these parts is a **topology**. The following topology contain
 
 ![A topology with a feedback loop and a branch: Producer P_k emits an Event onto the Bus; View V_k selects entries 3 to 6; Predicate Q_k; Route R_k delivers the selection to P_k; Trigger T_k starts Producer P_ℓ](.github/assets/opening-topology.svg)
 
-## All the parts
-
-### 1. The Producer and the Event
+## 1. The Producer and the Event
 
 A Producer can emit many Events. In $E_{k,j}$, the first subscript identifies the emitting Producer and the second counts its emissions. Two emissions of the same value are distinct occurrences.
 
 The arrow means *emits*: $P_k\xrightarrow{\text{emits}}E_{k,j}$. The arrows tell us how the parts relate even when the internal operation of each Producer remains private.
 
-### 2. The Bus
+## 2. The Bus
 
 A Bus is an ordered sequence of entries, $B_n=(b_1,b_2,\ldots,b_n)$, where $b_i=(i,P_k,E_{k,j})$: the position on the Bus, the Producer responsible for the emission, and the particular Event, including its value.
 
-The fundamental operation is Append, $B_{n+1}=\operatorname{Append}(B_n,b_{n+1})$. Append places the new entry after the last entry and leaves the preceding sequence intact.
+The fundamental operation is Append, $B_{n+1}=\mathrm{Append}(B_n,b_{n+1})$. Append places the new entry after the last entry and leaves the preceding sequence intact.
 
-### 3. The View
+## 3. The View
 
 The View selects. A window from two positions before a reference position through one position after it:
 
@@ -44,19 +42,19 @@ $$V_k(B_n,i)=\lbrace b_m\mid 1\leq m\leq n,\ i-2\leq m\leq i+1\rbrace$$
 
 At $i=5$, $v_k=V_k(B_8,5)=\lbrace b_3,b_4,b_5,b_6\rbrace$. Substitute any other four values at the same positions and this View makes exactly the same selection.
 
-### 4. The Predicate
+## 4. The Predicate
 
 A Predicate answers a question about the selected entries. Here: are there four entries, and does every one contain either *Oak* or *Elm*?
 
-$$Q_k(v_k)=\bigl[\,|v_k|=4\ \text{and}\ \forall b\in v_k,\ \operatorname{value}(b)\in D_k\,\bigr],\qquad D_k=\lbrace\text{Oak},\text{Elm}\rbrace$$
+$$Q_k(v_k)=\bigl[|v_k|=4\ \text{and}\ \forall b\in v_k,\ \mathrm{value}(b)\in D_k\bigr],\qquad D_k=\lbrace\text{Oak},\text{Elm}\rbrace$$
 
 Replace the second *Oak* with *Birch* and the Predicate becomes false. The View still selects positions three through six.
 
-### 5. The Route
+## 5. The Route
 
-The View has already selected the information. The Route specifies where it goes: $R_k=(P_k,\operatorname{Slot}_1)$, and $\operatorname{Deliver}(R_k,v_k)$ supplies the data to that destination.
+The View has already selected the information. The Route specifies where it goes: $R_k=(P_k,\mathrm{Slot}_1)$, and $\mathrm{Deliver}(R_k,v_k)$ supplies the data to that destination.
 
-### 6. The Trigger
+## 6. The Trigger
 
 A Trigger starts a computation whenever its Predicate is satisfied on an incoming evaluation. The Trigger has no memory of earlier evaluations.
 
