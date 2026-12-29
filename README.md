@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-PolyForm--NC--1.0.0-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
 
-An abstract computational orchestrator: a Python runtime that coordinates concurrent computations through a single append-only log. A topology declares the computations and the conditions that connect them. The log records all output, every lifecycle transition, each decision the runtime made. 
+An abstract computational orchestrator: a Python runtime that coordinates concurrent computations through a single append-only log. A topology declares the computations and the conditions that connect them. The log records all output, every lifecycle transition, each decision the runtime made.
 
 ```
 pip3 install --upgrade substrate-kernel
@@ -14,61 +14,69 @@ python3 -m substrate install
 substrate conformance
 ```
 
-## All the parts
+## An elementary model of computation
 
-A **topology** is a typed declaration of which computations run and what connects them. It is a class that extends `Topology`, or a `Topology` called with its parts. It holds every part, the Bus included, and runs itself: `await topology.run(record_root)`. The declaration is built from the following ideas.
+A computation proceeds by changing its state and emitting information. A computational system emerges when those emissions take part in determining the later states of other computations.
 
-A **Producer** takes typed input and yields typed output. The runtime treats it as opaque — it sees the input, the output, and nothing between.
+Consider one Producer that emits an Event. The Event enters a shared history called the Bus. A View selects entries from that history. A Predicate asks a question about the selection. When the answer is yes, a Route can supply the selection to an existing computation, a Trigger can start a new computation, or both.
 
-An **Event** is an immutable envelope around a typed payload. Producers yield payloads; the Bus assigns ordered envelopes to them.
-
-The **Bus** admits producer output and advances the ordered append cycle: record the event, update Views, stage Routes, evaluate Triggers, and schedule more work. Its durable record is the history of what happened. Producers submit their output to this cycle. 
-
-A **View** is any projection of the Bus: a count, a filtered list, or the latest value of some kind. 
-
-A **Predicate** examines the Views and returns yes or no given some condition. 
-
-A **Trigger** watches the Bus and starts a new Producer when its Predicate passes. 
-
-A **Route** subscribes to the Bus much like a View does, but instead of projecting a summary it extracts values and stages them as input for future producers.  
-
-A **TerminationPolicy** decides ending conditions: count events, pause for outside input, or wait for quiescence — the state where no Producers are running and no Triggers can fire. 
-
-The **run record** is the Bus written to disk, checksummed and replayable. 
-
-### A toy topology
-
-A generator of some kind yields items. After three items, a Trigger starts a Processor with the latest item as input. When finally no Producers can run and no Triggers can fire, the TerminationPolicy ends the run. 
+The arrangement of these parts is a **topology**. This one contains a feedback loop and a branch.
 
 ```mermaid
 flowchart TD
-    Gen["<b>Generator</b><br/>Producer"]
-    Proc["<b>Processor</b><br/>Producer"]
+    Pk["<b>Producer P<sub>k</sub></b>"]
+    Pl["<b>Producer P<sub>ℓ</sub></b>"]
+    Ek["Event E<sub>k,j</sub>"]
+    El["Event E<sub>ℓ,1</sub>"]
+    Bus[("<b>Bus B</b><br/>b<sub>1</sub>, b<sub>2</sub>, … b<sub>n</sub>")]
+    V["<b>View V<sub>k</sub></b><br/>entries 3 to 6"]
+    Q{"<b>Predicate Q<sub>k</sub></b>"}
+    R["<b>Route R<sub>k</sub></b>"]
+    T["<b>Trigger T<sub>k</sub></b>"]
 
-    Gen -- "yields item Events" --> Bus
-    Proc -- "yields result Events" --> Bus
-
-    Bus(["<b>Bus</b><br/>append-only log"])
-
-    Bus -- "projects into" --> ItemCount["<b>ItemCount</b><br/>View · count of items"]
-    Bus -- "projects into" --> Latest["<b>LatestItem</b><br/>View · most recent item"]
-
-    ItemCount -- "count ≥ 3 ?" --> Pred{"<b>Predicate</b>"}
-    Pred -- "yes →" --> Trig["<b>StartProcessor</b><br/>Trigger"]
-    Trig -- "starts" --> Proc
-
-    Latest -- "fills slot" --> Route["<b>latest_item</b><br/>Route"]
-    Route -- "input to" --> Proc
-
-    ItemCount -- "read by" --> TP["<b>quiescence()</b><br/>TerminationPolicy"]
-    Latest -- "read by" --> TP
-    TP -- "FINALISE_RUN" --> Halt(("halt"))
-
-    Bus -. "serialized to disk" .-> RR["<b>run record</b><br/>checksummed JSONL"]
+    Pk -- "emits" --> Ek
+    Pl -- "emits" --> El
+    Ek -- "append" --> Bus
+    El -- "append" --> Bus
+    Bus -- "select" --> V
+    V -- "selection v<sub>k</sub>" --> Q
+    Q -- "true" --> R
+    Q -- "true" --> T
+    R -. "deliver v<sub>k</sub> to input slot" .-> Pk
+    T -. "start" .-> Pl
 ```
 
-As you can see here, it's possible to get a precise yet legible implementation of whatever you want to happen. Then once you set a topology up, you can run multiple at the same time, compare them, make a different one and then chain them together, or whatever you want. Then observe the bus at all times and replay the entire topology at any time. It gets more interesting when you consider that with a capable LLM, a topology can be made to modify itself by giving the LLM the proper interface to the topology, in essence a self modifying harness.  
+The Route returns the selection to the Producer that made it: a feedback loop. The Trigger starts a fresh Producer with its own identity: a branch. Both can follow from the same true Predicate. The Producer's inner workings stay private; the arrows say how the parts relate.
 
+## All the parts
+
+A **topology** is a typed declaration of which computations run and what connects them. It is a class that extends `Topology`, or a `Topology` called with its parts. It holds every part, the Bus included, and runs itself: `await topology.run(record_root)`.
+
+A **Producer** takes typed input and emits typed output. The runtime treats it as opaque: it sees the input, the output, and nothing between. A model, a tool, a checker and a person at a keyboard are all Producers.
+
+An **Event** is an immutable envelope around a typed payload. Two emissions of the same value are distinct Events, so they can be counted, ordered and collected.
+
+The **Bus** is the ordered history. Its one operation is append: each entry records its position, the Producer that emitted it and the Event, and leaves everything before it intact. Each append updates Views, stages Routes, evaluates Triggers and schedules more work.
+
+A **View** selects entries from the Bus: a window around a position, the latest entry, everything of one kind, or a running count.
+
+A **Predicate** answers a yes-or-no question about a View's selection.
+
+A **Route** supplies a selection to the input slot of a Producer.
+
+A **Trigger** starts a new Producer each time its Predicate is true on an evaluation. It keeps no memory of earlier evaluations, and every start is recorded with the exact input it was given.
+
+A **TerminationPolicy** decides when a run ends: a count of events, a pause for outside input, or quiescence, when no Producer is running and no Trigger can fire.
+
+The **run record** is the Bus written to disk, checksummed and replayable. Its first entry holds the topology that ran.
+
+## The same pattern at every scale
+
+The research note *Substrate: an elementary model of computation* (20 December 2026) works the model by hand: an accumulator, windows over a history, a fish approaching a worm, five musicians keeping time, a river cutting its channel. The parts and arrows stay the same at each scale.
+
+A topology can be a Producer, and a Producer can contain a topology. A set of Producers can be enclosed and presented as one, and one Producer can be expanded into a whole topology. A delegation, a fan-out with a judge and a single tool call are all drawn the same way.
+
+So a computation can change its own organization. A Producer proposes a program, a grammar change or a new topology; a checker Producer tests it against earlier results; a Trigger starts the next invocation from the accepted definition. The note ends: **"A computational system becomes self-organizing when its computations participate in determining the relationships through which subsequent computation proceeds."**
 
 ## What else you can build with this
 
