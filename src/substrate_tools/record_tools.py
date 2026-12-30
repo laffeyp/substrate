@@ -85,10 +85,10 @@ _NEAR_RECORDS_SHOWN = 5
 _NEAR_ENTRIES_READ = 50
 
 
-def cap_tokens(driver_context_tokens: int | None) -> int:
-    if driver_context_tokens is None or driver_context_tokens <= 0:
+def cap_tokens(context_window: int | None) -> int:
+    if context_window is None or context_window <= 0:
         return DEFAULT_CAP_TOKENS
-    return min(DEFAULT_CAP_TOKENS, int(driver_context_tokens * CAP_HEADROOM_FRACTION))
+    return min(DEFAULT_CAP_TOKENS, int(context_window * CAP_HEADROOM_FRACTION))
 
 
 def sign_cursor(payload: dict[str, Any], hmac_key: bytes) -> str:
@@ -383,10 +383,10 @@ def _holds_a_record(folder: Path) -> bool:
 def make_inspect_record(
     *,
     hmac_key: bytes | None = None,
-    driver_context_tokens: int | None = None,
+    context_window: int | None = None,
 ) -> Tool:
     key = hmac_key if hmac_key is not None else os.urandom(32)
-    inspector = _RecordInspector(key, cap_tokens(driver_context_tokens))
+    inspector = _RecordInspector(key, cap_tokens(context_window))
     return Tool(
         name=TOOL_NAME_INSPECT_RECORD,
         describe=(

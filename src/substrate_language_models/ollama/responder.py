@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import functools
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
@@ -37,7 +40,8 @@ class OllamaResponder:
         api_key: str | None = None,
         temperature: float = 0.0,
         max_tokens: int = 0,
-        num_ctx: int = 32768,
+        num_ctx: int | None = None,
+        num_predict: int | None = None,
         think: bool = False,
         timeout: float | None = None,
         max_retries: int = 3,
@@ -51,13 +55,9 @@ class OllamaResponder:
         self._api_key = api_key
         self._temperature = temperature
         self._seed = seed
-        self._max_tokens: int | None
-        if max_tokens > 0:
+        self._max_tokens = num_predict
+        if num_predict is None and max_tokens > 0:
             self._max_tokens = max_tokens
-        elif is_ollama_cloud_model(model):
-            self._max_tokens = None
-        else:
-            self._max_tokens = num_ctx
         self._num_ctx = num_ctx
         self._think = think
         self._reasoning_effort = reasoning_effort
@@ -78,6 +78,12 @@ class OllamaResponder:
             return True
         return self._think
 
+    @functools.cached_property
+    def _window_to_send(self) -> int | None:
+        if self._num_ctx is not None or is_ollama_cloud_model(self._model):
+            return self._num_ctx
+        return self.context_tokens()
+
     def chat_request(
         self,
         prompt: str,
@@ -92,7 +98,9 @@ class OllamaResponder:
         messages.append({"role": "user", "content": prompt})
         if images:
             messages[-1] = {"role": "user", "content": prompt, "images": list(images)}
-        options: dict[str, object] = {"num_ctx": self._num_ctx, "temperature": self._temperature}
+        options: dict[str, object] = {"temperature": self._temperature}
+        if self._window_to_send is not None:
+            options["num_ctx"] = self._window_to_send
         if self._max_tokens is not None:
             options["num_predict"] = self._max_tokens
         if self._seed is not None:
@@ -156,7 +164,7 @@ class OllamaResponder:
         system: str = "",
         images: tuple[str, ...] = (),
     ) -> dict[str, object]:
-        headers, payload = self.chat_request(prompt, tools, system, images=images)
+        headers, payload = await asyncio.to_thread(self.chat_request, prompt, tools, system, images)
         return await post_chat(
             self._endpoint,
             headers,
@@ -167,15 +175,15 @@ class OllamaResponder:
             wait_when_busy=self._wait_when_busy,
         )
 
-    def astream_chat(
+    async def astream_chat(
         self,
         prompt: str,
         tools: list[dict[str, object]] | None = None,
         system: str = "",
         images: tuple[str, ...] = (),
     ) -> AsyncIterator[dict[str, object]]:
-        headers, payload = self.chat_request(prompt, tools, system, images=images)
-        return stream_chat(
+        headers, payload = await asyncio.to_thread(self.chat_request, prompt, tools, system, images)
+        chunks = stream_chat(
             self._endpoint,
             headers,
             payload,
@@ -184,6 +192,9 @@ class OllamaResponder:
             timeout=self._timeout,
             wait_when_busy=self._wait_when_busy,
         )
+        async with contextlib.aclosing(chunks) as stream:
+            async for chunk in stream:
+                yield chunk
 
     def streamed_reply(self, content: str, final: dict[str, object]) -> ModelResponse:
         message = final.get("message")
@@ -241,8 +252,8 @@ class OllamaResponder:
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""
     ) -> dict[str, object]:
         data = await self._async_chat(prompt, tools, system)
-        msg = data.get("message")
-        return msg if isinstance(msg, dict) else {"content": "", "tool_calls": []}
+        message = data.get("message")
+        return message if isinstance(message, dict) else {"content": "", "tool_calls": []}
 
     async def achat_tools_metered(
         self, prompt: str, tools: list[dict[str, object]], *, system: str = ""

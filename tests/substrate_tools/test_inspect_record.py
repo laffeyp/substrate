@@ -80,7 +80,7 @@ def test_events_are_filtered_by_kind(record: Path) -> None:
 
 
 def test_events_are_filtered_by_a_range_of_seqs(record: Path) -> None:
-    tool = make_inspect_record(driver_context_tokens=ROOMY)
+    tool = make_inspect_record(context_window=ROOMY)
 
     first = _ask(tool, record=str(record), format="events", filter={"seq_range": [2, 5]})
 
@@ -88,7 +88,7 @@ def test_events_are_filtered_by_a_range_of_seqs(record: Path) -> None:
 
 
 def test_a_second_page_holds_no_event_of_the_first(record: Path) -> None:
-    tool = make_inspect_record(driver_context_tokens=NARROW)
+    tool = make_inspect_record(context_window=NARROW)
 
     first = _ask(tool, record=str(record), format="events")
     second = _ask(tool, record=str(record), continue_from=first["cursor"], format="events")
@@ -104,7 +104,7 @@ def test_a_cursor_that_was_changed_is_refused(record: Path) -> None:
 
 
 def test_a_cursor_signed_with_another_key_is_refused(record: Path) -> None:
-    signer = make_inspect_record(hmac_key=b"a" * 32, driver_context_tokens=NARROW)
+    signer = make_inspect_record(hmac_key=b"a" * 32, context_window=NARROW)
     first = _ask(signer, record=str(record), format="events", limit=2)
 
     with pytest.raises(ValueError, match=r"^inspect_record: invalid cursor$"):
@@ -114,7 +114,7 @@ def test_a_cursor_signed_with_another_key_is_refused(record: Path) -> None:
 def test_every_page_keeps_the_range_of_times(record: Path) -> None:
     envelopes = list(read_record(record, resolve_blobs=True))
     low, high = float(envelopes[5]["t"]), float(envelopes[20]["t"])
-    tool = make_inspect_record(driver_context_tokens=ROOMY)
+    tool = make_inspect_record(context_window=ROOMY)
 
     first = _ask(
         tool, record=str(record), format="events", filter={"time_range": [low, high]}, limit=4
@@ -136,7 +136,7 @@ def test_a_range_of_times_that_holds_nan_leaves_no_event_out(record: Path) -> No
 
 
 def test_a_cursor_alone_goes_on_with_the_same_read(record: Path) -> None:
-    tool = make_inspect_record(driver_context_tokens=ROOMY)
+    tool = make_inspect_record(context_window=ROOMY)
 
     pages = _pages(tool, _ask(tool, record=str(record), format="events", limit=4))
 
@@ -166,9 +166,7 @@ def test_a_run_graph_lists_the_instances_of_the_run(record: Path) -> None:
 
 
 def test_a_narration_over_the_cap_is_cut_and_says_how_to_go_on(record: Path) -> None:
-    cut = _ask(
-        make_inspect_record(driver_context_tokens=NARROW), record=str(record), format="narrate"
-    )
+    cut = _ask(make_inspect_record(context_window=NARROW), record=str(record), format="narrate")
 
     assert cut["format"] == "narrate"
     assert cut["text"].startswith("NarrationLine(seq=0,")

@@ -42,7 +42,9 @@ async def test_a_program_without_a_flag_gets_the_system_text_before_the_prompt()
 
 @pytest.mark.parametrize(("system", "sent"), [("S", "S"), ("", "FALLBACK")])
 def test_ollama_gets_the_system_text_of_the_call_or_its_own(system, sent):
-    _, payload = OllamaResponder("m", system="FALLBACK").chat_request("P", system=system)
+    _, payload = OllamaResponder("m", num_ctx=4096, system="FALLBACK").chat_request(
+        "P", system=system
+    )
 
     assert payload["messages"] == [
         {"role": "system", "content": sent},

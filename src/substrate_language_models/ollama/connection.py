@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncGenerator, Mapping
 
 from ..exceptions import IntrospectionUnavailableError, ProviderStatusError
 from ..model_call import parse_retry_after
@@ -87,7 +87,7 @@ async def stream_chat(
     max_retries: int,
     timeout: float | None,
     wait_when_busy: bool = False,
-) -> AsyncIterator[dict[str, object]]:
+) -> AsyncGenerator[dict[str, object]]:
     import httpx
 
     payload["stream"] = True

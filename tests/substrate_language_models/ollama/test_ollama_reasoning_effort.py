@@ -27,18 +27,20 @@ def test_an_effort_wins_over_the_think_flag(effort, think, expected):
 
 
 def test_request_sends_the_level_string() -> None:
-    _, payload = OllamaResponder("m", reasoning_effort="high").chat_request("hi")
+    _, payload = OllamaResponder("m", num_ctx=4096, reasoning_effort="high").chat_request("hi")
     assert payload["think"] == "high"
 
 
 def test_request_sends_false_for_off() -> None:
-    _, payload = OllamaResponder("m", think=True, reasoning_effort="off").chat_request("hi")
+    _, payload = OllamaResponder(
+        "m", num_ctx=4096, think=True, reasoning_effort="off"
+    ).chat_request("hi")
     assert payload["think"] is False
 
 
 @pytest.mark.parametrize("think", [False, True])
 def test_request_without_effort_sends_the_think_bool(think):
-    _, payload = OllamaResponder("m", think=think).chat_request("hi")
+    _, payload = OllamaResponder("m", num_ctx=4096, think=think).chat_request("hi")
     assert payload["think"] is think
 
 
